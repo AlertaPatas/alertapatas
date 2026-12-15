@@ -28,21 +28,7 @@ async function empezar() {
   bd.rpc("registrar_escaneo", { p_codigo: codigo }).then(() => {}); // (sin .then no se envía)
 }
 
-// "desde hace 25 minutos" / "desde hace 2 h y 10 min" si fue hoy; si no, "desde el 14 de diciembre"
-function desdeCuando(fecha) {
-  const desde = new Date(fecha);
-  const ahora = new Date();
-  if (desde.toDateString() !== ahora.toDateString()) {
-    return "desde el " + desde.toLocaleDateString("es-ES", { day: "numeric", month: "long" });
-  }
-  const minutos = Math.max(0, Math.floor((ahora - desde) / 60000));
-  if (minutos < 1) return "desde hace un momento";
-  if (minutos < 60) return "desde hace " + minutos + (minutos === 1 ? " minuto" : " minutos");
-  const horas = Math.floor(minutos / 60);
-  const resto = minutos % 60;
-  return "desde hace " + horas + " h" + (resto ? " y " + resto + " min" : "");
-}
-
+// (desdeCuando está en js/conexion.js)
 function pintar() {
   document.title = ficha.nombre + " · AlertaPatas";
   document.getElementById("contenido").hidden = false;

@@ -196,9 +196,10 @@ async function pintarMascotas() {
 }
 
 // Comparte la página de su placa: con el modo perdida activado funciona como cartel de "se busca"
-async function compartirPerdida(m) {
+async function compartirPerdida(m, deOtraPersona = false) {
   const enlace = DOMINIO + "/p/" + m.codigo_placa;   // DOMINIO está en js/pdfs.js
-  const texto = "🚨 " + m.nombre + " se ha perdido. Si lo ves, entra aquí para avisarme:";
+  const texto = "🚨 " + m.nombre + " se ha perdido. Si lo ves, entra aquí para " +
+    (deOtraPersona ? "avisar a su familia:" : "avisarme:");
   if (navigator.share) {
     try { await navigator.share({ title: m.nombre + " se ha perdido", text: texto, url: enlace }); } catch {}
   } else {
