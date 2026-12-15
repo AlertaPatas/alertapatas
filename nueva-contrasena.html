@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+  nueva-contrasena.html: a esta página se llega desde el enlace del email
+  "Recupera tu contraseña". Aquí la persona elige una contraseña nueva.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nueva contraseña · AlertaPatas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> 🐾</a>
+    </div>
+  </header>
+
+  <main class="pagina-simple">
+    <div class="contenedor contenedor--estrecho">
+      <p id="aviso" class="aviso" hidden></p>
+      <form id="form-nueva" class="formulario">
+        <h1>Elige tu nueva contraseña</h1>
+        <label>Nueva contraseña <small>(mínimo 8 caracteres)</small>
+          <input type="password" name="contrasena" required minlength="8" autocomplete="new-password">
+        </label>
+        <button type="submit" class="boton">Guardar contraseña</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script>
+    // Supabase lee el enlace del email y abre la sesión él solo.
+    // Aquí solo guardamos la contraseña nueva.
+    const aviso = document.getElementById("aviso");
+    document.getElementById("form-nueva").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { data } = await bd.auth.getSession();
+      if (!data.session) {
+        return mostrarAviso(aviso, "El enlace ha caducado. Vuelve a pedir uno desde «He olvidado mi contraseña».", "error");
+      }
+      const { error } = await bd.auth.updateUser({ password: e.target.contrasena.value });
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      mostrarAviso(aviso, "¡Contraseña cambiada! Te llevamos a tu cuenta…");
+      setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
+    });
+  </script>
+</body>
+</html>

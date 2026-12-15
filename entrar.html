@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!--
+  entrar.html: aquí la gente CREA SU CUENTA o ENTRA en ella.
+  Tiene tres "pestañas": Entrar, Crear cuenta y He olvidado mi contraseña.
+  Lo que hace cada botón está en js/entrar.js.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar · AlertaPatas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> 🐾</a>
+    </div>
+  </header>
+
+  <main class="pagina-simple">
+    <div class="contenedor contenedor--estrecho">
+
+      <!-- Botones para cambiar de pestaña -->
+      <div class="pestanas" role="tablist">
+        <button class="pestana activa" data-pestana="entrar" role="tab">Entrar</button>
+        <button class="pestana" data-pestana="registro" role="tab">Crear cuenta</button>
+      </div>
+
+      <!-- Caja donde salen los mensajes (errores, "revisa tu correo"...) -->
+      <p id="aviso" class="aviso" hidden></p>
+
+      <!-- ===== PESTAÑA 1: ENTRAR ===== -->
+      <form id="form-entrar" class="formulario" data-panel="entrar">
+        <h1>¡Hola de nuevo!</h1>
+        <label>Tu email
+          <input type="email" name="email" required autocomplete="email">
+        </label>
+        <label>Tu contraseña
+          <input type="password" name="contrasena" required autocomplete="current-password">
+        </label>
+        <button type="submit" class="boton">Entrar</button>
+        <button type="button" class="enlace" data-pestana="olvido">He olvidado mi contraseña</button>
+      </form>
+
+      <!-- ===== PESTAÑA 2: CREAR CUENTA ===== -->
+      <form id="form-registro" class="formulario" data-panel="registro" hidden>
+        <h1>Crea tu cuenta</h1>
+        <label>Tu nombre
+          <input type="text" name="nombre" required autocomplete="given-name">
+        </label>
+        <label>Tu email
+          <input type="email" name="email" required autocomplete="email">
+        </label>
+        <label>Elige una contraseña <small>(mínimo 8 caracteres)</small>
+          <input type="password" name="contrasena" required minlength="8" autocomplete="new-password">
+        </label>
+        <label class="opcion opcion--privacidad">
+          <input type="checkbox" name="acepta-privacidad" required>
+          He leído y acepto la <a href="privacidad.html" target="_blank">política de privacidad</a>.
+        </label>
+        <button type="submit" class="boton">Crear mi cuenta</button>
+      </form>
+
+      <!-- ===== PESTAÑA 3: HE OLVIDADO MI CONTRASEÑA ===== -->
+      <form id="form-olvido" class="formulario" data-panel="olvido" hidden>
+        <h1>Recupera tu contraseña</h1>
+        <p>Escribe tu email y te enviaremos un enlace para elegir una nueva.</p>
+        <label>Tu email
+          <input type="email" name="email" required autocomplete="email">
+        </label>
+        <button type="submit" class="boton">Enviarme el enlace</button>
+        <button type="button" class="enlace" data-pestana="entrar">Volver a entrar</button>
+      </form>
+
+    </div>
+  </main>
+
+  <!-- Primero la librería de Supabase, luego la conexión y por último lo de esta página -->
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script src="js/entrar.js"></script>
+</body>
+</html>

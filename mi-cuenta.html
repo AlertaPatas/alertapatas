@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!--
+  mi-cuenta.html: el "panel" del propietario cuando ha entrado.
+  Aquí ve sus mascotas, añade o edita fichas y cambia sus datos.
+  Lo que hace cada botón está en js/mi-cuenta.js.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi cuenta · AlertaPatas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> 🐾</a>
+      <button id="boton-salir" class="boton boton--pequeno boton--secundario">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <!-- Mientras comprobamos si ha entrado, todo está oculto -->
+  <main class="pagina-simple" id="panel" hidden>
+    <div class="contenedor contenedor--estrecho">
+
+      <h1>Hola, <span id="saludo-nombre">👋</span></h1>
+      <p id="aviso" class="aviso" hidden></p>
+
+      <!-- ========== 1. TUS MASCOTAS ========== -->
+      <section class="bloque" id="bloque-mascotas">
+        <div class="bloque__titulo">
+          <h2>Tus mascotas</h2>
+          <button id="boton-anadir" class="boton boton--pequeno">+ Añadir mascota</button>
+        </div>
+        <p id="sin-mascotas" class="texto-suave" hidden>
+          Todavía no has añadido ninguna mascota. ¡Empieza por la primera!
+        </p>
+        <!-- Aquí js/mi-cuenta.js pinta una tarjeta por cada mascota -->
+        <div id="lista-mascotas" class="mascotas"></div>
+      </section>
+
+      <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ========== -->
+      <form id="form-mascota" class="formulario" hidden>
+        <h2 id="titulo-ficha">Nueva mascota</h2>
+
+        <fieldset class="grupo">
+          <legend>🐾 Lo básico</legend>
+          <label>Nombre
+            <input type="text" name="nombre" required maxlength="60">
+          </label>
+          <label>Especie
+            <select name="especie">
+              <option value="perro">Perro</option>
+              <option value="gato">Gato</option>
+              <option value="otro">Otro</option>
+            </select>
+          </label>
+          <label>Raza <input type="text" name="raza" maxlength="80"></label>
+          <label>Fecha de nacimiento (aproximada) <input type="date" name="fecha_nacimiento"></label>
+          <label>Color y señas para reconocerla
+            <textarea name="senas" rows="2" maxlength="500" placeholder="Ej.: marrón con una mancha blanca en el pecho"></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset class="grupo grupo--publico">
+          <legend>👀 Lo que verá quien la encuentre</legend>
+          <p class="grupo__nota">Cualquiera que escanee su placa podrá ver esto. No pongas tu dirección.</p>
+          <label>Alergias
+            <textarea name="alergias" rows="2" maxlength="500" placeholder="Ej.: alérgico al pollo"></textarea>
+          </label>
+          <label>Veterinario (nombre o clínica) <input type="text" name="veterinario_nombre" maxlength="120"></label>
+          <label>Teléfono del veterinario <input type="tel" name="veterinario_telefono" maxlength="30"></label>
+        </fieldset>
+
+        <fieldset class="grupo grupo--privado">
+          <legend>🔒 Solo para tus personas de confianza</legend>
+          <p class="grupo__nota">Esto solo lo verán las personas que tú elijas (llegará en la siguiente fase).</p>
+          <label>Dieta <textarea name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea></label>
+          <label>Cuidados <textarea name="cuidados" rows="2" maxlength="1000" placeholder="Paseos, manías, miedos…"></textarea></label>
+          <label>Medicación <textarea name="medicacion" rows="2" maxlength="1000" placeholder="Nombre, dosis y horario"></textarea></label>
+        </fieldset>
+
+        <label class="opcion interruptor">
+          <input type="checkbox" name="modo_perdida">
+          <span><strong>Modo perdida</strong>: actívalo si se ha perdido.</span>
+        </label>
+
+        <div class="botones">
+          <button type="submit" class="boton">Guardar ficha</button>
+          <button type="button" id="boton-cancelar" class="boton boton--secundario">Cancelar</button>
+          <button type="button" id="boton-borrar-mascota" class="enlace enlace--peligro" hidden>Borrar esta mascota</button>
+        </div>
+      </form>
+
+      <!-- ========== 3. TUS DATOS ========== -->
+      <form id="form-perfil" class="formulario bloque">
+        <h2>Tus datos</h2>
+        <label>Email <input type="email" name="email" disabled></label>
+        <label>Nombre <input type="text" name="nombre" required maxlength="80" autocomplete="given-name"></label>
+        <label>Teléfono <input type="tel" name="telefono" maxlength="30" autocomplete="tel"></label>
+        <button type="submit" class="boton">Guardar mis datos</button>
+      </form>
+
+      <!-- ========== 4. BORRAR CUENTA (RGPD) ========== -->
+      <section class="bloque peligro" id="bloque-borrar">
+        <h2>Borrar mi cuenta</h2>
+        <p class="texto-suave">Se borrarán tu cuenta, tus datos y las fichas de todas tus mascotas. No se puede deshacer.</p>
+        <button id="boton-borrar-cuenta" class="enlace enlace--peligro">Quiero borrar mi cuenta</button>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script src="js/mi-cuenta.js"></script>
+</body>
+</html>
