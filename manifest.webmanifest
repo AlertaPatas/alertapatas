@@ -1,0 +1,16 @@
+{
+  "name": "AlertaPatas",
+  "short_name": "AlertaPatas",
+  "description": "Tu mascota, protegida pase lo que pase.",
+  "lang": "es",
+  "start_url": "/mi-cuenta.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8ef",
+  "theme_color": "#ff6b4a",
+  "icons": [
+    { "src": "/iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
