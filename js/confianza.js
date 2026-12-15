@@ -146,6 +146,12 @@ async function cargarCuidadas() {
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));
     tarjeta.append(icono, texto, ver);
+    if (m.modo_perdida) {
+      const compartir = crear("button", "boton boton--pequeno", "📣 Compartir");
+      compartir.type = "button";
+      compartir.addEventListener("click", () => compartirPerdida(m, true));
+      tarjeta.append(compartir);
+    }
     lista.append(tarjeta);
   });
 }
@@ -163,6 +169,30 @@ async function verFicha(m) {
   const dueno = m.propietarios || {};
   document.getElementById("ver-ficha-dueno").textContent =
     "Mascota de " + (dueno.nombre || "su propietario") + (dueno.telefono ? " · Tel. " + dueno.telefono : "");
+
+  // Si está perdida: desde cuándo, el mensaje del dueño, llamarle y compartir
+  const bloquePerdida = document.getElementById("ver-ficha-perdida");
+  bloquePerdida.hidden = !m.modo_perdida;
+  if (m.modo_perdida) {
+    document.getElementById("ver-ficha-desde").textContent = m.perdida_desde ? desdeCuando(m.perdida_desde) : "";
+    const mensaje = document.getElementById("ver-ficha-mensaje");
+    mensaje.hidden = !m.mensaje_perdida;
+    mensaje.textContent = m.mensaje_perdida ? "«" + m.mensaje_perdida + "»" : "";
+    const llamar = document.getElementById("boton-llamar-dueno");
+    llamar.hidden = !dueno.telefono;
+    if (dueno.telefono) {
+      llamar.textContent = "📞 Llamar a " + (dueno.nombre || "su propietario");
+      llamar.href = "tel:" + dueno.telefono.replace(/[^\d+]/g, "");
+    }
+    document.getElementById("boton-compartir-ver").onclick = () => compartirPerdida(m, true);
+  }
+
+  // Avisos de esta mascota (alguien la ha encontrado o ha escaneado su placa), con el mapa
+  const suyos = avisos.filter((a) => a.mascota_id === m.id);   // "avisos" está en js/avisos.js
+  const listaAvisos = document.getElementById("ver-ficha-lista-avisos");
+  listaAvisos.innerHTML = "";
+  suyos.forEach((a) => listaAvisos.append(tarjetaDeAviso(a)));
+  document.getElementById("ver-ficha-avisos").hidden = suyos.length === 0;
 
   // Datos
   const lista = document.getElementById("ver-ficha-datos");

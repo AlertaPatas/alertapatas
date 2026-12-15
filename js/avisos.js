@@ -7,9 +7,11 @@
 */
 let avisos = [];
 
+// Si el aviso es de una mascota de otra persona (eres de confianza), se dice de quién es
+const deQuien = (a) => a.propietario_id === usuarioId || !a.propietarios ? "" : " (de " + a.propietarios.nombre + ")";
 const TEXTO_AVISO = {
-  encontrada: (a) => "📍 Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota"),
-  escaneo: (a) => "👀 Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota"),
+  encontrada: (a) => "📍 Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
+  escaneo: (a) => "👀 Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   accidente: (a) => a.propietario_id === usuarioId
     ? "🚑 Alguien ha usado tu tarjeta para avisar a tus personas de confianza"
     : "🚑 A " + (a.propietarios ? a.propietarios.nombre : "un propietario") + " le ha pasado algo. Sus mascotas te necesitan",
@@ -31,58 +33,61 @@ function pintarAvisos() {
   bloque.hidden = avisos.length === 0;
   lista.innerHTML = "";
 
-  avisos.forEach((a) => {
-    const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
-      (a.tipo === "accidente" ? " aviso-item--urgente" : ""));
-    tarjeta.append(crear("h3", "", TEXTO_AVISO[a.tipo](a)));
-    tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
-      { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
+  avisos.forEach((a) => lista.append(tarjetaDeAviso(a)));
+}
 
-    if (a.mensaje) tarjeta.append(crear("p", "aviso-item__mensaje", "«" + a.mensaje + "»"));
-    if (a.lugar) tarjeta.append(crear("p", "", "📌 " + a.lugar));
+// La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
+function tarjetaDeAviso(a) {
+  const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
+    (a.tipo === "accidente" ? " aviso-item--urgente" : ""));
+  tarjeta.append(crear("h3", "", TEXTO_AVISO[a.tipo](a)));
+  tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
+    { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
 
-    const acciones = crear("div", "persona__acciones");
-    if (a.telefono) {
-      const llamar = crear("a", "boton boton--pequeno", "📞 Llamar al " + a.telefono);
-      llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
-      acciones.append(llamar);
-    }
-    let cajaMapa = null;
-    if (a.latitud !== null && a.longitud !== null) {
-      cajaMapa = crear("div", "mapa-aviso");
-      cajaMapa.hidden = true;
-      const mapa = crear("button", "boton boton--pequeno boton--secundario", "🗺️ Ver en el mapa");
-      mapa.type = "button";
-      mapa.addEventListener("click", () => {
-        cajaMapa.hidden = !cajaMapa.hidden;
-        mapa.textContent = cajaMapa.hidden ? "🗺️ Ver en el mapa" : "🗺️ Ocultar el mapa";
-        if (!cajaMapa.hidden) mostrarMapa(cajaMapa, a);
-      });
-      acciones.append(mapa);
-    }
-    // Solo el dueño del aviso puede marcarlo como leído o borrarlo
-    if (a.propietario_id === usuarioId) {
-      if (!a.leido) {
-        const leido = crear("button", "enlace", "Marcar como leído");
-        leido.type = "button";
-        leido.addEventListener("click", async () => {
-          await bd.from("avisos").update({ leido: true }).eq("id", a.id);
-          cargarAvisos();
-        });
-        acciones.append(leido);
-      }
-      const borrar = crear("button", "enlace enlace--peligro", "Borrar");
-      borrar.type = "button";
-      borrar.addEventListener("click", async () => {
-        await bd.from("avisos").delete().eq("id", a.id);
+  if (a.mensaje) tarjeta.append(crear("p", "aviso-item__mensaje", "«" + a.mensaje + "»"));
+  if (a.lugar) tarjeta.append(crear("p", "", "📌 " + a.lugar));
+
+  const acciones = crear("div", "persona__acciones");
+  if (a.telefono) {
+    const llamar = crear("a", "boton boton--pequeno", "📞 Llamar al " + a.telefono);
+    llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
+    acciones.append(llamar);
+  }
+  let cajaMapa = null;
+  if (a.latitud !== null && a.longitud !== null) {
+    cajaMapa = crear("div", "mapa-aviso");
+    cajaMapa.hidden = true;
+    const mapa = crear("button", "boton boton--pequeno boton--secundario", "🗺️ Ver en el mapa");
+    mapa.type = "button";
+    mapa.addEventListener("click", () => {
+      cajaMapa.hidden = !cajaMapa.hidden;
+      mapa.textContent = cajaMapa.hidden ? "🗺️ Ver en el mapa" : "🗺️ Ocultar el mapa";
+      if (!cajaMapa.hidden) mostrarMapa(cajaMapa, a);
+    });
+    acciones.append(mapa);
+  }
+  // Solo el dueño del aviso puede marcarlo como leído o borrarlo
+  if (a.propietario_id === usuarioId) {
+    if (!a.leido) {
+      const leido = crear("button", "enlace", "Marcar como leído");
+      leido.type = "button";
+      leido.addEventListener("click", async () => {
+        await bd.from("avisos").update({ leido: true }).eq("id", a.id);
         cargarAvisos();
       });
-      acciones.append(borrar);
+      acciones.append(leido);
     }
-    tarjeta.append(acciones);
-    if (cajaMapa) tarjeta.append(cajaMapa);
-    lista.append(tarjeta);
-  });
+    const borrar = crear("button", "enlace enlace--peligro", "Borrar");
+    borrar.type = "button";
+    borrar.addEventListener("click", async () => {
+      await bd.from("avisos").delete().eq("id", a.id);
+      cargarAvisos();
+    });
+    acciones.append(borrar);
+  }
+  tarjeta.append(acciones);
+  if (cajaMapa) tarjeta.append(cajaMapa);
+  return tarjeta;
 }
 
 // ---------- Mapa con el sitio donde la han encontrado ----------

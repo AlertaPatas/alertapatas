@@ -31,6 +31,7 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `supabase/02-ficha-ampliada-y-fotos.sql` | Sexo, especies, quién ve cada dato, otros datos y fotos. Se pega después del 01. |
 | `supabase/03-personas-de-confianza.sql` | Personas de confianza e invitaciones. Se pega después del 02. |
 | `supabase/04-placa-tarjeta-y-avisos.sql` | Códigos de placa y tarjeta, avisos y páginas públicas del QR. Se pega después del 03. |
+| `supabase/05-confianza-ve-avisos.sql` | Tus personas de confianza ven también los avisos de "la han encontrado" (con mapa). Se pega después del 04. |
 
 ## Cómo verla en tu ordenador
 

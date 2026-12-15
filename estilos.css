@@ -406,3 +406,9 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   background: var(--tinta, #1d2440); color: #fff; font: 600 12px/1.4 Inter, sans-serif;
   white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis;
 }
+
+/* Ficha de una mascota que cuidas, cuando está perdida */
+.ficha-perdida { background: #ffe3dc; border-radius: 14px; padding: 16px 18px; margin: 12px 0; }
+.ficha-perdida__titulo { margin: 0 0 6px; font-weight: 700; color: #a3311a; }
+.ficha-perdida__mensaje { margin: 0 0 10px; font-style: italic; }
+.ficha-perdida .botones { margin-top: 8px; }
