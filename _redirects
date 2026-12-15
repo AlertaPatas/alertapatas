@@ -1,0 +1,5 @@
+# Reglas de Netlify: qué página se abre para cada dirección
+# alertapatas.es/p/CODIGO → la página de la placa de una mascota
+# alertapatas.es/t/CODIGO → la página de la tarjeta de un propietario
+/p/*   /placa.html     200
+/t/*   /tarjeta.html   200

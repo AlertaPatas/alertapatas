@@ -30,6 +30,8 @@ function traducirError(error) {
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres persona de confianza de este propietario.";
+  if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchos avisos en la última hora. Si es urgente, llama al 112.";
+  if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
   if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
   return "Algo ha fallado: " + m;
 }
@@ -39,4 +41,35 @@ function traducirError(error) {
 function paginaDeVuelta() {
   const volver = new URLSearchParams(location.search).get("volver") || "";
   return /^[a-z0-9-]+\.html(\?[a-zA-Z0-9=&_-]*)?$/.test(volver) ? volver : "mi-cuenta.html";
+}
+
+// Convierte un teléfono al formato que entiende WhatsApp: solo números y con prefijo de país.
+// "600 11 22 33" → "34600112233" · "+44 7700 900123" → "447700900123"
+// Si no parece un teléfono válido, devuelve "" (y WhatsApp dejará elegir el contacto).
+function telefonoParaWhatsApp(telefono) {
+  if (!telefono) return "";
+  let numero = telefono.trim().replace(/^00/, "+");
+  const internacional = numero.startsWith("+");
+  numero = numero.replace(/\D/g, ""); // quita espacios, guiones, paréntesis…
+  if (!internacional && numero.length === 9) numero = "34" + numero; // número español sin prefijo
+  return numero.length >= 10 && numero.length <= 15 ? numero : "";
+}
+
+// Pide la ubicación al navegador (el móvil pregunta antes a la persona).
+// Devuelve {latitud, longitud} o null si no se puede o no quiere.
+function pedirUbicacion() {
+  return new Promise((resolver) => {
+    if (!navigator.geolocation) return resolver(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolver({ latitud: pos.coords.latitude, longitud: pos.coords.longitude }),
+      () => resolver(null),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+}
+
+// Lee el código de direcciones como alertapatas.es/p/K7X2QMPA (o ?codigo=K7X2QMPA)
+function codigoDeLaDireccion() {
+  const partes = location.pathname.split("/").filter(Boolean);
+  const codigo = partes.length >= 2 ? partes[1] : new URLSearchParams(location.search).get("codigo");
+  return (codigo || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
 }

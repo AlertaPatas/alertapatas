@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!--
+  placa.html: la página que se abre al ESCANEAR LA PLACA del collar.
+  Dirección: alertapatas.es/p/CODIGO (la regla está en el archivo _redirects).
+  Solo enseña lo que el propietario ha marcado como "👀 Todos".
+  OJO: aquí los archivos se enlazan con "/" delante (/estilos.css) porque
+  la página se abre desde /p/..., no desde la raíz.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>AlertaPatas · Placa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/estilos.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> 🐾</a>
+    </div>
+  </header>
+
+  <main class="pagina-simple publica">
+    <div class="contenedor contenedor--estrecho">
+      <p id="cargando" class="centrado texto-suave">Cargando…</p>
+
+      <!-- Si el código no existe -->
+      <div id="no-existe" class="centrado" hidden>
+        <p class="emoji-grande">🤔</p>
+        <h1>Esta placa no está activa</h1>
+        <p class="texto-suave">Puede que el código esté mal o que la placa se haya cambiado por otra.</p>
+      </div>
+
+      <div id="contenido" hidden>
+        <!-- Aviso rojo: solo en modo perdida -->
+        <section id="banda-perdida" class="banda-perdida" hidden>
+          <p class="banda-perdida__titulo">🚨 ¡Me he perdido!</p>
+          <p>Mi familia me está buscando<span id="perdida-desde"></span>.</p>
+          <p id="mensaje-perdida" class="banda-perdida__mensaje" hidden></p>
+        </section>
+
+        <div class="presentacion">
+          <img id="foto-principal" class="presentacion__foto" alt="" hidden>
+          <div id="emoji-especie" class="presentacion__emoji"></div>
+          <h1>Hola, soy <span id="nombre"></span></h1>
+        </div>
+
+        <!-- Contactar directamente (solo si el propietario lo permite) -->
+        <div id="contacto-directo" class="botones botones--centro" hidden>
+          <a id="boton-llamar" class="boton">📞 Llamar a mi familia</a>
+          <a id="boton-whatsapp" class="boton boton--whatsapp" target="_blank" rel="noopener">💬 WhatsApp</a>
+        </div>
+
+        <!-- Botón grande de aviso -->
+        <div class="botones botones--centro">
+          <button type="button" id="boton-encontrado" class="boton boton--grande">📍 <span class="nombre-mascota"></span>: ¡lo he encontrado!</button>
+        </div>
+
+        <p id="aviso" class="aviso" hidden></p>
+
+        <!-- Formulario de aviso -->
+        <form id="form-encontrado" class="formulario" hidden>
+          <h2>Avisa a su familia</h2>
+          <p class="grupo__nota">Todo es opcional. Cuanta más información, antes se reencontrarán.</p>
+          <label>Mensaje
+            <textarea name="mensaje" rows="3" maxlength="1000" placeholder="Ej.: Está conmigo en la puerta del supermercado, está bien."></textarea>
+          </label>
+          <label>Tu teléfono, para que te puedan llamar
+            <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
+          </label>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="ubicacion" checked>
+            <span><strong>Compartir mi ubicación</strong> para que sepan dónde está. Tu móvil te pedirá permiso.</span>
+          </label>
+          <button type="submit" class="boton">Enviar aviso</button>
+          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia.
+            <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
+        </form>
+
+        <!-- Lo que el propietario quiere que sepas -->
+        <section id="bloque-datos" class="formulario bloque" hidden>
+          <h2>Lo que debes saber de mí</h2>
+          <dl id="datos" class="datos"></dl>
+        </section>
+
+        <div id="otras-fotos" class="fotos bloque"></div>
+
+        <!-- Compartir (solo en modo perdida) -->
+        <div id="bloque-compartir" class="botones botones--centro" hidden>
+          <button type="button" id="boton-compartir" class="boton boton--secundario">📣 Compartir para ayudar a encontrarme</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/supabase.js"></script>
+  <script src="/js/conexion.js"></script>
+  <script src="/js/especies.js"></script>
+  <script src="/js/placa.js"></script>
+</body>
+</html>

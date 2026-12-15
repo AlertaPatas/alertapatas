@@ -18,7 +18,8 @@ let fotosABorrar = [];      // rutas de fotos quitadas, se borran al guardar
 
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
 const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "senas", "alergias",
-  "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion"];
+  "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "mensaje_perdida", "telefono_en_placa"];
+let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
 
 // Quién ve cada dato si el usuario no lo cambia.
 // "todos" = cualquiera que escanee la placa · "confianza" = solo personas de confianza
@@ -82,15 +83,17 @@ async function empezar() {
   document.getElementById("panel").hidden = false;
   formPerfil.email.value = data.session.user.email;
   // cargarPersonas y cargarCuidadas están en js/confianza.js
-  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas()]);
+  // cargarAvisos está en js/avisos.js
+  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos()]);
 }
 
 // ---------- 2. TUS DATOS ----------
 async function cargarPerfil() {
-  const { data, error } = await bd.from("propietarios").select("nombre, telefono").eq("id", usuarioId).single();
+  const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta").eq("id", usuarioId).single();
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   formPerfil.nombre.value = data.nombre || "";
   formPerfil.telefono.value = data.telefono || "";
+  codigoTarjeta = data.codigo_tarjeta;
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + " 👋";
 }
 
@@ -167,7 +170,17 @@ async function pintarMascotas() {
     editar.textContent = "Editar";
     editar.addEventListener("click", () => abrirFicha(m));
 
-    tarjeta.append(icono, texto, editar);
+    // Botón para descargar el PDF de su placa (está en js/pdfs.js)
+    const placa = document.createElement("button");
+    placa.className = "boton boton--pequeno boton--secundario";
+    placa.textContent = "🏷️ Placa";
+    placa.title = "Descargar el diseño de su placa con QR (PDF)";
+    placa.addEventListener("click", () => pdfPlaca(m));
+
+    const botones = document.createElement("div");
+    botones.className = "mascota__botones";
+    botones.append(editar, placa);
+    tarjeta.append(icono, texto, botones);
     lista.append(tarjeta);
   });
 }
@@ -323,6 +336,7 @@ async function abrirFicha(mascota) {
   const visibilidad = { ...VISIBILIDAD_POR_DEFECTO, ...(mascota ? mascota.visibilidad : {}) };
   CAMPOS_TEXTO.forEach((campo) => (formMascota[campo].value = mascota ? mascota[campo] || "" : ""));
   if (!mascota) formMascota.especie.value = "perro";
+  if (!formMascota.telefono_en_placa.value) formMascota.telefono_en_placa.value = "perdida";
   formMascota.modo_perdida.checked = mascota ? mascota.modo_perdida : false;
   formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) =>
     prepararBotonQuien(boton, visibilidad[boton.dataset.campo] || "confianza"));
@@ -350,7 +364,7 @@ function cerrarFicha() {
 }
 
 // Muestra solo una parte de la página (una ficha) u otra vez todo el panel
-const PARTES_PANEL = ["bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "form-perfil", "bloque-borrar"];
+const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "form-perfil", "bloque-borrar"];
 function mostrarSolo(parte) {
   PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = true));
   parte.hidden = false;
@@ -360,6 +374,7 @@ function mostrarTodo() {
   document.getElementById("ver-ficha").hidden = true;
   PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = false));
   document.getElementById("bloque-cuidadas").hidden = cuidadas.length === 0; // ver js/confianza.js
+  document.getElementById("bloque-avisos").hidden = avisos.length === 0;     // ver js/avisos.js
 }
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
@@ -430,6 +445,10 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
   mostrarAviso(aviso, "Ficha borrada.");
   cargarMascotas();
 });
+
+// ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
+document.getElementById("boton-pdf-puerta").addEventListener("click", () => pdfCartelPuerta(mascotas));
+document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjeta(codigoTarjeta));
 
 // ---------- 9. CERRAR SESIÓN ----------
 document.getElementById("boton-salir").addEventListener("click", async () => {

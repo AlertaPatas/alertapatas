@@ -15,13 +15,21 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `mi-cuenta.html` | El panel del propietario: sus mascotas, sus datos y borrar cuenta. |
 | `js/conexion.js` | Conecta la web con Supabase (la base de datos). |
 | `js/entrar.js`, `js/mi-cuenta.js` | Lo que hacen los botones de esas páginas. |
+| `placa.html` | La página que se abre al escanear la placa del collar (`/p/CODIGO`). |
+| `tarjeta.html` | La página que se abre al escanear la tarjeta del propietario (`/t/CODIGO`). |
+| `_redirects` | Reglas de Netlify para que `/p/...` y `/t/...` abran esas páginas. |
 | `invitacion.html` | Donde la persona de confianza acepta la invitación. |
 | `js/confianza.js` | Personas de confianza y "Mascotas que cuidas" en Mi cuenta. |
+| `js/placa.js` | Lo que hace la página de la placa. |
+| `js/avisos.js` | La lista de avisos en Mi cuenta. |
+| `js/pdfs.js` | Crea los PDF: cartel de puerta, placa y tarjeta. |
+| `js/jspdf.umd.min.js`, `js/qrcode.js` | Librerías para crear PDF y códigos QR (no hace falta tocarlas). |
 | `js/especies.js` | La lista de especies de la ficha de mascota. |
 | `js/supabase.js` | La librería oficial de Supabase (no hace falta tocarla). |
 | `supabase/01-fase1-cuentas-y-mascotas.sql` | Las tablas de la base de datos. Se pega en el SQL Editor de Supabase. |
 | `supabase/02-ficha-ampliada-y-fotos.sql` | Sexo, especies, quién ve cada dato, otros datos y fotos. Se pega después del 01. |
 | `supabase/03-personas-de-confianza.sql` | Personas de confianza e invitaciones. Se pega después del 02. |
+| `supabase/04-placa-tarjeta-y-avisos.sql` | Códigos de placa y tarjeta, avisos y páginas públicas del QR. Se pega después del 03. |
 
 ## Cómo verla en tu ordenador
 

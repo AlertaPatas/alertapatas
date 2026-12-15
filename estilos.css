@@ -349,3 +349,38 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .cabecera__botones { gap: 6px; }
   .cabecera__botones .boton--pequeno { padding: 6px 14px; font-size: 0.95rem; }
 }
+
+/* ========== AVISOS Y BOTONES DE LA TARJETA DE MASCOTA ========== */
+.mascota__botones { display: grid; gap: 8px; }
+.avisos { display: grid; gap: 14px; margin-top: 16px; }
+.aviso-item { background: var(--blanco); padding: 18px 22px; border-radius: var(--radio); box-shadow: var(--sombra); border-left: 8px solid #e4e0d8; }
+.aviso-item--nuevo { border-left-color: var(--amarillo); }
+.aviso-item--urgente { border-left-color: var(--coral); }
+.aviso-item h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.aviso-item p { margin: 0 0 6px; color: var(--gris); }
+.aviso-item__fecha { font-size: 0.85rem; }
+.aviso-item__mensaje { font-style: italic; color: var(--tinta) !important; }
+
+/* ========== PÁGINAS PÚBLICAS DEL QR (placa y tarjeta) ========== */
+.publica { padding-top: 32px; }
+.banda-perdida {
+  background: var(--coral); color: var(--blanco); border-radius: var(--radio);
+  padding: 20px 24px; margin-bottom: 24px; text-align: center; box-shadow: var(--sombra);
+}
+.banda-perdida p { margin: 0; }
+.banda-perdida__titulo { font-family: "Fredoka", sans-serif; font-size: 1.8rem; font-weight: 700; }
+.banda-perdida__mensaje { margin-top: 10px !important; background: rgba(255,255,255,0.18); padding: 10px 14px; border-radius: 12px; }
+.presentacion { text-align: center; margin-bottom: 20px; }
+.presentacion__foto { width: 180px; height: 180px; object-fit: cover; border-radius: 50%; border: 6px solid var(--blanco); box-shadow: var(--sombra); }
+.presentacion__emoji { font-size: 5rem; line-height: 1.2; }
+.presentacion h1 { margin-top: 12px; }
+.boton--grande { font-size: 1.25rem; padding: 18px 34px; }
+.datos .importante { color: #a3311a; font-weight: 700; }
+.emergencia {
+  background: #ffe3dc; border: 2px solid var(--coral); border-radius: var(--radio);
+  padding: 18px 22px; text-align: center; margin: 20px 0;
+}
+.emergencia p { margin: 0 0 10px; color: #a3311a; font-weight: 600; }
+/* Que las casillas nunca se salgan del formulario en el móvil */
+.formulario label { min-width: 0; }
+.formulario label > input:not([type="checkbox"]), .formulario label > select, .formulario label > textarea { width: 100%; min-width: 0; }
