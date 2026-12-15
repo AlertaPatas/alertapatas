@@ -2,7 +2,7 @@
   placa.js: lo que hace placa.html (la página del QR del collar)
   1. Lee el código de la dirección y pide a la base de datos lo que se puede enseñar
   2. Si está en modo perdida, avisa al dueño de que alguien ha escaneado la placa
-  3. Botón "¡Lo he encontrado!" → formulario con mensaje, teléfono y ubicación
+  3. Botón "He encontrado a [nombre]" → formulario con mensaje, teléfono y ubicación
 */
 const aviso = document.getElementById("aviso");
 const codigo = codigoDeLaDireccion();
@@ -133,7 +133,7 @@ async function pintarFotos() {
   });
 }
 
-// ---------- "¡Lo he encontrado!" ----------
+// ---------- "He encontrado a [nombre]" ----------
 const form = document.getElementById("form-encontrado");
 document.getElementById("boton-encontrado").addEventListener("click", () => {
   form.hidden = false;
