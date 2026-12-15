@@ -17,6 +17,18 @@ function textoInvitacion(persona) {
     "para que puedas cuidar de mis mascotas si algún día me pasa algo. Acepta aquí: " + enlaceInvitacion(persona);
 }
 
+// Convierte un teléfono al formato que entiende WhatsApp: solo números y con prefijo de país.
+// "600 11 22 33" → "34600112233" · "+44 7700 900123" → "447700900123"
+// Si no parece un teléfono válido, devuelve "" (y WhatsApp dejará elegir el contacto).
+function telefonoParaWhatsApp(telefono) {
+  if (!telefono) return "";
+  let numero = telefono.trim().replace(/^00/, "+");
+  const internacional = numero.startsWith("+");
+  numero = numero.replace(/\D/g, ""); // quita espacios, guiones, paréntesis…
+  if (!internacional && numero.length === 9) numero = "34" + numero; // número español sin prefijo
+  return numero.length >= 10 && numero.length <= 15 ? numero : "";
+}
+
 // Pequeña ayuda para crear elementos con texto (sin riesgo de colar código)
 function crear(etiqueta, clase, texto) {
   const el = document.createElement(etiqueta);
@@ -58,7 +70,9 @@ function pintarPersonas() {
     if (p.estado === "pendiente") {
       // Botones para mandar la invitación
       const whatsapp = crear("a", "boton boton--pequeno boton--whatsapp", "Enviar por WhatsApp");
-      whatsapp.href = "https://wa.me/?text=" + encodeURIComponent(textoInvitacion(p));
+      // Abre el chat con su número y el mensaje ya escrito: solo hay que pulsar enviar
+      whatsapp.href = "https://wa.me/" + telefonoParaWhatsApp(p.telefono) +
+        "?text=" + encodeURIComponent(textoInvitacion(p));
       whatsapp.target = "_blank";
       whatsapp.rel = "noopener";
       acciones.append(whatsapp);
