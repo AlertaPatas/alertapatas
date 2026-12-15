@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<!--
+  index.html es la PÁGINA DE INICIO de AlertaPatas.
+  Aquí va el CONTENIDO (textos, botones, formulario).
+  El ASPECTO (colores, tamaños, tipos de letra) está en estilos.css.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Hace que la página se vea bien en el móvil -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlertaPatas · Tu mascota, protegida pase lo que pase</title>
+  <!-- Texto que muestra Google debajo del título -->
+  <meta name="description" content="Cartel de puerta para emergencias, placa QR/NFC si tu mascota se pierde y tarjeta que avisa a tus personas de confianza si te pasa algo. Apúntate a la lista de espera.">
+  <!-- Tipos de letra de Google Fonts: Fredoka (títulos, divertida) e Inter (texto, elegante) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Conecta esta página con su archivo de diseño -->
+  <link rel="stylesheet" href="estilos.css">
+  <!-- Icono de la pestaña del navegador (una huella) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+</head>
+<body>
+
+  <!-- ========== 1. CABECERA ========== -->
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="#" class="logo">Alerta<span>Patas</span> 🐾</a>
+      <a href="#lista-espera" class="boton boton--pequeno">Apúntate</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ========== 2. PORTADA ========== -->
+    <section class="portada">
+      <div class="contenedor">
+        <p class="etiqueta">Muy pronto en España</p>
+        <h1>Tu mascota, protegida<br><span class="subrayado">pase lo que pase</span></h1>
+        <p class="portada__texto">
+          Tres formas sencillas de que esté a salvo: en casa, si se pierde
+          y si a ti te pasa algo.
+        </p>
+        <a href="#lista-espera" class="boton">Quiero ser de los primeros</a>
+      </div>
+    </section>
+
+    <!-- ========== 3. LOS 3 SERVICIOS ========== -->
+    <section class="servicios" id="servicios">
+      <div class="contenedor">
+        <h2>Tres protecciones, una tranquilidad</h2>
+
+        <!-- Cada <article> es una tarjeta de servicio -->
+        <div class="servicios__rejilla">
+
+          <article class="tarjeta tarjeta--coral">
+            <div class="tarjeta__icono">🏠</div>
+            <h3>Que lo salven si hay una emergencia en casa</h3>
+            <p>
+              Un cartel para la puerta que avisa a bomberos y vecinos de cuántas
+              mascotas hay dentro, sin datos que comprometan tu seguridad.
+            </p>
+            <p class="tarjeta__lema">«Ayúdanos a salir por patas»</p>
+          </article>
+
+          <article class="tarjeta tarjeta--amarillo">
+            <div class="tarjeta__icono">🐶</div>
+            <h3>Que me avisen si lo encuentran</h3>
+            <p>
+              Una placa con QR y NFC. Quien la encuentre la escanea con el móvil
+              y te llega un aviso al momento. Si se pierde, activas el
+              <strong>modo perdida</strong>.
+            </p>
+          </article>
+
+          <article class="tarjeta tarjeta--menta">
+            <div class="tarjeta__icono">🔑</div>
+            <h3>Que lo cuiden si me pasa algo</h3>
+            <p>
+              Una tarjeta o llavero que llevas contigo. Si sufres un accidente,
+              avisa a tus personas de confianza con todo lo que tu mascota necesita.
+            </p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 4. CÓMO FUNCIONA ========== -->
+    <section class="pasos">
+      <div class="contenedor">
+        <h2>Cómo funciona</h2>
+        <ol class="pasos__lista">
+          <li>
+            <span class="pasos__numero">1</span>
+            <h3>Registra a tu mascota</h3>
+            <p>Su nombre, sus cuidados y a quién avisar. Solo tú decides qué se muestra.</p>
+          </li>
+          <li>
+            <span class="pasos__numero">2</span>
+            <h3>Elige tu protección</h3>
+            <p>Cartel, placa, tarjeta o las tres. Puedes empezar con diseños imprimibles gratis.</p>
+          </li>
+          <li>
+            <span class="pasos__numero">3</span>
+            <h3>Vive tranquilo</h3>
+            <p>Si algo pasa, las personas adecuadas se enteran a tiempo.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ========== 5. LISTA DE ESPERA ========== -->
+    <section class="espera" id="lista-espera">
+      <div class="contenedor contenedor--estrecho">
+        <h2>Apúntate a la lista de espera</h2>
+        <p class="espera__texto">
+          Te avisaremos en cuanto AlertaPatas esté listo y tendrás ventajas
+          por ser de los primeros.
+        </p>
+
+        <!--
+          El formulario lo recoge NETLIFY automáticamente gracias a data-netlify="true".
+          Cuando alguien lo envía, Netlify guarda los datos y lleva a la persona a gracias.html.
+          "bot-field" es una trampa invisible para robots de spam.
+        -->
+        <form class="formulario" name="lista-espera" method="POST" action="/gracias.html"
+              data-netlify="true" netlify-honeypot="bot-field">
+          <input type="hidden" name="form-name" value="lista-espera">
+          <p class="oculto"><label>No rellenes esto: <input name="bot-field"></label></p>
+
+          <label>Tu nombre
+            <input type="text" name="nombre" required autocomplete="given-name">
+          </label>
+
+          <label>Tu email
+            <input type="email" name="email" required autocomplete="email">
+          </label>
+
+          <fieldset>
+            <legend>¿Qué mascotas tienes?</legend>
+            <label class="opcion"><input type="checkbox" name="mascotas" value="perro"> Perro</label>
+            <label class="opcion"><input type="checkbox" name="mascotas" value="gato"> Gato</label>
+            <label class="opcion"><input type="checkbox" name="mascotas" value="otro"> Otro</label>
+          </fieldset>
+
+          <label>¿Qué servicio te interesa más?
+            <select name="servicio">
+              <option value="cartel">Cartel de puerta para emergencias</option>
+              <option value="placa">Placa QR/NFC si se pierde</option>
+              <option value="tarjeta">Tarjeta por si me pasa algo</option>
+              <option value="todos">Los tres</option>
+            </select>
+          </label>
+
+          <label class="opcion opcion--privacidad">
+            <input type="checkbox" name="acepta-privacidad" required>
+            He leído y acepto la <a href="privacidad.html">política de privacidad</a>.
+          </label>
+
+          <button type="submit" class="boton">Quiero ser de los primeros</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========== 6. PIE DE PÁGINA ========== -->
+  <footer class="pie">
+    <div class="contenedor pie__dentro">
+      <p class="logo">Alerta<span>Patas</span> 🐾</p>
+      <p>
+        <a href="https://www.instagram.com/alertapatas" target="_blank" rel="noopener">Instagram</a> ·
+        <a href="mailto:alertapatas@gmail.com">alertapatas@gmail.com</a> ·
+        <a href="privacidad.html">Privacidad</a>
+      </p>
+      <p class="pie__pequeno">© 2026 AlertaPatas</p>
+    </div>
+  </footer>
+
+</body>
+</html>
