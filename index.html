@@ -27,7 +27,10 @@
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
       <a href="#" class="logo">Alerta<span>Patas</span> 🐾</a>
-      <a href="#lista-espera" class="boton boton--pequeno">Apúntate</a>
+      <div class="cabecera__botones">
+        <a href="entrar.html" id="enlace-cuenta" class="boton boton--pequeno boton--secundario">Entrar</a>
+        <a href="#lista-espera" class="boton boton--pequeno">Apúntate</a>
+      </div>
     </div>
   </header>
 
@@ -179,5 +182,19 @@
     </div>
   </footer>
 
+  <script>
+    // Si alguien llega aquí desde un enlace de email de Supabase (confirmar cuenta,
+    // nueva contraseña…), le pasamos a "Mi cuenta", que sabe leer ese enlace.
+    if (location.hash.includes("access_token") || location.hash.includes("error_description") ||
+        new URLSearchParams(location.search).has("code")) {
+      location.replace("mi-cuenta.html" + location.search + location.hash);
+    }
+    // Si ya ha entrado antes, el botón dice "Mi cuenta" en vez de "Entrar"
+    if (localStorage.getItem("sb-upioadobazfwtvhiyegp-auth-token")) {
+      const enlace = document.getElementById("enlace-cuenta");
+      enlace.textContent = "Mi cuenta";
+      enlace.href = "mi-cuenta.html";
+    }
+  </script>
 </body>
 </html>

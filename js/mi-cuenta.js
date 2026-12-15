@@ -71,6 +71,13 @@ async function empezar() {
     location.href = "entrar.html";
     return;
   }
+  // ¿Venía de una invitación y acaba de confirmar su email? La retomamos.
+  const invitacion = localStorage.getItem("invitacion_pendiente");
+  localStorage.removeItem("invitacion_pendiente"); // solo una vez
+  if (invitacion && /^[a-f0-9]{32}$/.test(invitacion)) {
+    location.href = "invitacion.html?codigo=" + invitacion;
+    return;
+  }
   usuarioId = data.session.user.id;
   document.getElementById("panel").hidden = false;
   formPerfil.email.value = data.session.user.email;

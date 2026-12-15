@@ -340,3 +340,12 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .botones--centro { justify-content: center; margin-top: 24px; }
 .formulario.bloque { padding: 36px; }
 @media (max-width: 480px) { .formulario, .formulario.bloque { padding: 24px; } }
+
+/* Botones de la cabecera de la página principal */
+.cabecera__botones { display: flex; gap: 10px; align-items: center; }
+.logo { white-space: nowrap; }
+@media (max-width: 480px) {
+  .logo { font-size: 1.3rem; }
+  .cabecera__botones { gap: 6px; }
+  .cabecera__botones .boton--pequeno { padding: 6px 14px; font-size: 0.95rem; }
+}

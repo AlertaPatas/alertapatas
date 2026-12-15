@@ -58,6 +58,7 @@
         return;
       }
       const inv = data[0];
+      if (inv.estado !== "pendiente") localStorage.removeItem("invitacion_pendiente");
       if (inv.estado !== "pendiente") {
         document.getElementById("titulo").textContent = "Esta invitación ya se ha aceptado";
         document.getElementById("texto").textContent = "Si eras tú, ya puedes ver sus mascotas en tu cuenta.";
@@ -78,6 +79,9 @@
       if (sesion.session) {
         document.getElementById("con-cuenta").hidden = false;
       } else {
+        // Guardamos el código: si al confirmar el email llega a otra página,
+        // "Mi cuenta" lo verá y le traerá de vuelta aquí para aceptar.
+        localStorage.setItem("invitacion_pendiente", codigo);
         const volver = encodeURIComponent("invitacion.html?codigo=" + codigo);
         document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
         document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
@@ -87,6 +91,7 @@
 
     document.getElementById("boton-aceptar").addEventListener("click", async () => {
       const { error } = await bd.rpc("aceptar_invitacion", { p_codigo: codigo });
+      localStorage.removeItem("invitacion_pendiente");
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       mostrarAviso(aviso, "¡Hecho! Ya eres persona de confianza. Te llevamos a tu cuenta…");
       setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
