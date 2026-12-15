@@ -15,8 +15,10 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `mi-cuenta.html` | El panel del propietario: sus mascotas, sus datos y borrar cuenta. |
 | `js/conexion.js` | Conecta la web con Supabase (la base de datos). |
 | `js/entrar.js`, `js/mi-cuenta.js` | Lo que hacen los botones de esas páginas. |
+| `js/especies.js` | La lista de especies de la ficha de mascota. |
 | `js/supabase.js` | La librería oficial de Supabase (no hace falta tocarla). |
 | `supabase/01-fase1-cuentas-y-mascotas.sql` | Las tablas de la base de datos. Se pega en el SQL Editor de Supabase. |
+| `supabase/02-ficha-ampliada-y-fotos.sql` | Sexo, especies, quién ve cada dato, otros datos y fotos. Se pega después del 01. |
 
 ## Cómo verla en tu ordenador
 
@@ -33,7 +35,7 @@ Netlify, en el apartado **Forms**.
 
 Las cuentas y las fichas de mascotas se guardan en [Supabase](https://supabase.com).
 Para preparar la base de datos, abre el proyecto en Supabase → **SQL Editor** →
-**New query**, pega el contenido de `supabase/01-fase1-cuentas-y-mascotas.sql` y pulsa **Run**.
+**New query**, pega el contenido de cada archivo de la carpeta `supabase/` **en orden** (01, 02…) y pulsa **Run**.
 
 En Supabase → **Authentication → URL Configuration** pon como **Site URL** la dirección
 de la web (la de Netlify) y añádela también en **Redirect URLs** con `/**` al final.

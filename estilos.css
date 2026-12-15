@@ -269,3 +269,40 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .formulario .grupo input, .formulario .grupo select, .formulario .grupo textarea { background: var(--blanco); }
 .formulario .interruptor { display: flex; gap: 10px; font-weight: 400; }
 .botones { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+
+/* ========== FICHA DE MASCOTA: "quién lo ve", otros datos y fotos ========== */
+.campo { display: grid; gap: 6px; }
+.campo__cabecera { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.campo__cabecera label { font-weight: 500; }
+
+/* Botón 👀 Todos / 🔒 Confianza */
+.quien {
+  flex-shrink: 0; font: inherit; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+  padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  background: #fff3cc; color: #7a5a00; border: 2px solid var(--amarillo);
+}
+.quien--confianza { background: #dcf7ee; color: #11694f; border-color: var(--menta); }
+.quien--fijo, .quien--ejemplo { cursor: default; display: inline-block; padding: 1px 10px; }
+
+/* Otros datos */
+.extras { display: grid; gap: 14px; }
+.extra { display: grid; gap: 8px; padding: 14px; background: var(--blanco); border-radius: 12px; }
+.formulario .extra__nombre { flex: 1; min-width: 0; font-weight: 600; }
+
+/* Fotos */
+.fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.foto { display: grid; gap: 8px; padding: 10px; background: var(--blanco); border-radius: 12px; }
+.foto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--crema); }
+.formulario .foto input { padding: 8px 10px; font-size: 0.9rem; }
+.foto__pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.foto__pie .enlace { font-size: 0.85rem; }
+.formulario label.boton { display: inline-block; justify-self: start; font-weight: 600; }
+.mascota__icono { overflow: hidden; }
+.mascota__icono img { width: 100%; height: 100%; object-fit: cover; }
+/* Evita que las cajas de "Otros datos" y "Fotos" se salgan de la pantalla en el móvil */
+.grupo { min-width: 0; }
+.fotos { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.extras, .extra, .foto { min-width: 0; }
+.formulario textarea { width: 100%; }
+.extra > *, .campo > *, .foto > * { min-width: 0; }
+.formulario .extra__nombre { width: 0; }

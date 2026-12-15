@@ -2,20 +2,69 @@
   mi-cuenta.js: lo que hace la página mi-cuenta.html
   1. Comprueba que la persona ha entrado (si no, la manda a entrar.html)
   2. Carga sus datos y sus mascotas
-  3. Guarda, edita y borra fichas de mascotas
+  3. Guarda, edita y borra fichas de mascotas (con datos extra y fotos)
 */
 const aviso = document.getElementById("aviso");
 const formMascota = document.getElementById("form-mascota");
 const formPerfil = document.getElementById("form-perfil");
 const bloqueMascotas = document.getElementById("bloque-mascotas");
 const bloqueBorrar = document.getElementById("bloque-borrar");
+const CARPETA_FOTOS = "fotos-mascotas";   // nombre de la carpeta de fotos en Supabase
+const MAX_FOTOS = 3;
+
+let usuarioId = null;
 let mascotas = [];          // las mascotas cargadas de la base de datos
 let editandoId = null;      // id de la mascota que se está editando (null = nueva)
+let fotosFicha = [];        // fotos de la ficha abierta: {ruta?, archivo?, vista, descripcion, visibilidad}
+let fotosABorrar = [];      // rutas de fotos quitadas, se borran al guardar
 
-const EMOJI = { perro: "🐶", gato: "🐱", otro: "🐾" };
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
-const CAMPOS_TEXTO = ["nombre", "especie", "raza", "fecha_nacimiento", "senas", "alergias",
+const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "senas", "alergias",
   "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion"];
+
+// Quién ve cada dato si el usuario no lo cambia.
+// "todos" = cualquiera que escanee la placa · "confianza" = solo personas de confianza
+const VISIBILIDAD_POR_DEFECTO = {
+  sexo: "todos", raza: "todos", senas: "todos", alergias: "todos",
+  veterinario_nombre: "todos", veterinario_telefono: "todos",
+  fecha_nacimiento: "confianza", dieta: "confianza", cuidados: "confianza", medicacion: "confianza",
+};
+const TEXTO_QUIEN = { todos: "👀 Todos", confianza: "🔒 Confianza" };
+
+// ---------- Rellenar la lista de especies ----------
+const selectEspecie = formMascota.especie;
+for (const [grupo, lista] of Object.entries(ESPECIES)) {
+  const optgroup = document.createElement("optgroup");
+  optgroup.label = grupo;
+  lista.forEach(([valor, texto, emoji]) => optgroup.append(new Option(emoji + " " + texto, valor)));
+  selectEspecie.append(optgroup);
+}
+
+// ---------- Botones "quién lo ve" ----------
+// Crea (o actualiza) un botón que cambia entre Todos y Confianza al pulsarlo
+function prepararBotonQuien(boton, valor) {
+  boton.dataset.valor = valor;
+  boton.textContent = TEXTO_QUIEN[valor];
+  boton.classList.toggle("quien--confianza", valor === "confianza");
+  boton.title = valor === "todos"
+    ? "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus personas de confianza."
+    : "Solo lo verán tus personas de confianza. Pulsa para que lo vea cualquiera.";
+}
+function crearBotonQuien(valor, alCambiar) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "quien";
+  prepararBotonQuien(boton, valor);
+  boton.addEventListener("click", () => {
+    prepararBotonQuien(boton, boton.dataset.valor === "todos" ? "confianza" : "todos");
+    if (alCambiar) alCambiar(boton.dataset.valor);
+  });
+  return boton;
+}
+formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) => {
+  boton.addEventListener("click", () =>
+    prepararBotonQuien(boton, boton.dataset.valor === "todos" ? "confianza" : "todos"));
+});
 
 // ---------- 1. ¿HA ENTRADO? ----------
 async function empezar() {
@@ -24,6 +73,7 @@ async function empezar() {
     location.href = "entrar.html";
     return;
   }
+  usuarioId = data.session.user.id;
   document.getElementById("panel").hidden = false;
   formPerfil.email.value = data.session.user.email;
   await Promise.all([cargarPerfil(), cargarMascotas()]);
@@ -40,10 +90,9 @@ async function cargarPerfil() {
 
 formPerfil.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const { data: { user } } = await bd.auth.getUser();
   const { error } = await bd.from("propietarios")
     .update({ nombre: formPerfil.nombre.value.trim(), telefono: formPerfil.telefono.value.trim() || null })
-    .eq("id", user.id);
+    .eq("id", usuarioId);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, "Tus datos se han guardado ✔");
   cargarPerfil();
@@ -57,10 +106,21 @@ async function cargarMascotas() {
   pintarMascotas();
 }
 
-function pintarMascotas() {
+// Las fotos son privadas: pedimos a Supabase enlaces que caducan en 1 hora
+async function enlacesDeFotos(rutas) {
+  if (rutas.length === 0) return {};
+  const { data, error } = await bd.storage.from(CARPETA_FOTOS).createSignedUrls(rutas, 3600);
+  if (error) return {};
+  const enlaces = {};
+  data.forEach((d) => { if (d.signedUrl) enlaces[d.path] = d.signedUrl; });
+  return enlaces;
+}
+
+async function pintarMascotas() {
   const lista = document.getElementById("lista-mascotas");
   lista.innerHTML = "";
   document.getElementById("sin-mascotas").hidden = mascotas.length > 0;
+  const portadas = await enlacesDeFotos(mascotas.filter((m) => m.fotos.length).map((m) => m.fotos[0].ruta));
 
   mascotas.forEach((m) => {
     // Creamos la tarjeta pieza a pieza con textContent: así nadie puede
@@ -70,13 +130,21 @@ function pintarMascotas() {
 
     const icono = document.createElement("div");
     icono.className = "mascota__icono";
-    icono.textContent = EMOJI[m.especie] || "🐾";
+    const portada = m.fotos.length && portadas[m.fotos[0].ruta];
+    if (portada) {
+      const img = document.createElement("img");
+      img.src = portada;
+      img.alt = "Foto de " + m.nombre;
+      icono.append(img);
+    } else {
+      icono.textContent = emojiDeEspecie(m.especie);
+    }
 
     const texto = document.createElement("div");
     const nombre = document.createElement("h3");
     nombre.textContent = m.nombre;
     const detalle = document.createElement("p");
-    detalle.textContent = m.raza || "Sin raza indicada";
+    detalle.textContent = [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · ");
     texto.append(nombre, detalle);
     if (m.modo_perdida) {
       const insignia = document.createElement("span");
@@ -95,16 +163,159 @@ function pintarMascotas() {
   });
 }
 
-// ---------- 4. ABRIR / CERRAR LA FICHA ----------
-function abrirFicha(mascota) {
+// ---------- 4. OTROS DATOS (los que añade el usuario) ----------
+const listaExtra = document.getElementById("lista-extra");
+
+function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza" }) {
+  const fila = document.createElement("div");
+  fila.className = "extra";
+
+  const cabecera = document.createElement("div");
+  cabecera.className = "campo__cabecera";
+  const nombre = document.createElement("input");
+  nombre.type = "text";
+  nombre.className = "extra__nombre";
+  nombre.placeholder = "Nombre del dato (ej.: Nº de chip)";
+  nombre.maxLength = 60;
+  nombre.required = true;
+  nombre.value = dato.nombre;
+  const quien = crearBotonQuien(dato.visibilidad || "confianza");
+  cabecera.append(nombre, quien);
+
+  const valor = document.createElement("textarea");
+  valor.className = "extra__valor";
+  valor.rows = 2;
+  valor.maxLength = 1000;
+  valor.placeholder = "Escribe aquí la información";
+  valor.value = dato.valor;
+
+  const quitar = document.createElement("button");
+  quitar.type = "button";
+  quitar.className = "enlace enlace--peligro";
+  quitar.textContent = "Quitar este dato";
+  quitar.addEventListener("click", () => { fila.remove(); actualizarBotonExtra(); });
+
+  fila.append(cabecera, valor, quitar);
+  listaExtra.append(fila);
+  actualizarBotonExtra();
+  return nombre;
+}
+function actualizarBotonExtra() {
+  document.getElementById("boton-anadir-extra").hidden = listaExtra.children.length >= 20;
+}
+document.getElementById("boton-anadir-extra").addEventListener("click", () => anadirFilaExtra().focus());
+
+function leerExtras() {
+  return [...listaExtra.querySelectorAll(".extra")]
+    .map((fila) => ({
+      nombre: fila.querySelector(".extra__nombre").value.trim(),
+      valor: fila.querySelector(".extra__valor").value.trim(),
+      visibilidad: fila.querySelector(".quien").dataset.valor,
+    }))
+    .filter((d) => d.nombre !== "");
+}
+
+// ---------- 5. FOTOS ----------
+const listaFotos = document.getElementById("lista-fotos");
+const entradaFoto = document.getElementById("f-foto");
+
+function pintarFotos() {
+  listaFotos.innerHTML = "";
+  fotosFicha.forEach((foto, i) => {
+    const caja = document.createElement("div");
+    caja.className = "foto";
+
+    const img = document.createElement("img");
+    img.src = foto.vista || "";
+    img.alt = foto.descripcion || "Foto " + (i + 1);
+
+    const descripcion = document.createElement("input");
+    descripcion.type = "text";
+    descripcion.placeholder = "¿Qué es? (ej.: su pienso)";
+    descripcion.maxLength = 120;
+    descripcion.value = foto.descripcion || "";
+    descripcion.addEventListener("input", () => (foto.descripcion = descripcion.value));
+
+    const quien = crearBotonQuien(foto.visibilidad, (v) => (foto.visibilidad = v));
+
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "enlace enlace--peligro";
+    quitar.textContent = "Quitar foto";
+    quitar.addEventListener("click", () => {
+      if (foto.ruta) fotosABorrar.push(foto.ruta);
+      fotosFicha.splice(i, 1);
+      pintarFotos();
+    });
+
+    const pie = document.createElement("div");
+    pie.className = "foto__pie";
+    pie.append(quien, quitar);
+    caja.append(img, descripcion, pie);
+    listaFotos.append(caja);
+  });
+  document.getElementById("boton-anadir-foto").hidden = fotosFicha.length >= MAX_FOTOS;
+}
+
+// Hace la foto más pequeña (máx. 1600 px) antes de subirla.
+// Así ocupa menos y, de paso, se borran los datos ocultos de la foto (como el GPS).
+function reducirFoto(archivo) {
+  return new Promise((resolver, fallar) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const lienzo = document.createElement("canvas");
+      lienzo.width = Math.round(img.width * escala);
+      lienzo.height = Math.round(img.height * escala);
+      lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      URL.revokeObjectURL(img.src);
+      lienzo.toBlob((blob) => (blob ? resolver(blob) : fallar()), "image/jpeg", 0.85);
+    };
+    img.onerror = () => fallar();
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+
+entradaFoto.addEventListener("change", async () => {
+  const archivo = entradaFoto.files[0];
+  entradaFoto.value = "";
+  if (!archivo || fotosFicha.length >= MAX_FOTOS) return;
+  try {
+    const reducida = await reducirFoto(archivo);
+    fotosFicha.push({ archivo: reducida, vista: URL.createObjectURL(reducida), descripcion: "", visibilidad: "todos" });
+    pintarFotos();
+  } catch {
+    mostrarAviso(aviso, "No hemos podido leer esa foto. Prueba con otra (JPG o PNG).", "error");
+  }
+});
+
+// ---------- 6. ABRIR / CERRAR LA FICHA ----------
+async function abrirFicha(mascota) {
   formMascota.reset();
   editandoId = mascota ? mascota.id : null;
   document.getElementById("titulo-ficha").textContent = mascota ? "Ficha de " + mascota.nombre : "Nueva mascota";
   document.getElementById("boton-borrar-mascota").hidden = !mascota;
-  if (mascota) {
-    CAMPOS_TEXTO.forEach((campo) => (formMascota[campo].value = mascota[campo] || ""));
-    formMascota.modo_perdida.checked = mascota.modo_perdida;
-  }
+
+  // Datos normales y su "quién lo ve"
+  const visibilidad = { ...VISIBILIDAD_POR_DEFECTO, ...(mascota ? mascota.visibilidad : {}) };
+  CAMPOS_TEXTO.forEach((campo) => (formMascota[campo].value = mascota ? mascota[campo] || "" : ""));
+  if (!mascota) formMascota.especie.value = "perro";
+  formMascota.modo_perdida.checked = mascota ? mascota.modo_perdida : false;
+  formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) =>
+    prepararBotonQuien(boton, visibilidad[boton.dataset.campo] || "confianza"));
+
+  // Otros datos
+  listaExtra.innerHTML = "";
+  (mascota ? mascota.campos_extra : []).forEach((dato) => anadirFilaExtra(dato));
+  actualizarBotonExtra();
+
+  // Fotos
+  fotosABorrar = [];
+  fotosFicha = (mascota ? mascota.fotos : []).map((f) => ({ ...f }));
+  const enlaces = await enlacesDeFotos(fotosFicha.map((f) => f.ruta));
+  fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
+  pintarFotos();
+
   bloqueMascotas.hidden = true;
   formPerfil.hidden = true;
   bloqueBorrar.hidden = true;
@@ -124,50 +335,85 @@ function cerrarFicha() {
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
 
-// ---------- 5. GUARDAR LA FICHA ----------
+// ---------- 7. GUARDAR LA FICHA ----------
 formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const boton = formMascota.querySelector("button[type=submit]");
+  boton.disabled = true;
+  boton.textContent = "Guardando…";
+  try {
+    await guardarFicha();
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Guardar ficha";
+  }
+});
+
+async function guardarFicha() {
   const ficha = {};
   CAMPOS_TEXTO.forEach((campo) => {
     const valor = formMascota[campo].value.trim();
     ficha[campo] = valor === "" ? null : valor; // vacío = sin dato
   });
   ficha.modo_perdida = formMascota.modo_perdida.checked;
+  ficha.visibilidad = {};
+  formMascota.querySelectorAll("button.quien[data-campo]").forEach((b) => (ficha.visibilidad[b.dataset.campo] = b.dataset.valor));
+  ficha.campos_extra = leerExtras();
 
-  const boton = formMascota.querySelector("button[type=submit]");
-  boton.disabled = true;
+  // Una mascota nueva necesita su id ya, para guardar sus fotos en su carpeta
+  const id = editandoId || crypto.randomUUID();
+
+  // Subimos las fotos nuevas
+  ficha.fotos = [];
+  for (const foto of fotosFicha) {
+    let ruta = foto.ruta;
+    if (!ruta) {
+      ruta = usuarioId + "/" + id + "/" + crypto.randomUUID() + ".jpg";
+      const { error } = await bd.storage.from(CARPETA_FOTOS).upload(ruta, foto.archivo, { contentType: "image/jpeg" });
+      if (error) return mostrarAviso(aviso, "No se ha podido subir una foto: " + traducirError(error), "error");
+      foto.ruta = ruta; // si luego falla otra cosa, no la volvemos a subir
+    }
+    ficha.fotos.push({ ruta, descripcion: (foto.descripcion || "").trim(), visibilidad: foto.visibilidad });
+  }
+
   const { error } = editandoId
-    ? await bd.from("mascotas").update(ficha).eq("id", editandoId)
-    : await bd.from("mascotas").insert(ficha);
-  boton.disabled = false;
-
+    ? await bd.from("mascotas").update(ficha).eq("id", id)
+    : await bd.from("mascotas").insert({ ...ficha, id });
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+
+  // Borramos de verdad las fotos que se quitaron
+  if (fotosABorrar.length) await bd.storage.from(CARPETA_FOTOS).remove(fotosABorrar);
+
   cerrarFicha();
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada ✔");
   cargarMascotas();
-});
+}
 
-// ---------- 6. BORRAR UNA MASCOTA ----------
+// ---------- 8. BORRAR UNA MASCOTA ----------
 document.getElementById("boton-borrar-mascota").addEventListener("click", async () => {
   const m = mascotas.find((x) => x.id === editandoId);
   if (!confirm("¿Seguro que quieres borrar la ficha de " + m.nombre + "?")) return;
   const { error } = await bd.from("mascotas").delete().eq("id", editandoId);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  if (m.fotos.length) await bd.storage.from(CARPETA_FOTOS).remove(m.fotos.map((f) => f.ruta));
   cerrarFicha();
   mostrarAviso(aviso, "Ficha borrada.");
   cargarMascotas();
 });
 
-// ---------- 7. CERRAR SESIÓN ----------
+// ---------- 9. CERRAR SESIÓN ----------
 document.getElementById("boton-salir").addEventListener("click", async () => {
   await bd.auth.signOut();
   location.href = "/";
 });
 
-// ---------- 8. BORRAR LA CUENTA ----------
+// ---------- 10. BORRAR LA CUENTA ----------
 document.getElementById("boton-borrar-cuenta").addEventListener("click", async () => {
-  const respuesta = prompt("Esto borra tu cuenta y todas tus mascotas para siempre.\nEscribe BORRAR para confirmar:");
+  const respuesta = prompt("Esto borra tu cuenta, todas tus mascotas y sus fotos para siempre.\nEscribe BORRAR para confirmar:");
   if (respuesta !== "BORRAR") return;
+  // Primero las fotos (la base de datos no puede borrarlas sola)
+  const rutas = mascotas.flatMap((m) => m.fotos.map((f) => f.ruta));
+  if (rutas.length) await bd.storage.from(CARPETA_FOTOS).remove(rutas);
   const { error } = await bd.rpc("borrar_mi_cuenta");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   await bd.auth.signOut();

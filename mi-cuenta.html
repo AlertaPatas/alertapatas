@@ -43,45 +43,90 @@
         <div id="lista-mascotas" class="mascotas"></div>
       </section>
 
-      <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ========== -->
+      <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
+        Al lado de cada dato hay un botón que dice QUIÉN puede verlo:
+          👀 Todos      → cualquiera que escanee la placa
+          🔒 Confianza  → solo tus personas de confianza
+        Al pulsarlo cambia de uno a otro. -->
       <form id="form-mascota" class="formulario" hidden>
         <h2 id="titulo-ficha">Nueva mascota</h2>
+        <p class="grupo__nota">Pulsa <span class="quien quien--ejemplo">👀 Todos</span> o
+          <span class="quien quien--ejemplo quien--confianza">🔒 Confianza</span> para elegir quién puede ver cada dato.
+          No pongas nunca tu dirección en un dato visible para todos.</p>
 
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-nombre">Nombre</label><span class="quien quien--fijo">👀 Todos</span></div>
+          <input id="f-nombre" type="text" name="nombre" required maxlength="60">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-especie">Especie</label><span class="quien quien--fijo">👀 Todos</span></div>
+          <select id="f-especie" name="especie">
+            <!-- La lista de especies la rellena js/mi-cuenta.js -->
+          </select>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-sexo">Sexo</label><button type="button" class="quien" data-campo="sexo"></button></div>
+          <select id="f-sexo" name="sexo">
+            <option value="">Sin indicar</option>
+            <option value="macho">Macho</option>
+            <option value="hembra">Hembra</option>
+            <option value="desconocido">No lo sé</option>
+          </select>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-raza">Raza o variedad</label><button type="button" class="quien" data-campo="raza"></button></div>
+          <input id="f-raza" type="text" name="raza" maxlength="80">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-fecha_nacimiento">Fecha de nacimiento (aproximada)</label><button type="button" class="quien" data-campo="fecha_nacimiento"></button></div>
+          <input id="f-fecha_nacimiento" type="date" name="fecha_nacimiento">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-senas">Color y señas para reconocerla</label><button type="button" class="quien" data-campo="senas"></button></div>
+          <textarea id="f-senas" name="senas" rows="2" maxlength="500" placeholder="Ej.: marrón con una mancha blanca en el pecho"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-alergias">Alergias</label><button type="button" class="quien" data-campo="alergias"></button></div>
+          <textarea id="f-alergias" name="alergias" rows="2" maxlength="500" placeholder="Ej.: alérgico al pollo"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-veterinario_nombre">Veterinario (nombre o clínica)</label><button type="button" class="quien" data-campo="veterinario_nombre"></button></div>
+          <input id="f-veterinario_nombre" type="text" name="veterinario_nombre" maxlength="120">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-veterinario_telefono">Teléfono del veterinario</label><button type="button" class="quien" data-campo="veterinario_telefono"></button></div>
+          <input id="f-veterinario_telefono" type="tel" name="veterinario_telefono" maxlength="30">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-dieta">Dieta</label><button type="button" class="quien" data-campo="dieta"></button></div>
+          <textarea id="f-dieta" name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-cuidados">Cuidados</label><button type="button" class="quien" data-campo="cuidados"></button></div>
+          <textarea id="f-cuidados" name="cuidados" rows="2" maxlength="1000" placeholder="Paseos, manías, miedos…"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-medicacion">Medicación</label><button type="button" class="quien" data-campo="medicacion"></button></div>
+          <textarea id="f-medicacion" name="medicacion" rows="2" maxlength="1000" placeholder="Nombre, dosis y horario"></textarea>
+        </div>
+
+        <!-- Datos que añade el propio usuario (nº de chip, seguro, etc.) -->
         <fieldset class="grupo">
-          <legend>🐾 Lo básico</legend>
-          <label>Nombre
-            <input type="text" name="nombre" required maxlength="60">
-          </label>
-          <label>Especie
-            <select name="especie">
-              <option value="perro">Perro</option>
-              <option value="gato">Gato</option>
-              <option value="otro">Otro</option>
-            </select>
-          </label>
-          <label>Raza <input type="text" name="raza" maxlength="80"></label>
-          <label>Fecha de nacimiento (aproximada) <input type="date" name="fecha_nacimiento"></label>
-          <label>Color y señas para reconocerla
-            <textarea name="senas" rows="2" maxlength="500" placeholder="Ej.: marrón con una mancha blanca en el pecho"></textarea>
-          </label>
+          <legend>➕ Otros datos</legend>
+          <p class="grupo__nota">Añade lo que quieras: nº de chip, seguro, comportamiento con otros animales…</p>
+          <div id="lista-extra" class="extras"></div>
+          <button type="button" id="boton-anadir-extra" class="boton boton--pequeno boton--secundario">+ Añadir otro dato</button>
         </fieldset>
 
-        <fieldset class="grupo grupo--publico">
-          <legend>👀 Lo que verá quien la encuentre</legend>
-          <p class="grupo__nota">Cualquiera que escanee su placa podrá ver esto. No pongas tu dirección.</p>
-          <label>Alergias
-            <textarea name="alergias" rows="2" maxlength="500" placeholder="Ej.: alérgico al pollo"></textarea>
+        <!-- Hasta 3 fotos: de la mascota, de su pienso, de sus medicinas… -->
+        <fieldset class="grupo">
+          <legend>📷 Fotos <small>(hasta 3, opcional)</small></legend>
+          <p class="grupo__nota">De tu mascota o de cosas útiles: su pienso, sus medicinas, su arnés…</p>
+          <div id="lista-fotos" class="fotos"></div>
+          <label id="boton-anadir-foto" class="boton boton--pequeno boton--secundario">
+            + Añadir foto
+            <input type="file" id="f-foto" accept="image/*" hidden>
           </label>
-          <label>Veterinario (nombre o clínica) <input type="text" name="veterinario_nombre" maxlength="120"></label>
-          <label>Teléfono del veterinario <input type="tel" name="veterinario_telefono" maxlength="30"></label>
-        </fieldset>
-
-        <fieldset class="grupo grupo--privado">
-          <legend>🔒 Solo para tus personas de confianza</legend>
-          <p class="grupo__nota">Esto solo lo verán las personas que tú elijas (llegará en la siguiente fase).</p>
-          <label>Dieta <textarea name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea></label>
-          <label>Cuidados <textarea name="cuidados" rows="2" maxlength="1000" placeholder="Paseos, manías, miedos…"></textarea></label>
-          <label>Medicación <textarea name="medicacion" rows="2" maxlength="1000" placeholder="Nombre, dosis y horario"></textarea></label>
         </fieldset>
 
         <label class="opcion interruptor">
@@ -117,6 +162,7 @@
 
   <script src="js/supabase.js"></script>
   <script src="js/conexion.js"></script>
+  <script src="js/especies.js"></script>
   <script src="js/mi-cuenta.js"></script>
 </body>
 </html>
