@@ -33,6 +33,7 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `supabase/04-placa-tarjeta-y-avisos.sql` | Códigos de placa y tarjeta, avisos y páginas públicas del QR. Se pega después del 03. |
 | `supabase/05-confianza-ve-avisos.sql` | Tus personas de confianza ven también los avisos de "la han encontrado" (con mapa). Se pega después del 04. |
 | `supabase/06-avisos-en-tiempo-real.sql` | Los avisos nuevos aparecen solos en Mi cuenta, sin refrescar. Se pega después del 05. |
+| `supabase/emails/` | Emails en español (confirmar cuenta, cambiar contraseña, cambiar email, enlace de acceso). Se pegan en Supabase → Authentication → Emails. El asunto está en la primera línea. |
 
 ## Cómo verla en tu ordenador
 
