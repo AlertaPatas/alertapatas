@@ -187,3 +187,85 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .pagina-simple h2 { text-align: left; font-size: 1.4rem; margin-top: 1.5em; }
 .centrado { text-align: center; }
 .emoji-grande { font-size: 4rem; margin: 0; }
+
+/* ========== CUENTAS: entrar, crear cuenta y mi cuenta ========== */
+/* Lo que lleva el atributo "hidden" no se ve nunca (aunque tenga otro estilo) */
+[hidden] { display: none !important; }
+
+/* Pestañas de entrar.html */
+.pestanas { display: flex; gap: 8px; margin-bottom: 20px; }
+.pestana {
+  flex: 1; font: inherit; font-family: "Fredoka", sans-serif; font-weight: 600;
+  padding: 12px; border: 2px solid #e4e0d8; border-radius: 999px;
+  background: var(--blanco); color: var(--tinta); cursor: pointer;
+}
+.pestana.activa { background: var(--tinta); border-color: var(--tinta); color: var(--blanco); }
+
+/* Cajas de mensaje: verde si va bien, roja si hay error */
+.aviso { padding: 14px 18px; border-radius: 12px; font-weight: 500; }
+.aviso--ok { background: #dcf7ee; color: #11694f; }
+.aviso--error { background: #ffe3dc; color: #a3311a; }
+
+/* Botón que parece un enlace */
+.enlace {
+  background: none; border: none; padding: 0; font: inherit;
+  color: var(--gris); text-decoration: underline; cursor: pointer; justify-self: start;
+}
+.enlace--peligro { color: #c0392b; }
+
+.boton--secundario {
+  background: var(--blanco); color: var(--tinta);
+  border: 2px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta);
+}
+.boton--secundario:hover { box-shadow: 0 6px 0 var(--tinta); }
+.boton:disabled { opacity: 0.6; cursor: wait; }
+
+/* Más tipos de casillas para los formularios */
+.formulario input[type="password"],
+.formulario input[type="tel"],
+.formulario input[type="date"],
+.formulario textarea {
+  font: inherit; padding: 12px 14px;
+  border: 2px solid #e4e0d8; border-radius: 12px; background: var(--crema);
+}
+.formulario textarea { resize: vertical; }
+.formulario input:disabled { color: var(--gris); }
+.formulario textarea:focus { outline: none; border-color: var(--coral); }
+.formulario h1, .formulario h2 { text-align: left; margin: 0; }
+
+/* Partes de mi-cuenta.html */
+.bloque { margin-top: 40px; padding: 0; }
+.bloque__titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bloque__titulo h2 { margin: 0; }
+.texto-suave { color: var(--gris); }
+.peligro { border-top: 2px dashed #e4e0d8; padding-top: 24px; }
+.peligro h2 { text-align: left; font-size: 1.3rem; }
+
+/* Tarjetas de mascota */
+.mascotas { display: grid; gap: 16px; margin-top: 20px; }
+.mascota {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px;
+  background: var(--blanco); padding: 18px 22px; border-radius: var(--radio);
+  box-shadow: var(--sombra); border-left: 8px solid var(--menta);
+}
+.mascota--perdida { border-left-color: var(--coral); }
+.mascota h3 { margin: 0; }
+.mascota p { margin: 0; color: var(--gris); }
+.mascota__icono {
+  font-size: 2rem; width: 56px; height: 56px; display: grid; place-items: center;
+  background: var(--crema); border-radius: 50%;
+}
+.insignia {
+  display: inline-block; margin-top: 4px; padding: 2px 12px; border-radius: 999px;
+  background: var(--coral); color: var(--blanco); font-size: 0.85rem; font-weight: 600;
+}
+
+/* Grupos de la ficha de mascota */
+.grupo { display: grid; gap: 16px; padding: 20px; border-radius: 16px; background: var(--crema); }
+.grupo legend { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.15rem; padding: 0 6px; }
+.grupo__nota { margin: 0; font-size: 0.9rem; color: var(--gris); }
+.grupo--publico { border: 2px solid var(--amarillo); }
+.grupo--privado { border: 2px solid var(--menta); }
+.formulario .grupo input, .formulario .grupo select, .formulario .grupo textarea { background: var(--blanco); }
+.formulario .interruptor { display: flex; gap: 10px; font-weight: 400; }
+.botones { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
