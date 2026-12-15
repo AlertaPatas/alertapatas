@@ -55,7 +55,7 @@ document.getElementById("form-registro").addEventListener("submit", (e) => {
       password: f.contrasena.value,
       options: {
         // Adónde lleva el enlace del email de confirmación
-        emailRedirectTo: location.origin + "/" + paginaDeVuelta(),
+        emailRedirectTo: location.origin + "/mi-cuenta.html",
         // Estos datos los copia la base de datos a la tabla "propietarios"
         data: {
           nombre: f.nombre.value.trim(),
