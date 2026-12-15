@@ -412,3 +412,9 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .ficha-perdida__titulo { margin: 0 0 6px; font-weight: 700; color: #a3311a; }
 .ficha-perdida__mensaje { margin: 0 0 10px; font-style: italic; }
 .ficha-perdida .botones { margin-top: 8px; }
+
+/* Barra para activar notificaciones y aviso recién llegado */
+.barra-notificaciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between;
+  background: #fff3cf; border-radius: 14px; padding: 12px 18px; margin-bottom: 20px; font-weight: 500; }
+.aviso-item--recien { animation: recien 1s ease-in-out 3; }
+@keyframes recien { 50% { box-shadow: 0 0 0 6px rgba(255, 201, 60, 0.6); } }

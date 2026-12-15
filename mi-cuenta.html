@@ -37,6 +37,12 @@
       <p id="aviso" class="aviso" hidden></p>
 
       <!-- ========== 1a. AVISOS (alguien ha encontrado a tu mascota, etc.) ========== -->
+      <!-- Barra para activar las notificaciones del sistema (solo si el navegador las permite) -->
+      <div id="barra-notificaciones" class="barra-notificaciones" hidden>
+        <span>🔔 ¿Te avisamos al momento, aunque estés en otra pestaña o app?</span>
+        <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
+      </div>
+
       <section class="bloque" id="bloque-avisos" hidden>
         <h2>🔔 Avisos</h2>
         <div id="lista-avisos" class="avisos"></div>

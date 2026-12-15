@@ -148,3 +148,82 @@ async function mostrarMapa(caja, a) {
   ir.rel = "noopener";
   caja.append(ir);
 }
+
+// ---------- Avisos al momento, sin refrescar la página ----------
+// Supabase nos "empuja" cada aviso nuevo en cuanto se crea (Realtime).
+// Solo llegan los avisos que la persona tiene permiso para ver (las mismas reglas de siempre).
+// Cuando llega uno: aparece arriba de la lista, suena un "ding", la pestaña muestra (1)
+// y, si están activadas, sale una notificación del sistema.
+let avisosSinVer = 0;
+const tituloOriginal = document.title;
+
+function escucharAvisos() {
+  bd.channel("avisos-nuevos")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "avisos" }, avisoNuevo)
+    .subscribe();
+  // Por si el móvil "duerme" la conexión: al volver a la pestaña, recargamos la lista
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      avisosSinVer = 0;
+      document.title = tituloOriginal;
+      cargarAvisos();
+    }
+  });
+  prepararBarraNotificaciones();
+}
+
+async function avisoNuevo(cambio) {
+  await cargarAvisos();                               // trae el aviso con el nombre de la mascota
+  const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
+  const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "🔔 Tienes un aviso nuevo";
+
+  // 1. Mensaje destacado arriba y la tarjeta del aviso parpadea
+  mostrarAviso(aviso, "🔔 Aviso nuevo: " + texto.replace(/^\S+\s/, ""));   // "aviso" está en mi-cuenta.js
+  const tarjeta = document.querySelector("#lista-avisos .aviso-item");
+  if (tarjeta) tarjeta.classList.add("aviso-item--recien");
+
+  // 2. Un "ding"
+  sonarDing();
+
+  // 3. Si la pestaña no está a la vista: (1) en el título y notificación del sistema
+  if (document.visibilityState !== "visible") {
+    avisosSinVer++;
+    document.title = "(" + avisosSinVer + ") " + tituloOriginal;
+    if ("Notification" in window && Notification.permission === "granted") {
+      const registro = await navigator.serviceWorker?.getRegistration();
+      const opciones = { body: a.mensaje || "Entra para ver los detalles", icon: "/iconos/icono-192.png",
+        tag: "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
+      if (registro) registro.showNotification(texto, opciones);
+      else new Notification(texto, opciones);
+    }
+  }
+}
+
+// Un "ding" corto hecho con el propio navegador (sin archivos de sonido)
+function sonarDing() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach((frecuencia, i) => {
+      const nota = ctx.createOscillator();
+      const volumen = ctx.createGain();
+      nota.frequency.value = frecuencia;
+      const empieza = ctx.currentTime + i * 0.15;
+      volumen.gain.setValueAtTime(0.2, empieza);
+      volumen.gain.exponentialRampToValueAtTime(0.001, empieza + 0.4);
+      nota.connect(volumen).connect(ctx.destination);
+      nota.start(empieza);
+      nota.stop(empieza + 0.4);
+    });
+  } catch (e) { /* si el navegador no deja sonar, no pasa nada */ }
+}
+
+// Barra "Activar notificaciones": solo si el navegador las permite y aún no se ha decidido
+function prepararBarraNotificaciones() {
+  const barra = document.getElementById("barra-notificaciones");
+  barra.hidden = !("Notification" in window) || Notification.permission !== "default";
+  document.getElementById("boton-notificaciones").onclick = async () => {
+    const respuesta = await Notification.requestPermission();
+    barra.hidden = true;
+    if (respuesta === "granted") mostrarAviso(aviso, "🔔 ¡Hecho! Te avisaremos al momento mientras tengas AlertaPatas abierta.");
+  };
+}

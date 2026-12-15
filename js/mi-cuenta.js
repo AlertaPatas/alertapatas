@@ -85,6 +85,7 @@ async function empezar() {
   // cargarPersonas y cargarCuidadas están en js/confianza.js
   // cargarAvisos está en js/avisos.js
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos()]);
+  escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 
 // ---------- 2. TUS DATOS ----------
