@@ -15,10 +15,13 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `mi-cuenta.html` | El panel del propietario: sus mascotas, sus datos y borrar cuenta. |
 | `js/conexion.js` | Conecta la web con Supabase (la base de datos). |
 | `js/entrar.js`, `js/mi-cuenta.js` | Lo que hacen los botones de esas páginas. |
+| `invitacion.html` | Donde la persona de confianza acepta la invitación. |
+| `js/confianza.js` | Personas de confianza y "Mascotas que cuidas" en Mi cuenta. |
 | `js/especies.js` | La lista de especies de la ficha de mascota. |
 | `js/supabase.js` | La librería oficial de Supabase (no hace falta tocarla). |
 | `supabase/01-fase1-cuentas-y-mascotas.sql` | Las tablas de la base de datos. Se pega en el SQL Editor de Supabase. |
 | `supabase/02-ficha-ampliada-y-fotos.sql` | Sexo, especies, quién ve cada dato, otros datos y fotos. Se pega después del 01. |
+| `supabase/03-personas-de-confianza.sql` | Personas de confianza e invitaciones. Se pega después del 02. |
 
 ## Cómo verla en tu ordenador
 

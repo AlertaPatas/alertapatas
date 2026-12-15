@@ -306,3 +306,37 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .formulario textarea { width: 100%; }
 .extra > *, .campo > *, .foto > * { min-width: 0; }
 .formulario .extra__nombre { width: 0; }
+
+/* ========== MODO PERDIDA Y PERSONAS DE CONFIANZA ========== */
+/* Etiqueta-botón de la lista de mascotas: 🏠 En casa / 🚨 Perdida */
+.etiqueta-perdida {
+  display: inline-block; margin-top: 6px; font: inherit; font-size: 0.85rem; font-weight: 600;
+  padding: 3px 12px; border-radius: 999px; cursor: pointer;
+  background: #dcf7ee; color: #11694f; border: 2px solid var(--menta);
+}
+.etiqueta-perdida--activa { background: var(--coral); color: var(--blanco); border-color: var(--coral); }
+span.etiqueta-perdida { cursor: default; }
+
+/* Tarjetas de personas de confianza */
+.personas { display: grid; gap: 14px; margin: 16px 0; }
+.persona { background: var(--blanco); padding: 18px 22px; border-radius: var(--radio); box-shadow: var(--sombra); }
+.persona__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.persona h3 { margin: 0; }
+.persona p { margin: 0; color: var(--gris); font-size: 0.95rem; word-break: break-word; }
+.persona__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.estado { flex-shrink: 0; font-size: 0.85rem; font-weight: 600; padding: 3px 12px; border-radius: 999px; background: #fff3cc; color: #7a5a00; }
+.estado--ok { background: #dcf7ee; color: #11694f; }
+.boton--whatsapp { background: #25d366; box-shadow: 0 4px 0 #1a9e4b; }
+.boton--whatsapp:hover { box-shadow: 0 6px 0 #1a9e4b; }
+.formulario--compacto { padding: 24px; }
+.formulario--compacto h3 { margin: 0; }
+
+/* Ficha de solo lectura */
+.datos { display: grid; gap: 4px 16px; margin: 0; }
+.datos dt { font-weight: 600; margin-top: 10px; }
+.datos dd { margin: 0; color: var(--gris); white-space: pre-line; }
+figure.foto { margin: 0; }
+figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
+.botones--centro { justify-content: center; margin-top: 24px; }
+.formulario.bloque { padding: 36px; }
+@media (max-width: 480px) { .formulario, .formulario.bloque { padding: 24px; } }

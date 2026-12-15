@@ -43,6 +43,52 @@
         <div id="lista-mascotas" class="mascotas"></div>
       </section>
 
+      <!-- ========== 1b. TUS PERSONAS DE CONFIANZA ========== -->
+      <section class="bloque" id="bloque-confianza">
+        <div class="bloque__titulo">
+          <h2>Tus personas de confianza</h2>
+          <button id="boton-anadir-persona" class="boton boton--pequeno">+ Añadir persona</button>
+        </div>
+        <p class="texto-suave">Podrán ver la ficha completa de tus mascotas (también lo marcado como 🔒 Confianza)
+          y serán a quienes avisemos si te pasa algo.</p>
+        <p id="sin-personas" class="texto-suave" hidden>Todavía no has añadido a nadie.</p>
+        <!-- Aquí js/confianza.js pinta una tarjeta por cada persona -->
+        <div id="lista-personas" class="personas"></div>
+
+        <!-- Formulario para añadir a una persona -->
+        <form id="form-persona" class="formulario formulario--compacto" hidden>
+          <h3>Nueva persona de confianza</h3>
+          <label>Nombre <input type="text" name="nombre" required maxlength="80"></label>
+          <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: hermana, vecino, amiga"></label>
+          <label>Email <input type="email" name="email" maxlength="120"></label>
+          <label>Teléfono <input type="tel" name="telefono" maxlength="30"></label>
+          <p class="grupo__nota">Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada.
+            Asegúrate de que está de acuerdo en que guardes sus datos.</p>
+          <div class="botones">
+            <button type="submit" class="boton">Guardar y crear invitación</button>
+            <button type="button" id="boton-cancelar-persona" class="boton boton--secundario">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ========== 1c. MASCOTAS QUE CUIDAS (si alguien te ha elegido) ========== -->
+      <section class="bloque" id="bloque-cuidadas" hidden>
+        <h2>Mascotas que cuidas</h2>
+        <p class="texto-suave">Te han elegido como persona de confianza. Puedes ver toda su información.</p>
+        <div id="lista-cuidadas" class="mascotas"></div>
+      </section>
+
+      <!-- ========== 1d. FICHA PARA LEER (persona de confianza) ========== -->
+      <section class="bloque formulario" id="ver-ficha" hidden>
+        <h2 id="ver-ficha-titulo"></h2>
+        <p id="ver-ficha-dueno" class="texto-suave"></p>
+        <div id="ver-ficha-fotos" class="fotos"></div>
+        <dl id="ver-ficha-datos" class="datos"></dl>
+        <div class="botones">
+          <button type="button" id="boton-cerrar-ver" class="boton boton--secundario">Volver</button>
+        </div>
+      </section>
+
       <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
         Al lado de cada dato hay un botón que dice QUIÉN puede verlo:
           👀 Todos      → cualquiera que escanee la placa
@@ -163,6 +209,7 @@
   <script src="js/supabase.js"></script>
   <script src="js/conexion.js"></script>
   <script src="js/especies.js"></script>
+  <script src="js/confianza.js"></script>
   <script src="js/mi-cuenta.js"></script>
 </body>
 </html>
