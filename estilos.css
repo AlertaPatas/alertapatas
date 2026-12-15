@@ -384,3 +384,25 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 /* Que las casillas nunca se salgan del formulario en el móvil */
 .formulario label { min-width: 0; }
 .formulario label > input:not([type="checkbox"]), .formulario label > select, .formulario label > textarea { width: 100%; min-width: 0; }
+
+/* Mapa de un aviso (sitio donde han encontrado a la mascota) */
+.mapa-aviso { margin-top: 14px; }
+.mapa-aviso__mapa { height: 260px; border-radius: 12px; overflow: hidden; z-index: 0; }
+.mapa-aviso__ir { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--coral); }
+.marcador { display: flex; flex-direction: column; align-items: center; width: 120px; }
+.marcador__foto {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 4px solid var(--coral); background: var(--crema, #fff8ef) center / cover no-repeat;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  display: flex; align-items: center; justify-content: center; font-size: 28px;
+  position: relative;
+}
+.marcador__foto::after {   /* el piquito que señala el sitio exacto */
+  content: ""; position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
+  border: 8px solid transparent; border-top: 10px solid var(--coral);
+}
+.marcador__nombre {
+  margin-bottom: 4px; padding: 2px 8px; border-radius: 999px;
+  background: var(--tinta, #1d2440); color: #fff; font: 600 12px/1.4 Inter, sans-serif;
+  white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis;
+}

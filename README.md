@@ -24,6 +24,7 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `js/avisos.js` | La lista de avisos en Mi cuenta. |
 | `js/pdfs.js` | Crea los PDF: cartel de puerta, placa y tarjeta. |
 | `js/jspdf.umd.min.js`, `js/qrcode.js` | Librerías para crear PDF y códigos QR (no hace falta tocarlas). |
+| `js/leaflet/` | Librería de mapas (Leaflet + OpenStreetMap) para ver dónde han encontrado a la mascota. |
 | `js/especies.js` | La lista de especies de la ficha de mascota. |
 | `js/supabase.js` | La librería oficial de Supabase (no hace falta tocarla). |
 | `supabase/01-fase1-cuentas-y-mascotas.sql` | Las tablas de la base de datos. Se pega en el SQL Editor de Supabase. |

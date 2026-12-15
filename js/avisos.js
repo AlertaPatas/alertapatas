@@ -17,7 +17,7 @@ const TEXTO_AVISO = {
 
 async function cargarAvisos() {
   const { data, error } = await bd.from("avisos")
-    .select("*, mascotas(nombre), propietarios(nombre)")
+    .select("*, mascotas(nombre, especie, fotos), propietarios(nombre)")
     .order("creado_en", { ascending: false })
     .limit(30);
   if (error) return; // si aún no se ha ejecutado el SQL 04, simplemente no se ven avisos
@@ -47,11 +47,17 @@ function pintarAvisos() {
       llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
       acciones.append(llamar);
     }
+    let cajaMapa = null;
     if (a.latitud !== null && a.longitud !== null) {
-      const mapa = crear("a", "boton boton--pequeno boton--secundario", "🗺️ Ver en el mapa");
-      mapa.href = "https://www.google.com/maps?q=" + a.latitud + "," + a.longitud;
-      mapa.target = "_blank";
-      mapa.rel = "noopener";
+      cajaMapa = crear("div", "mapa-aviso");
+      cajaMapa.hidden = true;
+      const mapa = crear("button", "boton boton--pequeno boton--secundario", "🗺️ Ver en el mapa");
+      mapa.type = "button";
+      mapa.addEventListener("click", () => {
+        cajaMapa.hidden = !cajaMapa.hidden;
+        mapa.textContent = cajaMapa.hidden ? "🗺️ Ver en el mapa" : "🗺️ Ocultar el mapa";
+        if (!cajaMapa.hidden) mostrarMapa(cajaMapa, a);
+      });
       acciones.append(mapa);
     }
     // Solo el dueño del aviso puede marcarlo como leído o borrarlo
@@ -74,6 +80,66 @@ function pintarAvisos() {
       acciones.append(borrar);
     }
     tarjeta.append(acciones);
+    if (cajaMapa) tarjeta.append(cajaMapa);
     lista.append(tarjeta);
   });
+}
+
+// ---------- Mapa con el sitio donde la han encontrado ----------
+// Usa Leaflet (js/leaflet/) con los mapas gratuitos de OpenStreetMap.
+// El marcador es la foto de la mascota en un círculo con su nombre debajo
+// (o una huella si no tiene foto).
+async function cargarLeaflet() {
+  if (window.L) return;
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "/js/leaflet/leaflet.css";
+  document.head.append(css);
+  await cargarScript("/js/leaflet/leaflet.js");   // cargarScript está en js/pdfs.js
+}
+
+async function fotoDeLaMascota(mascota) {
+  if (!mascota || !mascota.fotos || mascota.fotos.length === 0) return null;
+  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(mascota.fotos[0].ruta, 3600);
+  return data ? data.signedUrl : null;
+}
+
+async function mostrarMapa(caja, a) {
+  if (caja.dataset.listo) return;          // el mapa ya está hecho
+  caja.dataset.listo = "si";
+  try {
+    await cargarLeaflet();
+  } catch (e) {
+    caja.textContent = "No se ha podido cargar el mapa.";
+    delete caja.dataset.listo;
+    return;
+  }
+  const foto = await fotoDeLaMascota(a.mascotas);
+  const nombre = a.mascotas ? a.mascotas.nombre : "Aquí";
+
+  // El dibujo del marcador
+  const marcador = crear("div", "marcador");
+  const circulo = crear("div", "marcador__foto", foto ? "" : (a.mascotas ? emojiDeEspecie(a.mascotas.especie) : "🐾"));
+  if (foto) circulo.style.backgroundImage = "url('" + foto.replace(/'/g, "%27") + "')";
+  marcador.append(crear("span", "marcador__nombre", nombre), circulo);
+
+  const sitio = [a.latitud, a.longitud];
+  const lienzo = crear("div", "mapa-aviso__mapa");
+  caja.append(lienzo);
+  const mapa = L.map(lienzo, { scrollWheelZoom: false }).setView(sitio, 16);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(mapa);
+  L.marker(sitio, {
+    icon: L.divIcon({ html: marcador, className: "", iconSize: [120, 100], iconAnchor: [60, 99] }),
+    title: nombre,
+  }).addTo(mapa);
+
+  // Enlace para que el móvil abra su app de mapas y te lleve hasta allí
+  const ir = crear("a", "mapa-aviso__ir", "Cómo llegar ↗");
+  ir.href = "https://www.google.com/maps/dir/?api=1&destination=" + a.latitud + "," + a.longitud;
+  ir.target = "_blank";
+  ir.rel = "noopener";
+  caja.append(ir);
 }
