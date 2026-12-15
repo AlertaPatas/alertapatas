@@ -14,6 +14,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilos.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+  <!-- App instalable: icono, colores y archivo de instalación -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#ff6b4a">
+  <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlertaPatas">
 </head>
 <body>
   <header class="cabecera">
@@ -57,6 +63,20 @@
           <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario">🏠 Cartel de puerta (PDF)</button>
           <button type="button" id="boton-pdf-tarjeta" class="boton boton--pequeno boton--secundario">🔑 Mi tarjeta (PDF)</button>
         </div>
+      </section>
+
+      <!-- ========== 1a3. INSTALAR LA APP (se oculta si ya está instalada) ========== -->
+      <section class="bloque" id="bloque-app" hidden>
+        <h2>📱 Lleva AlertaPatas en tu móvil</h2>
+        <p class="texto-suave">Instálala como una app: tendrás el icono en tu pantalla de inicio y,
+          muy pronto, te avisaremos al momento si alguien encuentra a tu mascota.</p>
+        <button type="button" id="boton-instalar" class="boton boton--pequeno" hidden>Instalar la app</button>
+        <p id="instrucciones-iphone" class="grupo__nota" hidden>
+          En iPhone: abre esta página en <strong>Safari</strong>, pulsa el botón <strong>Compartir</strong>
+          (el cuadrado con la flecha hacia arriba) y elige <strong>"Añadir a pantalla de inicio"</strong>.</p>
+        <p id="instrucciones-otras" class="grupo__nota" hidden>
+          Abre el menú de tu navegador (⋮) y elige <strong>"Instalar aplicación"</strong> o
+          <strong>"Añadir a pantalla de inicio"</strong>.</p>
       </section>
 
       <!-- ========== 1b. TUS PERSONAS DE CONFIANZA ========== -->
@@ -246,6 +266,7 @@
   <script src="js/pdfs.js"></script>
   <script src="js/avisos.js"></script>
   <script src="js/confianza.js"></script>
+  <script src="/js/app.js"></script>
   <script src="js/mi-cuenta.js"></script>
 </body>
 </html>

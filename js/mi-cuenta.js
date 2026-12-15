@@ -385,7 +385,7 @@ function cerrarFicha() {
 }
 
 // Muestra solo una parte de la página (una ficha) u otra vez todo el panel
-const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "form-perfil", "bloque-borrar"];
+const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-app", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "form-perfil", "bloque-borrar"];
 function mostrarSolo(parte) {
   PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = true));
   parte.hidden = false;
@@ -396,6 +396,7 @@ function mostrarTodo() {
   PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = false));
   document.getElementById("bloque-cuidadas").hidden = cuidadas.length === 0; // ver js/confianza.js
   document.getElementById("bloque-avisos").hidden = avisos.length === 0;     // ver js/avisos.js
+  prepararBloqueApp();
 }
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
@@ -490,5 +491,22 @@ document.getElementById("boton-borrar-cuenta").addEventListener("click", async (
   alert("Tu cuenta se ha borrado. ¡Gracias por haber usado AlertaPatas!");
   location.href = "/";
 });
+
+// ---------- Instalar la app (las funciones están en js/app.js) ----------
+function prepararBloqueApp() {
+  const bloque = document.getElementById("bloque-app");
+  if (appYaInstalada()) { bloque.hidden = true; return; }
+  bloque.hidden = false;
+  const puedeInstalar = !!avisoInstalar;
+  document.getElementById("boton-instalar").hidden = !puedeInstalar;
+  document.getElementById("instrucciones-iphone").hidden = puedeInstalar || !esIphone();
+  document.getElementById("instrucciones-otras").hidden = puedeInstalar || esIphone();
+}
+document.addEventListener("app-instalable", prepararBloqueApp);
+document.getElementById("boton-instalar").addEventListener("click", async () => {
+  if (await instalarApp()) mostrarAviso(aviso, "¡Listo! Ya tienes AlertaPatas en tu pantalla de inicio 🐾");
+  prepararBloqueApp();
+});
+prepararBloqueApp();
 
 empezar();
