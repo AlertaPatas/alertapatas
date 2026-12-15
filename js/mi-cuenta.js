@@ -180,9 +180,30 @@ async function pintarMascotas() {
     const botones = document.createElement("div");
     botones.className = "mascota__botones";
     botones.append(editar, placa);
+
+    // Si está perdida: compartir su página (sirve de cartel de "se busca")
+    if (m.modo_perdida) {
+      const compartir = document.createElement("button");
+      compartir.className = "boton boton--pequeno";
+      compartir.textContent = "📣 Compartir";
+      compartir.title = "Comparte su página en WhatsApp o redes para que más gente le busque";
+      compartir.addEventListener("click", () => compartirPerdida(m));
+      botones.append(compartir);
+    }
     tarjeta.append(icono, texto, botones);
     lista.append(tarjeta);
   });
+}
+
+// Comparte la página de su placa: con el modo perdida activado funciona como cartel de "se busca"
+async function compartirPerdida(m) {
+  const enlace = DOMINIO + "/p/" + m.codigo_placa;   // DOMINIO está en js/pdfs.js
+  const texto = "🚨 " + m.nombre + " se ha perdido. Si lo ves, entra aquí para avisarme:";
+  if (navigator.share) {
+    try { await navigator.share({ title: m.nombre + " se ha perdido", text: texto, url: enlace }); } catch {}
+  } else {
+    window.open("https://wa.me/?text=" + encodeURIComponent(texto + " " + enlace), "_blank");
+  }
 }
 
 // Activa o desactiva el modo perdida desde la lista
