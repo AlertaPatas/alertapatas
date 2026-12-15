@@ -32,6 +32,8 @@ function pintarAvisos() {
   const lista = document.getElementById("lista-avisos");
   bloque.hidden = avisos.length === 0;
   lista.innerHTML = "";
+  // "Borrar todos" solo si hay alguno tuyo (los de mascotas que cuidas no los puedes borrar)
+  document.getElementById("boton-borrar-avisos").hidden = !avisos.some((a) => a.propietario_id === usuarioId);
 
   avisos.forEach((a) => lista.append(tarjetaDeAviso(a)));
 }
@@ -40,7 +42,29 @@ function pintarAvisos() {
 function tarjetaDeAviso(a) {
   const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
     (a.tipo === "accidente" ? " aviso-item--urgente" : ""));
-  tarjeta.append(crear("h3", "", TEXTO_AVISO[a.tipo](a)));
+  // Cabecera: título del aviso y, a la derecha, los iconos ✓ (leído) y 🗑️ (borrar)
+  const cabecera = crear("div", "aviso-item__cabecera");
+  cabecera.append(crear("h3", "", TEXTO_AVISO[a.tipo](a)));
+  // Solo el dueño del aviso puede marcarlo como leído o borrarlo
+  if (a.propietario_id === usuarioId) {
+    const iconos = crear("div", "aviso-item__iconos");
+    if (!a.leido) {
+      const leido = botonIcono("✓", "Marcar como leído");
+      leido.addEventListener("click", async () => {
+        await bd.from("avisos").update({ leido: true }).eq("id", a.id);
+        cargarAvisos();
+      });
+      iconos.append(leido);
+    }
+    const borrar = botonIcono("🗑️", "Borrar este aviso", "icono--peligro");
+    borrar.addEventListener("click", async () => {
+      await bd.from("avisos").delete().eq("id", a.id);
+      cargarAvisos();
+    });
+    iconos.append(borrar);
+    cabecera.append(iconos);
+  }
+  tarjeta.append(cabecera);
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
     { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
 
@@ -66,29 +90,31 @@ function tarjetaDeAviso(a) {
     });
     acciones.append(mapa);
   }
-  // Solo el dueño del aviso puede marcarlo como leído o borrarlo
-  if (a.propietario_id === usuarioId) {
-    if (!a.leido) {
-      const leido = crear("button", "enlace", "Marcar como leído");
-      leido.type = "button";
-      leido.addEventListener("click", async () => {
-        await bd.from("avisos").update({ leido: true }).eq("id", a.id);
-        cargarAvisos();
-      });
-      acciones.append(leido);
-    }
-    const borrar = crear("button", "enlace enlace--peligro", "Borrar");
-    borrar.type = "button";
-    borrar.addEventListener("click", async () => {
-      await bd.from("avisos").delete().eq("id", a.id);
-      cargarAvisos();
-    });
-    acciones.append(borrar);
-  }
-  tarjeta.append(acciones);
+  if (acciones.children.length) tarjeta.append(acciones);
   if (cajaMapa) tarjeta.append(cajaMapa);
   return tarjeta;
 }
+
+// Botón pequeño con solo un icono (el texto sale al pasar el ratón y lo leen los lectores de pantalla)
+function botonIcono(icono, texto, clase = "") {
+  const boton = crear("button", "icono " + clase, icono);
+  boton.type = "button";
+  boton.title = texto;
+  boton.setAttribute("aria-label", texto);
+  return boton;
+}
+
+// Botón "Borrar todos" junto al título "Avisos": borra los avisos de los que eres dueño
+document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
+  const mios = avisos.filter((a) => a.propietario_id === usuarioId);
+  if (mios.length === 0) return;
+  const cuantos = mios.length === 1 ? "tu aviso" : "tus " + mios.length + " avisos";
+  if (!confirm("¿Borrar " + cuantos + "? No se puede deshacer.")) return;
+  const { error } = await bd.from("avisos").delete().eq("propietario_id", usuarioId);
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarAviso(aviso, "🗑️ Avisos borrados.");
+  cargarAvisos();
+});
 
 // ---------- Mapa con el sitio donde la han encontrado ----------
 // Usa Leaflet (js/leaflet/) con los mapas gratuitos de OpenStreetMap.
