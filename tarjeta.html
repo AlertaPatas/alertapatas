@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!--
+  tarjeta.html: la página que se abre al ESCANEAR LA TARJETA del propietario.
+  Dirección: alertapatas.es/t/CODIGO (la regla está en el archivo _redirects).
+  No enseña ningún dato del propietario: solo permite avisar a sus personas de confianza.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>AlertaPatas · Tarjeta de emergencia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/estilos.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> 🐾</a>
+    </div>
+  </header>
+
+  <main class="pagina-simple publica">
+    <div class="contenedor contenedor--estrecho">
+      <p id="cargando" class="centrado texto-suave">Cargando…</p>
+
+      <div id="no-existe" class="centrado" hidden>
+        <p class="emoji-grande">🤔</p>
+        <h1>Esta tarjeta no está activa</h1>
+        <p class="texto-suave">Puede que el código esté mal o que la tarjeta se haya cambiado por otra.</p>
+        <div class="emergencia">
+          <p>Si es una emergencia, llama al 112.</p>
+          <a href="tel:112" class="boton">📞 Llamar al 112</a>
+        </div>
+      </div>
+
+      <div id="contenido" hidden>
+        <div class="centrado">
+          <p class="emoji-grande">🐾</p>
+          <h1>Gracias por ayudar</h1>
+          <p class="texto-suave">La persona que lleva esta tarjeta tiene mascotas en casa que dependen de ella.
+            Si le ha pasado algo, puedes avisar a las personas que ha elegido para cuidarlas.</p>
+        </div>
+
+        <div class="emergencia">
+          <p>1. ¿Es una emergencia médica? Primero llama al 112.</p>
+          <a href="tel:112" class="boton">📞 Llamar al 112</a>
+        </div>
+
+        <p id="aviso" class="aviso" hidden></p>
+
+        <form id="form-accidente" class="formulario">
+          <h2>2. Avisa a sus personas de confianza</h2>
+          <p id="sin-personas" class="grupo__nota" hidden>Esta persona aún no ha elegido personas de confianza:
+            el aviso le llegará a ella.</p>
+          <label>¿Qué ha pasado?
+            <select name="que">
+              <option>Ha tenido un accidente</option>
+              <option>Está ingresada en un hospital</option>
+              <option>Se ha puesto enferma o se ha desmayado</option>
+              <option>Otra cosa</option>
+            </select>
+          </label>
+          <label>Más detalles (opcional)
+            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Se la han llevado en ambulancia hace 10 minutos."></textarea>
+          </label>
+          <label>¿Dónde está ahora? (opcional)
+            <input type="text" name="lugar" maxlength="200" placeholder="Ej.: Hospital La Paz, urgencias">
+          </label>
+          <label>Tu teléfono, para que te puedan llamar (opcional)
+            <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
+          </label>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="ubicacion">
+            <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
+          </label>
+          <button type="submit" class="boton">Enviar aviso</button>
+          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a sus personas de confianza.
+            <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/supabase.js"></script>
+  <script src="/js/conexion.js"></script>
+  <script>
+    const aviso = document.getElementById("aviso");
+    const codigo = codigoDeLaDireccion();
+    const form = document.getElementById("form-accidente");
+
+    async function empezar() {
+      const { data, error } = await bd.rpc("ver_tarjeta", { p_codigo: codigo });
+      document.getElementById("cargando").hidden = true;
+      if (error || !data) {
+        document.getElementById("no-existe").hidden = false;
+        return;
+      }
+      document.getElementById("contenido").hidden = false;
+      document.getElementById("sin-personas").hidden = data.personas > 0;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boton = form.querySelector("button[type=submit]");
+      boton.disabled = true;
+      boton.textContent = form.ubicacion.checked ? "Buscando tu ubicación…" : "Enviando…";
+      const ubicacion = form.ubicacion.checked ? await pedirUbicacion() : null;
+      const detalles = form.mensaje.value.trim();
+      const { error } = await bd.rpc("avisar_accidente", {
+        p_codigo: codigo,
+        p_mensaje: form.que.value + (detalles ? ". " + detalles : ""),
+        p_lugar: form.lugar.value.trim() || null,
+        p_telefono: form.telefono.value.trim() || null,
+        p_latitud: ubicacion ? ubicacion.latitud : null,
+        p_longitud: ubicacion ? ubicacion.longitud : null,
+      });
+      boton.disabled = false;
+      boton.textContent = "Enviar aviso";
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      form.hidden = true;
+      mostrarAviso(aviso, "Aviso enviado. ¡Gracias por ayudar! 💛 Sus personas de confianza se ocuparán de sus mascotas.");
+      aviso.scrollIntoView({ behavior: "smooth" });
+    });
+
+    empezar();
+  </script>
+</body>
+</html>

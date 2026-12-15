@@ -30,6 +30,12 @@
       <h1>Hola, <span id="saludo-nombre">👋</span></h1>
       <p id="aviso" class="aviso" hidden></p>
 
+      <!-- ========== 1a. AVISOS (alguien ha encontrado a tu mascota, etc.) ========== -->
+      <section class="bloque" id="bloque-avisos" hidden>
+        <h2>🔔 Avisos</h2>
+        <div id="lista-avisos" class="avisos"></div>
+      </section>
+
       <!-- ========== 1. TUS MASCOTAS ========== -->
       <section class="bloque" id="bloque-mascotas">
         <div class="bloque__titulo">
@@ -41,6 +47,16 @@
         </p>
         <!-- Aquí js/mi-cuenta.js pinta una tarjeta por cada mascota -->
         <div id="lista-mascotas" class="mascotas"></div>
+      </section>
+
+      <!-- ========== 1a2. PARA IMPRIMIR ========== -->
+      <section class="bloque" id="bloque-imprimir">
+        <h2>🖨️ Para imprimir</h2>
+        <p class="texto-suave">Las placas de cada mascota están en su tarjeta, en el botón "🏷️ Placa".</p>
+        <div class="botones">
+          <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario">🏠 Cartel de puerta (PDF)</button>
+          <button type="button" id="boton-pdf-tarjeta" class="boton boton--pequeno boton--secundario">🔑 Mi tarjeta (PDF)</button>
+        </div>
       </section>
 
       <!-- ========== 1b. TUS PERSONAS DE CONFIANZA ========== -->
@@ -175,10 +191,28 @@
           </label>
         </fieldset>
 
-        <label class="opcion interruptor">
-          <input type="checkbox" name="modo_perdida">
-          <span><strong>Modo perdida</strong>: actívalo si se ha perdido.</span>
-        </label>
+        <!-- Lo que enseña la placa (el QR del collar) -->
+        <fieldset class="grupo">
+          <legend>🏷️ Su placa con QR</legend>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="modo_perdida">
+            <span><strong>Modo perdida</strong>: actívalo si se ha perdido.</span>
+          </label>
+          <div class="campo">
+            <label for="f-mensaje_perdida">Mensaje si se pierde <small>(solo se ve en modo perdida)</small></label>
+            <textarea id="f-mensaje_perdida" name="mensaje_perdida" rows="2" maxlength="500"
+              placeholder="Ej.: Se perdió en el parque del Retiro. Es miedoso, no le persigas. ¡Gracias!"></textarea>
+          </div>
+          <div class="campo">
+            <label for="f-telefono_en_placa">¿Cuándo enseña la placa tu teléfono?</label>
+            <select id="f-telefono_en_placa" name="telefono_en_placa">
+              <option value="perdida">Solo en modo perdida</option>
+              <option value="siempre">Siempre</option>
+              <option value="nunca">Nunca (solo el botón de aviso)</option>
+            </select>
+            <p class="grupo__nota">Es el teléfono de "Tus datos". Si no hay ninguno, solo saldrá el botón de aviso.</p>
+          </div>
+        </fieldset>
 
         <div class="botones">
           <button type="submit" class="boton">Guardar ficha</button>
@@ -209,6 +243,8 @@
   <script src="js/supabase.js"></script>
   <script src="js/conexion.js"></script>
   <script src="js/especies.js"></script>
+  <script src="js/pdfs.js"></script>
+  <script src="js/avisos.js"></script>
   <script src="js/confianza.js"></script>
   <script src="js/mi-cuenta.js"></script>
 </body>
