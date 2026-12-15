@@ -7,8 +7,6 @@
 const aviso = document.getElementById("aviso");
 const formMascota = document.getElementById("form-mascota");
 const formPerfil = document.getElementById("form-perfil");
-const bloqueMascotas = document.getElementById("bloque-mascotas");
-const bloqueBorrar = document.getElementById("bloque-borrar");
 const CARPETA_FOTOS = "fotos-mascotas";   // nombre de la carpeta de fotos en Supabase
 const MAX_FOTOS = 3;
 
@@ -76,12 +74,13 @@ async function empezar() {
   usuarioId = data.session.user.id;
   document.getElementById("panel").hidden = false;
   formPerfil.email.value = data.session.user.email;
-  await Promise.all([cargarPerfil(), cargarMascotas()]);
+  // cargarPersonas y cargarCuidadas están en js/confianza.js
+  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas()]);
 }
 
 // ---------- 2. TUS DATOS ----------
 async function cargarPerfil() {
-  const { data, error } = await bd.from("propietarios").select("nombre, telefono").single();
+  const { data, error } = await bd.from("propietarios").select("nombre, telefono").eq("id", usuarioId).single();
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   formPerfil.nombre.value = data.nombre || "";
   formPerfil.telefono.value = data.telefono || "";
@@ -100,7 +99,7 @@ formPerfil.addEventListener("submit", async (e) => {
 
 // ---------- 3. LISTA DE MASCOTAS ----------
 async function cargarMascotas() {
-  const { data, error } = await bd.from("mascotas").select("*").order("creado_en");
+  const { data, error } = await bd.from("mascotas").select("*").eq("propietario_id", usuarioId).order("creado_en");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mascotas = data;
   pintarMascotas();
@@ -146,12 +145,15 @@ async function pintarMascotas() {
     const detalle = document.createElement("p");
     detalle.textContent = [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · ");
     texto.append(nombre, detalle);
-    if (m.modo_perdida) {
-      const insignia = document.createElement("span");
-      insignia.className = "insignia";
-      insignia.textContent = "🚨 Modo perdida";
-      texto.append(insignia);
-    }
+    // Etiqueta que dice si está en modo perdida y que, al pulsarla, lo cambia
+    const etiqueta = document.createElement("button");
+    etiqueta.type = "button";
+    etiqueta.className = "etiqueta-perdida" + (m.modo_perdida ? " etiqueta-perdida--activa" : "");
+    etiqueta.textContent = m.modo_perdida ? "🚨 Perdida" : "🏠 En casa";
+    etiqueta.title = m.modo_perdida ? "Pulsa si ya ha aparecido" : "Pulsa para activar el modo perdida";
+    etiqueta.setAttribute("aria-pressed", m.modo_perdida);
+    etiqueta.addEventListener("click", () => cambiarModoPerdida(m, etiqueta));
+    texto.append(etiqueta);
 
     const editar = document.createElement("button");
     editar.className = "boton boton--pequeno boton--secundario";
@@ -161,6 +163,20 @@ async function pintarMascotas() {
     tarjeta.append(icono, texto, editar);
     lista.append(tarjeta);
   });
+}
+
+// Activa o desactiva el modo perdida desde la lista
+async function cambiarModoPerdida(m, etiqueta) {
+  const activar = !m.modo_perdida;
+  if (activar && !confirm("¿Activar el modo perdida de " + m.nombre + "?")) return;
+  etiqueta.disabled = true;
+  const { error } = await bd.from("mascotas").update({ modo_perdida: activar }).eq("id", m.id);
+  etiqueta.disabled = false;
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarAviso(aviso, activar
+    ? "🚨 Modo perdida activado para " + m.nombre + ". ¡Ojalá aparezca pronto!"
+    : "🏠 ¡Qué bien! " + m.nombre + " ya no está en modo perdida.");
+  cargarMascotas();
 }
 
 // ---------- 4. OTROS DATOS (los que añade el usuario) ----------
@@ -316,20 +332,27 @@ async function abrirFicha(mascota) {
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
 
-  bloqueMascotas.hidden = true;
-  formPerfil.hidden = true;
-  bloqueBorrar.hidden = true;
-  formMascota.hidden = false;
+  mostrarSolo(formMascota);
   aviso.hidden = true;
   formMascota.scrollIntoView({ behavior: "smooth" });
 }
 
 function cerrarFicha() {
-  formMascota.hidden = true;
-  bloqueMascotas.hidden = false;
-  formPerfil.hidden = false;
-  bloqueBorrar.hidden = false;
+  mostrarTodo();
   editandoId = null;
+}
+
+// Muestra solo una parte de la página (una ficha) u otra vez todo el panel
+const PARTES_PANEL = ["bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "form-perfil", "bloque-borrar"];
+function mostrarSolo(parte) {
+  PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = true));
+  parte.hidden = false;
+}
+function mostrarTodo() {
+  formMascota.hidden = true;
+  document.getElementById("ver-ficha").hidden = true;
+  PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = false));
+  document.getElementById("bloque-cuidadas").hidden = cuidadas.length === 0; // ver js/confianza.js
 }
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));

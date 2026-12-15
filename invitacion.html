@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!--
+  invitacion.html: aquí llega quien recibe el enlace de invitación
+  ("Te he elegido como persona de confianza"). Puede aceptarla
+  entrando en su cuenta o creando una nueva.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invitación · AlertaPatas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> 🐾</a>
+    </div>
+  </header>
+
+  <main class="pagina-simple centrado">
+    <div class="contenedor contenedor--estrecho">
+      <p class="emoji-grande">🤝</p>
+      <h1 id="titulo">Cargando invitación…</h1>
+      <p id="texto" class="texto-suave"></p>
+      <p id="aviso" class="aviso" hidden></p>
+
+      <!-- Si NO ha entrado en su cuenta -->
+      <div id="sin-cuenta" class="botones botones--centro" hidden>
+        <a id="enlace-registro" class="boton">Crear mi cuenta y aceptar</a>
+        <a id="enlace-entrar" class="boton boton--secundario">Ya tengo cuenta</a>
+      </div>
+
+      <!-- Si YA ha entrado -->
+      <div id="con-cuenta" class="botones botones--centro" hidden>
+        <button id="boton-aceptar" class="boton">Aceptar invitación</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script>
+    const aviso = document.getElementById("aviso");
+    const codigo = new URLSearchParams(location.search).get("codigo") || "";
+
+    async function empezar() {
+      // 1. ¿De quién es la invitación?
+      const { data, error } = await bd.rpc("ver_invitacion", { p_codigo: codigo });
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      if (!data || data.length === 0) {
+        document.getElementById("titulo").textContent = "Invitación no encontrada";
+        document.getElementById("texto").textContent = "Puede que el enlace esté incompleto. Pide a quien te lo mandó que te lo vuelva a enviar.";
+        return;
+      }
+      const inv = data[0];
+      if (inv.estado !== "pendiente") {
+        document.getElementById("titulo").textContent = "Esta invitación ya se ha aceptado";
+        document.getElementById("texto").textContent = "Si eras tú, ya puedes ver sus mascotas en tu cuenta.";
+        const ir = document.createElement("a");
+        ir.className = "boton"; ir.href = "mi-cuenta.html"; ir.textContent = "Ir a mi cuenta";
+        document.getElementById("con-cuenta").replaceChildren(ir);
+        document.getElementById("con-cuenta").hidden = false;
+        return;
+      }
+      document.getElementById("titulo").textContent = "¡Hola " + inv.persona_nombre + "!";
+      document.getElementById("texto").textContent =
+        inv.propietario_nombre + " te ha elegido como persona de confianza para sus mascotas. " +
+        "Si aceptas, podrás ver su ficha completa (dieta, cuidados, medicación…) y te avisaremos si a " +
+        inv.propietario_nombre + " le pasa algo y necesita que cuides de ellas.";
+
+      // 2. ¿Ha entrado ya en su cuenta?
+      const { data: sesion } = await bd.auth.getSession();
+      if (sesion.session) {
+        document.getElementById("con-cuenta").hidden = false;
+      } else {
+        const volver = encodeURIComponent("invitacion.html?codigo=" + codigo);
+        document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
+        document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
+        document.getElementById("sin-cuenta").hidden = false;
+      }
+    }
+
+    document.getElementById("boton-aceptar").addEventListener("click", async () => {
+      const { error } = await bd.rpc("aceptar_invitacion", { p_codigo: codigo });
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      mostrarAviso(aviso, "¡Hecho! Ya eres persona de confianza. Te llevamos a tu cuenta…");
+      setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
+    });
+
+    empezar();
+  </script>
+</body>
+</html>

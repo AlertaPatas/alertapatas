@@ -27,6 +27,16 @@ function traducirError(error) {
   if (m.includes("already registered")) return "Ya existe una cuenta con ese email. Prueba a entrar.";
   if (m.includes("Password should be")) return "La contraseña debe tener al menos 8 caracteres.";
   if (m.includes("rate limit")) return "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.";
+  if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
+  if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
+  if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres persona de confianza de este propietario.";
   if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
   return "Algo ha fallado: " + m;
+}
+
+// Página a la que volver después de entrar (por ejemplo, una invitación).
+// Solo se aceptan páginas de esta misma web, por seguridad.
+function paginaDeVuelta() {
+  const volver = new URLSearchParams(location.search).get("volver") || "";
+  return /^[a-z0-9-]+\.html(\?[a-zA-Z0-9=&_-]*)?$/.test(volver) ? volver : "mi-cuenta.html";
 }

@@ -21,7 +21,7 @@ if (location.hash === "#registro") abrirPestana("registro");
 
 // Si ya ha entrado antes, le llevamos directo a su cuenta
 bd.auth.getSession().then(({ data }) => {
-  if (data.session) location.href = "mi-cuenta.html";
+  if (data.session) location.href = paginaDeVuelta();
 });
 
 // Desactiva el botón mientras se espera la respuesta (evita dobles clics)
@@ -41,7 +41,7 @@ document.getElementById("form-entrar").addEventListener("submit", (e) => {
       password: f.contrasena.value,
     });
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    location.href = "mi-cuenta.html";
+    location.href = paginaDeVuelta();
   });
 });
 
@@ -55,7 +55,7 @@ document.getElementById("form-registro").addEventListener("submit", (e) => {
       password: f.contrasena.value,
       options: {
         // Adónde lleva el enlace del email de confirmación
-        emailRedirectTo: location.origin + "/mi-cuenta.html",
+        emailRedirectTo: location.origin + "/" + paginaDeVuelta(),
         // Estos datos los copia la base de datos a la tabla "propietarios"
         data: {
           nombre: f.nombre.value.trim(),
@@ -65,7 +65,7 @@ document.getElementById("form-registro").addEventListener("submit", (e) => {
     });
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
     if (data.session) {
-      location.href = "mi-cuenta.html"; // si no hace falta confirmar el email
+      location.href = paginaDeVuelta(); // si no hace falta confirmar el email
     } else {
       f.reset();
       mostrarAviso(aviso, "¡Casi está! Te hemos enviado un email. Pulsa el enlace que contiene para activar tu cuenta (mira también en spam).");
