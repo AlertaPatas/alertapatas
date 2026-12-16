@@ -3,6 +3,7 @@
     · 📍 Alguien ha encontrado a tu mascota (desde su placa)
     · 👀 Alguien ha escaneado su placa mientras estaba en modo perdida
     · 🚑 Le ha pasado algo a una persona de la que eres "de confianza" (desde su tarjeta)
+    · 🤝 Una persona de confianza ya no puede cuidar de una mascota tuya (SQL 11)
   (usa "bd", "usuarioId", "aviso" y "crear", de conexion.js, mi-cuenta.js y confianza.js)
 */
 let avisos = [];
@@ -15,6 +16,9 @@ const TEXTO_AVISO = {
   accidente: (a) => a.propietario_id === usuarioId
     ? "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya han recibido la alerta"
     : "🚑 " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
+  // En "mensaje" va el nombre de la persona de confianza
+  confianza_baja: (a) => "🤝 " + (a.mensaje || "Una persona de confianza") + " ya no puede cuidar de " +
+    (a.mascotas ? a.mascotas.nombre : "tu mascota") + ". Elige a otra persona",
 };
 
 async function cargarAvisos() {
@@ -70,7 +74,7 @@ function tarjetaDeAviso(a) {
     (a.tipo === "accidente" ? " aviso-item--urgente" : ""));
   // Cabecera: título del aviso, la etiqueta NUEVO y el icono 🗑️ (borrar) a la derecha
   const cabecera = crear("div", "aviso-item__cabecera");
-  cabecera.append(crear("h3", "", TEXTO_AVISO[a.tipo](a)));
+  cabecera.append(crear("h3", "", TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "🔔 Alerta"));
   // Etiqueta NUEVO y papelera para todos. Si el aviso es tuyo, se borra de verdad;
   // si es de una mascota que te confían, solo se quita de TU lista.
   const esMio = a.propietario_id === usuarioId;
@@ -96,7 +100,7 @@ function tarjetaDeAviso(a) {
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
     { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
 
-  if (a.mensaje) tarjeta.append(crear("p", "aviso-item__mensaje", "«" + a.mensaje + "»"));
+  if (a.mensaje && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "aviso-item__mensaje", "«" + a.mensaje + "»"));
   if (a.lugar) tarjeta.append(crear("p", "", "📌 " + a.lugar));
 
   const acciones = crear("div", "persona__acciones");
@@ -104,6 +108,14 @@ function tarjetaDeAviso(a) {
     const llamar = crear("a", "boton boton--pequeno", "📞 Llamar al " + a.telefono);
     llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
     acciones.append(llamar);
+  }
+  // Abre la ficha de la mascota, donde se eligen sus personas de confianza (js/mi-cuenta.js)
+  const mascotaSinPersona = a.tipo === "confianza_baja" && mascotas.find((m) => m.id === a.mascota_id);
+  if (mascotaSinPersona) {
+    const elegir = crear("button", "boton boton--pequeno", "🤝 Elegir a otra persona");
+    elegir.type = "button";
+    elegir.addEventListener("click", () => abrirFicha(mascotaSinPersona));
+    acciones.append(elegir);
   }
   let cajaMapa = null;
   if (a.latitud !== null && a.longitud !== null) {

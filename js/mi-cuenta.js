@@ -85,6 +85,7 @@ async function empezar() {
   // cargarPersonas y cargarCuidadas están en js/confianza.js
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
+  pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 
@@ -436,6 +437,9 @@ async function abrirFicha(mascota) {
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
 
+  // Sus personas de confianza (js/confianza.js)
+  pintarConfianzaFicha(mascota ? mascota.id : null);
+
   mostrarSolo(formMascota);
   aviso.hidden = true;
   formMascota.scrollIntoView({ behavior: "smooth" });
@@ -513,9 +517,16 @@ async function guardarFicha() {
   // Borramos de verdad las fotos que se quitaron
   if (fotosABorrar.length) await bd.storage.from(CARPETA_FOTOS).remove(fotosABorrar);
 
+  // Quién la cuida (js/confianza.js)
+  const sinQuitar = await guardarConfianzaFicha(id);
+
   cerrarFicha();
-  mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada ✔");
-  cargarMascotas();
+  mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada ✔" + (sinQuitar.length
+    ? ". " + listaNombres(sinQuitar) + " sigue cuidando de " + ficha.nombre +
+      " porque es la única mascota que cuida: si ya no quieres que sea tu persona de confianza, pulsa «Quitar» en su tarjeta."
+    : ""));
+  await cargarMascotas();
+  cargarPersonas();   // las tarjetas de personas muestran tus mascotas
 }
 
 // ---------- 8. BORRAR UNA MASCOTA ----------
@@ -527,7 +538,8 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
   if (m.fotos.length) await bd.storage.from(CARPETA_FOTOS).remove(m.fotos.map((f) => f.ruta));
   cerrarFicha();
   mostrarAviso(aviso, "Ficha borrada.");
-  cargarMascotas();
+  await cargarMascotas();
+  cargarPersonas();
 });
 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
