@@ -289,6 +289,8 @@
     "🗺️ Ver en el mapa": "🗺️ See on the map",
     "🗺️ Ocultar el mapa": "🗺️ Hide the map",
     "Cómo llegar ↗": "Directions ↗",
+    "o con Google Maps": "or with Google Maps",
+    "o con Mapas de Apple": "or with Apple Maps",
     "Aquí": "Here",
     "No se ha podido cargar el mapa.": "The map couldn't be loaded.",
     "Entra para ver los detalles": "Log in to see the details",
