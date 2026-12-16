@@ -210,11 +210,11 @@
     "¡Casi está! Te hemos enviado un email. Pulsa el enlace que contiene para activar tu cuenta (mira también en spam).": "Almost there! We've sent you an email. Tap the link in it to activate your account (check your spam folder too).",
 
     // Errores
-    "El email o la contraseña no son correctos.": "The email or password is not correct.",
+    "El email y la contraseña no coinciden. Revísalos y vuelve a probar.": "The email and password don't match. Check them and try again.",
     "Aún no has confirmado tu email. Revisa tu correo (y la carpeta de spam).": "You haven't confirmed your email yet. Check your inbox (and your spam folder).",
     "Ya existe una cuenta con ese email. Prueba a entrar.": "There is already an account with that email. Try logging in.",
     "La contraseña debe tener al menos 8 caracteres.": "The password must have at least 8 characters.",
-    "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.": "Too many attempts in a row. Wait a few minutes and try again.",
+    "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.": "You've made several attempts in a row. Wait a few minutes and try again.",
     "Esta invitación no existe o ya se ha usado.": "This invitation does not exist or has already been used.",
     "No puedes aceptar tu propia invitación. Mándasela a la otra persona.": "You can't accept your own invitation. Send it to the other person.",
     "Ya eres persona de confianza de quien te ha invitado.": "You are already a trusted person for whoever invited you.",
@@ -232,9 +232,10 @@
     "🏷️ Placa": "🏷️ Tag",
     "📣 Compartir": "📣 Share",
     "🔎 Modo búsqueda": "🔎 Search mode",
+    "🔎 En búsqueda: ayuda a encontrar a": "🔎 Search in progress: help find",
     "🏠 En casa": "🏠 At home",
     "Pulsa para activar el modo búsqueda": "Tap to turn on search mode",
-    "Pulsa si ya ha aparecido": "Tap if they have been found",
+    "Pulsa cuando vuelva a casa": "Tap when they are back home",
     "Comparte su página en WhatsApp o redes para que más gente ayude a buscar": "Share their page on WhatsApp or social media so more people look for them",
     "Descargar el diseño de su placa con QR (PDF)": "Download the design of their QR tag (PDF)",
     "Las placas de cada mascota están en su tarjeta, en el botón \"🏷️ Placa\".": "Each pet's tags are on its card, under the \"🏷️ Tag\" button.",
@@ -312,8 +313,8 @@
     "Quitar foto": "Remove photo",
     "No hemos podido leer esa foto. Prueba con otra (JPG o PNG).": "We couldn't read that photo. Try another one (JPG or PNG).",
     "Modo búsqueda": "Search mode",
-    ": actívalo si se ha perdido.": ": turn it on if they are lost.",
-    "Mensaje si se pierde": "Message if they get lost",
+    ": actívalo si no encuentras a tu mascota.": ": turn it on if you can't find your pet.",
+    "Mensaje para quien encuentre a tu mascota": "Message for whoever finds your pet",
     "(solo se ve en modo búsqueda)": "(only shown in search mode)",
     "¿Cuándo enseña la placa tu teléfono?": "When does the tag show your phone number?",
     "Solo en modo búsqueda": "Only in search mode",
@@ -368,7 +369,7 @@
     "🔔 Tienes un aviso nuevo": "🔔 You have a new alert",
     "🔔 ¡Hecho! Te avisaremos al momento mientras tengas AlertaPatas abierta.": "🔔 Done! We'll alert you straight away while you have AlertaPatas open.",
     "🗑️ Avisos borrados.": "🗑️ Alerts deleted.",
-    "🚑 Alguien ha usado tu tarjeta para avisar a tus personas de confianza": "🚑 Someone has used your card to alert your trusted people",
+    "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya tienen el aviso": "🚑 Someone has used your card: your trusted people have been alerted",
     "desde hace un momento": "since a moment ago",
 
     // Invitación
@@ -378,7 +379,7 @@
 
     // Placa y tarjeta (lo que ve quien escanea)
     "Cargando…": "Loading…",
-    "🚨 ¡Me he perdido!": "🚨 I'm lost!",
+    "🏠 ¡Ayúdame a volver a casa!": "🏠 Help me get back home!",
     "Mi familia me está buscando": "My family is looking for me",
     "Hola, soy": "Hi, I'm",
     "Cómo reconocerme": "How to recognise me",
@@ -456,21 +457,21 @@
   const MESES = { enero: "January", febrero: "February", marzo: "March", abril: "April", mayo: "May", junio: "June",
     julio: "July", agosto: "August", septiembre: "September", octubre: "October", noviembre: "November", diciembre: "December" };
   const DIAS = { lunes: "Monday", martes: "Tuesday", "miércoles": "Wednesday", jueves: "Thursday", viernes: "Friday", "sábado": "Saturday", domingo: "Sunday" };
-  const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone" }[x] || x);
+  const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone", "Alguien": "Someone" }[x] || x);
 
   const FRASES = [
     [/^\((\d+)\) (.+)$/, (m, n, resto) => "(" + n + ") " + traducir(resto)],
     [/^¡Hola (.+)!$/, (m, n) => "Hi " + n + "!"],
     [/^(📍|👀) (Alguien ha encontrado a|Han escaneado la placa de) (.+?)(?: \(de (.+)\))?$/, (m, e, tipo, n, de) =>
       e + (tipo.startsWith("Alguien") ? " Someone has found " : " Someone has scanned the tag of ") + quien(n) + (de ? " (" + de + "'s pet)" : "")],
-    [/^🚑 A (.+) le ha pasado algo\. Sus mascotas te necesitan$/, (m, n) => "🚑 Something has happened to " + quien(n) + ". Their pets need you"],
+    [/^🚑 (.+) necesita tu ayuda con sus mascotas$/, (m, n) => "🚑 " + quien(n) + " needs your help with their pets"],
     [/^📞 Llamar al (.+)$/, (m, n) => "📞 Call " + n],
     [/^📞 Llamar a (.+)$/, (m, n) => "📞 Call " + quien(n)],
     [/^🔔 Aviso nuevo: (.+)$/, (m, t) => "🔔 New alert: " + traducir(t).replace(/^\S+\s/, "")],
     [/^🔔 Tienes (\d+) avisos nuevos$/, (m, n) => "🔔 You have " + n + " new alerts"],
     [/^¿Borrar este aviso\? No se puede deshacer\.$/, () => "Delete this alert? This cannot be undone."],
     [/^¿Borrar estos (\d+) avisos\? No se puede deshacer\.$/, (m, n) => "Delete these " + n + " alerts? This cannot be undone."],
-    [/^Algo ha fallado: (.*)$/, (m, t) => "Something went wrong: " + t],
+    [/^Vaya, algo no ha ido bien: (.*)$/, (m, t) => "Oops, something didn't go right: " + t],
     [/^desde el (\d+) de (\p{L}+)$/u, (m, d, mes) => "since " + (MESES[mes] || mes) + " " + d],
     [/^desde hace (\d+) minutos?$/, (m, n) => "for " + n + (n === "1" ? " minute" : " minutes")],
     [/^desde hace (\d+) h(?: y (\d+) min)?$/, (m, h, min) => "for " + h + " h" + (min ? " " + min + " min" : "")],
@@ -485,8 +486,8 @@
     [/^Foto (\d+)$/, (m, n) => "Photo " + n],
     [/^Ficha de (.+) guardada ✔$/, (m, n) => n + "'s profile saved ✔"],
     [/^Ficha de (.+)$/, (m, n) => n + "'s profile"],
-    [/^🔎 Modo búsqueda activado para (.+)\. ¡Ojalá aparezca pronto!$/, (m, n) => "🔎 Search mode turned on for " + n + ". We hope they turn up soon!"],
-    [/^🏠 ¡Qué bien! (.+) ya no está en modo búsqueda\.$/, (m, n) => "🏠 Great news! " + n + " is no longer in search mode."],
+    [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto!$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon!"],
+    [/^🏠 ¡Qué alegría! (.+) ya está en casa\.$/, (m, n) => "🏠 Wonderful! " + n + " is back home."],
     [/^¿Activar el modo búsqueda de (.+)\?$/, (m, n) => "Turn on search mode for " + n + "?"],
     [/^¿Seguro que quieres borrar la ficha de (.+)\?$/, (m, n) => "Are you sure you want to delete " + n + "'s profile?"],
     [/^No se ha podido subir una foto: (.*)$/, (m, t) => "A photo couldn't be uploaded: " + traducir(t)],

@@ -132,7 +132,7 @@
         <p id="ver-ficha-dueno" class="texto-suave"></p>
         <!-- Solo si la mascota está en modo perdida -->
         <div id="ver-ficha-perdida" class="ficha-perdida" hidden>
-          <p class="ficha-perdida__titulo">🚨 Se ha perdido <span id="ver-ficha-desde"></span></p>
+          <p class="ficha-perdida__titulo">🔎 En búsqueda: ayuda a encontrar a <span id="ver-ficha-nombre-busqueda"></span><br><small id="ver-ficha-desde"></small></p>
           <p id="ver-ficha-mensaje" class="ficha-perdida__mensaje" hidden></p>
           <div class="botones">
             <a id="boton-llamar-dueno" class="boton boton--pequeno" hidden></a>
@@ -241,10 +241,10 @@
           <legend>🏷️ Su placa con QR</legend>
           <label class="opcion interruptor">
             <input type="checkbox" name="modo_perdida">
-            <span><strong>Modo búsqueda</strong>: actívalo si se ha perdido.</span>
+            <span><strong>Modo búsqueda</strong>: actívalo si no encuentras a tu mascota.</span>
           </label>
           <div class="campo">
-            <label for="f-mensaje_perdida">Mensaje si se pierde <small>(solo se ve en modo búsqueda)</small></label>
+            <label for="f-mensaje_perdida">Mensaje para quien encuentre a tu mascota <small>(solo se ve en modo búsqueda)</small></label>
             <textarea id="f-mensaje_perdida" name="mensaje_perdida" rows="2" maxlength="500"
               placeholder="Ej.: Se perdió en el parque del Retiro. Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!"></textarea>
           </div>

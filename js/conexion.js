@@ -22,18 +22,18 @@ function mostrarAviso(caja, texto, tipo = "ok") {
 // Traduce al español los errores más habituales de Supabase
 function traducirError(error) {
   const m = (error && error.message) || "";
-  if (m.includes("Invalid login credentials")) return "El email o la contraseña no son correctos.";
+  if (m.includes("Invalid login credentials")) return "El email y la contraseña no coinciden. Revísalos y vuelve a probar.";
   if (m.includes("Email not confirmed")) return "Aún no has confirmado tu email. Revisa tu correo (y la carpeta de spam).";
   if (m.includes("already registered")) return "Ya existe una cuenta con ese email. Prueba a entrar.";
   if (m.includes("Password should be")) return "La contraseña debe tener al menos 8 caracteres.";
-  if (m.includes("rate limit")) return "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.";
+  if (m.includes("rate limit")) return "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres persona de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchos avisos en la última hora. Si es urgente, llama al 112.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
   if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
-  return "Algo ha fallado: " + m;
+  return "Vaya, algo no ha ido bien: " + m;
 }
 
 // Página a la que volver después de entrar (por ejemplo, una invitación).

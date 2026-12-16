@@ -174,6 +174,7 @@ async function verFicha(m) {
   const bloquePerdida = document.getElementById("ver-ficha-perdida");
   bloquePerdida.hidden = !m.modo_perdida;
   if (m.modo_perdida) {
+    document.getElementById("ver-ficha-nombre-busqueda").textContent = m.nombre;
     document.getElementById("ver-ficha-desde").textContent = m.perdida_desde ? desdeCuando(m.perdida_desde) : "";
     const mensaje = document.getElementById("ver-ficha-mensaje");
     mensaje.hidden = !m.mensaje_perdida;
