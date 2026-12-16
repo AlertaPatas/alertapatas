@@ -156,14 +156,10 @@ async function pintarMascotas() {
     const detalle = document.createElement("p");
     detalle.textContent = [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · ");
     texto.append(nombre, detalle);
-    // Etiqueta que dice si está en modo perdida y que, al pulsarla, lo cambia
-    const etiqueta = document.createElement("button");
-    etiqueta.type = "button";
+    // Etiqueta que solo informa: 🏠 En casa / 🔎 Modo búsqueda (el botón para cambiarlo va abajo)
+    const etiqueta = document.createElement("span");
     etiqueta.className = "etiqueta-perdida" + (m.modo_perdida ? " etiqueta-perdida--activa" : "");
     etiqueta.textContent = m.modo_perdida ? "🔎 Modo búsqueda" : "🏠 En casa";
-    etiqueta.title = m.modo_perdida ? "Pulsa cuando vuelva a casa" : "Pulsa para activar el modo búsqueda";
-    etiqueta.setAttribute("aria-pressed", m.modo_perdida);
-    etiqueta.addEventListener("click", () => cambiarModoPerdida(m, etiqueta));
     texto.append(etiqueta);
 
     const editar = document.createElement("button");
@@ -197,7 +193,7 @@ async function pintarMascotas() {
       cartel.addEventListener("click", () => descargarCartelBusqueda(m, cartel));
       botones.append(compartir, cartel);
     }
-    tarjeta.append(icono, texto, botones);
+    tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
     lista.append(tarjeta);
   });
 }
@@ -227,10 +223,41 @@ async function descargarCartelBusqueda(m, boton) {
   }
 }
 
+// Franja de abajo de cada tarjeta, con un botón grande y claro:
+//   en casa     → "🔎 Activar modo búsqueda"
+//   en búsqueda → "Buscando desde hace…" + "🏠 Ya está en casa"
+function barraModoBusqueda(m) {
+  const barra = document.createElement("div");
+  barra.className = "modo-busqueda" + (m.modo_perdida ? " modo-busqueda--activo" : "");
+  const boton = document.createElement("button");
+  boton.type = "button";
+  if (m.modo_perdida) {
+    const texto = document.createElement("p");
+    texto.className = "modo-busqueda__texto";
+    const titulo = document.createElement("strong");
+    titulo.textContent = "🔎 Modo búsqueda activado";
+    texto.append(titulo);
+    if (m.perdida_desde) {
+      const desde = document.createElement("span");
+      desde.textContent = desdeCuando(m.perdida_desde);
+      texto.append(" ", desde);
+    }
+    boton.className = "boton boton--pequeno boton--verde";
+    boton.textContent = "🏠 Ya está en casa";
+    barra.append(texto, boton);
+  } else {
+    boton.className = "boton boton--pequeno boton--secundario";
+    boton.textContent = "🔎 Activar modo búsqueda";
+    barra.append(boton);
+  }
+  boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
+  return barra;
+}
+
 // Activa o desactiva el modo perdida desde la lista
 async function cambiarModoPerdida(m, etiqueta) {
   const activar = !m.modo_perdida;
-  if (activar && !confirm("¿Activar el modo búsqueda de " + m.nombre + "?")) return;
+  if (activar && !confirm("¿Activar el modo búsqueda de " + m.nombre + "?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus personas de confianza también.")) return;
   etiqueta.disabled = true;
   const { error } = await bd.from("mascotas").update({ modo_perdida: activar }).eq("id", m.id);
   etiqueta.disabled = false;

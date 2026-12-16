@@ -412,6 +412,18 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .etiqueta-perdida--activa { background: var(--alerta); }
 span.etiqueta-perdida { cursor: default; }
 
+/* Franja de abajo de la tarjeta de mascota: activar o quitar el modo búsqueda */
+.modo-busqueda {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  border-top: 2px dashed var(--borde); padding-top: 14px;
+}
+.modo-busqueda .boton { white-space: normal; text-align: center; }
+.modo-busqueda:not(.modo-busqueda--activo) .boton { width: 100%; }
+.mascota .modo-busqueda__texto { margin: 0; color: var(--error-texto); }
+.boton--alerta { background: var(--alerta); color: var(--sobre-color); }
+.boton--verde { background: var(--verde); color: var(--sobre-color); }
+@media (max-width: 480px) { .modo-busqueda--activo .boton { width: 100%; } }
+
 /* Tarjetas de personas de confianza */
 .personas { display: grid; gap: 14px; margin: 16px 0; }
 .persona { background: var(--superficie); padding: 18px 22px; border-radius: var(--radio); border: var(--grosor) solid var(--borde); box-shadow: var(--sombra); }
@@ -569,4 +581,11 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .cabecera .contenedor { width: 96%; }
   .logo { font-size: 1rem; }
   .cabecera__botones .boton--pequeno { padding: 5px 6px; font-size: 0.8rem; }
+}
+
+/* En el móvil, los botones de la tarjeta de mascota bajan a una fila propia para que nada se salga de la pantalla */
+@media (max-width: 560px) {
+  .mascota { grid-template-columns: auto minmax(0, 1fr); padding: 16px; gap: 12px 14px; }
+  .mascota__botones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  .mascota__botones .boton { flex: 1 1 auto; text-align: center; }
 }
