@@ -184,10 +184,21 @@ function elegirZona(i, repintar = true) {
   }
 }
 
+// Dibuja el mapa de zonas. Solo se puede con el apartado «Comunidad» a la vista: si está
+// escondido, el mapa cree que mide 0 y sale gris. Por eso también se llama al abrir el
+// apartado (elegirPestana, en js/mi-cuenta.js).
 async function prepararMapaComunidad() {
-  if (mapaComunidad) { mapaComunidad.invalidateSize(); return; }
+  const lienzo = document.getElementById("comunidad-mapa");
+  if (lienzo.offsetParent === null) return;   // escondido: ya se dibujará al abrir el apartado
+  if (mapaComunidad) {
+    mapaComunidad.invalidateSize();
+    pintarZonas();   // las zonas pueden haberse recargado (p. ej. después de «Guardar»)
+    encuadrar();
+    return;
+  }
   try { await cargarLeaflet(); } catch { return; }
-  mapaComunidad = nuevoMapa(document.getElementById("comunidad-mapa"), CENTRO_ESPANA, 5);
+  if (mapaComunidad) return;   // otra llamada lo ha creado mientras se cargaba el mapa
+  mapaComunidad = nuevoMapa(lienzo, CENTRO_ESPANA, 5);
   mapaComunidad.on("click", (e) => { if (zonas[zonaElegida]) moverZona(zonas[zonaElegida], e.latlng); });
   if (zonas.length === 0) await anadirZona();
   else { pintarZonas(); encuadrar(); }

@@ -510,6 +510,8 @@ function elegirPestana(nombre, { subir = true } = {}) {
   // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
   history.replaceState(null, "", nombre === "mascotas" ? location.pathname + location.search : "#" + nombre);
   if (nombre === "cuenta") prepararBloqueApp();
+  // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
+  if (nombre === "comunidad" && formComunidad.activo.checked) prepararMapaComunidad();
   actualizarContadorAlertas();
   if (subir) window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -517,11 +519,14 @@ document.querySelectorAll("#barra-pestanas button").forEach((b) =>
   b.addEventListener("click", () => elegirPestana(b.dataset.pestana)));
 document.getElementById("franja-alertas").addEventListener("click", () => elegirPestana("alertas"));
 
-// ¿Con qué apartado se abre la página? (#alertas, o #bloque-avisos desde el enlace de un email)
+// ¿Con qué apartado se abre la página? (#alertas…, o los enlaces de los emails:
+// #bloque-avisos → Alertas, #bloque-comunidad → Comunidad; ?comunidad=1 es «Quiero ayudar» de la portada)
 function pestanaDeLaDireccion() {
   const hash = location.hash.replace("#", "");
   if (hash === "bloque-avisos") return "alertas";
-  return PESTANAS.includes(hash) ? hash : "mascotas";
+  if (hash === "bloque-comunidad") return "comunidad";
+  if (PESTANAS.includes(hash)) return hash;
+  return new URLSearchParams(location.search).has("comunidad") ? "comunidad" : "mascotas";
 }
 
 // Si cambia la dirección con la página abierta (p. ej. otro enlace a #alertas)

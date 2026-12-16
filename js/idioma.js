@@ -462,7 +462,9 @@
 
     // Contactos de confianza
     "Tus contactos de confianza": "Your trusted contacts",
-    "Podrán ver la ficha completa de tus mascotas (también lo marcado como 🔒 Confianza) y serán a quienes avisemos si te pasa algo.": "They will be able to see your pets' full profiles (including what is marked 🔒 Trusted) and they are who we will alert if something happens to you.",
+    "Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado como 🔒 Confianza) y será a quien avisemos si te pasa algo.": "For each contact you choose which pets they look after. They will see those pets' full profiles (including what is marked 🔒 Trusted) and they are who we will alert if something happens to you.",
+    "Cuida de:": "Looks after:",
+    "Guardar": "Save",
     "Todavía no has añadido a nadie.": "You haven't added anyone yet.",
     "+ Añadir contacto": "+ Add contact",
     "Nuevo contacto de confianza": "New trusted contact",
