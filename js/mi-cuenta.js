@@ -96,6 +96,8 @@ async function cargarPerfil() {
   formPerfil.telefono.value = data.telefono || "";
   codigoTarjeta = data.codigo_tarjeta;
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + " 👋";
+  // Botón del llavero en "🖨️ Para imprimir" con el nombre de la persona
+  document.getElementById("boton-pdf-tarjeta").textContent = data.nombre ? "🔑 Llavero de " + data.nombre + " (PDF)" : "🔑 Tu llavero (PDF)";
 }
 
 formPerfil.addEventListener("submit", async (e) => {
@@ -166,7 +168,7 @@ async function pintarMascotas() {
     botones.className = "mascota__botones";
     botones.append(editar);
 
-    // En casa: Editar, y debajo la línea "🏠 En casa · ¿Se ha perdido?"
+    // En casa: Editar, y debajo la línea "🏠 En casa · Se ha perdido"
     // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar al final
     if (m.modo_perdida) tarjeta.append(icono, texto, barraModoBusqueda(m), botones);
     else tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
@@ -183,7 +185,7 @@ function pintarBotonesPlacas() {
     const placa = document.createElement("button");
     placa.type = "button";
     placa.className = "boton boton--pequeno boton--secundario";
-    placa.textContent = "🏷️ Vuelve por patas · placa de " + m.nombre + " (PDF)";
+    placa.textContent = "🏷️ Placa de " + m.nombre + " (PDF)";
     placa.title = "Descargar el diseño de su placa con QR (PDF)";
     placa.addEventListener("click", () => pdfPlaca(m));
     caja.append(placa);
@@ -216,7 +218,7 @@ async function descargarCartelBusqueda(m, boton) {
 }
 
 // Lo del modo búsqueda en cada tarjeta, todo en un mismo sitio:
-//   en casa     → "🏠 En casa" + botón "🔎 ¿Se ha perdido?"
+//   en casa     → "🏠 En casa" + botón "🔎 Se ha perdido"
 //   en búsqueda → recuadro "Estamos buscando a…" con Compartir, Cartel,
 //                 "Nuevo avistamiento" y "🏠 ¡Ya está en casa!"
 function barraModoBusqueda(m) {
@@ -266,7 +268,7 @@ function barraModoBusqueda(m) {
     estado.className = "modo-busqueda__en-casa";
     estado.textContent = "🏠 En casa";
     boton.className = "boton boton--pequeno boton--secundario";
-    boton.textContent = "🔎 ¿Se ha perdido?";
+    boton.textContent = "🔎 Se ha perdido";
     boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus personas de confianza y a la comunidad";
     barra.append(estado, boton);
   }
@@ -546,7 +548,7 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
 document.getElementById("boton-pdf-puerta").addEventListener("click", () => pdfCartelPuerta(mascotas));
-document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjeta(codigoTarjeta));
+document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfLlavero(codigoTarjeta, formPerfil.nombre.value.trim()));
 
 // ---------- 9. CERRAR SESIÓN ----------
 document.getElementById("boton-salir").addEventListener("click", async () => {
