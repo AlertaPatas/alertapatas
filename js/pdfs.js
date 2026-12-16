@@ -88,7 +88,7 @@ function pieDePagina(doc, texto) {
 // 1. CARTEL PARA LA PUERTA
 // ======================================================
 async function pdfCartelPuerta(mascotas) {
-  if (mascotas.length === 0) return alert("Añade primero tus mascotas para poder crear el cartel.");
+  if (mascotas.length === 0) return alert("Añade primero tus mascotas para poder crear la placa para puerta.");
   await cargarLibrerias();
   const doc = nuevoPDF();
 
