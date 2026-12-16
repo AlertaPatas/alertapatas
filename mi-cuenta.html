@@ -403,6 +403,19 @@
         </div>
       </form>
     </dialog>
+
+    <!-- ========== VENTANA: ¿HA VUELTO A CASA? (js/mi-cuenta.js) ========== -->
+    <dialog id="ventana-vuelta" class="ventana">
+      <form method="dialog" class="formulario">
+        <h2 id="vuelta-titulo">🏠 ¿Ha vuelto a casa?</h2>
+        <p class="grupo__nota">Nos ayuda a saber cuántas mascotas vuelven gracias a AlertaPatas. Solo guardamos el número, nunca de quién es.</p>
+        <div class="botones">
+          <button type="submit" value="volvio" class="boton boton--verde">🎉 ¡Sí, ya está en casa!</button>
+          <button type="submit" value="otro" class="boton boton--secundario">Quitar el modo búsqueda por otro motivo</button>
+          <button type="submit" value="cancelar" class="enlace">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 
   <script src="js/supabase.js"></script>

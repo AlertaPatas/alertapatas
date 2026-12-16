@@ -305,6 +305,11 @@
     "🔎 Activar modo búsqueda": "🔎 Turn on search mode",
     "🔎 Modo búsqueda activado": "🔎 Search mode is on",
     "🏠 Ya está en casa": "🏠 Back home safe",
+    "🏠 ¿Ha vuelto a casa?": "🏠 Is your pet back home?",
+    "Nos ayuda a saber cuántas mascotas vuelven gracias a AlertaPatas. Solo guardamos el número, nunca de quién es.":
+      "It helps us know how many pets get home thanks to AlertaPatas. We only keep the number, never whose pet it was.",
+    "🎉 ¡Sí, ya está en casa!": "🎉 Yes, back home!",
+    "Quitar el modo búsqueda por otro motivo": "Turn off search mode for another reason",
     "Descargar un cartel de búsqueda para imprimir y repartir (PDF)": "Download a search poster to print and hand out (PDF)",
     "🔎 Modo búsqueda": "🔎 Search mode",
     "🔎 En búsqueda: ayuda a encontrar a": "🔎 Search in progress: help find",
@@ -616,6 +621,8 @@
   const FRASES = [
     [/^\((\d+)\) (.+)$/, (m, n, resto) => "(" + n + ") " + traducir(resto)],
     [/^¡Hola (.+)!$/, (m, n) => "Hi " + n + "!"],
+    [/^🏠 ¿(.+) ha vuelto a casa\?$/, (m, n) => "🏠 Is " + n + " back home?"],
+    [/^Modo búsqueda desactivado para (.+)\. Ojalá esté muy pronto en casa\.$/, (m, n) => "Search mode turned off for " + n + ". We hope they're home very soon."],
     [/^(📍|👀) (Alguien ha encontrado a|Han escaneado la placa de) (.+?)(?: \(de (.+)\))?$/, (m, e, tipo, n, de) =>
       e + (tipo.startsWith("Alguien") ? " Someone has found " : " Someone has scanned the tag of ") + quien(n) + (de ? " (" + de + "'s pet)" : "")],
     [/^🚑 (.+) necesita tu ayuda con sus mascotas$/, (m, n) => "🚑 " + quien(n) + " needs your help with their pets"],

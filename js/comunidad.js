@@ -18,7 +18,17 @@
 // Clave PÚBLICA de las notificaciones (es normal que esté aquí; la privada está en Supabase)
 const VAPID_PUBLICA = "BMdmCesl7KsZ8dgPXNFZZmV80wPMuzJfichYqeOtemgQyRIIc-MD4rC7Hd5FiRHm1hILyme2ZNSkds7wQPKfqFM";
 const CENTRO_ESPANA = [40.4168, -3.7038];
-const MAX_ZONAS = 5;
+let MAX_ZONAS = 5;          // se cambia desde el panel de administración (tabla "ajustes")
+let RADIO_MAX_KM = 20;
+let RADIO_DEFECTO_KM = 5;
+// Lee los límites de la Comunidad que pone la administración (si falla, se quedan los de arriba)
+bd.from("ajustes").select("clave, valor").like("clave", "comunidad_%").then(({ data }) => {
+  (data || []).forEach(({ clave, valor }) => {
+    if (clave === "comunidad_zonas_max") MAX_ZONAS = Number(valor);
+    if (clave === "comunidad_radio_max_km") RADIO_MAX_KM = Number(valor);
+    if (clave === "comunidad_radio_defecto_km") RADIO_DEFECTO_KM = Number(valor);
+  });
+});
 const NOMBRES_ZONA = ["Casa", "Parque", "Trabajo", "Monte", "Otra zona"];
 
 let miembro = null;     // fila de comunidad_miembros de esta persona (o null)
@@ -136,7 +146,7 @@ function pintarZonas() {
     const texto = document.createElement("span");
     texto.textContent = "Avísame a menos de " + zona.radio_km + " km";
     const barra = document.createElement("input");
-    barra.type = "range"; barra.min = 1; barra.max = 20; barra.step = 1; barra.value = zona.radio_km;
+    barra.type = "range"; barra.min = 1; barra.max = RADIO_MAX_KM; barra.step = 1; barra.value = zona.radio_km;
     barra.addEventListener("input", () => {
       zona.radio_km = Number(barra.value);
       texto.textContent = "Avísame a menos de " + zona.radio_km + " km";
@@ -189,7 +199,7 @@ async function anadirZona() {
   const sitio = mapaComunidad ? [mapaComunidad.getCenter().lat, mapaComunidad.getCenter().lng] : CENTRO_ESPANA;
   const usados = zonas.map((z) => z.nombre);
   const zona = { nombre: NOMBRES_ZONA.find((n) => !usados.includes(n)) || "", latitud: redondear(sitio[0]),
-    longitud: redondear(sitio[1]), radio_km: 5 };
+    longitud: redondear(sitio[1]), radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM) };
   zonas.push(zona);
   zonaElegida = zonas.length - 1;
   pintarZonas();
@@ -445,7 +455,7 @@ function preguntarDondeSePerdio(m, moviendo = false) {
       };
       // "Hoy por tus patas, mañana por las mías": se une con una zona en ese sitio
       if (form.unirme.checked && p && !(miembro && miembro.activo)) {
-        if (zonas.length === 0) zonas.push({ nombre: "Mi zona", latitud: resultado.latitud, longitud: resultado.longitud, radio_km: 5 });
+        if (zonas.length === 0) zonas.push({ nombre: "Mi zona", latitud: resultado.latitud, longitud: resultado.longitud, radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM) });
         const error = await guardarMiembro({ por_email: true });
         if (!error) cargarComunidad();
       }
