@@ -1,7 +1,7 @@
 /*
   confianza.js: personas de confianza en mi-cuenta.html
   1. El propietario añade personas y les manda un enlace de invitación
-  2. "Mascotas que cuidas": si a ti te han elegido, ves sus fichas completas
+  2. "Mascotas que te confían": si a ti te han elegido, ves sus fichas completas
   (usa "bd", "usuarioId" y "aviso", que están en conexion.js y mi-cuenta.js)
 */
 const formPersona = document.getElementById("form-persona");
@@ -123,7 +123,7 @@ formPersona.addEventListener("submit", async (e) => {
   cargarPersonas();
 });
 
-// ---------- 2. MASCOTAS QUE CUIDAS ----------
+// ---------- 2. MASCOTAS QUE TE CONFÍAN ----------
 async function cargarCuidadas() {
   const { data, error } = await bd.from("mascotas")
     .select("*, propietarios(nombre, telefono)")
