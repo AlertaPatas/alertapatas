@@ -8,7 +8,8 @@
 --     y una ZONA APROXIMADA (el punto movido al azar hasta 300 m) que es lo único
 --     que se enseña en público, dentro de un círculo de 500 m.
 --   · comunidad_miembros: quién quiere ayudar, cómo quiere enterarse (email,
---     móvil o las dos) y cuántas alertas al día como mucho.
+--     móvil o las dos), cuántas alertas al día como mucho y su perfil opcional
+--     (foto, sobre mí, cuándo y por dónde pasea, mascotas que tiene o tuvo).
 --   · comunidad_zonas: sus zonas (casa, parque…; hasta 5), cada una de 1 a 20 km.
 --   · suscripciones_push: los móviles/navegadores que aceptaron notificaciones.
 --   · alertas_comunidad: a quién se ha avisado de cada búsqueda (para no repetir,
@@ -79,6 +80,14 @@ create table if not exists public.comunidad_miembros (
   creado_en       timestamptz not null default now(),
   actualizado_en  timestamptz not null default now()
 );
+
+-- Perfil de miembro (opcional). De momento solo lo ve la propia persona.
+alter table public.comunidad_miembros
+  add column if not exists foto           text check (char_length(foto) <= 200),
+  add column if not exists sobre_mi       text check (char_length(sobre_mi) <= 300),
+  add column if not exists paseo_cuando   text[] not null default '{}',
+  add column if not exists paseo_donde    text check (char_length(paseo_donde) <= 200),
+  add column if not exists sus_mascotas   text check (char_length(sus_mascotas) <= 300);
 
 alter table public.comunidad_miembros enable row level security;
 revoke all on public.comunidad_miembros from anon, authenticated;
