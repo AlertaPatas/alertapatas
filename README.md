@@ -36,6 +36,8 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `supabase/06-avisos-en-tiempo-real.sql` | Los avisos nuevos aparecen solos en Mi cuenta, sin refrescar. Se pega después del 05. |
 | `supabase/07-avisos-personales.sql` | Las personas de confianza tienen su propio "NUEVO" y pueden quitar avisos de su lista. Se pega después del 06. |
 | `supabase/08-lista-de-espera.sql` | La lista de espera de productos (antes estaba en Netlify). Se pega después del 07. |
+| `supabase/09-avisos-por-email.sql` | Hace que cada aviso de placa o tarjeta se mande por email (llama a la función de abajo). Se pega después del 08. |
+| `supabase/functions/enviar-aviso/` | Función de Supabase que manda el email del aviso con Resend (`index.ts`; el texto del email está en `correo.ts`). Necesita el secreto `RESEND_API_KEY`. |
 | `supabase/emails/` | Emails en español (confirmar cuenta, cambiar contraseña, cambiar email, enlace de acceso). Se pegan en Supabase → Authentication → Emails. El asunto está en la primera línea. |
 
 ## Cómo verla en tu ordenador

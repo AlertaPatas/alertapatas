@@ -56,6 +56,12 @@ function pintarAvisos() {
   document.getElementById("boton-borrar-avisos").hidden = avisos.length === 0;
 
   avisos.forEach((a) => lista.append(tarjetaDeAviso(a)));
+
+  // Si se llega desde el enlace de un email de aviso, bajamos hasta los avisos (solo la primera vez)
+  if (location.hash === "#bloque-avisos" && !bloque.hidden && !pintarAvisos.yaBajamos) {
+    pintarAvisos.yaBajamos = true;
+    bloque.scrollIntoView({ behavior: "smooth" });
+  }
 }
 
 // La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
