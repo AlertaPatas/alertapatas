@@ -616,3 +616,18 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .mascota__botones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
   .mascota__botones .boton { flex: 1 1 auto; text-align: center; }
 }
+
+/* ========== RED DE VECINOS (js/vecinos.js) ========== */
+.mapa-vecinos { height: 280px; border-radius: 12px; border: var(--grosor) solid var(--borde); overflow: hidden; z-index: 0; }
+#form-vecinos input[type="range"] { width: 100%; accent-color: var(--principal); margin-top: 8px; }
+#vecinos-opciones { display: grid; gap: 14px; }
+/* Ventana "¿Dónde se ha perdido?" */
+.ventana { border: none; padding: 0; background: transparent; width: min(560px, 94vw); max-height: 94vh; color: var(--texto); }
+.ventana::backdrop { background: rgba(22, 22, 22, 0.55); }
+.ventana .formulario { padding: 24px; }
+.ventana h2 { margin: 0; }
+/* Zona aproximada en la página de la placa */
+.zona-busqueda { margin-top: 18px; }
+.zona-busqueda .mapa-vecinos { height: 240px; }
+.pin-vecinos { font-size: 34px; line-height: 1; display: block; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); cursor: grab; }
+.ventana .mapa-vecinos { height: 220px; }

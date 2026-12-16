@@ -83,8 +83,8 @@ async function empezar() {
   document.getElementById("panel").hidden = false;
   formPerfil.email.value = data.session.user.email;
   // cargarPersonas y cargarCuidadas están en js/confianza.js
-  // cargarAvisos está en js/avisos.js
-  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos()]);
+  // cargarAvisos está en js/avisos.js · cargarVecinos, en js/vecinos.js
+  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarVecinos()]);
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 
@@ -257,13 +257,21 @@ function barraModoBusqueda(m) {
 // Activa o desactiva el modo perdida desde la lista
 async function cambiarModoPerdida(m, etiqueta) {
   const activar = !m.modo_perdida;
-  if (activar && !confirm("¿Activar el modo búsqueda de " + m.nombre + "?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus personas de confianza también.")) return;
+  const cambios = { modo_perdida: activar };
+  if (activar) {
+    // Ventana con el mapa: dónde se perdió y si avisamos a los vecinos (js/vecinos.js)
+    const donde = await preguntarDondeSePerdio(m);
+    if (!donde) return;
+    Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud, avisar_vecinos: donde.avisar });
+  }
   etiqueta.disabled = true;
-  const { error } = await bd.from("mascotas").update({ modo_perdida: activar }).eq("id", m.id);
+  const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
   etiqueta.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, activar
-    ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto! Ya tienes su cartel para imprimir en el botón 🖨️ Cartel."
+    ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto!" +
+      (cambios.avisar_vecinos ? " Estamos avisando a los vecinos de la zona." : "") +
+      " Ya tienes su cartel para imprimir en el botón 🖨️ Cartel."
     : "🏠 ¡Qué alegría! " + m.nombre + " ya está en casa.");
   cargarMascotas();
 }
@@ -433,7 +441,7 @@ function cerrarFicha() {
 }
 
 // Muestra solo una parte de la página (una ficha) u otra vez todo el panel
-const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-app", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "form-perfil", "bloque-borrar"];
+const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-app", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "bloque-vecinos", "form-perfil", "bloque-borrar"];
 function mostrarSolo(parte) {
   PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = true));
   parte.hidden = false;

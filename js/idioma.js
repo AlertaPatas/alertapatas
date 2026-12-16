@@ -501,6 +501,50 @@
     "Cerdo / minipig": "Pig / mini pig", "Vaca": "Cow",
     "Otros": "Others",
     "Araña o insecto": "Spider or insect",
+
+    // Red de vecinos (js/vecinos.js)
+    "🤝 Red de vecinos": "🤝 Neighbour network",
+    "Si se pierde una mascota cerca de ti, te avisamos para que puedas echar un ojo. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.":
+      "If a pet goes missing near you, we'll let you know so you can keep an eye out. We never show anyone's exact address: only an approximate area.",
+    "Quiero ayudar a encontrar mascotas perdidas cerca de mí": "I want to help find lost pets near me",
+    "Toca el mapa o arrastra el punto hasta tu zona. No hace falta que sea tu portal: con tu barrio basta.":
+      "Tap the map or drag the pin to your area. It doesn't need to be your front door: your neighbourhood is enough.",
+    "📍 Usar mi ubicación": "📍 Use my location",
+    "Avísame de mascotas perdidas a menos de": "Alert me about lost pets within",
+    "¿Cómo quieres enterarte?": "How would you like to hear about it?",
+    "📧 Por email": "📧 By email",
+    "📱 Con una notificación en este móvil": "📱 With a notification on this phone",
+    "En iPhone, las notificaciones funcionan cuando instalas AlertaPatas en tu pantalla de inicio y la abres desde ahí.":
+      "On iPhone, notifications work once you add AlertaPatas to your home screen and open it from there.",
+    "Como mucho te mandaremos 5 alertas al día. Puedes darte de baja cuando quieras.":
+      "We'll send you 5 alerts a day at most. You can leave whenever you like.",
+    "Guardar mi zona": "Save my area",
+    "✅ Estás en la red. ¡Gracias por echar una pata!": "✅ You're in the network. Thanks for lending a paw!",
+    "🔎 Activar modo búsqueda de": "🔎 Turn on search mode for",
+    "Quien escanee su placa verá que le estás buscando, y tus personas de confianza también.":
+      "Anyone who scans their tag will see you're looking for them, and so will your trusted people.",
+    "¿Dónde le viste por última vez?": "Where did you last see them?",
+    "Toca el mapa o arrastra el punto hasta ese sitio.": "Tap the map or drag the pin to that spot.",
+    "📍 Estoy ahí ahora": "📍 I'm there now",
+    "Avisar a los vecinos de la zona": "Alert neighbours in the area",
+    "Solo verán una zona aproximada, nunca el sitio exacto.": "They'll only see an approximate area, never the exact spot.",
+    "No sé por dónde se ha perdido": "I don't know where they got lost",
+    "📍 Se perdió por esta zona": "📍 Went missing around here",
+    "(aproximada)": "(approximate)",
+    "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.": "We couldn't find your location. Move the pin on the map to your neighbourhood.",
+    "No hemos podido saber dónde estás. Mueve el punto en el mapa.": "We couldn't find your location. Move the pin on the map.",
+    "Elige al menos una forma de recibir las alertas: email o móvil.": "Choose at least one way to get alerts: email or phone.",
+    "🤝 ¡Gracias! Ya estás en la red de vecinos. Te avisaremos si se pierde una mascota cerca de ti.":
+      "🤝 Thank you! You're now in the neighbour network. We'll let you know if a pet goes missing near you.",
+    "Has salido de la red de vecinos. ¡Gracias por tu ayuda! Puedes volver cuando quieras.":
+      "You've left the neighbour network. Thanks for your help! You can come back whenever you like.",
+    "En iPhone, primero instala AlertaPatas en tu pantalla de inicio y ábrela desde ahí. Mientras, te avisamos por email.":
+      "On iPhone, first add AlertaPatas to your home screen and open it from there. Meanwhile, we'll alert you by email.",
+    "Este navegador no permite notificaciones. Te avisaremos por email.": "This browser doesn't support notifications. We'll alert you by email.",
+    "Sin permiso para notificaciones no podemos avisarte en el móvil. Puedes activarlo en los ajustes del navegador.":
+      "Without notification permission we can't alert you on your phone. You can turn it on in your browser settings.",
+    "No se han podido activar las notificaciones en este móvil. Te avisaremos por email.":
+      "Notifications couldn't be turned on for this phone. We'll alert you by email.",
   };
 
   // ---------- 3. Frases con un nombre o un número dentro ----------
@@ -538,6 +582,7 @@
     [/^Ficha de (.+)$/, (m, n) => n + "'s profile"],
     [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto!$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon!"],
     [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto! Ya tienes su cartel para imprimir en el botón 🖨️ Cartel\.$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon! Their poster is ready to print under the 🖨️ Poster button."],
+    [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto! Estamos avisando a los vecinos de la zona\. Ya tienes su cartel para imprimir en el botón 🖨️ Cartel\.$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon! We're alerting neighbours in the area. Their poster is ready to print under the 🖨️ Poster button."],
     [/^🏠 ¡Qué alegría! (.+) ya está en casa\.$/, (m, n) => "🏠 Wonderful! " + n + " is back home."],
     [/^¿Activar el modo búsqueda de (.+)\?$/, (m, n) => "Turn on search mode for " + n + "?"],
     [/^¿Activar el modo búsqueda de (.+)\?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus personas de confianza también\.$/, (m, n) => "Turn on search mode for " + n + "?\n\nAnyone who scans their tag will see you're looking for them, and so will your trusted people."],

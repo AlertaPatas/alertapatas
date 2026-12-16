@@ -126,6 +126,41 @@
         <div id="lista-cuidadas" class="mascotas"></div>
       </section>
 
+      <!-- ========== 1c2. RED DE VECINOS (js/vecinos.js) ========== -->
+      <section class="bloque" id="bloque-vecinos">
+        <h2>🤝 Red de vecinos</h2>
+        <p class="texto-suave">Si se pierde una mascota cerca de ti, te avisamos para que puedas echar un ojo.
+          Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.</p>
+        <form id="form-vecinos" class="formulario formulario--compacto">
+          <label class="opcion interruptor">
+            <input type="checkbox" name="activo">
+            <span><strong>Quiero ayudar a encontrar mascotas perdidas cerca de mí</strong></span>
+          </label>
+          <p id="vecinos-estado" class="grupo__nota"></p>
+          <div id="vecinos-opciones" hidden>
+            <p class="grupo__nota">Toca el mapa o arrastra el punto hasta tu zona. No hace falta que sea tu portal: con tu barrio basta.</p>
+            <div id="vecinos-mapa" class="mapa-vecinos"></div>
+            <button type="button" id="vecinos-ubicacion" class="enlace">📍 Usar mi ubicación</button>
+            <label>Avísame de mascotas perdidas a menos de <strong id="vecinos-radio-texto">5 km</strong>
+              <input type="range" name="radio_km" min="1" max="20" step="1" value="5">
+            </label>
+            <p class="grupo__nota">¿Cómo quieres enterarte?</p>
+            <label class="opcion interruptor">
+              <input type="checkbox" name="por_email" checked>
+              <span>📧 Por email</span>
+            </label>
+            <label class="opcion interruptor">
+              <input type="checkbox" name="por_movil">
+              <span>📱 Con una notificación en este móvil</span>
+            </label>
+            <p id="vecinos-movil-nota" class="grupo__nota" hidden>En iPhone, las notificaciones funcionan cuando instalas
+              AlertaPatas en tu pantalla de inicio y la abres desde ahí.</p>
+            <p class="grupo__nota">Como mucho te mandaremos 5 alertas al día. Puedes darte de baja cuando quieras.</p>
+            <button type="submit" class="boton boton--pequeno">Guardar mi zona</button>
+          </div>
+        </form>
+      </section>
+
       <!-- ========== 1d. FICHA PARA LEER (persona de confianza) ========== -->
       <section class="bloque formulario" id="ver-ficha" hidden>
         <h2 id="ver-ficha-titulo"></h2>
@@ -283,6 +318,30 @@
       </section>
 
     </div>
+
+    <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/vecinos.js) ========== -->
+    <dialog id="ventana-busqueda" class="ventana">
+      <form id="form-busqueda" class="formulario">
+        <h2>🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span></h2>
+        <p class="grupo__nota">Quien escanee su placa verá que le estás buscando, y tus personas de confianza también.</p>
+        <p><strong>¿Dónde le viste por última vez?</strong>
+          Toca el mapa o arrastra el punto hasta ese sitio.</p>
+        <div id="busqueda-mapa" class="mapa-vecinos"></div>
+        <button type="button" id="busqueda-ubicacion" class="enlace">📍 Estoy ahí ahora</button>
+        <label class="opcion interruptor">
+          <input type="checkbox" name="avisar_vecinos" checked>
+          <span><strong>Avisar a los vecinos de la zona</strong> Solo verán una zona aproximada, nunca el sitio exacto.</span>
+        </label>
+        <label class="opcion interruptor">
+          <input type="checkbox" name="sin_lugar">
+          <span>No sé por dónde se ha perdido</span>
+        </label>
+        <div class="botones">
+          <button type="submit" class="boton">🔎 Activar modo búsqueda</button>
+          <button type="button" id="busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 
   <script src="js/supabase.js"></script>
@@ -291,6 +350,7 @@
   <script src="js/pdfs.js"></script>
   <script src="js/avisos.js"></script>
   <script src="js/confianza.js"></script>
+  <script src="js/vecinos.js"></script>
   <script src="/js/idioma.js"></script>
   <script src="/js/app.js"></script>
   <script src="js/mi-cuenta.js"></script>
