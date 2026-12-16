@@ -337,7 +337,7 @@
     // Barra de apartados de abajo
     "Mascotas": "Pets",
     "Alertas": "Alerts",
-    "Confianza": "Trusted",
+    "Contactos": "Contacts",
     "Comunidad": "Community",
     "Ver ›": "View ›",
     "Tienes 1 alerta nueva": "You have 1 new alert",

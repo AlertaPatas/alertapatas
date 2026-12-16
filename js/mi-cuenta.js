@@ -491,7 +491,7 @@ function cerrarFicha() {
   editandoId = null;
 }
 
-// ---------- APARTADOS (la barra de abajo: Mascotas, Alertas, Confianza, Comunidad, Mi cuenta) ----------
+// ---------- APARTADOS (la barra de abajo: Mascotas, Alertas, Contactos, Comunidad, Mi cuenta) ----------
 // Solo se ve un apartado cada vez. Las fichas (editar mascota o ver una que te confían)
 // tapan el apartado mientras están abiertas y, al cerrarlas, se vuelve a él.
 const PESTANAS = ["mascotas", "alertas", "confianza", "comunidad", "cuenta"];
