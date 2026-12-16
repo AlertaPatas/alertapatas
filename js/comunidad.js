@@ -358,7 +358,7 @@ function abrirComunidadSiLaPide() {
   if (!pide || (miembro && miembro.activo)) return;
   formComunidad.activo.checked = true;
   formComunidad.activo.dispatchEvent(new Event("change"));
-  document.getElementById("bloque-comunidad").scrollIntoView({ behavior: "smooth" });
+  elegirPestana("comunidad");   // js/mi-cuenta.js
 }
 
 // Pide permiso y apunta este móvil para recibir notificaciones aunque la app esté cerrada

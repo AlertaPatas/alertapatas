@@ -88,6 +88,7 @@ async function empezar() {
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
+  elegirPestana(pestanaDeLaDireccion(), { subir: false });
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 
@@ -490,19 +491,66 @@ function cerrarFicha() {
   editandoId = null;
 }
 
-// Muestra solo una parte de la página (una ficha) u otra vez todo el panel
-const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-app", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "bloque-comunidad", "form-perfil", "bloque-borrar"];
-function mostrarSolo(parte) {
-  PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = true));
-  parte.hidden = false;
-}
-function mostrarTodo() {
+// ---------- APARTADOS (la barra de abajo: Mascotas, Alertas, Confianza, Comunidad, Mi cuenta) ----------
+// Solo se ve un apartado cada vez. Las fichas (editar mascota o ver una que te confían)
+// tapan el apartado mientras están abiertas y, al cerrarlas, se vuelve a él.
+const PESTANAS = ["mascotas", "alertas", "confianza", "comunidad", "cuenta"];
+let pestanaActual = "mascotas";
+
+function elegirPestana(nombre, { subir = true } = {}) {
+  if (!PESTANAS.includes(nombre)) nombre = "mascotas";
+  pestanaActual = nombre;
   formMascota.hidden = true;
   document.getElementById("ver-ficha").hidden = true;
-  PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = false));
-  document.getElementById("bloque-cuidadas").hidden = cuidadas.length === 0; // ver js/confianza.js
-  document.getElementById("bloque-avisos").hidden = avisos.length === 0;     // ver js/avisos.js
-  prepararBloqueApp();
+  PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = p !== nombre));
+  document.querySelectorAll("#barra-pestanas button").forEach((b) => {
+    if (b.dataset.pestana === nombre) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
+  history.replaceState(null, "", nombre === "mascotas" ? location.pathname + location.search : "#" + nombre);
+  if (nombre === "cuenta") prepararBloqueApp();
+  actualizarContadorAlertas();
+  if (subir) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("#barra-pestanas button").forEach((b) =>
+  b.addEventListener("click", () => elegirPestana(b.dataset.pestana)));
+document.getElementById("franja-alertas").addEventListener("click", () => elegirPestana("alertas"));
+
+// ¿Con qué apartado se abre la página? (#alertas, o #bloque-avisos desde el enlace de un email)
+function pestanaDeLaDireccion() {
+  const hash = location.hash.replace("#", "");
+  if (hash === "bloque-avisos") return "alertas";
+  return PESTANAS.includes(hash) ? hash : "mascotas";
+}
+
+// Si cambia la dirección con la página abierta (p. ej. otro enlace a #alertas)
+window.addEventListener("hashchange", () => { if (usuarioId) elegirPestana(pestanaDeLaDireccion()); });
+
+// Número rojo en «🔔 Alertas» y franja amarilla con las alertas sin leer
+function actualizarContadorAlertas() {
+  const sinLeer = (typeof avisos === "undefined" ? [] : avisos).filter((a) => !a.leido).length;   // avisos: js/avisos.js
+  const contador = document.getElementById("contador-alertas");
+  contador.hidden = sinLeer === 0;
+  contador.textContent = sinLeer > 9 ? "9+" : sinLeer;
+  document.querySelector('#barra-pestanas [data-pestana="alertas"]')
+    .setAttribute("aria-label", sinLeer ? "Alertas: " + sinLeer + " sin leer" : "Alertas");
+  const franja = document.getElementById("franja-alertas");
+  franja.hidden = sinLeer === 0 || pestanaActual === "alertas" || !formMascota.hidden || !document.getElementById("ver-ficha").hidden;
+  document.getElementById("franja-alertas-texto").textContent =
+    sinLeer === 1 ? "Tienes 1 alerta nueva" : "Tienes " + sinLeer + " alertas nuevas";
+}
+
+// Muestra solo una ficha (tapa el apartado) u otra vez el apartado en el que estabas
+function mostrarSolo(parte) {
+  PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = true));
+  formMascota.hidden = true;
+  document.getElementById("ver-ficha").hidden = true;
+  parte.hidden = false;
+  actualizarContadorAlertas();
+}
+function mostrarTodo() {
+  elegirPestana(pestanaActual, { subir: false });
 }
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));

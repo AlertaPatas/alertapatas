@@ -53,19 +53,16 @@ function guardarEstadoPersonal(a, cambios) {
 }
 
 function pintarAvisos() {
-  const bloque = document.getElementById("bloque-avisos");
   const lista = document.getElementById("lista-avisos");
-  bloque.hidden = avisos.length === 0;
+  document.getElementById("sin-avisos").hidden = avisos.length > 0;
   lista.innerHTML = "";
   document.getElementById("boton-borrar-avisos").hidden = avisos.length === 0;
 
   avisos.forEach((a) => lista.append(tarjetaDeAviso(a)));
 
-  // Si se llega desde el enlace de un email de aviso, bajamos hasta los avisos (solo la primera vez)
-  if (location.hash === "#bloque-avisos" && !bloque.hidden && !pintarAvisos.yaBajamos) {
-    pintarAvisos.yaBajamos = true;
-    bloque.scrollIntoView({ behavior: "smooth" });
-  }
+  // Número rojo en «🔔 Alertas» de la barra de abajo (js/mi-cuenta.js).
+  // Si se llega desde el enlace de un email, la página se abre directamente en «Alertas».
+  actualizarContadorAlertas();
 }
 
 // La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
@@ -142,6 +139,7 @@ async function marcarLeido(a, tarjeta) {
   tarjeta.classList.remove("aviso-item--nuevo");
   const etiqueta = tarjeta.querySelector(".etiqueta-nuevo");
   if (etiqueta) etiqueta.remove();
+  actualizarContadorAlertas();   // js/mi-cuenta.js
   if (a.propietario_id === usuarioId) await bd.from("avisos").update({ leido: true }).eq("id", a.id);
   else await guardarEstadoPersonal(a, { leido: true });
 }
