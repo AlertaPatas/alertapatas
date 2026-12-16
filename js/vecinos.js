@@ -49,6 +49,7 @@ async function cargarVecinos() {
   formVecinos.radio_km.value = data ? data.radio_km : 5;
   formVecinos.por_email.checked = data ? data.por_email : true;
   formVecinos.por_movil.checked = data ? data.por_movil : false;
+  formVecinos.max_al_dia.value = String(data ? data.max_al_dia : 5);
   pintarRadio();
   document.getElementById("vecinos-opciones").hidden = !activo;
   document.getElementById("vecinos-estado").textContent = activo
@@ -127,6 +128,7 @@ formVecinos.addEventListener("submit", async (e) => {
     latitud: Math.round(p.lat * 1e5) / 1e5, longitud: Math.round(p.lng * 1e5) / 1e5,
     radio_km: Number(formVecinos.radio_km.value),
     por_email: formVecinos.por_email.checked, por_movil: porMovil,
+    max_al_dia: Number(formVecinos.max_al_dia.value),
   });
   boton.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");

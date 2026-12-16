@@ -516,8 +516,8 @@
     "📱 Con una notificación en este móvil": "📱 With a notification on this phone",
     "En iPhone, las notificaciones funcionan cuando instalas AlertaPatas en tu pantalla de inicio y la abres desde ahí.":
       "On iPhone, notifications work once you add AlertaPatas to your home screen and open it from there.",
-    "Como mucho te mandaremos 5 alertas al día. Puedes darte de baja cuando quieras.":
-      "We'll send you 5 alerts a day at most. You can leave whenever you like.",
+    "Como mucho, ¿cuántas alertas al día?": "At most, how many alerts a day?",
+    "Puedes darte de baja cuando quieras.": "You can leave whenever you like.",
     "Guardar mi zona": "Save my area",
     "✅ Estás en la red. ¡Gracias por echar una pata!": "✅ You're in the network. Thanks for lending a paw!",
     "🔎 Activar modo búsqueda de": "🔎 Turn on search mode for",

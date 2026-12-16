@@ -11,7 +11,7 @@
 --     y cómo quiere enterarse (email, móvil o las dos).
 --   · suscripciones_push: los móviles/navegadores que aceptaron notificaciones.
 --   · alertas_vecinos: a quién se ha avisado de cada búsqueda (para no repetir,
---     para el límite de 5 al día y para dar la buena noticia al final).
+--     para el máximo de alertas al día que elige cada persona y para dar la buena noticia al final).
 --   · La función alertar-vecinos se llama sola al activar/quitar el modo búsqueda.
 -- Se puede ejecutar varias veces sin problema.
 -- =====================================================================
@@ -75,9 +75,13 @@ create table if not exists public.vecinos_alertas (
   radio_km        smallint not null default 5 check (radio_km between 1 and 20),
   por_email       boolean not null default true,
   por_movil       boolean not null default false,
+  max_al_dia      smallint not null default 5 check (max_al_dia between 1 and 10),
   creado_en       timestamptz not null default now(),
   actualizado_en  timestamptz not null default now()
 );
+
+alter table public.vecinos_alertas
+  add column if not exists max_al_dia smallint not null default 5 check (max_al_dia between 1 and 10);
 
 alter table public.vecinos_alertas enable row level security;
 revoke all on public.vecinos_alertas from anon, authenticated;
@@ -171,7 +175,7 @@ $$;
 
 -- Apunta (y devuelve) a qué vecinos hay que avisar de una búsqueda.
 -- Reglas: está activo, la mascota cae dentro de su distancia, no es su familia,
--- no se le ha avisado ya de esta búsqueda y hoy ha recibido menos de 5 alertas.
+-- no se le ha avisado ya de esta búsqueda y hoy no ha llegado a su máximo de alertas (elige 1-10, 5 por defecto).
 create or replace function public.preparar_alerta_vecinos(p_mascota_id uuid)
 returns table (usuario_id uuid, por_email boolean, por_movil boolean, distancia_km real)
 language plpgsql
@@ -195,7 +199,7 @@ begin
     where v.activo and (v.por_email or v.por_movil)
       and v.usuario_id <> m.propietario_id
       and (select count(*) from public.alertas_vecinos a
-           where a.usuario_id = v.usuario_id and a.enviada_en > now() - interval '24 hours') < 5
+           where a.usuario_id = v.usuario_id and a.enviada_en > now() - interval '24 hours') < v.max_al_dia
   ), nuevos as (
     insert into public.alertas_vecinos (mascota_id, usuario_id, perdida_desde, distancia_km)
     select m.id, c.usuario_id, m.perdida_desde, c.km::real

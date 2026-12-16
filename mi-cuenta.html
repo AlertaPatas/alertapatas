@@ -155,7 +155,15 @@
             </label>
             <p id="vecinos-movil-nota" class="grupo__nota" hidden>En iPhone, las notificaciones funcionan cuando instalas
               AlertaPatas en tu pantalla de inicio y la abres desde ahí.</p>
-            <p class="grupo__nota">Como mucho te mandaremos 5 alertas al día. Puedes darte de baja cuando quieras.</p>
+            <label>Como mucho, ¿cuántas alertas al día?
+              <select name="max_al_dia">
+                <option value="1">1</option>
+                <option value="3">3</option>
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+              </select>
+            </label>
+            <p class="grupo__nota">Puedes darte de baja cuando quieras.</p>
             <button type="submit" class="boton boton--pequeno">Guardar mi zona</button>
           </div>
         </form>
