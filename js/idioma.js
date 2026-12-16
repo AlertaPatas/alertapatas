@@ -169,7 +169,7 @@
     "Toda la colección": "The whole collection",
     "Añade primero tus mascotas para poder crear la placa para puerta.": "Add your pets first so you can create the door plaque.",
     "¿Qué es la Comunidad AlertaPatas?": "What is the AlertaPatas Community?",
-    "Personas que echan una mano para encontrar mascotas perdidas cerca de donde viven o pasean. Cuando una mascota entra en modo búsqueda, avisamos a los miembros que estén cerca del sitio donde se vio por última vez. Hoy por tus patas, mañana por las mías.": "People who lend a hand to find lost pets near where they live or walk. When a pet goes into search mode, we alert the members near the place where it was last seen. Today it's your paws, tomorrow it'll be mine.",
+    "Personas que echan una mano para encontrar mascotas perdidas cerca de donde viven o pasean. Cuando una mascota entra en modo búsqueda, avisamos a los miembros que estén cerca del sitio donde se vio por última vez. Hoy por ti, mañana por mí.": "People who lend a hand to find lost pets near where they live or walk. When a pet goes into search mode, we alert the members near the place where it was last seen. Today it's your paws, tomorrow it'll be mine.",
     "¿Necesito tener mascota para unirme?": "Do I need a pet to join?",
     "No. Solo necesitas una cuenta gratis. Y para pedir ayuda a la Comunidad tampoco hace falta ser miembro, aunque te animamos a unirte.": "No. You just need a free account. And you don't need to be a member to ask the Community for help, although we encourage you to join.",
     "¿Cómo me llegan las alertas de la Comunidad?": "How do Community alerts reach me?",
@@ -589,7 +589,7 @@
     // Comunidad AlertaPatas (js/comunidad.js)
     "🤝 Comunidad AlertaPatas": "🤝 AlertaPatas Community",
     "Comunidad AlertaPatas": "AlertaPatas Community",
-    "Hoy por tus patas, mañana por las mías 🐾": "Your paws today, mine tomorrow 🐾",
+    "Hoy por ti, mañana por mí 🐾": "Today for you, tomorrow for me 🐾",
     "Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. No hace falta tener mascota para ser miembro. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.":
       "If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You don't need a pet to be a member. We never show anyone's exact address: only an approximate area.",
     "Quiero ser miembro y ayudar a encontrar mascotas perdidas": "I want to be a member and help find lost pets",
@@ -620,8 +620,8 @@
     "Los miembros solo verán una zona aproximada, nunca el sitio exacto.": "Members will only see an approximate area, never the exact spot.",
     "No sé por dónde se ha perdido": "I don't know where they got lost",
     "Unirme también a la Comunidad AlertaPatas": "Also join the AlertaPatas Community",
-    "Hoy por tus patas, mañana por las mías: te avisaremos si se pierde una mascota cerca de esta zona.":
-      "Your paws today, mine tomorrow: we'll let you know if a pet goes missing near this area.",
+    "Hoy por ti, mañana por mí: te avisaremos si se pierde una mascota cerca de esta zona.":
+      "Today for you, tomorrow for me: we'll let you know if a pet goes missing near this area.",
     "📍 Guardar el nuevo sitio": "📍 Save the new spot",
     "📍 Cambiar dónde se vio": "📍 Change where they were seen",
     "🔎 Buscar por aquí": "🔎 Search around here",

@@ -1,6 +1,6 @@
 /*
   comunidad.js: la COMUNIDAD ALERTAPATAS (en mi-cuenta.html).
-  «Hoy por tus patas, mañana por las mías».
+  «Hoy por ti, mañana por mí».
 
   1. El bloque "🤝 Comunidad AlertaPatas": quien quiera ser miembro marca sus zonas
      (casa, parque, monte…; hasta 5) con su distancia (1-20 km), cómo enterarse
@@ -453,7 +453,7 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         longitud: p ? redondear(p.lng) : null,
         avisar: form.avisar_comunidad.checked && !sinLugar,
       };
-      // "Hoy por tus patas, mañana por las mías": se une con una zona en ese sitio
+      // "Hoy por ti, mañana por mí": se une con una zona en ese sitio
       if (form.unirme.checked && p && !(miembro && miembro.activo)) {
         if (zonas.length === 0) zonas.push({ nombre: "Mi zona", latitud: resultado.latitud, longitud: resultado.longitud, radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM) });
         const error = await guardarMiembro({ por_email: true });

@@ -54,7 +54,7 @@ export function prepararCorreo(datos: Datos) {
 
   const intro = tipo === "en_casa"
     ? "Hace poco te avisamos de que " + mascota.nombre + " se había perdido cerca de ti. ¡Ya ha vuelto a casa! " +
-      "Gracias por formar parte de la Comunidad AlertaPatas: hoy por tus patas, mañana por las mías 💛"
+      "Gracias por formar parte de la Comunidad AlertaPatas: hoy por ti, mañana por mí 💛"
     : mascota.nombre + " se ha perdido " + distanciaEnTexto(datos.distanciaKm) + " y su familia le está buscando. " +
       "Si le ves, entra en su página: verás su foto, la zona aproximada y un botón para avisar a su familia al momento."
 
