@@ -194,22 +194,40 @@ async function mostrarMapa(caja, a) {
 let avisosSinVer = 0;
 const tituloOriginal = document.title;
 
-function escucharAvisos() {
-  bd.channel("avisos-nuevos")
+let canalAvisos = null;
+let avisosConocidos = new Set();
+
+function conectarCanal() {
+  if (canalAvisos) bd.removeChannel(canalAvisos);
+  canalAvisos = bd.channel("avisos-nuevos")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "avisos" }, avisoNuevo)
     .subscribe();
-  // Por si el móvil "duerme" la conexión: al volver a la pestaña, recargamos la lista
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      avisosSinVer = 0;
-      document.title = tituloOriginal;
-      cargarAvisos();
+}
+
+function escucharAvisos() {
+  avisosConocidos = new Set(avisos.map((a) => a.id));
+  conectarCanal();
+  // Al volver a la pestaña o a la app: el móvil suele cortar la conexión mientras está
+  // en segundo plano, así que la rehacemos y miramos si ha llegado algo mientras tanto
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible") return;
+    avisosSinVer = 0;
+    document.title = tituloOriginal;
+    if (!canalAvisos || canalAvisos.state !== "joined") conectarCanal();
+    await cargarAvisos();
+    const nuevos = avisos.filter((a) => !avisosConocidos.has(a.id));
+    avisos.forEach((a) => avisosConocidos.add(a.id));
+    if (nuevos.length) {
+      mostrarAviso(aviso, nuevos.length === 1 ? "🔔 Tienes un aviso nuevo" : "🔔 Tienes " + nuevos.length + " avisos nuevos");
+      sonarDing();
     }
   });
   prepararBarraNotificaciones();
 }
 
 async function avisoNuevo(cambio) {
+  if (avisosConocidos.has(cambio.new.id)) return;     // ya lo teníamos
+  avisosConocidos.add(cambio.new.id);
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
   const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "🔔 Tienes un aviso nuevo";
@@ -236,18 +254,31 @@ async function avisoNuevo(cambio) {
   }
 }
 
-// Un "ding" corto hecho con el propio navegador (sin archivos de sonido)
+// Un "ding" corto hecho con el propio navegador (sin archivos de sonido).
+// Los navegadores (sobre todo el iPhone) no dejan sonar nada hasta que la persona toca
+// la página, así que "despertamos" el sonido en el primer toque y lo reutilizamos siempre.
+let sonido = null;
+function despertarSonido() {
+  try {
+    if (!sonido) sonido = new (window.AudioContext || window.webkitAudioContext)();
+    if (sonido.state === "suspended") sonido.resume();
+  } catch (e) { /* sin sonido, no pasa nada */ }
+}
+["pointerdown", "touchend", "keydown"].forEach((evento) =>
+  document.addEventListener(evento, despertarSonido, { passive: true }));
+
 function sonarDing() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    despertarSonido();
+    if (!sonido) return;
     [880, 1320].forEach((frecuencia, i) => {
-      const nota = ctx.createOscillator();
-      const volumen = ctx.createGain();
+      const nota = sonido.createOscillator();
+      const volumen = sonido.createGain();
       nota.frequency.value = frecuencia;
-      const empieza = ctx.currentTime + i * 0.15;
-      volumen.gain.setValueAtTime(0.2, empieza);
+      const empieza = sonido.currentTime + i * 0.15;
+      volumen.gain.setValueAtTime(0.25, empieza);
       volumen.gain.exponentialRampToValueAtTime(0.001, empieza + 0.4);
-      nota.connect(volumen).connect(ctx.destination);
+      nota.connect(volumen).connect(sonido.destination);
       nota.start(empieza);
       nota.stop(empieza + 0.4);
     });
