@@ -485,6 +485,8 @@ formMascota.addEventListener("submit", async (e) => {
 });
 
 async function guardarFicha() {
+  // Antes de nada, comprobamos que la sesión sigue abierta (si no, fallaría al guardar)
+  if (!(await sesionActiva())) return sesionCerrada();
   const ficha = {};
   CAMPOS_TEXTO.forEach((campo) => {
     const valor = formMascota[campo].value.trim();
@@ -547,6 +549,20 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
 document.getElementById("boton-pdf-puerta").addEventListener("click", () => pdfCartelPuerta(mascotas));
 document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjeta(codigoTarjeta));
+
+// ---------- SESIÓN CADUCADA ----------
+// Si la sesión se ha cerrado sola (p. ej. el móvil estuvo mucho rato en segundo plano),
+// avisamos y llevamos a la página de entrar, que luego devuelve aquí.
+function sesionCerrada() {
+  mostrarAviso(aviso, "Tu sesión se ha cerrado por seguridad. Te llevamos a entrar de nuevo…", "error");
+  aviso.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => (location.href = "entrar.html?volver=mi-cuenta.html"), 3000);
+}
+// Al volver a la pestaña o a la app, renovamos la sesión si hace falta
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !usuarioId) return;
+  if (!(await sesionActiva())) sesionCerrada();
+});
 
 // ---------- 9. CERRAR SESIÓN ----------
 document.getElementById("boton-salir").addEventListener("click", async () => {
