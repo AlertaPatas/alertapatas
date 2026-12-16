@@ -87,9 +87,19 @@ async function cargarComunidad() {
   document.getElementById("comunidad-opciones").hidden = !activo;
   document.getElementById("comunidad-estado").textContent = activo
     ? "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!" : "";
-  if (!("PushManager" in window)) document.getElementById("comunidad-movil-nota").hidden = false;
+  // Notificaciones en el móvil: solo si este navegador puede recibirlas. En iPhone solo se puede
+  // con AlertaPatas añadida a la pantalla de inicio: mientras, en vez de la casilla, explicamos cómo.
+  const nota = document.getElementById("comunidad-movil-nota");
+  formComunidad.por_movil.closest("label").hidden = !puedeRecibirNotificaciones();
+  nota.hidden = puedeRecibirNotificaciones();
+  if (!puedeRecibirNotificaciones() && !esIphone()) nota.textContent = "Este navegador no permite notificaciones. Te avisaremos por email.";
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
+}
+
+// ¿Puede este navegador recibir notificaciones aunque la web esté cerrada?
+function puedeRecibirNotificaciones() {
+  return !!VAPID_PUBLICA && "PushManager" in window && "serviceWorker" in navigator && "Notification" in window;
 }
 
 function quitarDelMapa(zona) {
@@ -259,10 +269,15 @@ formComunidad.addEventListener("submit", async (e) => {
   }
   const boton = formComunidad.querySelector("button[type=submit]");
   boton.disabled = true;
-  let porMovil = formComunidad.por_movil.checked;
-  if (porMovil && !(await activarNotificacionesMovil())) {
-    porMovil = false;
+  // Si aquí no se pueden recibir notificaciones (casilla escondida), se deja como estaba:
+  // quizá las tiene activadas en otro móvil.
+  let porMovil = puedeRecibirNotificaciones() ? formComunidad.por_movil.checked : !!(miembro && miembro.por_movil);
+  if (puedeRecibirNotificaciones() && porMovil && !(await activarNotificacionesMovil())) {
+    // No se han podido activar: no guardamos nada, para que el mensaje rojo no lo tape uno verde.
+    // La persona lo lee, y si quiere guarda otra vez solo con el email.
     formComunidad.por_movil.checked = false;
+    boton.disabled = false;
+    return;
   }
   const error = await guardarMiembro({
     por_email: formComunidad.por_email.checked, por_movil: porMovil,
