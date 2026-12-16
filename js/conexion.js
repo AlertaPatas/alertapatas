@@ -31,6 +31,13 @@ function mostrarAviso(caja, texto, tipo = "ok") {
   caja.textContent = texto;
   caja.className = "aviso aviso--" + tipo;
   caja.hidden = false;
+  // En Mi cuenta el mensaje flota abajo: los buenos se cierran solos a los 6 segundos,
+  // los de error se quedan hasta que la persona los toca (así le da tiempo a leerlos)
+  if (caja.closest(".aviso-flotante")) {
+    clearTimeout(caja.temporizador);
+    if (tipo !== "error") caja.temporizador = setTimeout(() => (caja.hidden = true), 6000);
+    caja.onclick = () => (caja.hidden = true);
+  }
 }
 
 // Traduce al español los errores más habituales de Supabase

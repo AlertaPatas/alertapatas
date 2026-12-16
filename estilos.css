@@ -754,3 +754,14 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   border: var(--grosor) solid var(--borde); border-radius: 14px; box-shadow: var(--sombra-peque);
 }
 .franja-alertas[hidden] { display: none; }
+
+/* Mensajes de Mi cuenta: flotan encima de la barra de abajo, se vean donde se vean */
+.aviso-flotante {
+  position: fixed; z-index: 30; left: 0; right: 0;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  width: min(92%, 640px); margin: 0 auto; pointer-events: none;
+}
+.aviso-flotante .aviso { margin: 0; pointer-events: auto; cursor: pointer; box-shadow: var(--sombra); animation: aviso-entra 0.25s ease-out; }
+@media (min-width: 721px) { .aviso-flotante { bottom: 110px; } }
+@keyframes aviso-entra { from { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .aviso-flotante .aviso { animation: none; } }

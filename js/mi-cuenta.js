@@ -641,7 +641,6 @@ document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdf
 // avisamos y llevamos a la página de entrar, que luego devuelve aquí.
 function sesionCerrada() {
   mostrarAviso(aviso, "Tu sesión se ha cerrado por seguridad. Te llevamos a entrar de nuevo…", "error");
-  aviso.scrollIntoView({ behavior: "smooth", block: "center" });
   setTimeout(() => (location.href = "entrar.html?volver=mi-cuenta.html"), 3000);
 }
 // Al volver a la pestaña o a la app, renovamos la sesión si hace falta

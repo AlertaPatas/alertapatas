@@ -37,7 +37,11 @@
     <div class="contenedor contenedor--estrecho">
 
       <h1>Hola, <span id="saludo-nombre">👋</span></h1>
-      <p id="aviso" class="aviso" hidden></p>
+      <!-- Mensajes («Ficha guardada ✔», «Alerta nueva»…): flotan encima de la barra de abajo,
+           así se ven estés donde estés de la página. Se cierran solos o al tocarlos. -->
+      <div class="aviso-flotante">
+        <p id="aviso" class="aviso" role="status" aria-live="polite" title="Toca para cerrar" hidden></p>
+      </div>
 
       <!-- Franja amarilla: se ve en cualquier apartado si hay alertas sin leer (js/mi-cuenta.js) -->
       <button type="button" id="franja-alertas" class="franja-alertas" hidden>
