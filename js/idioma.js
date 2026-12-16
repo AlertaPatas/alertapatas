@@ -1,0 +1,479 @@
+/*
+  idioma.js: el botón de la banderita para cambiar entre español e inglés.
+
+  · El español es el idioma por defecto. La web está escrita en español.
+  · Si la persona elige inglés, lo recordamos en su navegador (localStorage)
+    y este archivo cambia cada texto de la página por su traducción.
+  · Las traducciones están abajo, en TEXTOS (frases fijas) y FRASES (frases
+    que llevan un nombre o un número dentro, como "Ficha de Toby").
+
+  ¿Has añadido un texto nuevo a la web? Añade aquí su traducción, igual que
+  las demás: "Texto en español": "Text in English",
+  Si no está, simplemente se queda en español.
+
+  Lo que NO se traduce (a propósito): la política de privacidad (es un texto
+  legal), los PDF para imprimir y los mensajes que mandas a otras personas
+  por WhatsApp o email.
+*/
+(function () {
+  const GUARDADO = "alertapatas-idioma";
+  const idioma = localStorage.getItem(GUARDADO) === "en" ? "en" : "es";
+
+  // ---------- 1. El botón de la banderita (en todas las páginas) ----------
+  const BANDERA_ES = '<svg aria-hidden="true" width="22" height="15" viewBox="0 0 750 500"><rect width="750" height="500" fill="#c60b1e"/><rect y="125" width="750" height="250" fill="#ffc400"/></svg>';
+  const BANDERA_EN = '<svg aria-hidden="true" width="22" height="15" viewBox="0 0 60 30"><clipPath id="bandera-uk"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#bandera-uk)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>';
+
+  function ponerBoton() {
+    const cabecera = document.querySelector(".cabecera__dentro");
+    if (!cabecera || document.getElementById("boton-idioma")) return;
+    // Los botones de la derecha van todos juntos en una caja
+    let caja = cabecera.querySelector(".cabecera__botones");
+    if (!caja) {
+      caja = document.createElement("div");
+      caja.className = "cabecera__botones";
+      [...cabecera.children].forEach((hijo) => { if (!hijo.classList.contains("logo")) caja.append(hijo); });
+      cabecera.append(caja);
+    }
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.id = "boton-idioma";
+    boton.className = "boton-idioma";
+    // Muestra el idioma que se ve ahora; al pulsarlo, cambia al otro
+    boton.innerHTML = idioma === "en" ? BANDERA_EN + "<span>EN</span>" : BANDERA_ES + "<span>ES</span>";
+    boton.setAttribute("aria-label", idioma === "en" ? "Language: English. Cambiar a español" : "Idioma: español. Switch to English");
+    boton.setAttribute("lang", idioma === "en" ? "en" : "es");
+    boton.dataset.sinTraducir = "";
+    boton.addEventListener("click", () => {
+      localStorage.setItem(GUARDADO, idioma === "en" ? "es" : "en");
+      location.reload();
+    });
+    caja.prepend(boton);
+  }
+  ponerBoton();
+
+  if (idioma !== "en") return;   // En español no hay nada más que hacer
+  document.documentElement.lang = "en";
+
+  // ---------- 2. Frases fijas ----------
+  const TEXTOS = {
+    // Títulos de las pestañas del navegador
+    "AlertaPatas · Tu mascota, protegida pase lo que pase": "AlertaPatas · Your pet, protected whatever happens",
+    "Entrar · AlertaPatas": "Log in · AlertaPatas",
+    "Mi cuenta · AlertaPatas": "My account · AlertaPatas",
+    "Nueva contraseña · AlertaPatas": "New password · AlertaPatas",
+    "Invitación · AlertaPatas": "Invitation · AlertaPatas",
+    "¡Gracias! · AlertaPatas": "Thank you! · AlertaPatas",
+    "AlertaPatas · Placa": "AlertaPatas · Tag",
+    "AlertaPatas · Tarjeta de emergencia": "AlertaPatas · Emergency card",
+
+    // Página de inicio
+    "Entrar": "Log in",
+    "Mi cuenta": "My account",
+    "Apúntate": "Sign up",
+    "Crear cuenta": "Sign up",
+    "Crea tu cuenta gratis": "Create your free account",
+    "Muy pronto en España": "Coming soon to Spain",
+    "Tu mascota, protegida": "Your pet, protected",
+    "pase lo que pase": "whatever happens",
+    "Tres formas sencillas de que esté a salvo: en casa, si se pierde y si a ti te pasa algo.": "Three simple ways to keep them safe: at home, if they get lost, and if something happens to you.",
+    "Quiero ser de los primeros": "I want to be one of the first",
+    "Tres protecciones, una tranquilidad": "Three kinds of protection, one peace of mind",
+    "Que lo salven si hay una emergencia en casa": "Rescue them if there is an emergency at home",
+    "Un cartel para la puerta que avisa a bomberos y vecinos de cuántas mascotas hay dentro, sin datos que comprometan tu seguridad.": "A door sign that tells firefighters and neighbours how many pets are inside, with no details that put your safety at risk.",
+    "«Ayúdanos a salir por patas»": "«Help us get out on all fours»",
+    "Que me avisen si lo encuentran": "Let me know if someone finds them",
+    "Una placa con QR y NFC. Quien la encuentre la escanea con el móvil y te llega un aviso al momento. Si se pierde, activas el": "A tag with QR and NFC. Whoever finds your pet scans it with their phone and you get an alert straight away. If your pet goes missing, you turn on",
+    "modo perdida": "lost mode",
+    "Que lo cuiden si me pasa algo": "Have them looked after if something happens to me",
+    "Una tarjeta o llavero que llevas contigo. Si sufres un accidente, avisa a tus personas de confianza con todo lo que tu mascota necesita.": "A card or key ring you carry with you. If you have an accident, it alerts your trusted people with everything your pet needs.",
+    "Cómo funciona": "How it works",
+    "Registra a tu mascota": "Register your pet",
+    "Su nombre, sus cuidados y a quién avisar. Solo tú decides qué se muestra.": "Their name, their care and who to contact. Only you decide what is shown.",
+    "Elige tu protección": "Choose your protection",
+    "Cartel, placa, tarjeta o las tres. Puedes empezar con diseños imprimibles gratis.": "Sign, tag, card or all three. You can start with free printable designs.",
+    "Vive tranquilo": "Relax",
+    "Si algo pasa, las personas adecuadas se enteran a tiempo.": "If something happens, the right people find out in time.",
+    "Apúntate a la lista de espera": "Join the waiting list",
+    "Te avisaremos en cuanto AlertaPatas esté listo y tendrás ventajas por ser de los primeros.": "We will let you know as soon as AlertaPatas is ready, and you will get perks for being one of the first.",
+    "Tu nombre": "Your name",
+    "Tu email": "Your email",
+    "¿Qué mascotas tienes?": "What pets do you have?",
+    "Perro": "Dog",
+    "Gato": "Cat",
+    "Otro": "Other",
+    "¿Qué servicio te interesa más?": "Which service interests you most?",
+    "Cartel de puerta para emergencias": "Door sign for emergencies",
+    "Placa QR/NFC si se pierde": "QR/NFC tag in case they get lost",
+    "Tarjeta por si me pasa algo": "Card in case something happens to me",
+    "Los tres": "All three",
+    "He leído y acepto la": "I have read and accept the",
+    "política de privacidad": "privacy policy",
+    "No rellenes esto:": "Do not fill this in:",
+    "Privacidad": "Privacy",
+    "© 2026 AlertaPatas": "© 2026 AlertaPatas",
+
+    // Gracias
+    "¡Ya estás en la lista!": "You're on the list!",
+    "Gracias por confiar en AlertaPatas. Te escribiremos en cuanto esté listo.": "Thank you for trusting AlertaPatas. We will write to you as soon as it is ready.",
+    "Mientras tanto, síguenos en": "In the meantime, follow us on",
+    "Volver al inicio": "Back to home",
+
+    // Entrar y contraseñas
+    "Crea tu cuenta": "Create your account",
+    "Ya tengo cuenta": "I already have an account",
+    "¡Hola de nuevo!": "Welcome back!",
+    "Email": "Email",
+    "Tu contraseña": "Your password",
+    "Elige una contraseña": "Choose a password",
+    "(mínimo 8 caracteres)": "(at least 8 characters)",
+    "Crear mi cuenta": "Create my account",
+    "He olvidado mi contraseña": "I've forgotten my password",
+    "Recupera tu contraseña": "Reset your password",
+    "Escribe tu email y te enviaremos un enlace para elegir una nueva.": "Type your email and we will send you a link to choose a new one.",
+    "Enviarme el enlace": "Send me the link",
+    "Volver": "Back",
+    "Elige tu nueva contraseña": "Choose your new password",
+    "Nueva contraseña": "New password",
+    "Guardar contraseña": "Save password",
+    "Volver a entrar": "Log in again",
+    "Si ese email tiene cuenta, te llegará un enlace en unos minutos.": "If that email has an account, you will get a link in a few minutes.",
+    "¡Casi está! Te hemos enviado un email. Pulsa el enlace que contiene para activar tu cuenta (mira también en spam).": "Almost there! We've sent you an email. Tap the link in it to activate your account (check your spam folder too).",
+
+    // Errores
+    "El email o la contraseña no son correctos.": "The email or password is not correct.",
+    "Aún no has confirmado tu email. Revisa tu correo (y la carpeta de spam).": "You haven't confirmed your email yet. Check your inbox (and your spam folder).",
+    "Ya existe una cuenta con ese email. Prueba a entrar.": "There is already an account with that email. Try logging in.",
+    "La contraseña debe tener al menos 8 caracteres.": "The password must have at least 8 characters.",
+    "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.": "Too many attempts in a row. Wait a few minutes and try again.",
+    "Esta invitación no existe o ya se ha usado.": "This invitation does not exist or has already been used.",
+    "No puedes aceptar tu propia invitación. Mándasela a la otra persona.": "You can't accept your own invitation. Send it to the other person.",
+    "Ya eres persona de confianza de este propietario.": "You are already a trusted person for this owner.",
+    "Ya se han enviado muchos avisos en la última hora. Si es urgente, llama al 112.": "Many alerts have been sent in the last hour. If it is urgent, call 112.",
+    "Este código no existe o ya no está activo.": "This code does not exist or is no longer active.",
+    "No hay conexión. Revisa tu internet y vuelve a probar.": "No connection. Check your internet and try again.",
+
+    // Mi cuenta
+    "Cerrar sesión": "Log out",
+    "Hola,": "Hi,",
+    "Tus mascotas": "Your pets",
+    "+ Añadir mascota": "+ Add pet",
+    "Todavía no has añadido ninguna mascota. ¡Empieza por la primera!": "You haven't added any pets yet. Start with the first one!",
+    "Editar": "Edit",
+    "🏷️ Placa": "🏷️ Tag",
+    "📣 Compartir": "📣 Share",
+    "🚨 Perdida": "🚨 Lost",
+    "🏠 En casa": "🏠 At home",
+    "Pulsa para activar el modo perdida": "Tap to turn on lost mode",
+    "Pulsa si ya ha aparecido": "Tap if they have been found",
+    "Comparte su página en WhatsApp o redes para que más gente le busque": "Share their page on WhatsApp or social media so more people look for them",
+    "Descargar el diseño de su placa con QR (PDF)": "Download the design of their QR tag (PDF)",
+    "Las placas de cada mascota están en su tarjeta, en el botón \"🏷️ Placa\".": "Each pet's tags are on its card, under the \"🏷️ Tag\" button.",
+    "🔔 Avisos": "🔔 Alerts",
+    "🔔 ¿Te avisamos al momento, aunque estés en otra pestaña o app?": "🔔 Shall we alert you straight away, even if you're in another tab or app?",
+    "Activar notificaciones": "Turn on notifications",
+    "🗑️ Borrar todos": "🗑️ Delete all",
+    "🖨️ Para imprimir": "🖨️ To print",
+    "🏠 Cartel de puerta (PDF)": "🏠 Door sign (PDF)",
+    "🔑 Mi tarjeta (PDF)": "🔑 My card (PDF)",
+    "Tus datos": "Your details",
+    "Nombre": "Name",
+    "Teléfono": "Phone",
+    "Guardar mis datos": "Save my details",
+    "Guardando…": "Saving…",
+    "Tus datos se han guardado ✔": "Your details have been saved ✔",
+    "📱 Lleva AlertaPatas en tu móvil": "📱 Take AlertaPatas on your phone",
+    "Instálala como una app: tendrás el icono en tu pantalla de inicio y, muy pronto, te avisaremos al momento si alguien encuentra a tu mascota.": "Install it like an app: you'll have the icon on your home screen and, very soon, we'll alert you straight away if someone finds your pet.",
+    "Instalar la app": "Install the app",
+    "En iPhone: abre esta página en": "On iPhone: open this page in",
+    "Safari": "Safari",
+    ", pulsa el botón": ", tap the button",
+    "(el cuadrado con la flecha hacia arriba) y elige": "(the square with the arrow pointing up) and choose",
+    "\"Añadir a pantalla de inicio\"": "\"Add to Home Screen\"",
+    "Abre el menú de tu navegador (⋮) y elige": "Open your browser menu (⋮) and choose",
+    "\"Instalar aplicación\"": "\"Install app\"",
+    "¡Listo! Ya tienes AlertaPatas en tu pantalla de inicio 🐾": "Done! AlertaPatas is now on your home screen 🐾",
+    "Borrar mi cuenta": "Delete my account",
+    "Se borrarán tu cuenta, tus datos y las fichas de todas tus mascotas. No se puede deshacer.": "Your account, your details and all your pets' profiles will be deleted. This cannot be undone.",
+    "Quiero borrar mi cuenta": "I want to delete my account",
+    "Tu cuenta se ha borrado. ¡Gracias por haber usado AlertaPatas!": "Your account has been deleted. Thank you for using AlertaPatas!",
+    "Esto borra tu cuenta, todas tus mascotas y sus fotos para siempre. Escribe BORRAR para confirmar:": "This deletes your account, all your pets and their photos forever.\nType BORRAR to confirm:",
+
+    // Ficha de mascota
+    "Nueva mascota": "New pet",
+    "Especie": "Species",
+    "Raza o variedad": "Breed or variety",
+    "Raza": "Breed",
+    "Sexo": "Sex",
+    "Macho": "Male",
+    "Hembra": "Female",
+    "No lo sé": "I don't know",
+    "No se sabe": "Unknown",
+    "Sin indicar": "Not specified",
+    "Fecha de nacimiento (aproximada)": "Date of birth (approximate)",
+    "Fecha de nacimiento": "Date of birth",
+    "Color y señas para reconocerla": "Colour and markings to recognise them",
+    "Color y señas": "Colour and markings",
+    "Alergias": "Allergies",
+    "⚠️ Alergias": "⚠️ Allergies",
+    "Medicación": "Medication",
+    "Dieta": "Diet",
+    "Cuidados": "Care",
+    "Veterinario": "Vet",
+    "Mi veterinario": "My vet",
+    "Veterinario (nombre o clínica)": "Vet (name or clinic)",
+    "Teléfono del veterinario": "Vet's phone",
+    "Todo es opcional. Cuanta más información, antes se reencontrarán.": "Everything is optional. The more information, the sooner you'll be reunited.",
+    "para elegir quién puede ver cada dato. No pongas nunca tu dirección en un dato visible para todos.": "to choose who can see each detail. Never put your address in a detail that everyone can see.",
+    "👀 Todos": "👀 Everyone",
+    "🔒 Confianza": "🔒 Trusted",
+    "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus personas de confianza.": "Anyone who scans the tag will see it. Tap so that only your trusted people can see it.",
+    "Solo lo verán tus personas de confianza. Pulsa para que lo vea cualquiera.": "Only your trusted people will see it. Tap so that anyone can see it.",
+    "➕ Otros datos": "➕ Other details",
+    "Añade lo que quieras: nº de chip, seguro, comportamiento con otros animales…": "Add anything you like: microchip number, insurance, behaviour with other animals…",
+    "+ Añadir otro dato": "+ Add another detail",
+    "Nombre del dato (ej.: Nº de chip)": "Detail name (e.g. Microchip no.)",
+    "Escribe aquí la información": "Write the information here",
+    "Quitar este dato": "Remove this detail",
+    "📷 Fotos": "📷 Photos",
+    "(hasta 3, opcional)": "(up to 3, optional)",
+    "De tu mascota o de cosas útiles: su pienso, sus medicinas, su arnés…": "Of your pet or useful things: their food, their medicines, their harness…",
+    "+ Añadir foto": "+ Add photo",
+    "¿Qué es? (ej.: su pienso)": "What is it? (e.g. their food)",
+    "Quitar foto": "Remove photo",
+    "No hemos podido leer esa foto. Prueba con otra (JPG o PNG).": "We couldn't read that photo. Try another one (JPG or PNG).",
+    "Modo perdida": "Lost mode",
+    ": actívalo si se ha perdido.": ": turn it on if they are lost.",
+    "Mensaje si se pierde": "Message if they get lost",
+    "(solo se ve en modo perdida)": "(only shown in lost mode)",
+    "¿Cuándo enseña la placa tu teléfono?": "When does the tag show your phone number?",
+    "Solo en modo perdida": "Only in lost mode",
+    "Siempre": "Always",
+    "Nunca (solo el botón de aviso)": "Never (only the alert button)",
+    "Es el teléfono de \"Tus datos\". Si no hay ninguno, solo saldrá el botón de aviso.": "It's the phone number in \"Your details\". If there isn't one, only the alert button will show.",
+    "🏷️ Su placa con QR": "🏷️ Their QR tag",
+    "🔔 Avisos de esta mascota": "🔔 Alerts for this pet",
+    "Guardar ficha": "Save profile",
+    "Cancelar": "Cancel",
+    "Borrar esta mascota": "Delete this pet",
+    "Ficha borrada.": "Profile deleted.",
+
+    // Personas de confianza
+    "Tus personas de confianza": "Your trusted people",
+    "Podrán ver la ficha completa de tus mascotas (también lo marcado como 🔒 Confianza) y serán a quienes avisemos si te pasa algo.": "They will be able to see your pets' full profiles (including what is marked 🔒 Trusted) and they are who we will alert if something happens to you.",
+    "Todavía no has añadido a nadie.": "You haven't added anyone yet.",
+    "+ Añadir persona": "+ Add person",
+    "Nueva persona de confianza": "New trusted person",
+    "Relación": "Relationship",
+    "(para mandarle la invitación por WhatsApp)": "(to send them the invitation by WhatsApp)",
+    "Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada. Asegúrate de que está de acuerdo en que guardes sus datos.": "We will create an invitation link for you to send them. Until they accept it, they won't see anything. Make sure they agree to you saving their details.",
+    "Guardar y crear invitación": "Save and create invitation",
+    "✅ Aceptada": "✅ Accepted",
+    "⏳ Pendiente": "⏳ Pending",
+    "Quitar": "Remove",
+    "Enviar por WhatsApp": "Send by WhatsApp",
+    "Enviar por email": "Send by email",
+    "Copiar enlace": "Copy link",
+    "¡Copiado!": "Copied!",
+    "Copia este enlace:": "Copy this link:",
+    "Mascotas que cuidas": "Pets you look after",
+    "Te han elegido como persona de confianza. Puedes ver toda su información.": "You've been chosen as a trusted person. You can see all their information.",
+    "Ver ficha": "View profile",
+    "Compartir": "Share",
+    "📣 Compartir para ayudar a encontrarle": "📣 Share to help find them",
+    "💬 WhatsApp": "💬 WhatsApp",
+
+    // Avisos
+    "NUEVO": "NEW",
+    "Marcar como leído": "Mark as read",
+    "Borrar este aviso": "Delete this alert",
+    "🗺️ Ver en el mapa": "🗺️ See on the map",
+    "🗺️ Ocultar el mapa": "🗺️ Hide the map",
+    "Cómo llegar ↗": "Directions ↗",
+    "Aquí": "Here",
+    "No se ha podido cargar el mapa.": "The map couldn't be loaded.",
+    "Entra para ver los detalles": "Log in to see the details",
+    "🔔 Tienes un aviso nuevo": "🔔 You have a new alert",
+    "🔔 ¡Hecho! Te avisaremos al momento mientras tengas AlertaPatas abierta.": "🔔 Done! We'll alert you straight away while you have AlertaPatas open.",
+    "🗑️ Avisos borrados.": "🗑️ Alerts deleted.",
+    "🚑 Alguien ha usado tu tarjeta para avisar a tus personas de confianza": "🚑 Someone has used your card to alert your trusted people",
+    "desde hace un momento": "since a moment ago",
+
+    // Invitación
+    "Cargando invitación…": "Loading invitation…",
+    "Aceptar invitación": "Accept invitation",
+    "Crear mi cuenta y aceptar": "Create my account and accept",
+
+    // Placa y tarjeta (lo que ve quien escanea)
+    "Cargando…": "Loading…",
+    "🚨 ¡Me he perdido!": "🚨 I'm lost!",
+    "Mi familia me está buscando": "My family is looking for me",
+    "Hola, soy": "Hi, I'm",
+    "Cómo reconocerme": "How to recognise me",
+    "Lo que debes saber de mí": "What you should know about me",
+    "📞 Llamar a mi familia": "📞 Call my family",
+    "📍 He encontrado a": "📍 I've found",
+    "Gracias por ayudar": "Thank you for helping",
+    "Mensaje": "Message",
+    "Ej.: Está conmigo en la puerta del supermercado, está bien.": "E.g. They're with me outside the supermarket, they're fine.",
+    "Tu teléfono, para que te puedan llamar": "Your phone number, so they can call you",
+    "Tu teléfono, para que te puedan llamar (opcional)": "Your phone number, so they can call you (optional)",
+    "Compartir mi ubicación": "Share my location",
+    "para que sepan dónde está. Tu móvil te pedirá permiso.": "so they know where they are. Your phone will ask for permission.",
+    ". Tu móvil te pedirá permiso.": ". Your phone will ask for permission.",
+    "Buscando tu ubicación…": "Finding your location…",
+    "Enviar aviso": "Send alert",
+    "Enviando…": "Sending…",
+    "Usaremos estos datos solo para pasárselos a su familia.": "We'll only use these details to pass them on to their family.",
+    "Usaremos estos datos solo para pasárselos a sus personas de confianza.": "We'll only use these details to pass them on to their trusted people.",
+    "Esta placa no está activa": "This tag is not active",
+    "Puede que el código esté mal o que la placa se haya cambiado por otra.": "The code may be wrong, or the tag may have been replaced with another one.",
+    "Esta tarjeta no está activa": "This card is not active",
+    "Puede que el código esté mal o que la tarjeta se haya cambiado por otra.": "The code may be wrong, or the card may have been replaced with another one.",
+    "Si es una emergencia, llama al 112.": "If it's an emergency, call 112.",
+    "Avisa a su familia": "Alert their family",
+    "La persona que lleva esta tarjeta tiene mascotas en casa que dependen de ella. Si le ha pasado algo, puedes avisar a las personas que ha elegido para cuidarlas.": "The person carrying this card has pets at home that depend on them. If something has happened to them, you can alert the people they have chosen to look after their pets.",
+    "1. ¿Es una emergencia médica? Primero llama al 112.": "1. Is it a medical emergency? Call 112 first.",
+    "📞 Llamar al 112": "📞 Call 112",
+    "2. Avisa a sus personas de confianza": "2. Alert their trusted people",
+    "Esta persona aún no ha elegido personas de confianza: el aviso le llegará a ella.": "This person hasn't chosen any trusted people yet: the alert will go to them.",
+    "¿Qué ha pasado?": "What has happened?",
+    "Ha tenido un accidente": "They've had an accident",
+    "Se ha puesto enferma o se ha desmayado": "They've fallen ill or fainted",
+    "Está ingresada en un hospital": "They've been admitted to hospital",
+    "Otra cosa": "Something else",
+    "¿Dónde está ahora? (opcional)": "Where are they now? (optional)",
+    "Más detalles (opcional)": "More details (optional)",
+    "Ej.: Hospital La Paz, urgencias": "E.g. La Paz Hospital, A&E",
+    "Ej.: Se la han llevado en ambulancia hace 10 minutos.": "E.g. They were taken by ambulance 10 minutes ago.",
+
+    // Ejemplos dentro de las casillas
+    "Ej.: Se perdió en el parque del Retiro. Es miedoso, no le persigas. ¡Gracias!": "E.g. Got lost in Retiro Park. Shy, please don't chase. Thank you!",
+    "Ej.: alérgico al pollo": "E.g. allergic to chicken",
+    "Ej.: hermana, vecino, amiga": "E.g. sister, neighbour, friend",
+    "Ej.: marrón con una mancha blanca en el pecho": "E.g. brown with a white patch on the chest",
+    "Nombre, dosis y horario": "Name, dose and schedule",
+    "Paseos, manías, miedos…": "Walks, quirks, fears…",
+    "Qué come, cuánto y cuándo": "What they eat, how much and when",
+    "Placa QR · Cartel · Tarjeta": "QR tag · Sign · Card",
+
+    // Especies
+    "Perros y gatos": "Dogs and cats",
+    "Pequeños mamíferos": "Small mammals",
+    "Conejo": "Rabbit", "Hurón": "Ferret", "Cobaya": "Guinea pig", "Hámster": "Hamster",
+    "Chinchilla": "Chinchilla", "Degú": "Degu", "Jerbo": "Gerbil", "Rata": "Rat", "Ratón": "Mouse",
+    "Erizo": "Hedgehog", "Petauro del azúcar": "Sugar glider",
+    "Aves": "Birds",
+    "Periquito": "Budgie", "Agapornis": "Lovebird", "Ninfa / carolina": "Cockatiel", "Loro": "Parrot",
+    "Cacatúa": "Cockatoo", "Canario": "Canary", "Diamante mandarín": "Zebra finch", "Paloma": "Pigeon",
+    "Gallina": "Hen", "Pato": "Duck", "Otra ave": "Other bird",
+    "Reptiles y anfibios": "Reptiles and amphibians",
+    "Tortuga de tierra": "Tortoise", "Tortuga de agua": "Turtle", "Gecko": "Gecko",
+    "Dragón barbudo": "Bearded dragon", "Iguana": "Iguana", "Camaleón": "Chameleon",
+    "Serpiente": "Snake", "Ajolote": "Axolotl", "Rana": "Frog", "Otro reptil o anfibio": "Other reptile or amphibian",
+    "Peces y otros acuáticos": "Fish and other aquatic pets",
+    "Pez": "Fish", "Gamba o cangrejo": "Shrimp or crab",
+    "Animales de granja y caballos": "Farm animals and horses",
+    "Caballo": "Horse", "Poni": "Pony", "Burro": "Donkey", "Cabra": "Goat", "Oveja": "Sheep",
+    "Cerdo / minipig": "Pig / mini pig", "Vaca": "Cow",
+    "Otros": "Others",
+    "Araña o insecto": "Spider or insect",
+  };
+
+  // ---------- 3. Frases con un nombre o un número dentro ----------
+  const MESES = { enero: "January", febrero: "February", marzo: "March", abril: "April", mayo: "May", junio: "June",
+    julio: "July", agosto: "August", septiembre: "September", octubre: "October", noviembre: "November", diciembre: "December" };
+  const DIAS = { lunes: "Monday", martes: "Tuesday", "miércoles": "Wednesday", jueves: "Thursday", viernes: "Friday", "sábado": "Saturday", domingo: "Sunday" };
+  const quien = (x) => ({ "tu mascota": "your pet", "su propietario": "their owner", "un propietario": "an owner" }[x] || x);
+
+  const FRASES = [
+    [/^\((\d+)\) (.+)$/, (m, n, resto) => "(" + n + ") " + traducir(resto)],
+    [/^¡Hola (.+)!$/, (m, n) => "Hi " + n + "!"],
+    [/^(📍|👀) (Alguien ha encontrado a|Han escaneado la placa de) (.+?)(?: \(de (.+)\))?$/, (m, e, tipo, n, de) =>
+      e + (tipo.startsWith("Alguien") ? " Someone has found " : " Someone has scanned the tag of ") + quien(n) + (de ? " (" + de + "'s pet)" : "")],
+    [/^🚑 A (.+) le ha pasado algo\. Sus mascotas te necesitan$/, (m, n) => "🚑 Something has happened to " + quien(n) + ". Their pets need you"],
+    [/^📞 Llamar al (.+)$/, (m, n) => "📞 Call " + n],
+    [/^📞 Llamar a (.+)$/, (m, n) => "📞 Call " + quien(n)],
+    [/^🔔 Aviso nuevo: (.+)$/, (m, t) => "🔔 New alert: " + traducir(t).replace(/^\S+\s/, "")],
+    [/^🔔 Tienes (\d+) avisos nuevos$/, (m, n) => "🔔 You have " + n + " new alerts"],
+    [/^¿Borrar tu aviso\? No se puede deshacer\.$/, () => "Delete your alert? This cannot be undone."],
+    [/^¿Borrar tus (\d+) avisos\? No se puede deshacer\.$/, (m, n) => "Delete your " + n + " alerts? This cannot be undone."],
+    [/^Algo ha fallado: (.*)$/, (m, t) => "Something went wrong: " + t],
+    [/^desde el (\d+) de (\p{L}+)$/u, (m, d, mes) => "since " + (MESES[mes] || mes) + " " + d],
+    [/^desde hace (\d+) minutos?$/, (m, n) => "for " + n + (n === "1" ? " minute" : " minutes")],
+    [/^desde hace (\d+) h(?: y (\d+) min)?$/, (m, h, min) => "for " + h + " h" + (min ? " " + min + " min" : "")],
+    [/^(\p{L}+), (\d+) de (\p{L}+), (\d+:\d+)$/u, (m, dia, d, mes, hora) => (DIAS[dia] || dia) + ", " + (MESES[mes] || mes) + " " + d + ", " + hora],
+    [/^(\p{L}+) de (\d{4})$/u, (m, mes, a) => MESES[mes] ? MESES[mes] + " " + a : m],
+    [/^¡(.+) añadida! Ahora mándale la invitación con uno de los botones\.$/, (m, n) => n + " added! Now send them the invitation with one of the buttons."],
+    [/^(.+) ya no es persona de confianza\.$/, (m, n) => n + " is no longer a trusted person."],
+    [/^¿Quitar a (.+) de tus personas de confianza\? Dejará de ver tus mascotas\.$/, (m, n) => "Remove " + n + " from your trusted people? They will no longer see your pets."],
+    [/^Mascota de (.+?)( · Tel\. .+)?$/, (m, n, tel) => (n === "su propietario" ? "Their owner" : n) + "'s pet" + (tel || "")],
+    [/^De (.+)$/, (m, n) => "Owner: " + quien(n)],
+    [/^Foto de (.+)$/, (m, n) => "Photo of " + n],
+    [/^Foto (\d+)$/, (m, n) => "Photo " + n],
+    [/^Ficha de (.+) guardada ✔$/, (m, n) => n + "'s profile saved ✔"],
+    [/^Ficha de (.+)$/, (m, n) => n + "'s profile"],
+    [/^🚨 Modo perdida activado para (.+)\. ¡Ojalá aparezca pronto!$/, (m, n) => "🚨 Lost mode turned on for " + n + ". We hope they turn up soon!"],
+    [/^🏠 ¡Qué bien! (.+) ya no está en modo perdida\.$/, (m, n) => "🏠 Great news! " + n + " is no longer in lost mode."],
+    [/^¿Activar el modo perdida de (.+)\?$/, (m, n) => "Turn on lost mode for " + n + "?"],
+    [/^¿Seguro que quieres borrar la ficha de (.+)\?$/, (m, n) => "Are you sure you want to delete " + n + "'s profile?"],
+    [/^No se ha podido subir una foto: (.*)$/, (m, t) => "A photo couldn't be uploaded: " + traducir(t)],
+    [/^¡Gracias de corazón! 💛 Su familia ya tiene tu aviso( con tu ubicación)?\. Si puedes, quédate con (.+) hasta que te contacten\.$/,
+      (m, ubi, n) => "Thank you so much! 💛 Their family has your alert" + (ubi ? " with your location" : "") + ". If you can, stay with " + n + " until they contact you."],
+    [/^(.+) · AlertaPatas$/, (m, n) => traducir(n) + " · AlertaPatas"],
+  ];
+
+  // Devuelve la traducción de un texto, o el mismo texto si no la tenemos
+  function traducir(original) {
+    const limpio = original.replace(/\s+/g, " ").trim();
+    if (!limpio) return original;
+    let nuevo = TEXTOS[limpio];
+    if (nuevo === undefined) {
+      for (const [patron, cambio] of FRASES) {
+        if (patron.test(limpio)) { nuevo = limpio.replace(patron, cambio); break; }
+      }
+    }
+    if (nuevo === undefined || nuevo === limpio) return original;
+    // Respeta los espacios que había delante y detrás
+    const delante = original.match(/^\s*/)[0], detras = original.match(/\s*$/)[0];
+    return delante + nuevo + detras;
+  }
+
+  // ---------- 4. Cambiar los textos de la página ----------
+  const ATRIBUTOS = ["placeholder", "title", "aria-label", "alt", "label"];
+  function traducirNodo(raiz) {
+    if (raiz.nodeType === Node.TEXT_NODE) {
+      const padre = raiz.parentNode;
+      if (padre && /^(SCRIPT|STYLE)$/.test(padre.nodeName)) return;
+      if (padre && padre.closest && padre.closest("[data-sin-traducir]")) return;
+      const t = traducir(raiz.nodeValue);
+      if (t !== raiz.nodeValue) raiz.nodeValue = t;
+      return;
+    }
+    if (raiz.nodeType !== Node.ELEMENT_NODE || raiz.hasAttribute("data-sin-traducir")) return;
+    if (/^(SCRIPT|STYLE)$/.test(raiz.nodeName)) return;
+    for (const a of ATRIBUTOS) {
+      const v = raiz.getAttribute(a);
+      if (v) { const t = traducir(v); if (t !== v) raiz.setAttribute(a, t); }
+    }
+    if (raiz.nodeName === "INPUT" && /^(button|submit)$/.test(raiz.type) && raiz.value) raiz.value = traducir(raiz.value);
+    raiz.childNodes.forEach(traducirNodo);
+  }
+
+  traducirNodo(document.head);
+  traducirNodo(document.body);
+
+  // Lo que el resto de la web escriba más tarde (avisos, fichas, mensajes…) también se traduce
+  new MutationObserver((cambios) => {
+    for (const c of cambios) {
+      if (c.type === "characterData") traducirNodo(c.target);
+      else if (c.type === "attributes") traducirNodo(c.target);
+      else c.addedNodes.forEach(traducirNodo);
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS });
+
+  // Las ventanitas de "¿Seguro…?" también
+  const confirmar = window.confirm.bind(window), avisar = window.alert.bind(window), preguntar = window.prompt.bind(window);
+  window.confirm = (m) => confirmar(traducir(String(m)));
+  window.alert = (m) => avisar(traducir(String(m)));
+  window.prompt = (m, v) => preguntar(traducir(String(m)), v);
+})();
