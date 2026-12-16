@@ -96,8 +96,8 @@ async function cargarPerfil() {
   formPerfil.telefono.value = data.telefono || "";
   codigoTarjeta = data.codigo_tarjeta;
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + " 👋";
-  // Botón del llavero en "🖨️ Para imprimir" con el nombre de la persona
-  document.getElementById("boton-pdf-tarjeta").textContent = data.nombre ? "🔑 Llavero de " + data.nombre + " (PDF)" : "🔑 Tu llavero (PDF)";
+  // Botón de la tarjeta y el llavero en "🖨️ Para imprimir" con el nombre de la persona
+  document.getElementById("boton-pdf-tarjeta").textContent = data.nombre ? "🔑 Tarjeta y llavero de " + data.nombre + " (PDF)" : "🔑 Tu tarjeta y llavero (PDF)";
 }
 
 formPerfil.addEventListener("submit", async (e) => {
@@ -548,7 +548,7 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
 document.getElementById("boton-pdf-puerta").addEventListener("click", () => pdfCartelPuerta(mascotas));
-document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfLlavero(codigoTarjeta, formPerfil.nombre.value.trim()));
+document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjetaYLlavero(codigoTarjeta, formPerfil.nombre.value.trim()));
 
 // ---------- 9. CERRAR SESIÓN ----------
 document.getElementById("boton-salir").addEventListener("click", async () => {

@@ -2,7 +2,7 @@
   pdfs.js: crea los PDF para imprimir desde "Mi cuenta"
     1. Cartel para la puerta de casa
     2. Placa para el collar de cada mascota (delante el nombre, detrás el QR)
-    3. Llavero del propietario (con QR, para las llaves o la mochila)
+    3. Tarjeta y llavero del propietario (con QR, para la cartera, las llaves o la mochila)
     4. Cartel de búsqueda (A4 con foto, para imprimir y repartir si se pierde)
   Usa dos librerías que solo se cargan al pulsar el botón (así la página va rápida):
     js/jspdf.umd.min.js → crea el PDF
@@ -203,32 +203,81 @@ async function pdfPlaca(m) {
 }
 
 // ======================================================
-// 3. LLAVERO DEL PROPIETARIO (38 × 64 mm, para las llaves o la mochila)
-//    Lleva el QR de su tarjeta (/t/CODIGO). No lleva el nombre ni ningún dato:
+// 3. TARJETA Y LLAVERO DEL PROPIETARIO (en el mismo PDF)
+//    Tarjeta de 85,6 × 54 mm para la cartera y llavero de 38 × 64 mm para las
+//    llaves o la mochila. Llevan el QR de /t/CODIGO. No llevan el nombre ni ningún dato:
 //    el nombre solo sale en el título del PDF, para saber de quién es.
 // ======================================================
-async function pdfLlavero(codigoTarjeta, nombre) {
+async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   await cargarLibrerias();
   const doc = nuevoPDF();
-  const W = 38, H = 64;
   const enlace = DOMINIO + "/t/" + codigoTarjeta;
 
   color(doc, "texto", COLOR.tinta); doc.setFont("helvetica", "bold"); doc.setFontSize(22);
-  doc.text(nombre ? "Llavero de " + nombre : "Tu llavero AlertaPatas", 105, 22, { align: "center" });
+  doc.text(nombre ? "Tarjeta y llavero de " + nombre : "Tu tarjeta y tu llavero AlertaPatas", 105, 20, { align: "center" });
   doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
   doc.text([
-    "Imprime al 100 % (sin \"ajustar a la página\"). Van dos llaveros: uno para las llaves y otro para la mochila.",
-    "Recorta las dos caras por la línea de puntos y pégalas espalda con espalda. Mejor si lo plastificas.",
-    "Después haz el agujero en el círculo y pásale una anilla.",
-  ], 105, 32, { align: "center", lineHeightFactor: 1.5 });
+    "Imprime al 100 % (sin \"ajustar a la página\"). Recorta por la línea de puntos y pega las dos caras.",
+    "Mejor si lo plastificas. Elige lo que prefieras: la tarjeta para la cartera o el llavero.",
+  ], 105, 29, { align: "center", lineHeightFactor: 1.5 });
 
-  // Dos llaveros, cada uno con su cara de delante (izquierda) y de detrás (derecha)
-  [60, 150].forEach((y) => {
-    dibujarLlavero(doc, enlace, 105 - W - 6, 105 + 6, y, W, H);
-  });
+  // Tarjeta para la cartera: se dobla por la línea naranja
+  subtitulo(doc, "Tarjeta para la cartera (dobla por la línea naranja)", 50);
+  dibujarTarjeta(doc, enlace, codigoTarjeta, 58);
+
+  // Dos llaveros (llaves y mochila): delante y detrás de cada uno
+  subtitulo(doc, "Dos llaveros, para las llaves y la mochila (haz el agujero en el círculo)", 137);
+  const W = 38, H = 64;
+  dibujarLlavero(doc, enlace, 14, 14 + W + 6, 145, W, H);
+  dibujarLlavero(doc, enlace, 210 - 14 - 2 * W - 6, 210 - 14 - W, 145, W, H);
 
   pieDePagina(doc, "AlertaPatas · El QR no muestra ningún dato tuyo: solo permite avisar a tus personas de confianza.");
-  doc.save("llavero-alertapatas.pdf");
+  doc.save("tarjeta-y-llavero-alertapatas.pdf");
+}
+
+function subtitulo(doc, texto, y) {
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); color(doc, "texto", COLOR.tinta);
+  doc.text(texto, 105, y, { align: "center" });
+}
+
+// Tarjeta de 85,6 × 54 mm (como una tarjeta de crédito): delante a la izquierda, detrás a la derecha
+function dibujarTarjeta(doc, enlace, codigoTarjeta, y) {
+  const W = 85.6, H = 54, x1 = (210 - 2 * W) / 2, x2 = x1 + W;
+  // --- Delante ---
+  color(doc, "relleno", COLOR.tinta); doc.roundedRect(x1, y, W, H, 3, 3, "F");
+  doc.rect(x1 + W - 4, y, 4, H, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+  color(doc, "texto", COLOR.blanco); doc.text("Alerta", x1 + 6, y + 9);
+  color(doc, "texto", COLOR.coral); doc.text("Patas", x1 + 6 + doc.getTextWidth("Alerta"), y + 9);
+  dibujarHuella(doc, x1 + W - 9, y + 8, 7, COLOR.amarillo);
+  color(doc, "texto", COLOR.amarillo); doc.setFontSize(15);
+  doc.text("SI ME PASA ALGO...", x1 + 6, y + 21);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.6); color(doc, "texto", COLOR.blanco);
+  doc.text(doc.splitTextToSize(
+    "...hay mascotas en casa que dependen de mí y necesitan que alguien las cuide. " +
+    "Por favor, escanea el código del reverso para avisar a mis personas de confianza.", W - 12),
+    x1 + 6, y + 29, { lineHeightFactor: 1.35 });
+
+  // --- Detrás ---
+  color(doc, "relleno", COLOR.crema); doc.rect(x2, y, 4, H, "F");
+  doc.roundedRect(x2, y, W, H, 3, 3, "F");
+  color(doc, "relleno", COLOR.blanco); doc.roundedRect(x2 + 4, y + 5, 40, 40, 2, 2, "F");
+  dibujarQR(doc, enlace, x2 + 6, y + 7, 36);
+  color(doc, "texto", COLOR.coral); doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+  doc.text("1. ¿Es urgente?", x2 + 48, y + 11);
+  color(doc, "texto", COLOR.tinta); doc.setFontSize(13); doc.text("Llama al 112", x2 + 48, y + 17);
+  color(doc, "texto", COLOR.coral); doc.setFontSize(10); doc.text("2. Escanea el QR", x2 + 48, y + 26);
+  doc.setFont("helvetica", "normal"); color(doc, "texto", COLOR.tinta); doc.setFontSize(7.5);
+  doc.text(doc.splitTextToSize("para avisar a mis personas de confianza", 34), x2 + 48, y + 31);
+  color(doc, "texto", COLOR.gris); doc.setFontSize(6.5);
+  doc.text(DOMINIO.replace("https://", "") + "/t/" + codigoTarjeta, x2 + 4, y + 50);
+
+  // Líneas de corte y de doblez
+  lineaDeCorte(doc); doc.rect(x1 - 1, y - 1, 2 * W + 2, H + 2, "S");
+  color(doc, "linea", COLOR.coral); doc.line(x2, y - 6, x2, y + H + 6); sinRayas(doc);
+  doc.setFontSize(8); color(doc, "texto", COLOR.coral);
+  doc.text("doblar", x2, y + H + 10, { align: "center" });
+
 }
 
 function dibujarLlavero(doc, enlace, x1, x2, y, W, H) {
