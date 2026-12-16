@@ -18,13 +18,34 @@ const TEXTO_AVISO = {
 };
 
 async function cargarAvisos() {
-  const { data, error } = await bd.from("avisos")
-    .select("*, mascotas(nombre, especie, fotos), propietarios(nombre)")
+  // avisos_personales: lo que ESTA persona ha hecho con cada aviso (leído / quitado de su lista).
+  // Solo hace falta para los avisos de mascotas que te confían (SQL 07).
+  let { data, error } = await bd.from("avisos")
+    .select("*, mascotas(nombre, especie, fotos), propietarios(nombre), avisos_personales(leido, oculto)")
     .order("creado_en", { ascending: false })
     .limit(30);
+  if (error) {   // si aún no se ha ejecutado el SQL 07, sin el estado personal
+    ({ data, error } = await bd.from("avisos")
+      .select("*, mascotas(nombre, especie, fotos), propietarios(nombre)")
+      .order("creado_en", { ascending: false })
+      .limit(30));
+  }
   if (error) return; // si aún no se ha ejecutado el SQL 04, simplemente no se ven avisos
-  avisos = data || [];
+  avisos = (data || []).map((a) => {
+    if (a.propietario_id !== usuarioId) {       // aviso de una mascota que te confían
+      const mio = (a.avisos_personales || [])[0] || {};
+      a.leido = !!mio.leido;
+      a.oculto = !!mio.oculto;
+    }
+    return a;
+  }).filter((a) => !a.oculto);
   pintarAvisos();
+}
+
+// Guarda el estado personal (leído u oculto) de un aviso de una mascota que te confían
+function guardarEstadoPersonal(a, cambios) {
+  return bd.from("avisos_personales")
+    .upsert({ aviso_id: a.id, usuario_id: usuarioId, ...cambios }, { onConflict: "aviso_id,usuario_id" });
 }
 
 function pintarAvisos() {
@@ -32,8 +53,7 @@ function pintarAvisos() {
   const lista = document.getElementById("lista-avisos");
   bloque.hidden = avisos.length === 0;
   lista.innerHTML = "";
-  // "Borrar todos" solo si hay alguno tuyo (los de mascotas que cuidas no los puedes borrar)
-  document.getElementById("boton-borrar-avisos").hidden = !avisos.some((a) => a.propietario_id === usuarioId);
+  document.getElementById("boton-borrar-avisos").hidden = avisos.length === 0;
 
   avisos.forEach((a) => lista.append(tarjetaDeAviso(a)));
 }
@@ -45,26 +65,27 @@ function tarjetaDeAviso(a) {
   // Cabecera: título del aviso, la etiqueta NUEVO y el icono 🗑️ (borrar) a la derecha
   const cabecera = crear("div", "aviso-item__cabecera");
   cabecera.append(crear("h3", "", TEXTO_AVISO[a.tipo](a)));
-  // Solo el dueño del aviso ve "NUEVO" y puede borrarlo
-  if (a.propietario_id === usuarioId) {
-    const derecha = crear("div", "aviso-item__iconos");
-    if (!a.leido) {
-      const nuevo = crear("button", "etiqueta-nuevo", "NUEVO");
-      nuevo.type = "button";
-      nuevo.title = "Marcar como leído";
-      derecha.append(nuevo);
-      // Al tocar el aviso (o cualquier botón suyo) deja de ser nuevo
-      tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
-    }
-    const borrar = botonIcono("🗑️", "Borrar este aviso", "icono--peligro");
-    borrar.addEventListener("click", async (e) => {
-      e.stopPropagation();   // borrar no necesita marcarlo antes como leído
-      await bd.from("avisos").delete().eq("id", a.id);
-      cargarAvisos();
-    });
-    derecha.append(borrar);
-    cabecera.append(derecha);
+  // Etiqueta NUEVO y papelera para todos. Si el aviso es tuyo, se borra de verdad;
+  // si es de una mascota que te confían, solo se quita de TU lista.
+  const esMio = a.propietario_id === usuarioId;
+  const derecha = crear("div", "aviso-item__iconos");
+  if (!a.leido) {
+    const nuevo = crear("button", "etiqueta-nuevo", "NUEVO");
+    nuevo.type = "button";
+    nuevo.title = "Marcar como leído";
+    derecha.append(nuevo);
+    // Al tocar el aviso (o cualquier botón suyo) deja de ser nuevo
+    tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
   }
+  const borrar = botonIcono("🗑️", esMio ? "Borrar este aviso" : "Quitar de mi lista", "icono--peligro");
+  borrar.addEventListener("click", async (e) => {
+    e.stopPropagation();   // borrar no necesita marcarlo antes como leído
+    if (esMio) await bd.from("avisos").delete().eq("id", a.id);
+    else await guardarEstadoPersonal(a, { oculto: true });
+    cargarAvisos();
+  });
+  derecha.append(borrar);
+  cabecera.append(derecha);
   tarjeta.append(cabecera);
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
     { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
@@ -103,7 +124,8 @@ async function marcarLeido(a, tarjeta) {
   tarjeta.classList.remove("aviso-item--nuevo");
   const etiqueta = tarjeta.querySelector(".etiqueta-nuevo");
   if (etiqueta) etiqueta.remove();
-  await bd.from("avisos").update({ leido: true }).eq("id", a.id);
+  if (a.propietario_id === usuarioId) await bd.from("avisos").update({ leido: true }).eq("id", a.id);
+  else await guardarEstadoPersonal(a, { leido: true });
 }
 
 // Botón pequeño con solo un icono (el texto sale al pasar el ratón y lo leen los lectores de pantalla)
@@ -115,13 +137,21 @@ function botonIcono(icono, texto, clase = "") {
   return boton;
 }
 
-// Botón "Borrar todos" junto al título "Avisos": borra los avisos de los que eres dueño
+// Botón "Borrar todos" junto al título "Avisos": borra tus avisos y quita de tu lista
+// los de las mascotas que te confían (a sus dueños no les afecta)
 document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
-  const mios = avisos.filter((a) => a.propietario_id === usuarioId);
-  if (mios.length === 0) return;
-  const cuantos = mios.length === 1 ? "tu aviso" : "tus " + mios.length + " avisos";
+  if (avisos.length === 0) return;
+  const cuantos = avisos.length === 1 ? "este aviso" : "estos " + avisos.length + " avisos";
   if (!confirm("¿Borrar " + cuantos + "? No se puede deshacer.")) return;
-  const { error } = await bd.from("avisos").delete().eq("propietario_id", usuarioId);
+  const mios = avisos.filter((a) => a.propietario_id === usuarioId);
+  const ajenos = avisos.filter((a) => a.propietario_id !== usuarioId);
+  let error = null;
+  if (mios.length) ({ error } = await bd.from("avisos").delete().eq("propietario_id", usuarioId));
+  if (!error && ajenos.length) {
+    ({ error } = await bd.from("avisos_personales").upsert(
+      ajenos.map((a) => ({ aviso_id: a.id, usuario_id: usuarioId, oculto: true })),
+      { onConflict: "aviso_id,usuario_id" }));
+  }
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, "🗑️ Avisos borrados.");
   cargarAvisos();
