@@ -178,12 +178,25 @@ async function mostrarMapa(caja, a) {
     title: nombre,
   }).addTo(mapa);
 
-  // Enlace para que el móvil abra su app de mapas y te lleve hasta allí
+  // Enlace para que el móvil abra su app de mapas con la ruta hasta allí.
+  // En iPhone/iPad usamos Mapas de Apple (el enlace de Google se quedaba sin destino);
+  // en el resto, Google Maps. Siempre ofrecemos la otra opción debajo.
+  const destino = a.latitud + "," + a.longitud;
+  const enlaceApple = "https://maps.apple.com/?daddr=" + destino + "&dirflg=d";
+  const enlaceGoogle = "https://www.google.com/maps/dir/?api=1&destination=" + destino + "&travelmode=driving";
+  const iphone = typeof esIphone === "function" && esIphone();   // esIphone está en js/app.js
+  const enlaces = crear("p", "");
   const ir = crear("a", "mapa-aviso__ir", "Cómo llegar ↗");
-  ir.href = "https://www.google.com/maps/dir/?api=1&destination=" + a.latitud + "," + a.longitud;
-  ir.target = "_blank";
-  ir.rel = "noopener";
-  caja.append(ir);
+  ir.href = iphone ? enlaceApple : enlaceGoogle;
+  const otro = crear("a", "texto-suave", iphone ? "o con Google Maps" : "o con Mapas de Apple");
+  otro.href = iphone ? enlaceGoogle : enlaceApple;
+  // En el ordenador se abre en una pestaña nueva; en el móvil, directamente la app de mapas
+  [ir, otro].forEach((enlace) => {
+    if (!/android|iphone|ipad|ipod/i.test(navigator.userAgent) && !iphone) enlace.target = "_blank";
+    enlace.rel = "noopener";
+  });
+  enlaces.append(ir, " ", otro);
+  caja.append(enlaces);
 }
 
 // ---------- Avisos al momento, sin refrescar la página ----------
