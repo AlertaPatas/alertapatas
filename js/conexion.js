@@ -9,6 +9,20 @@
 const SUPABASE_URL = "https://upioadobazfwtvhiyegp.supabase.co";
 const SUPABASE_CLAVE_PUBLICA = "sb_publishable_y5MUb9E-G7GFDnnA2HlaKw_kzDBowGo";
 
+// ---------- Enlaces de los emails (activar cuenta, cambiar contraseña…) ----------
+// Al pulsar el botón de un email, Supabase nos devuelve a la web con información
+// detrás de la «#» de la dirección. La leemos ANTES de que Supabase la borre:
+//  · Si el enlace ha caducado o ya se usó, llega «#error_code=…». En vez de dejar
+//    a la persona en una página que no entiende, la llevamos a entrar.html con
+//    un mensaje claro y la opción de pedir otro email.
+//  · Si todo ha ido bien, llega «type=signup» (cuenta activada) o «type=recovery»
+//    (cambiar contraseña). Lo guardamos en TIPO_DE_ENLACE para dar la bienvenida.
+const datosDelEnlace = new URLSearchParams(location.hash.slice(1));
+if (datosDelEnlace.get("error_code") || datosDelEnlace.get("error")) {
+  location.replace("/entrar.html?enlace=" + encodeURIComponent(datosDelEnlace.get("error_code") || "error"));
+}
+const TIPO_DE_ENLACE = datosDelEnlace.get("type") || "";
+
 // "bd" es el objeto que usamos en las demás páginas para hablar con Supabase
 const bd = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA);
 
@@ -23,18 +37,31 @@ function mostrarAviso(caja, texto, tipo = "ok") {
 function traducirError(error) {
   const m = (error && error.message) || "";
   if (m.includes("Invalid login credentials")) return "El email y la contraseña no coinciden. Revísalos y vuelve a probar.";
-  if (m.includes("Email not confirmed")) return "Aún no has confirmado tu email. Revisa tu correo (y la carpeta de spam).";
+  if (m.includes("Email not confirmed")) return "Aún no has activado tu cuenta. Busca el email de AlertaPatas (mira también en spam) o pide otro abajo.";
   if (m.includes("already registered")) return "Ya existe una cuenta con ese email. Prueba a entrar.";
   if (m.includes("Password should be")) return "La contraseña debe tener al menos 8 caracteres.";
   if (m.includes("rate limit")) return "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.";
-  if (m.includes("MAXIMO_ZONAS")) return "Puedes tener como mucho 5 zonas.";
+  if (m.includes("MAXIMO_ZONAS")) return "Ya tienes el máximo de zonas.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres persona de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
+  if (m.includes("JWT expired") || m.includes("permission denied for table"))
+    return "Tu sesión se ha cerrado. Vuelve a entrar y prueba otra vez (lo que ya tenías guardado sigue ahí).";
   if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
   return "Vaya, algo no ha ido bien: " + m;
+}
+
+// ¿Sigue abierta la sesión? El móvil a veces la pierde tras pasar un rato en segundo
+// plano (la "llave" de entrada caduca cada hora). Si ha caducado, intentamos renovarla.
+// Devuelve la sesión, o null si de verdad hay que volver a entrar.
+async function sesionActiva() {
+  const { data } = await bd.auth.getSession();
+  const sesion = data.session;
+  if (sesion && sesion.expires_at * 1000 > Date.now() + 60000) return sesion;
+  const { data: renovada } = await bd.auth.refreshSession();
+  return (renovada && renovada.session) || null;
 }
 
 // Página a la que volver después de entrar (por ejemplo, una invitación).

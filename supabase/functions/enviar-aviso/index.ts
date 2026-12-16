@@ -12,9 +12,10 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { prepararCorreo } from "./correo.ts";
+import { prepararCorreoConfianza } from "./correo-confianza.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
-const RESPONDER_A = "alertapatas@gmail.com";
+const RESPONDER_A = "hola@alertapatas.es";
 
 const bd = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -41,7 +42,7 @@ Deno.serve(async (req) => {
   const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min)
-    .in("tipo", ["encontrada", "accidente"])
+    .in("tipo", ["encontrada", "accidente", "confianza_baja"])
     .select("*").maybeSingle();
   if (error) {
     console.error("No se pudo leer el aviso:", error.message);
@@ -58,14 +59,19 @@ Deno.serve(async (req) => {
   ]);
 
   // 3. A quién: siempre al propietario. A sus personas de confianza (que ya aceptaron):
-  //    si es un accidente, o si han encontrado a una mascota que está en modo búsqueda.
+  //    si es un accidente (las que cuidan alguna de sus mascotas), o si han encontrado a una
+  //    mascota que está en modo búsqueda (solo las que cuidan de ESA mascota, SQL 11).
+  //    "Ya no puedo cuidar de…" (confianza_baja) es solo para el propietario.
   const destinatarios: { email: string; paraPropietario: boolean }[] = [];
   const emailDueno = await emailDeUsuario(aviso.propietario_id);
   if (emailDueno) destinatarios.push({ email: emailDueno, paraPropietario: true });
 
-  if (aviso.tipo === "accidente" || mascota?.modo_perdida) {
-    const { data: personas } = await bd.from("personas_confianza")
-      .select("email, usuario_id").eq("propietario_id", aviso.propietario_id).eq("estado", "aceptada");
+  if (aviso.tipo === "accidente" || (aviso.tipo === "encontrada" && mascota?.modo_perdida)) {
+    let consulta = bd.from("personas_confianza")
+      .select("email, usuario_id, confianza_mascotas!inner(mascota_id)")
+      .eq("propietario_id", aviso.propietario_id).eq("estado", "aceptada");
+    if (aviso.tipo === "encontrada") consulta = consulta.eq("confianza_mascotas.mascota_id", aviso.mascota_id);
+    const { data: personas } = await consulta;
     for (const p of personas ?? []) {
       const email = (await emailDeUsuario(p.usuario_id)) || p.email;
       if (email && !destinatarios.some((d) => d.email.toLowerCase() === email.toLowerCase())) {
@@ -77,10 +83,12 @@ Deno.serve(async (req) => {
 
   // 4. Un email para cada persona (así nadie ve el email de los demás)
   const correos = destinatarios.map((d) => {
-    const c = prepararCorreo({
-      aviso, mascota: mascota?.nombre ?? null, propietario: propietario?.nombre ?? null,
-      paraPropietario: d.paraPropietario,
-    });
+    const c = aviso.tipo === "confianza_baja"
+      ? prepararCorreoConfianza(aviso.mensaje, mascota?.nombre ?? null)
+      : prepararCorreo({
+        aviso, mascota: mascota?.nombre ?? null, propietario: propietario?.nombre ?? null,
+        paraPropietario: d.paraPropietario,
+      });
     return { from: REMITENTE, to: [d.email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto };
   });
   const respuesta = await fetch("https://api.resend.com/emails/batch", {

@@ -78,7 +78,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
     <p style="font-size:16px; line-height:1.5; color:#5b6178; margin:0 0 20px;">${limpio(intro)}</p>
     <div style="background:#fff8ef; border-radius:14px; padding:18px 18px 8px; margin:0 0 24px;">${filas.join("")}</div>
     <p style="margin:0 0 28px;">
-      <a href="${WEB}/mi-cuenta.html#bloque-avisos" style="display:inline-block; background:#ff6b4a; color:#ffffff; text-decoration:none; font-weight:bold; font-size:16px; padding:14px 26px; border-radius:999px;">Ver el aviso en AlertaPatas</a>
+      <a href="${WEB}/mi-cuenta.html#bloque-avisos" style="display:inline-block; background:#ff6b4a; color:#ffffff; text-decoration:none; font-weight:bold; font-size:16px; padding:14px 26px; border-radius:999px;">Ver la alerta en AlertaPatas</a>
     </p>
     <p style="font-size:13px; line-height:1.5; color:#5b6178; margin:0;">Recibes este email porque ${paraPropietario
       ? "tienes una cuenta en AlertaPatas"

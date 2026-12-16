@@ -1,20 +1,50 @@
 /*
   confianza.js: personas de confianza en mi-cuenta.html
   1. El propietario añade personas y les manda un enlace de invitación
+     Para cada persona se elige qué mascotas cuida (SQL 11: tabla confianza_mascotas)
   2. "Mascotas que te confían": si a ti te han elegido, ves sus fichas completas
+     y puedes dejar de cuidar una mascota o todas (su familia recibe una alerta)
+  3. En la ficha de cada mascota: qué personas de confianza la cuidan
   (usa "bd", "usuarioId" y "aviso", que están en conexion.js y mi-cuenta.js)
 */
 const formPersona = document.getElementById("form-persona");
 let personas = [];   // tus personas de confianza
 let cuidadas = [];   // mascotas de otros que cuidas
+let misPapeles = [];  // personas_confianza en las que la persona de confianza eres tú
+
+// "Rayo, Luna y Toby"
+function listaNombres(nombres) {
+  if (nombres.length <= 1) return nombres.join("");
+  return nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1];
+}
+// Ids de las mascotas que cuida una persona
+function mascotasDe(persona) {
+  return (persona.confianza_mascotas || []).map((c) => c.mascota_id);
+}
 
 // Dirección del enlace de invitación de una persona
 function enlaceInvitacion(persona) {
   return location.origin + "/invitacion.html?codigo=" + persona.codigo;
 }
 function textoInvitacion(persona) {
+  const nombres = mascotas.filter((m) => mascotasDe(persona).includes(m.id)).map((m) => m.nombre);
+  const deQuien = nombres.length ? "de " + listaNombres(nombres) : "de mis mascotas";
   return "¡Hola " + persona.nombre + "! Te he elegido como persona de confianza en AlertaPatas " +
-    "para que puedas cuidar de mis mascotas si algún día me pasa algo. Acepta aquí: " + enlaceInvitacion(persona);
+    "para que puedas cuidar " + deQuien + " si algún día me pasa algo. Acepta aquí: " + enlaceInvitacion(persona);
+}
+
+// Casillas con las mascotas del dueño (al añadir una persona y en su tarjeta)
+function casillasMascotas(marcadas, alCambiar) {
+  return mascotas.map((m) => {
+    const etiqueta = crear("label", "opcion");
+    const casilla = crear("input");
+    casilla.type = "checkbox";
+    casilla.value = m.id;
+    casilla.checked = marcadas.includes(m.id);
+    if (alCambiar) casilla.addEventListener("change", () => alCambiar(m, casilla));
+    etiqueta.append(casilla, " " + emojiDeEspecie(m.especie) + " " + m.nombre);
+    return etiqueta;
+  });
 }
 
 // Pequeña ayuda para crear elementos con texto (sin riesgo de colar código)
@@ -28,7 +58,7 @@ function crear(etiqueta, clase, texto) {
 // ---------- 1. TUS PERSONAS DE CONFIANZA ----------
 async function cargarPersonas() {
   const { data, error } = await bd.from("personas_confianza")
-    .select("id, nombre, relacion, email, telefono, codigo, estado")
+    .select("id, nombre, relacion, email, telefono, codigo, estado, confianza_mascotas(mascota_id)")
     .eq("propietario_id", usuarioId)
     .order("creado_en");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
@@ -53,6 +83,16 @@ function pintarPersonas() {
       : crear("span", "estado", "⏳ Pendiente");
     cabecera.append(texto, estado);
     tarjeta.append(cabecera);
+
+    // Qué mascotas cuida: se marca y desmarca al momento
+    if (mascotas.length) {
+      const cuida = crear("div", "persona__mascotas");
+      cuida.append(crear("p", "", "Cuida de:"));
+      const fila = crear("div", "opciones-fila");
+      fila.append(...casillasMascotas(mascotasDe(p), (m, casilla) => cambiarMascotaDePersona(p, m, casilla)));
+      cuida.append(fila);
+      tarjeta.append(cuida);
+    }
 
     const acciones = crear("div", "persona__acciones");
     if (p.estado === "pendiente") {
@@ -102,8 +142,38 @@ function pintarPersonas() {
   });
 }
 
+// Marcar o desmarcar una mascota en la tarjeta de una persona
+async function cambiarMascotaDePersona(p, m, casilla) {
+  const suyas = mascotasDe(p);
+  if (!casilla.checked && suyas.length === 1 && suyas[0] === m.id) {
+    casilla.checked = true;
+    return mostrarAviso(aviso, p.nombre + " tiene que cuidar al menos de una mascota. " +
+      "Si ya no quieres que sea tu persona de confianza, pulsa «Quitar».", "error");
+  }
+  casilla.disabled = true;
+  const { error } = casilla.checked
+    ? await bd.from("confianza_mascotas").insert({ persona_id: p.id, mascota_id: m.id })
+    : await bd.from("confianza_mascotas").delete().eq("persona_id", p.id).eq("mascota_id", m.id);
+  casilla.disabled = false;
+  if (error) {
+    casilla.checked = !casilla.checked;
+    return mostrarAviso(aviso, traducirError(error), "error");
+  }
+  p.confianza_mascotas = casilla.checked
+    ? [...(p.confianza_mascotas || []), { mascota_id: m.id }]
+    : p.confianza_mascotas.filter((c) => c.mascota_id !== m.id);
+  mostrarAviso(aviso, casilla.checked
+    ? p.nombre + " ahora también cuida de " + m.nombre + " ✔"
+    : p.nombre + " ya no cuida de " + m.nombre + ".");
+}
+
 document.getElementById("boton-anadir-persona").addEventListener("click", () => {
   formPersona.reset();
+  // Todas las mascotas marcadas: se desmarcan las que no toquen
+  document.getElementById("persona-mascotas").hidden = mascotas.length === 0;
+  const lista = document.getElementById("persona-mascotas-lista");
+  lista.innerHTML = "";
+  lista.append(...casillasMascotas(mascotas.map((m) => m.id)));
   formPersona.hidden = false;
   formPersona.nombre.focus();
 });
@@ -116,8 +186,20 @@ formPersona.addEventListener("submit", async (e) => {
     const valor = formPersona[campo].value.trim();
     datos[campo] = valor === "" ? null : valor;
   });
-  const { error } = await bd.from("personas_confianza").insert(datos);
+  const casillas = [...document.querySelectorAll("#persona-mascotas-lista input")];
+  const sinMarcar = casillas.filter((c) => !c.checked).map((c) => c.value);
+  if (casillas.length && sinMarcar.length === casillas.length) {
+    return mostrarAviso(aviso, "Marca al menos una mascota que vaya a cuidar.", "error");
+  }
+  // Al guardarla, la base de datos le confía todas tus mascotas (SQL 11)…
+  const { data: nueva, error } = await bd.from("personas_confianza").insert(datos).select("id").single();
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  // …y aquí quitamos las que has desmarcado
+  if (sinMarcar.length) {
+    const { error: error2 } = await bd.from("confianza_mascotas").delete()
+      .eq("persona_id", nueva.id).in("mascota_id", sinMarcar);
+    if (error2) mostrarAviso(aviso, traducirError(error2), "error");
+  }
   formPersona.hidden = true;
   mostrarAviso(aviso, datos.nombre + " ya está en tu lista. Ahora mándale la invitación con uno de los botones.");
   cargarPersonas();
@@ -125,6 +207,10 @@ formPersona.addEventListener("submit", async (e) => {
 
 // ---------- 2. MASCOTAS QUE TE CONFÍAN ----------
 async function cargarCuidadas() {
+  // En qué familias eres persona de confianza (para poder dejar de cuidar)
+  const papeles = await bd.from("personas_confianza")
+    .select("id, propietario_id").eq("usuario_id", usuarioId);
+  misPapeles = papeles.data || [];
   const { data, error } = await bd.from("mascotas")
     .select("*, propietarios(nombre, telefono)")
     .neq("propietario_id", usuarioId)
@@ -152,8 +238,73 @@ async function cargarCuidadas() {
       compartir.addEventListener("click", () => compartirPerdida(m, true));
       tarjeta.append(compartir);
     }
+    const dejar = crear("button", "enlace enlace--peligro", "Dejar de cuidar");
+    dejar.type = "button";
+    dejar.addEventListener("click", () => dejarDeCuidar(m.propietario_id, m));
+    tarjeta.append(dejar);
     lista.append(tarjeta);
   });
+
+  // Si cuidas varias mascotas de la misma familia: dejarlas todas de una vez
+  const familias = [...new Set(cuidadas.map((m) => m.propietario_id))]
+    .filter((id) => cuidadas.filter((m) => m.propietario_id === id).length > 1);
+  familias.forEach((id) => {
+    const dueno = cuidadas.find((m) => m.propietario_id === id).propietarios;
+    const todas = crear("button", "enlace enlace--peligro",
+      "Dejar de cuidar todas las mascotas de " + ((dueno && dueno.nombre) || "esta familia"));
+    todas.type = "button";
+    todas.addEventListener("click", () => dejarDeCuidar(id, null));
+    lista.append(todas);
+  });
+}
+
+// Dejar de cuidar una mascota (o todas las de una familia, si m es null).
+// Su familia recibe una alerta para elegir a otra persona.
+async function dejarDeCuidar(propietarioId, m) {
+  const papel = misPapeles.find((x) => x.propietario_id === propietarioId);
+  if (!papel) return;
+  const nombres = m ? m.nombre : listaNombres(cuidadas.filter((x) => x.propietario_id === propietarioId).map((x) => x.nombre));
+  if (!confirm("¿Dejar de cuidar de " + nombres + "? Avisaremos a su familia para que pueda elegir a otra persona. " +
+    "¡Gracias por el tiempo que has estado ahí!")) return;
+  const { error } = await bd.rpc("dejar_de_cuidar", { p_persona: papel.id, p_mascota: m ? m.id : null });
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarAviso(aviso, "Hecho. Ya hemos avisado a su familia. ¡Gracias por haber cuidado de " + nombres + "!");
+  cargarCuidadas();
+}
+
+// ---------- 3. EN LA FICHA DE UNA MASCOTA: QUIÉN LA CUIDA ----------
+// mascotaId null = mascota nueva: salen todas SIN marcar y eliges tú
+function pintarConfianzaFicha(mascotaId) {
+  const lista = document.getElementById("ficha-confianza-lista");
+  lista.innerHTML = "";
+  document.getElementById("ficha-confianza-vacia").hidden = personas.length > 0;
+  personas.forEach((p) => {
+    const etiqueta = crear("label", "opcion");
+    const casilla = crear("input");
+    casilla.type = "checkbox";
+    casilla.value = p.id;
+    casilla.checked = mascotaId ? mascotasDe(p).includes(mascotaId) : false;
+    etiqueta.append(casilla, " " + p.nombre + (p.estado === "pendiente" ? " (⏳ pendiente)" : ""));
+    lista.append(etiqueta);
+  });
+}
+
+// Guarda lo marcado en la ficha. Nadie se queda sin mascotas: devuelve a quién no se le pudo quitar.
+async function guardarConfianzaFicha(mascotaId) {
+  const sinMascotas = [];
+  for (const casilla of document.querySelectorAll("#ficha-confianza-lista input")) {
+    const p = personas.find((x) => x.id === casilla.value);
+    if (!p) continue;
+    const actuales = mascotasDe(p);
+    const tiene = actuales.includes(mascotaId);
+    if (casilla.checked && !tiene) {
+      await bd.from("confianza_mascotas").insert({ persona_id: p.id, mascota_id: mascotaId });
+    } else if (!casilla.checked && tiene) {
+      if (actuales.length === 1) { sinMascotas.push(p.nombre); continue; }   // al menos una mascota
+      await bd.from("confianza_mascotas").delete().eq("persona_id", p.id).eq("mascota_id", mascotaId);
+    }
+  }
+  return sinMascotas;
 }
 
 // Nombres bonitos de cada dato, para la ficha de solo lectura

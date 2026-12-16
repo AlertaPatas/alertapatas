@@ -22,6 +22,14 @@ if (paginaDeVuelta().includes("comunidad")) localStorage.setItem("quiere_comunid
 // Si la dirección acaba en #registro, abre directamente "Crear cuenta"
 if (location.hash === "#registro") abrirPestana("registro");
 
+// Viene de un botón de email que ya no funciona (caducado o ya usado): lo explicamos
+const enlaceFallido = new URLSearchParams(location.search).get("enlace");
+if (enlaceFallido) {
+  mostrarAviso(aviso, "Ese botón del email ya no funciona: caduca al cabo de 1 hora y solo se puede usar una vez. " +
+    "Si ya activaste tu cuenta, entra sin más. Si no, pide otro email aquí abajo " +
+    "(«No me ha llegado el email de activación» o «He olvidado mi contraseña»).", "error");
+}
+
 // Si ya ha entrado antes, le llevamos directo a su cuenta
 bd.auth.getSession().then(({ data }) => {
   if (data.session) location.href = paginaDeVuelta();
@@ -71,7 +79,7 @@ document.getElementById("form-registro").addEventListener("submit", (e) => {
       location.href = paginaDeVuelta(); // si no hace falta confirmar el email
     } else {
       f.reset();
-      mostrarAviso(aviso, "¡Casi está! Te hemos enviado un email. Pulsa el enlace que contiene para activar tu cuenta (mira también en spam).");
+      mostrarAviso(aviso, "¡Casi está! Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves, mira en spam.");
     }
   });
 });
@@ -86,5 +94,20 @@ document.getElementById("form-olvido").addEventListener("submit", (e) => {
     });
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
     mostrarAviso(aviso, "Si ese email tiene cuenta, te llegará un enlace en unos minutos.");
+  });
+});
+
+// ---------- NO ME HA LLEGADO EL EMAIL DE ACTIVACIÓN ----------
+document.getElementById("form-reenviar").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  conBotonOcupado(f, async () => {
+    const { error } = await bd.auth.resend({
+      type: "signup",
+      email: f.email.value.trim(),
+      options: { emailRedirectTo: location.origin + "/mi-cuenta.html" },
+    });
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    mostrarAviso(aviso, "Hecho. Si ese email tiene una cuenta sin activar, te llegará otro email en unos minutos.");
   });
 });

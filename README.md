@@ -39,6 +39,9 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `supabase/09-avisos-por-email.sql` | Hace que cada aviso de placa o tarjeta se mande por email (llama a la función de abajo). Se pega después del 08. |
 | `supabase/functions/enviar-aviso/` | Función de Supabase que manda el email del aviso con Resend (`index.ts`; el texto del email está en `correo.ts`). Necesita el secreto `RESEND_API_KEY`. |
 | `supabase/emails/` | Emails en español (confirmar cuenta, cambiar contraseña, cambiar email, enlace de acceso). Se pegan en Supabase → Authentication → Emails. El asunto está en la primera línea. |
+| `supabase/12-panel-de-administracion.sql` | Panel de administración: quién lo puede abrir, los ajustes (límites de la Comunidad, placa y tarjeta) y el contador de estadísticas sin datos personales. Se pega después del 11 (cambia antes tu email al final). |
+| `supabase/13-ajustes-gratis-y-suscripcion.sql` | Ajustes con dos valores («Gratis» y «Con suscripción»), precio y días de prueba. Se pega después del 12. |
+| `admin.html`, `js/admin.js` | El panel de administración (alertapatas.es/admin): cifras de ahora, histórico en gráficas y ajustes. Solo funciona con una cuenta de administración. |
 
 ## Cómo verla en tu ordenador
 

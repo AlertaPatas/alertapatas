@@ -333,6 +333,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .aviso { padding: 14px 18px; border-radius: 12px; font-weight: 500; border: var(--grosor) solid var(--borde); }
 .aviso--ok { background: var(--ok-fondo); color: var(--ok-texto); }
 .aviso--error { background: var(--error-fondo); color: var(--error-texto); }
+.aviso--nota { background: var(--nota-fondo); color: var(--nota-texto); }
 
 /* Botón que parece un enlace */
 .enlace {
@@ -441,17 +442,33 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .etiqueta-perdida--activa { background: var(--alerta); }
 span.etiqueta-perdida { cursor: default; }
 
-/* Franja de abajo de la tarjeta de mascota: activar o quitar el modo búsqueda */
+/* Modo búsqueda en la tarjeta de mascota (js/mi-cuenta.js → barraModoBusqueda) */
+/* En casa: línea "🏠 En casa" + botón "🔎 ¿Se ha perdido?" */
 .modo-busqueda {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
-  border-top: 2px dashed var(--borde); padding-top: 14px;
+  border-top: 2px dashed var(--linea); padding-top: 12px;
 }
-.modo-busqueda .boton { white-space: normal; text-align: center; }
-.modo-busqueda:not(.modo-busqueda--activo) .boton { width: 100%; }
-.mascota .modo-busqueda__texto { margin: 0; color: var(--error-texto); }
+.mascota .modo-busqueda__en-casa { margin: 0; font-weight: 700; color: var(--ok-texto); }
+/* En búsqueda: recuadro con todo lo de la búsqueda junto */
+.modo-busqueda--activo {
+  display: grid; justify-content: stretch; gap: 10px; border: var(--grosor) solid var(--borde); border-radius: 14px;
+  background: var(--superficie); padding: 14px 16px;
+}
+.mascota .modo-busqueda__titulo { margin: 0; font-weight: 700; font-size: 1.1rem; color: var(--error-texto); }
+.mascota .modo-busqueda__desde { margin: -8px 0 0; font-size: 0.9rem; }
+.mascota .modo-busqueda__desde::first-letter { text-transform: uppercase; }
+.modo-busqueda__fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.modo-busqueda__fila .boton { flex: 1 1 0; text-align: center; white-space: nowrap; }
+.modo-busqueda--activo .enlace { justify-self: start; }
+.modo-busqueda--activo .boton--verde { width: 100%; text-align: center; white-space: normal; }
+/* La foto de la mascota buscada lleva un borde rojo */
+.mascota--perdida .mascota__icono { border-color: var(--alerta); border-width: 4px; }
+/* Placas de cada mascota en "Para imprimir", encima de los otros PDF */
+#botones-placas:not(:empty) { margin-bottom: 16px; }
+/* En pantallas anchas, Editar se quedan arriba a la derecha también en búsqueda */
+@media (min-width: 561px) { .mascota--perdida .mascota__botones { grid-row: 1; grid-column: 3; } }
 .boton--alerta { background: var(--alerta); color: var(--sobre-color); }
 .boton--verde { background: var(--verde); color: var(--sobre-color); }
-@media (max-width: 480px) { .modo-busqueda--activo .boton { width: 100%; } }
 
 /* Tarjetas de personas de confianza */
 .personas { display: grid; gap: 14px; margin: 16px 0; }
@@ -460,6 +477,9 @@ span.etiqueta-perdida { cursor: default; }
 .persona h3 { margin: 0; }
 .persona p { margin: 0; color: var(--gris); font-size: 0.95rem; word-break: break-word; }
 .persona__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.persona__mascotas { margin-top: 12px; }
+.persona__mascotas > p { margin: 0 0 6px; font-weight: bold; color: var(--texto); }
+#lista-cuidadas > .enlace { justify-self: start; }
 .estado { flex-shrink: 0; font-size: 0.85rem; font-weight: 700; padding: 3px 12px; border-radius: 999px; background: var(--amarillo); color: var(--sobre-color); border: 2px solid var(--borde); }
 .estado--ok { background: var(--verde); }
 .boton--whatsapp { background: #25d366; color: #161616; }
@@ -656,3 +676,39 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .comunidad-portada { padding: 56px 0; text-align: center; background: var(--suave); }
 .comunidad-portada__texto { max-width: 640px; margin: 0 auto 14px; }
 .comunidad-portada__lema { font-family: var(--letra-titulos); font-weight: 700; font-size: 1.2rem; margin: 0 0 20px; }
+
+/* ========== PANEL DE ADMINISTRACIÓN (admin.html) ========== */
+.admin-cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.admin-cifra { background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-peque); padding: 14px 16px; }
+.admin-cifra p { margin: 0; }
+.admin-cifra__titulo { font-weight: 700; font-size: 0.95rem; }
+.admin-cifra__valor { font-family: var(--letra-titulos); font-weight: 800; font-size: 2rem; line-height: 1.2; }
+.admin-cifra__nota { font-size: 0.85rem; color: var(--gris); }
+.admin-cabecera-historico { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.admin-periodo { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-graficas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 12px; }
+.admin-grafica { margin: 0; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: var(--radio); padding: 14px 16px 10px; }
+.admin-grafica figcaption { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-weight: 500; font-size: 0.95rem; margin-bottom: 6px; }
+.admin-grafica figcaption strong { font-family: var(--letra-titulos); font-size: 1.4rem; }
+.admin-grafica svg { width: 100%; height: auto; display: block; overflow: visible; }
+.admin-grafica__barra { fill: var(--principal); }
+.admin-grafica__zona { fill: transparent; cursor: crosshair; }
+.admin-grafica__zona:hover { fill: var(--suave); fill-opacity: 0.6; }
+.admin-grafica__base { stroke: var(--linea); stroke-width: 1; }
+.admin-grafica__eje { fill: var(--gris); font-size: 10px; font-family: var(--letra-texto); }
+.admin-tooltip { position: fixed; z-index: 50; pointer-events: none; background: var(--texto); color: var(--fondo); padding: 6px 10px; border-radius: 8px; font-size: 0.9rem; white-space: nowrap; }
+.admin-tabla { margin-top: 16px; }
+.admin-tabla summary { cursor: pointer; font-weight: 700; }
+.admin-tabla__scroll { overflow-x: auto; margin-top: 10px; }
+.admin-tabla table { border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
+.admin-tabla th, .admin-tabla td { border-bottom: 1px solid var(--linea); padding: 6px 8px; text-align: right; white-space: nowrap; }
+.admin-tabla th:first-child, .admin-tabla td:first-child { text-align: left; }
+.admin-ajuste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.admin-ajuste:first-of-type { border-top: none; }
+.admin-ajuste > div:first-child { flex: 1 1 280px; }
+.admin-ajuste__nombre { margin: 0; font-weight: 700; }
+.admin-ajuste__pronto { display: inline-block; font-weight: 500; font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: var(--nota-fondo); color: var(--nota-texto); vertical-align: middle; }
+.admin-ajuste__casilla { display: grid; gap: 2px; width: 110px; font-size: 0.8rem; font-weight: 500; color: var(--gris); }
+.admin-ajuste__controles { align-items: end; }
+.admin-ajuste__controles { display: flex; gap: 8px; align-items: center; }
+.admin-ajuste input[type="number"] { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; border: var(--grosor) solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); }
