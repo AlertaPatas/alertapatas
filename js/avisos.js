@@ -1,5 +1,5 @@
 /*
-  avisos.js: la lista de "🔔 Avisos" en mi-cuenta.html
+  avisos.js: la lista de "🔔 Alertas" en mi-cuenta.html
     · 📍 Alguien ha encontrado a tu mascota (desde su placa)
     · 👀 Alguien ha escaneado su placa mientras estaba en modo perdida
     · 🚑 Le ha pasado algo a una persona de la que eres "de confianza" (desde su tarjeta)
@@ -13,7 +13,7 @@ const TEXTO_AVISO = {
   encontrada: (a) => "📍 Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "👀 Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   accidente: (a) => a.propietario_id === usuarioId
-    ? "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya tienen el aviso"
+    ? "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya han recibido la alerta"
     : "🚑 " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
 };
 
@@ -83,7 +83,7 @@ function tarjetaDeAviso(a) {
     // Al tocar el aviso (o cualquier botón suyo) deja de ser nuevo
     tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
   }
-  const borrar = botonIcono("🗑️", esMio ? "Borrar este aviso" : "Quitar de mi lista", "icono--peligro");
+  const borrar = botonIcono("🗑️", esMio ? "Borrar esta alerta" : "Quitar de mi lista", "icono--peligro");
   borrar.addEventListener("click", async (e) => {
     e.stopPropagation();   // borrar no necesita marcarlo antes como leído
     if (esMio) await bd.from("avisos").delete().eq("id", a.id);
@@ -147,7 +147,7 @@ function botonIcono(icono, texto, clase = "") {
 // los de las mascotas que te confían (a sus dueños no les afecta)
 document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
   if (avisos.length === 0) return;
-  const cuantos = avisos.length === 1 ? "este aviso" : "estos " + avisos.length + " avisos";
+  const cuantos = avisos.length === 1 ? "esta alerta" : "estas " + avisos.length + " alertas";
   if (!confirm("¿Borrar " + cuantos + "? No se puede deshacer.")) return;
   const mios = avisos.filter((a) => a.propietario_id === usuarioId);
   const ajenos = avisos.filter((a) => a.propietario_id !== usuarioId);
@@ -159,7 +159,7 @@ document.getElementById("boton-borrar-avisos").addEventListener("click", async (
       { onConflict: "aviso_id,usuario_id" }));
   }
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "🗑️ Avisos borrados.");
+  mostrarAviso(aviso, "🗑️ Alertas borradas.");
   cargarAvisos();
 });
 
@@ -277,7 +277,7 @@ function escucharAvisos() {
     const nuevos = avisos.filter((a) => !avisosConocidos.has(a.id));
     avisos.forEach((a) => avisosConocidos.add(a.id));
     if (nuevos.length) {
-      mostrarAviso(aviso, nuevos.length === 1 ? "🔔 Tienes un aviso nuevo" : "🔔 Tienes " + nuevos.length + " avisos nuevos");
+      mostrarAviso(aviso, nuevos.length === 1 ? "🔔 Tienes una alerta nueva" : "🔔 Tienes " + nuevos.length + " alertas nuevas");
       sonarDing();
     }
   });
@@ -289,10 +289,10 @@ async function avisoNuevo(cambio) {
   avisosConocidos.add(cambio.new.id);
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
-  const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "🔔 Tienes un aviso nuevo";
+  const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "🔔 Tienes una alerta nueva";
 
   // 1. Mensaje destacado arriba y la tarjeta del aviso parpadea
-  mostrarAviso(aviso, "🔔 Aviso nuevo: " + texto.replace(/^\S+\s/, ""));   // "aviso" está en mi-cuenta.js
+  mostrarAviso(aviso, "🔔 Alerta nueva: " + texto.replace(/^\S+\s/, ""));   // "aviso" está en mi-cuenta.js
   const tarjeta = document.querySelector("#lista-avisos .aviso-item");
   if (tarjeta) tarjeta.classList.add("aviso-item--recien");
 

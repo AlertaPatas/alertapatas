@@ -38,7 +38,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
   if (aviso.tipo === "accidente") {
     asunto = paraPropietario
       ? "🚨 Se ha usado tu tarjeta de AlertaPatas"
-      : "🚨 Aviso urgente: " + dueno + " necesita tu ayuda";
+      : "🚨 Alerta urgente: " + dueno + " necesita tu ayuda";
     titulo = paraPropietario ? "Alguien ha usado tu tarjeta" : dueno + " necesita tu ayuda";
     intro = paraPropietario
       ? "Alguien ha escaneado tu tarjeta de AlertaPatas y ha avisado a tus personas de confianza."
@@ -50,8 +50,8 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
       : "🐾 Han encontrado a " + nombre + ", la mascota de " + dueno;
     titulo = "¡Alguien ha encontrado a " + nombre + "!";
     intro = paraPropietario
-      ? "Una persona ha escaneado la placa de " + nombre + " y te ha dejado este aviso."
-      : "Una persona ha escaneado la placa de " + nombre + " y ha dejado este aviso para su familia.";
+      ? "Una persona ha escaneado la placa de " + nombre + " y te ha dejado este mensaje."
+      : "Una persona ha escaneado la placa de " + nombre + " y ha dejado este mensaje para su familia.";
   }
 
   const filas: string[] = [];
@@ -91,7 +91,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
     ...(aviso.mensaje ? ["Mensaje: " + aviso.mensaje] : []),
     ...(aviso.lugar ? ["Dónde: " + aviso.lugar] : []),
     ...(aviso.telefono ? ["Teléfono: " + aviso.telefono] : []),
-    "Cuándo: " + hora(aviso.creado_en), "", "Ver el aviso: " + WEB + "/mi-cuenta.html#bloque-avisos"].join("\n");
+    "Cuándo: " + hora(aviso.creado_en), "", "Ver la alerta: " + WEB + "/mi-cuenta.html#bloque-avisos"].join("\n");
 
   return { asunto: asunto.slice(0, 200), html, texto };
 }

@@ -64,7 +64,7 @@
         <form id="form-accidente" class="formulario">
           <h2>2. Avisa a sus personas de confianza</h2>
           <p id="sin-personas" class="grupo__nota" hidden>Esta persona aún no ha elegido personas de confianza:
-            el aviso le llegará a ella.</p>
+            la alerta le llegará a ella.</p>
           <label>¿Qué ha pasado?
             <select name="que">
               <option>Ha tenido un accidente</option>
@@ -86,7 +86,7 @@
             <input type="checkbox" name="ubicacion">
             <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
           </label>
-          <button type="submit" class="boton">Enviar aviso</button>
+          <button type="submit" class="boton">Enviar alerta</button>
           <p class="grupo__nota">Usaremos estos datos solo para pasárselos a sus personas de confianza.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
         </form>
@@ -128,10 +128,10 @@
         p_longitud: ubicacion ? ubicacion.longitud : null,
       });
       boton.disabled = false;
-      boton.textContent = "Enviar aviso";
+      boton.textContent = "Enviar alerta";
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       form.hidden = true;
-      mostrarAviso(aviso, "Aviso enviado. ¡Gracias por ayudar! 💛 Sus personas de confianza se ocuparán de sus mascotas.");
+      mostrarAviso(aviso, "Alerta enviada. ¡Gracias por ayudar! 💛 Sus personas de confianza se ocuparán de sus mascotas.");
       aviso.scrollIntoView({ behavior: "smooth" });
     });
 

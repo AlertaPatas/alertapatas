@@ -218,6 +218,8 @@ section { padding: 80px 0; }
 }
 .tarjeta p { color: var(--sobre-color); margin: 0 0 12px; }
 .tarjeta__lema { font-family: var(--letra-titulos); font-weight: 700; }
+.tarjeta h3 { font-size: 1.55rem; margin-bottom: 2px; }
+.tarjeta .tarjeta__situacion { font-weight: 700; font-size: 0.95rem; margin-bottom: 10px; }
 
 /* ========== 4. CÓMO FUNCIONA ========== */
 .pasos { background: #161616; color: #ffffff; }
