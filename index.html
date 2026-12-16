@@ -11,7 +11,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AlertaPatas · Tu mascota, protegida pase lo que pase</title>
   <!-- Texto que muestra Google debajo del título -->
-  <meta name="description" content="Cartel de puerta para emergencias, placa QR/NFC si tu mascota se pierde y tarjeta que avisa a tus personas de confianza si te pasa algo. Apúntate a la lista de espera.">
+  <meta name="description" content="Cartel de puerta para emergencias, placa QR/NFC si tu mascota se pierde y tarjeta que avisa a tus personas de confianza si te pasa algo. Crea tu cuenta gratis.">
   <!-- Tipos de letra de Google Fonts: Bricolage Grotesque (títulos, con carácter) y DM Sans (texto, muy legible) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +36,7 @@
       <a href="#" class="logo">Alerta<span>Patas</span> 🐾</a>
       <div class="cabecera__botones">
         <a href="entrar.html" id="enlace-cuenta" class="boton boton--pequeno boton--secundario">Entrar</a>
-        <a href="#lista-espera" class="boton boton--pequeno">Apúntate</a>
+        <a href="entrar.html#registro" id="enlace-crear" class="boton boton--pequeno">Crear cuenta</a>
       </div>
     </div>
   </header>
@@ -46,50 +46,53 @@
     <!-- ========== 2. PORTADA ========== -->
     <section class="portada">
       <div class="contenedor">
-        <p class="etiqueta">Muy pronto en España</p>
+        <p class="etiqueta">Ya disponible · Empieza gratis</p>
         <h1>Tu mascota, protegida<br><span class="subrayado">pase lo que pase</span></h1>
         <p class="portada__texto">
-          Tres formas sencillas de que esté a salvo: en casa, si se pierde
-          y si a ti te pasa algo.
+          En casa, en la calle o si a ti te pasa algo: tu mascota siempre
+          tendrá a alguien que la ayude.
         </p>
-        <a href="#lista-espera" class="boton">Quiero probarlo antes que nadie</a>
+        <a href="entrar.html#registro" class="boton">Proteger a mi mascota gratis</a>
       </div>
     </section>
 
     <!-- ========== 3. LOS 3 SERVICIOS ========== -->
     <section class="servicios" id="servicios">
       <div class="contenedor">
-        <h2>Tres protecciones, una tranquilidad</h2>
+        <h2>Preparados para lo que pueda pasar</h2>
 
         <!-- Cada <article> es una tarjeta de servicio -->
         <div class="servicios__rejilla">
 
           <article class="tarjeta tarjeta--coral">
             <div class="tarjeta__icono">🏠</div>
-            <h3>Que reciba ayuda si hay una emergencia en casa</h3>
+            <h3>Si hay una emergencia en casa</h3>
             <p>
-              Un cartel para la puerta que avisa a bomberos y vecinos de cuántas
-              mascotas hay dentro, sin datos que comprometan tu seguridad.
+              Un cartel para tu puerta que avisa a bomberos y vecinos de que dentro
+              hay mascotas, y cuántas. Sin nombres ni datos que pongan en riesgo tu casa.
+              Descárgalo gratis e imprímelo en un minuto.
             </p>
             <p class="tarjeta__lema">«Ayúdanos a salir por patas»</p>
           </article>
 
           <article class="tarjeta tarjeta--amarillo">
             <div class="tarjeta__icono">🐶</div>
-            <h3>Que me avisen si alguien encuentra a mi mascota</h3>
+            <h3>Si se despista en la calle</h3>
             <p>
-              Una placa con QR y NFC. Quien la encuentre la escanea con el móvil
-              y te llega un aviso al momento. Si se pierde, activas el
-              <strong>modo búsqueda</strong>.
+              Una placa con QR y NFC. Quien encuentre a tu mascota la escanea con el móvil,
+              sin instalar nada, y te llega un aviso con el sitio exacto en el mapa.
+              Activa el <strong>modo búsqueda</strong> y tu teléfono y tu mensaje aparecen
+              al momento, y tus personas de confianza se suman a la búsqueda.
             </p>
           </article>
 
           <article class="tarjeta tarjeta--menta">
             <div class="tarjeta__icono">🔑</div>
-            <h3>Que cuiden de mi mascota si me pasa algo</h3>
+            <h3>Si a ti te pasa algo</h3>
             <p>
-              Una tarjeta o llavero que llevas contigo. Si sufres un accidente,
-              avisa a tus personas de confianza con todo lo que tu mascota necesita.
+              Una tarjeta para tu cartera o tu llavero. Si sufres un accidente, quien te
+              atienda la escanea y avisa a tus personas de confianza. Verán al momento
+              lo que tu mascota necesita: comida, medicinas y veterinario.
             </p>
           </article>
 
@@ -114,27 +117,39 @@
           </li>
           <li>
             <span class="pasos__numero">3</span>
-            <h3>Vive con tranquilidad</h3>
-            <p>Si algo pasa, las personas adecuadas se enteran a tiempo.</p>
+            <h3>Y si algo pasa...</h3>
+            <p>Ni tu mascota ni tú estaréis solos.</p>
           </li>
         </ol>
       </div>
     </section>
 
-    <!-- ========== 5. LISTA DE ESPERA ========== -->
+    <!-- ========== 5. CREA TU CUENTA ========== -->
+    <section class="espera" id="empieza">
+      <div class="contenedor contenedor--estrecho">
+        <h2>Crea tu cuenta gratis</h2>
+        <p class="espera__texto">
+          Registra a tus mascotas, elige a tus personas de confianza y descarga
+          tu cartel, tu placa y tu tarjeta para imprimir. Gratis.
+        </p>
+        <p><a href="entrar.html#registro" class="boton">Proteger a mi mascota gratis</a></p>
+        <p class="espera__texto">¿Ya tienes cuenta? <a href="entrar.html">Entra aquí</a>.</p>
+      </div>
+    </section>
+
+    <!-- ========== 6. LISTA DE ESPERA DE PRODUCTOS FÍSICOS ==========
+      El formulario lo recoge NETLIFY automáticamente gracias a data-netlify="true".
+      Cuando alguien lo envía, Netlify guarda los datos y lleva a la persona a gracias.html.
+      "bot-field" es una trampa invisible para robots de spam.
+    -->
     <section class="espera" id="lista-espera">
       <div class="contenedor contenedor--estrecho">
-        <h2>Apúntate a la lista de espera</h2>
+        <h2>¿Quieres la placa o la tarjeta ya hechas?</h2>
         <p class="espera__texto">
-          Te avisaremos en cuanto AlertaPatas esté listo y tendrás ventajas
-          por apuntarte pronto.
+          Muy pronto podrás pedirlas impresas y listas para usar. Apúntate y serás
+          de las primeras personas en saberlo, con ventajas por apuntarte pronto.
         </p>
 
-        <!--
-          El formulario lo recoge NETLIFY automáticamente gracias a data-netlify="true".
-          Cuando alguien lo envía, Netlify guarda los datos y lleva a la persona a gracias.html.
-          "bot-field" es una trampa invisible para robots de spam.
-        -->
         <form class="formulario" name="lista-espera" method="POST" action="/gracias.html"
               data-netlify="true" netlify-honeypot="bot-field">
           <input type="hidden" name="form-name" value="lista-espera">
@@ -148,19 +163,12 @@
             <input type="email" name="email" required autocomplete="email">
           </label>
 
-          <fieldset>
-            <legend>¿Qué mascotas tienes?</legend>
-            <label class="opcion"><input type="checkbox" name="mascotas" value="perro"> Perro</label>
-            <label class="opcion"><input type="checkbox" name="mascotas" value="gato"> Gato</label>
-            <label class="opcion"><input type="checkbox" name="mascotas" value="otro"> Otro</label>
-          </fieldset>
-
-          <label>¿Qué servicio te interesa más?
+          <label>¿Qué te interesa?
             <select name="servicio">
-              <option value="cartel">Cartel de puerta para emergencias</option>
-              <option value="placa">Placa QR/NFC si se pierde</option>
-              <option value="tarjeta">Tarjeta por si me pasa algo</option>
-              <option value="todos">Los tres</option>
+              <option value="placa">Placa QR/NFC para el collar</option>
+              <option value="tarjeta">Tarjeta o llavero para mí</option>
+              <option value="cartel">Cartel de puerta resistente</option>
+              <option value="todos">Todo</option>
             </select>
           </label>
 
@@ -169,7 +177,7 @@
             He leído y acepto la <a href="privacidad.html">política de privacidad</a>.
           </label>
 
-          <button type="submit" class="boton">Quiero probarlo antes que nadie</button>
+          <button type="submit" class="boton boton--secundario">Avisadme</button>
         </form>
       </div>
     </section>
@@ -201,6 +209,7 @@
       const enlace = document.getElementById("enlace-cuenta");
       enlace.textContent = "Mi cuenta";
       enlace.href = "mi-cuenta.html";
+      document.getElementById("enlace-crear").hidden = true;   // ya tiene cuenta
     }
   </script>
   <script src="/js/idioma.js"></script>
