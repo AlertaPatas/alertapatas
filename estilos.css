@@ -460,6 +460,9 @@ span.etiqueta-perdida { cursor: default; }
 .persona h3 { margin: 0; }
 .persona p { margin: 0; color: var(--gris); font-size: 0.95rem; word-break: break-word; }
 .persona__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.persona__mascotas { margin-top: 12px; }
+.persona__mascotas > p { margin: 0 0 6px; font-weight: bold; color: var(--texto); }
+#lista-cuidadas > .enlace { justify-self: start; }
 .estado { flex-shrink: 0; font-size: 0.85rem; font-weight: 700; padding: 3px 12px; border-radius: 999px; background: var(--amarillo); color: var(--sobre-color); border: 2px solid var(--borde); }
 .estado--ok { background: var(--verde); }
 .boton--whatsapp { background: #25d366; color: #161616; }

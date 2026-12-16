@@ -97,8 +97,8 @@
           <h2>Tus personas de confianza</h2>
           <button id="boton-anadir-persona" class="boton boton--pequeno">+ Añadir persona</button>
         </div>
-        <p class="texto-suave">Podrán ver la ficha completa de tus mascotas (también lo marcado como 🔒 Confianza)
-          y serán a quienes avisemos si te pasa algo.</p>
+        <p class="texto-suave">Para cada persona eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
+          como 🔒 Confianza) y será a quien avisemos si te pasa algo.</p>
         <p id="sin-personas" class="texto-suave" hidden>Todavía no has añadido a nadie.</p>
         <!-- Aquí js/confianza.js pinta una tarjeta por cada persona -->
         <div id="lista-personas" class="personas"></div>
@@ -110,6 +110,10 @@
           <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: familia, vecindario, amistad"></label>
           <label>Email <input type="email" name="email" maxlength="120"></label>
           <label>Teléfono <small>(para mandarle la invitación por WhatsApp)</small> <input type="tel" name="telefono" maxlength="30"></label>
+          <fieldset class="grupo" id="persona-mascotas">
+            <legend>¿De qué mascotas cuidará?</legend>
+            <div id="persona-mascotas-lista" class="opciones-fila"></div>
+          </fieldset>
           <p class="grupo__nota">Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada.
             Asegúrate de que está de acuerdo en que guardes sus datos.</p>
           <div class="botones">
@@ -122,7 +126,8 @@
       <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
       <section class="bloque" id="bloque-cuidadas" hidden>
         <h2>Mascotas que te confían</h2>
-        <p class="texto-suave">Te han elegido como persona de confianza. Puedes ver toda su información.</p>
+        <p class="texto-suave">Te han elegido como persona de confianza. Puedes ver toda su información.
+          Si un día no puedes seguir cuidando de alguna, pulsa «Dejar de cuidar» y avisaremos a su familia.</p>
         <div id="lista-cuidadas" class="mascotas"></div>
       </section>
 
@@ -311,6 +316,14 @@
             + Añadir foto
             <input type="file" id="f-foto" accept="image/*" hidden>
           </label>
+        </fieldset>
+
+        <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
+        <fieldset class="grupo" id="ficha-confianza">
+          <legend>🤝 Sus personas de confianza</legend>
+          <p class="grupo__nota">Verán su ficha completa y les avisaremos si te pasa algo.</p>
+          <div id="ficha-confianza-lista" class="opciones-fila"></div>
+          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes personas de confianza. Puedes añadirlas en «Tus personas de confianza».</p>
         </fieldset>
 
         <!-- Lo que enseña la placa (el QR del collar) -->

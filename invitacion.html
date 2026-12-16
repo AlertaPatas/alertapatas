@@ -78,10 +78,14 @@
         return;
       }
       document.getElementById("titulo").textContent = "¡Hola " + inv.persona_nombre + "!";
+      // inv.mascotas: "Luna, Rayo, Toby" (SQL 11). Lo convertimos en "Luna, Rayo y Toby"
+      const nombres = (inv.mascotas || "").split(", ").filter(Boolean);
+      const cuales = nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1] : nombres[0];
       document.getElementById("texto").textContent =
-        inv.propietario_nombre + " te ha elegido como persona de confianza para sus mascotas. " +
+        inv.propietario_nombre + " te ha elegido como persona de confianza para " +
+        (cuales ? "cuidar de " + cuales : "sus mascotas") + ". " +
         "Si aceptas, podrás ver su ficha completa (dieta, cuidados, medicación…) y te avisaremos si a " +
-        inv.propietario_nombre + " le pasa algo y necesita que cuides de ellas.";
+        inv.propietario_nombre + " le pasa algo y necesita tu ayuda.";
 
       // 2. ¿Ha entrado ya en su cuenta?
       const { data: sesion } = await bd.auth.getSession();
