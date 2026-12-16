@@ -33,8 +33,21 @@ function traducirError(error) {
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres persona de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
+  if (m.includes("JWT expired") || m.includes("permission denied for table"))
+    return "Tu sesión se ha cerrado. Vuelve a entrar y prueba otra vez (lo que ya tenías guardado sigue ahí).";
   if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
   return "Vaya, algo no ha ido bien: " + m;
+}
+
+// ¿Sigue abierta la sesión? El móvil a veces la pierde tras pasar un rato en segundo
+// plano (la "llave" de entrada caduca cada hora). Si ha caducado, intentamos renovarla.
+// Devuelve la sesión, o null si de verdad hay que volver a entrar.
+async function sesionActiva() {
+  const { data } = await bd.auth.getSession();
+  const sesion = data.session;
+  if (sesion && sesion.expires_at * 1000 > Date.now() + 60000) return sesion;
+  const { data: renovada } = await bd.auth.refreshSession();
+  return (renovada && renovada.session) || null;
 }
 
 // Página a la que volver después de entrar (por ejemplo, una invitación).

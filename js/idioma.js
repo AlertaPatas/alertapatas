@@ -269,6 +269,8 @@
     "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.": "Many alerts have been sent in the last hour. If it is urgent, call 112.",
     "Este código no existe o ya no está activo.": "This code does not exist or is no longer active.",
     "No hay conexión. Revisa tu internet y vuelve a probar.": "No connection. Check your internet and try again.",
+    "Tu sesión se ha cerrado. Vuelve a entrar y prueba otra vez (lo que ya tenías guardado sigue ahí).": "Your session has ended. Please sign in again and retry (everything you had saved is still there).",
+    "Tu sesión se ha cerrado por seguridad. Te llevamos a entrar de nuevo…": "Your session has ended for security. Taking you to sign in again…",
 
     // Mi cuenta
     "Cerrar sesión": "Log out",
