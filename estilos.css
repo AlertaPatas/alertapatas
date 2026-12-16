@@ -441,17 +441,31 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .etiqueta-perdida--activa { background: var(--alerta); }
 span.etiqueta-perdida { cursor: default; }
 
-/* Franja de abajo de la tarjeta de mascota: activar o quitar el modo búsqueda */
+/* Modo búsqueda en la tarjeta de mascota (js/mi-cuenta.js → barraModoBusqueda) */
+/* En casa: línea "🏠 En casa" + botón "🔎 ¿Se ha perdido?" */
 .modo-busqueda {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
-  border-top: 2px dashed var(--borde); padding-top: 14px;
+  border-top: 2px dashed var(--linea); padding-top: 12px;
 }
-.modo-busqueda .boton { white-space: normal; text-align: center; }
-.modo-busqueda:not(.modo-busqueda--activo) .boton { width: 100%; }
-.mascota .modo-busqueda__texto { margin: 0; color: var(--error-texto); }
+.mascota .modo-busqueda__en-casa { margin: 0; font-weight: 700; color: var(--ok-texto); }
+/* En búsqueda: recuadro con todo lo de la búsqueda junto */
+.modo-busqueda--activo {
+  display: grid; justify-content: stretch; gap: 10px; border: var(--grosor) solid var(--borde); border-radius: 14px;
+  background: var(--superficie); padding: 14px 16px;
+}
+.mascota .modo-busqueda__titulo { margin: 0; font-weight: 700; font-size: 1.1rem; color: var(--error-texto); }
+.mascota .modo-busqueda__desde { margin: -8px 0 0; font-size: 0.9rem; }
+.mascota .modo-busqueda__desde::first-letter { text-transform: uppercase; }
+.modo-busqueda__fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.modo-busqueda__fila .boton { flex: 1 1 0; text-align: center; white-space: nowrap; }
+.modo-busqueda--activo .enlace { justify-self: start; }
+.modo-busqueda--activo .boton--verde { width: 100%; text-align: center; white-space: normal; }
+/* La foto de la mascota buscada lleva un borde rojo */
+.mascota--perdida .mascota__icono { border-color: var(--alerta); border-width: 4px; }
+/* En pantallas anchas, Editar y Placa se quedan arriba a la derecha también en búsqueda */
+@media (min-width: 561px) { .mascota--perdida .mascota__botones { grid-row: 1; grid-column: 3; } }
 .boton--alerta { background: var(--alerta); color: var(--sobre-color); }
 .boton--verde { background: var(--verde); color: var(--sobre-color); }
-@media (max-width: 480px) { .modo-busqueda--activo .boton { width: 100%; } }
 
 /* Tarjetas de personas de confianza */
 .personas { display: grid; gap: 14px; margin: 16px 0; }
