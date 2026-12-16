@@ -17,7 +17,8 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `js/entrar.js`, `js/mi-cuenta.js` | Lo que hacen los botones de esas páginas. |
 | `placa.html` | La página que se abre al escanear la placa del collar (`/p/CODIGO`). |
 | `tarjeta.html` | La página que se abre al escanear la tarjeta del propietario (`/t/CODIGO`). |
-| `_redirects` | Reglas de Netlify para que `/p/...` y `/t/...` abran esas páginas. |
+| `_redirects` | Reglas de Cloudflare Pages para que `/p/...` y `/t/...` abran esas páginas. |
+| `js/lista-espera.js` | Guarda en Supabase a quien se apunta a la lista de espera de la portada. |
 | `invitacion.html` | Donde la persona de confianza acepta la invitación. |
 | `js/confianza.js` | Personas de confianza y "Mascotas que cuidas" en Mi cuenta. |
 | `js/placa.js` | Lo que hace la página de la placa. |
@@ -34,18 +35,21 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `supabase/05-confianza-ve-avisos.sql` | Tus personas de confianza ven también los avisos de "la han encontrado" (con mapa). Se pega después del 04. |
 | `supabase/06-avisos-en-tiempo-real.sql` | Los avisos nuevos aparecen solos en Mi cuenta, sin refrescar. Se pega después del 05. |
 | `supabase/07-avisos-personales.sql` | Las personas de confianza tienen su propio "NUEVO" y pueden quitar avisos de su lista. Se pega después del 06. |
+| `supabase/08-lista-de-espera.sql` | La lista de espera de productos (antes estaba en Netlify). Se pega después del 07. |
 | `supabase/emails/` | Emails en español (confirmar cuenta, cambiar contraseña, cambiar email, enlace de acceso). Se pegan en Supabase → Authentication → Emails. El asunto está en la primera línea. |
 
 ## Cómo verla en tu ordenador
 
 Haz doble clic en `index.html` y se abrirá en tu navegador.
-El formulario solo funciona cuando la web esté publicada en Netlify.
+Para que funcionen las cuentas y los formularios, mejor usar la web publicada.
 
 ## Cómo se publica
 
-En Netlify: "Add new site" → "Import an existing project" → elige este repositorio.
-No hace falta configurar nada más. Los apuntados a la lista de espera aparecen en
-Netlify, en el apartado **Forms**.
+En **Cloudflare Pages** (gratis): Workers & Pages → Create → Pages → "Connect to Git"
+→ elige este repositorio, rama `main`. Framework preset: **None**, Build command: vacío,
+Build output directory: `/`. Cada cambio que se fusiona en `main` se publica solo.
+
+Los apuntados a la lista de espera están en Supabase → **Table Editor → lista_espera**.
 
 ## Cuentas y base de datos (Supabase)
 
@@ -54,5 +58,5 @@ Para preparar la base de datos, abre el proyecto en Supabase → **SQL Editor** 
 **New query**, pega el contenido de cada archivo de la carpeta `supabase/` **en orden** (01, 02…) y pulsa **Run**.
 
 En Supabase → **Authentication → URL Configuration** pon como **Site URL** la dirección
-de la web (la de Netlify) y añádela también en **Redirect URLs** con `/**` al final.
+de la web (`https://alertapatas.es`) y añádela también en **Redirect URLs** con `/**` al final.
 Así los enlaces de los emails (confirmar cuenta, nueva contraseña) llevan a la web.

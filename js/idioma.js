@@ -102,6 +102,8 @@
 
   // ---------- 2. Frases fijas ----------
   const TEXTOS = {
+    "No hemos podido apuntarte. Revisa los datos y vuelve a probar.": "We couldn't sign you up. Check your details and try again.",
+    "No hay conexión. Comprueba tu internet y vuelve a probar.": "No connection. Check your internet and try again.",
     // Títulos de las pestañas del navegador
     "AlertaPatas · Tu mascota, protegida pase lo que pase": "AlertaPatas · Your pet, protected whatever happens",
     "Entrar · AlertaPatas": "Log in · AlertaPatas",
