@@ -140,8 +140,8 @@
     </section>
 
     <!-- ========== 6. LISTA DE ESPERA DE PRODUCTOS FÍSICOS ==========
-      El formulario lo recoge NETLIFY automáticamente gracias a data-netlify="true".
-      Cuando alguien lo envía, Netlify guarda los datos y lleva a la persona a gracias.html.
+      El formulario se guarda en SUPABASE, en la tabla "lista_espera" (ver js/lista-espera.js).
+      Cuando alguien lo envía, se lleva a la persona a gracias.html.
       "bot-field" es una trampa invisible para robots de spam.
     -->
     <section class="espera" id="lista-espera">
@@ -152,9 +152,7 @@
           de las primeras personas en saberlo, con ventajas por apuntarte pronto.
         </p>
 
-        <form class="formulario" name="lista-espera" method="POST" action="/gracias.html"
-              data-netlify="true" netlify-honeypot="bot-field">
-          <input type="hidden" name="form-name" value="lista-espera">
+        <form class="formulario" id="form-lista-espera" name="lista-espera">
           <p class="oculto"><label>No rellenes esto: <input name="bot-field"></label></p>
 
           <label>Tu nombre
@@ -179,6 +177,7 @@
             He leído y acepto la <a href="privacidad.html">política de privacidad</a>.
           </label>
 
+          <p id="aviso-lista-espera" class="aviso" hidden></p>
           <button type="submit" class="boton boton--secundario">Avisadme</button>
         </form>
       </div>
@@ -216,5 +215,6 @@
   </script>
   <script src="/js/idioma.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/lista-espera.js"></script>
 </body>
 </html>
