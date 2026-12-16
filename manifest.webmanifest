@@ -11,7 +11,7 @@
   "theme_color": "#fdf3e1",
   "icons": [
     {
-      "src": "/apple-touch-icon.png?v=3",
+      "src": "/iconos/icono-180.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
