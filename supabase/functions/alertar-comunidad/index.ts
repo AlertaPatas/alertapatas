@@ -18,7 +18,7 @@ import webpush from "npm:web-push@3.6.7";
 import { prepararCorreo, prepararNotificacion, type Mascota } from "./correo.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
-const RESPONDER_A = "alertapatas@gmail.com";
+const RESPONDER_A = "hola@alertapatas.es";
 
 const bd = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
