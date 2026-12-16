@@ -22,7 +22,7 @@ Web de AlertaPatas: tu mascota, protegida pase lo que pase.
 | `js/confianza.js` | Personas de confianza y "Mascotas que cuidas" en Mi cuenta. |
 | `js/placa.js` | Lo que hace la página de la placa. |
 | `js/avisos.js` | La lista de avisos en Mi cuenta. |
-| `js/pdfs.js` | Crea los PDF: cartel de puerta, placa y tarjeta. |
+| `js/pdfs.js` | Crea los PDF: cartel de puerta, placa, tarjeta y cartel de búsqueda. |
 | `js/jspdf.umd.min.js`, `js/qrcode.js` | Librerías para crear PDF y códigos QR (no hace falta tocarlas). |
 | `js/leaflet/` | Librería de mapas (Leaflet + OpenStreetMap) para ver dónde han encontrado a la mascota. |
 | `js/especies.js` | La lista de especies de la ficha de mascota. |
