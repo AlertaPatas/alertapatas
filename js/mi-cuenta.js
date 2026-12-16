@@ -99,6 +99,8 @@ async function cargarPerfil() {
   formPerfil.telefono.value = data.telefono || "";
   codigoTarjeta = data.codigo_tarjeta;
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + " 👋";
+  // Botón de la tarjeta y el llavero en "🖨️ Para imprimir" con el nombre de la persona
+  document.getElementById("boton-pdf-tarjeta").textContent = data.nombre ? "🔑 Tarjeta y llavero de " + data.nombre + " (PDF)" : "🔑 Tu tarjeta y llavero (PDF)";
 }
 
 formPerfil.addEventListener("submit", async (e) => {
@@ -159,45 +161,37 @@ async function pintarMascotas() {
     const detalle = document.createElement("p");
     detalle.textContent = [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · ");
     texto.append(nombre, detalle);
-    // Etiqueta que solo informa: 🏠 En casa / 🔎 Modo búsqueda (el botón para cambiarlo va abajo)
-    const etiqueta = document.createElement("span");
-    etiqueta.className = "etiqueta-perdida" + (m.modo_perdida ? " etiqueta-perdida--activa" : "");
-    etiqueta.textContent = m.modo_perdida ? "🔎 Modo búsqueda" : "🏠 En casa";
-    texto.append(etiqueta);
 
     const editar = document.createElement("button");
     editar.className = "boton boton--pequeno boton--secundario";
     editar.textContent = "Editar";
     editar.addEventListener("click", () => abrirFicha(m));
 
-    // Botón para descargar el PDF de su placa (está en js/pdfs.js)
-    const placa = document.createElement("button");
-    placa.className = "boton boton--pequeno boton--secundario";
-    placa.textContent = "🏷️ Placa";
-    placa.title = "Descargar el diseño de su placa con QR (PDF)";
-    placa.addEventListener("click", () => pdfPlaca(m));
-
     const botones = document.createElement("div");
     botones.className = "mascota__botones";
-    botones.append(editar, placa);
+    botones.append(editar);
 
-    // Si está perdida: compartir su página (sirve de cartel de "se busca")
-    if (m.modo_perdida) {
-      const compartir = document.createElement("button");
-      compartir.className = "boton boton--pequeno";
-      compartir.textContent = "📣 Compartir";
-      compartir.title = "Comparte su página en WhatsApp o redes para que más gente ayude a buscar";
-      compartir.addEventListener("click", () => compartirPerdida(m));
-      // Cartel de búsqueda en PDF para imprimir y repartir (está en js/pdfs.js)
-      const cartel = document.createElement("button");
-      cartel.className = "boton boton--pequeno";
-      cartel.textContent = "🖨️ Cartel";
-      cartel.title = "Descargar un cartel de búsqueda para imprimir y repartir (PDF)";
-      cartel.addEventListener("click", () => descargarCartelBusqueda(m, cartel));
-      botones.append(compartir, cartel);
-    }
-    tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
+    // En casa: Editar, y debajo la línea "🏠 En casa · Se ha perdido"
+    // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar al final
+    if (m.modo_perdida) tarjeta.append(icono, texto, barraModoBusqueda(m), botones);
+    else tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
     lista.append(tarjeta);
+  });
+  pintarBotonesPlacas();
+}
+
+// En "🖨️ Para imprimir": un botón por mascota para descargar el PDF de su placa (js/pdfs.js)
+function pintarBotonesPlacas() {
+  const caja = document.getElementById("botones-placas");
+  caja.innerHTML = "";
+  mascotas.forEach((m) => {
+    const placa = document.createElement("button");
+    placa.type = "button";
+    placa.className = "boton boton--pequeno boton--secundario";
+    placa.textContent = "🏷️ Placa de " + m.nombre + " (PDF)";
+    placa.title = "Descargar el diseño de su placa con QR (PDF)";
+    placa.addEventListener("click", () => pdfPlaca(m));
+    caja.append(placa);
   });
 }
 
@@ -226,38 +220,60 @@ async function descargarCartelBusqueda(m, boton) {
   }
 }
 
-// Franja de abajo de cada tarjeta, con un botón grande y claro:
-//   en casa     → "🔎 Activar modo búsqueda"
-//   en búsqueda → "Buscando desde hace…" + "🏠 Ya está en casa"
+// Lo del modo búsqueda en cada tarjeta, todo en un mismo sitio:
+//   en casa     → "🏠 En casa" + botón "🔎 Se ha perdido"
+//   en búsqueda → recuadro "Estamos buscando a…" con Compartir, Cartel,
+//                 "Nuevo avistamiento" y "🏠 ¡Ya está en casa!"
 function barraModoBusqueda(m) {
   const barra = document.createElement("div");
-  barra.className = "modo-busqueda" + (m.modo_perdida ? " modo-busqueda--activo" : "");
   const boton = document.createElement("button");
   boton.type = "button";
   if (m.modo_perdida) {
-    const texto = document.createElement("p");
-    texto.className = "modo-busqueda__texto";
-    const titulo = document.createElement("strong");
-    titulo.textContent = "🔎 Modo búsqueda activado";
-    texto.append(titulo);
+    barra.className = "modo-busqueda modo-busqueda--activo";
+    const titulo = document.createElement("p");
+    titulo.className = "modo-busqueda__titulo";
+    titulo.textContent = "🔎 Estamos buscando a " + m.nombre;
+    barra.append(titulo);
     if (m.perdida_desde) {
-      const desde = document.createElement("span");
-      desde.textContent = desdeCuando(m.perdida_desde);
-      texto.append(" ", desde);
+      const desde = document.createElement("p");
+      desde.className = "modo-busqueda__desde";
+      desde.textContent = desdeCuando(m.perdida_desde);   // está en js/conexion.js
+      barra.append(desde);
     }
-    boton.className = "boton boton--pequeno boton--verde";
-    boton.textContent = "🏠 Ya está en casa";
-    // Cambiar el sitio donde se vio por última vez (se avisa a la comunidad de la nueva zona)
+    // Compartir su página (sirve de cartel de "se busca") y cartel en PDF para imprimir
+    const compartir = document.createElement("button");
+    compartir.type = "button";
+    compartir.className = "boton boton--pequeno";
+    compartir.textContent = "📣 Compartir";
+    compartir.title = "Comparte su página en WhatsApp o redes para que más gente ayude a buscar";
+    compartir.addEventListener("click", () => compartirPerdida(m));
+    const cartel = document.createElement("button");
+    cartel.type = "button";
+    cartel.className = "boton boton--pequeno";
+    cartel.textContent = "🖨️ Cartel";
+    cartel.title = "Descargar un cartel de búsqueda para imprimir y repartir (PDF)";
+    cartel.addEventListener("click", () => descargarCartelBusqueda(m, cartel));   // está en js/pdfs.js
+    const fila = document.createElement("div");
+    fila.className = "modo-busqueda__fila";
+    fila.append(compartir, cartel);
+    // Si la han visto en otro sitio: se cambia la zona y se avisa a la comunidad de allí
     const mover = document.createElement("button");
     mover.type = "button";
     mover.className = "enlace";
-    mover.textContent = "📍 Cambiar dónde se vio";
+    mover.textContent = "📍 Nuevo avistamiento";
     mover.addEventListener("click", () => moverBusqueda(m));   // está en js/comunidad.js
-    barra.append(texto, boton, mover);
+    boton.className = "boton boton--pequeno boton--verde";
+    boton.textContent = "🏠 ¡Ya está en casa!";
+    barra.append(fila, mover, boton);
   } else {
+    barra.className = "modo-busqueda";
+    const estado = document.createElement("p");
+    estado.className = "modo-busqueda__en-casa";
+    estado.textContent = "🏠 En casa";
     boton.className = "boton boton--pequeno boton--secundario";
-    boton.textContent = "🔎 Activar modo búsqueda";
-    barra.append(boton);
+    boton.textContent = "🔎 Se ha perdido";
+    boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus personas de confianza y a la comunidad";
+    barra.append(estado, boton);
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
   return barra;
@@ -570,7 +586,7 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
 document.getElementById("boton-pdf-puerta").addEventListener("click", () => pdfCartelPuerta(mascotas));
-document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjeta(codigoTarjeta));
+document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjetaYLlavero(codigoTarjeta, formPerfil.nombre.value.trim()));
 
 // ---------- SESIÓN CADUCADA ----------
 // Si la sesión se ha cerrado sola (p. ej. el móvil estuvo mucho rato en segundo plano),

@@ -70,10 +70,11 @@
       <!-- ========== 1a2. PARA IMPRIMIR ========== -->
       <section class="bloque" id="bloque-imprimir">
         <h2>🖨️ Para imprimir</h2>
-        <p class="texto-suave">Las placas de cada mascota están en su tarjeta, en el botón "🏷️ Placa".</p>
+        <!-- Un botón "Placa de…" por cada mascota (lo rellena js/mi-cuenta.js) -->
+        <div class="botones" id="botones-placas"></div>
         <div class="botones">
-          <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario">🏠 Salir por patas · placa para puerta (PDF)</button>
-          <button type="button" id="boton-pdf-tarjeta" class="boton boton--pequeno boton--secundario">🔑 Patas en buenas manos · tarjeta de emergencia (PDF)</button>
+          <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario">🏠 Cartel para casa (PDF)</button>
+          <button type="button" id="boton-pdf-tarjeta" class="boton boton--pequeno boton--secundario">🔑 Tu tarjeta y llavero (PDF)</button>
         </div>
       </section>
 
@@ -97,8 +98,8 @@
           <h2>Tus personas de confianza</h2>
           <button id="boton-anadir-persona" class="boton boton--pequeno">+ Añadir persona</button>
         </div>
-        <p class="texto-suave">Para cada persona eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
-          como 🔒 Confianza) y será a quien avisemos si te pasa algo.</p>
+        <p class="texto-suave">Podrán ver la ficha completa de tus mascotas (también lo marcado como 🔒 Confianza)
+          y serán a quienes avisemos si te pasa algo.</p>
         <p id="sin-personas" class="texto-suave" hidden>Todavía no has añadido a nadie.</p>
         <!-- Aquí js/confianza.js pinta una tarjeta por cada persona -->
         <div id="lista-personas" class="personas"></div>
@@ -110,10 +111,6 @@
           <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: familia, vecindario, amistad"></label>
           <label>Email <input type="email" name="email" maxlength="120"></label>
           <label>Teléfono <small>(para mandarle la invitación por WhatsApp)</small> <input type="tel" name="telefono" maxlength="30"></label>
-          <fieldset class="grupo" id="persona-mascotas">
-            <legend>¿De qué mascotas cuidará?</legend>
-            <div id="persona-mascotas-lista" class="opciones-fila"></div>
-          </fieldset>
           <p class="grupo__nota">Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada.
             Asegúrate de que está de acuerdo en que guardes sus datos.</p>
           <div class="botones">
@@ -126,8 +123,7 @@
       <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
       <section class="bloque" id="bloque-cuidadas" hidden>
         <h2>Mascotas que te confían</h2>
-        <p class="texto-suave">Te han elegido como persona de confianza. Puedes ver toda su información.
-          Si un día no puedes seguir cuidando de alguna, pulsa «Dejar de cuidar» y avisaremos a su familia.</p>
+        <p class="texto-suave">Te han elegido como persona de confianza. Puedes ver toda su información.</p>
         <div id="lista-cuidadas" class="mascotas"></div>
       </section>
 
@@ -318,14 +314,6 @@
           </label>
         </fieldset>
 
-        <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
-        <fieldset class="grupo" id="ficha-confianza">
-          <legend>🤝 Sus personas de confianza</legend>
-          <p class="grupo__nota">Verán su ficha completa y les avisaremos si te pasa algo.</p>
-          <div id="ficha-confianza-lista" class="opciones-fila"></div>
-          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes personas de confianza. Puedes añadirlas en «Tus personas de confianza».</p>
-        </fieldset>
-
         <!-- Lo que enseña la placa (el QR del collar) -->
         <fieldset class="grupo">
           <legend>🏷️ Su placa con QR</legend>
@@ -400,19 +388,6 @@
         <div class="botones">
           <button type="submit" class="boton">🔎 Activar modo búsqueda</button>
           <button type="button" id="busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
-        </div>
-      </form>
-    </dialog>
-
-    <!-- ========== VENTANA: ¿HA VUELTO A CASA? (js/mi-cuenta.js) ========== -->
-    <dialog id="ventana-vuelta" class="ventana">
-      <form method="dialog" class="formulario">
-        <h2 id="vuelta-titulo">🏠 ¿Ha vuelto a casa?</h2>
-        <p class="grupo__nota">Nos ayuda a saber cuántas mascotas vuelven gracias a AlertaPatas. Solo guardamos el número, nunca de quién es.</p>
-        <div class="botones">
-          <button type="submit" value="volvio" class="boton boton--verde">🎉 ¡Sí, ya está en casa!</button>
-          <button type="submit" value="otro" class="boton boton--secundario">Quitar el modo búsqueda por otro motivo</button>
-          <button type="submit" value="cancelar" class="enlace">Cancelar</button>
         </div>
       </form>
     </dialog>
