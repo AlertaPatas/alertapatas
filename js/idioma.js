@@ -126,6 +126,14 @@
     "Salir por patas · Cartel de puerta": "Paws to Safety · Door sign",
     "Patas en buenas manos · Tarjeta y personas de confianza": "In Good Paws · Card and trusted people",
     "Alertas y privacidad": "Alerts and privacy",
+    "¿Qué es la Comunidad AlertaPatas?": "What is the AlertaPatas Community?",
+    "Personas que echan una mano para encontrar mascotas perdidas cerca de donde viven o pasean. Cuando una mascota entra en modo búsqueda, avisamos a los miembros que estén cerca del sitio donde se vio por última vez. Hoy por tus patas, mañana por las mías.": "People who lend a hand to find lost pets near where they live or walk. When a pet goes into search mode, we alert the members near the place where it was last seen. Today it's your paws, tomorrow it'll be mine.",
+    "¿Necesito tener mascota para unirme?": "Do I need a pet to join?",
+    "No. Solo necesitas una cuenta gratis. Y para pedir ayuda a la Comunidad tampoco hace falta ser miembro, aunque te animamos a unirte.": "No. You just need a free account. And you don't need to be a member to ask the Community for help, although we encourage you to join.",
+    "¿Cómo me llegan las alertas de la Comunidad?": "How do Community alerts reach me?",
+    "Por email, como notificación en el móvil o las dos cosas, como prefieras. Marcas hasta 5 zonas (casa, parque, trabajo…) con un radio de 1 a 20 km cada una y eliges cuántas alertas quieres como máximo al día. Cuando la mascota vuelve a casa, también te lo contamos. En iPhone, para recibir notificaciones hay que añadir AlertaPatas a la pantalla de inicio.": "By email, as a phone notification or both, as you prefer. You mark up to 5 areas (home, park, work…) with a radius of 1 to 20 km each and choose the maximum number of alerts per day. When the pet is back home, we let you know too. On iPhone, you need to add AlertaPatas to your home screen to get notifications.",
+    "¿Alguien verá dónde vivo?": "Will anyone see where I live?",
+    "No. Tus zonas solo las ves tú. Y cuando una mascota se pierde, enseñamos solo una zona aproximada, un círculo de unos 500 m, nunca el punto exacto.": "No. Only you can see your areas. And when a pet is lost, we only show an approximate area, a circle of about 500 m, never the exact spot.",
     "¿Qué es AlertaPatas?": "What is AlertaPatas?",
     "Una web para que tu mascota tenga ayuda siempre: un cartel de puerta para emergencias en casa, una placa con QR para el collar y una tarjeta para tu cartera por si a ti te pasa algo. Todo se gestiona desde tu cuenta.": "A website so your pet always has help: a door sign for emergencies at home, a QR tag for the collar and a card for your wallet in case something happens to you. You manage it all from your account.",
     "¿Cuánto cuesta?": "How much does it cost?",
@@ -137,7 +145,7 @@
     "¿Cómo funciona la placa?": "How does the tag work?",
     "Cada mascota tiene su propio QR. Quien la encuentra lo escanea con la cámara del móvil, ve su nombre y lo que tú elijas enseñar, y con un botón te avisa, con su ubicación si da permiso.": "Each pet has its own QR code. Whoever finds your pet scans it with their phone camera, sees its name and whatever you choose to show, and alerts you with one button, including their location if they allow it.",
     "¿Qué es el modo búsqueda?": "What is search mode?",
-    "Un interruptor en la ficha de tu mascota. Al activarlo, la placa enseña tu mensaje, te avisamos cada vez que alguien la escanea, tus personas de confianza se enteran al momento y puedes imprimir un cartel de búsqueda. Cuando vuelva a casa, lo quitas.": "A switch on your pet's profile. When you turn it on, the tag shows your message, we alert you every time someone scans it, your trusted people find out straight away and you can print a search poster. When your pet is back home, you turn it off.",
+    "Un interruptor en la ficha de tu mascota. Al activarlo, marcas en el mapa dónde se vio por última vez y avisamos a la Comunidad AlertaPatas de la zona. Además, la placa enseña tu mensaje, te avisamos cada vez que alguien la escanea, tus personas de confianza se enteran al momento y puedes imprimir un cartel de búsqueda. Cuando vuelva a casa, lo quitas.": "A switch on your pet's profile. When you turn it on, you mark on the map where your pet was last seen and we alert the AlertaPatas Community in that area. The tag also shows your message, we alert you every time someone scans it, your trusted people find out straight away and you can print a search poster. When your pet is back home, you turn it off.",
     "¿Se verá mi teléfono en la placa?": "Will my phone number show on the tag?",
     "Tú decides: solo en modo búsqueda (así viene), siempre o nunca.": "You decide: only in search mode (the default), always or never.",
     "¿Y el NFC?": "What about NFC?",
@@ -153,7 +161,7 @@
     "¿Quién ve cada dato?": "Who sees each detail?",
     "Al lado de cada dato eliges: todo el mundo o solo tus personas de confianza (por ejemplo, la medicación). El nombre y la especie siempre se ven.": "Next to each detail you choose: everyone, or only your trusted people (medication, for example). The name and species are always shown.",
     "¿Cómo me llegan las alertas?": "How do I get alerts?",
-    "Te llegan por email y aparecen al momento en «Mi cuenta», con sonido. Si tu mascota está en modo búsqueda, o si alguien avisa desde tu tarjeta, también reciben el email tus personas de confianza. Muy pronto llegarán además como notificación en el móvil.": "They arrive by email and show up straight away in “My account”, with a sound. If your pet is in search mode, or if someone sends an alert from your card, your trusted people get the email too. Very soon they'll also arrive as phone notifications.",
+    "Te llegan por email y aparecen al momento en «Mi cuenta», con sonido. Si tu mascota está en modo búsqueda, o si alguien avisa desde tu tarjeta, también reciben el email tus personas de confianza. Muy pronto llegarán además como notificación en el móvil (las alertas de la Comunidad ya pueden llegarte así).": "They arrive by email and show up straight away in “My account”, with a sound. If your pet is in search mode, or if someone sends an alert from your card, your trusted people get the email too. Very soon they'll also arrive as phone notifications (Community alerts already can).",
     "¿Mis datos están seguros?": "Is my data safe?",
     "Se guardan en servidores de la Unión Europea (Frankfurt) y solo se usan para proteger a tus mascotas. Puedes borrar tu cuenta, con todo lo que tiene, cuando quieras desde «Mi cuenta».": "It's stored on servers in the European Union (Frankfurt) and only used to protect your pets. You can delete your account, with everything in it, whenever you like from “My account”.",
 
@@ -509,6 +517,7 @@
 
     // Comunidad AlertaPatas (js/comunidad.js)
     "🤝 Comunidad AlertaPatas": "🤝 AlertaPatas Community",
+    "Comunidad AlertaPatas": "AlertaPatas Community",
     "Hoy por tus patas, mañana por las mías 🐾": "Your paws today, mine tomorrow 🐾",
     "Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. No hace falta tener mascota para ser miembro. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.":
       "If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You don't need a pet to be a member. We never show anyone's exact address: only an approximate area.",
