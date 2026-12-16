@@ -12,7 +12,7 @@
 */
 
 // Clave PÚBLICA de las notificaciones (es normal que esté aquí; la privada está en Supabase)
-const VAPID_PUBLICA = "BBmsK4xo4eRxvYqBCg1VRg0vKjr11qbj2qwv4lBthqoit_qGHwAqrxp4fh_FTUuxqvIAnptwg7wMP_z6fI1-qGc";
+const VAPID_PUBLICA = "";   // PENDIENTE: la pega Jon (la misma que el secreto VAPID_PUBLIC_KEY)
 const CENTRO_ESPANA = [40.4168, -3.7038];
 
 let zonaVecino = null;   // la fila de vecinos_alertas de esta persona (o null)
@@ -137,7 +137,7 @@ formVecinos.addEventListener("submit", async (e) => {
 // Pide permiso y apunta este móvil para recibir notificaciones aunque la app esté cerrada
 async function activarNotificacionesMovil() {
   try {
-    if (!("PushManager" in window) || !navigator.serviceWorker) {
+    if (!VAPID_PUBLICA || !("PushManager" in window) || !navigator.serviceWorker) {
       mostrarAviso(aviso, esIphone()   // esIphone está en js/app.js
         ? "En iPhone, primero instala AlertaPatas en tu pantalla de inicio y ábrela desde ahí. Mientras, te avisamos por email."
         : "Este navegador no permite notificaciones. Te avisaremos por email.", "error");
