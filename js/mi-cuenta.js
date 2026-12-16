@@ -72,6 +72,8 @@ async function empezar() {
     location.href = "entrar.html";
     return;
   }
+  // Viene del botón «Activar mi cuenta» del email de bienvenida
+  if (TIPO_DE_ENLACE === "signup") mostrarAviso(aviso, "¡Tu cuenta está activada! 🎉 Empieza añadiendo a tu mascota.");
   // ¿Venía de una invitación y acaba de confirmar su email? La retomamos.
   const invitacion = localStorage.getItem("invitacion_pendiente");
   localStorage.removeItem("invitacion_pendiente"); // solo una vez

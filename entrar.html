@@ -54,6 +54,7 @@
         </label>
         <button type="submit" class="boton">Entrar</button>
         <button type="button" class="enlace" data-pestana="olvido">He olvidado mi contraseña</button>
+        <button type="button" class="enlace" data-pestana="reenviar">No me ha llegado el email de activación</button>
       </form>
 
       <!-- ===== PESTAÑA 2: CREAR CUENTA ===== -->
@@ -83,6 +84,17 @@
           <input type="email" name="email" required autocomplete="email">
         </label>
         <button type="submit" class="boton">Enviarme el enlace</button>
+        <button type="button" class="enlace" data-pestana="entrar">Volver a entrar</button>
+      </form>
+
+      <!-- ===== PESTAÑA 4: REENVIAR EL EMAIL DE ACTIVACIÓN ===== -->
+      <form id="form-reenviar" class="formulario" data-panel="reenviar" hidden>
+        <h1>Activa tu cuenta</h1>
+        <p>Escribe el email con el que creaste la cuenta y te enviaremos otro botón para activarla. Si no lo ves en unos minutos, mira en spam o en «Promociones».</p>
+        <label>Tu email
+          <input type="email" name="email" required autocomplete="email">
+        </label>
+        <button type="submit" class="boton">Enviarme otro email</button>
         <button type="button" class="enlace" data-pestana="entrar">Volver a entrar</button>
       </form>
 

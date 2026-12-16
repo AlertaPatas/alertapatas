@@ -9,6 +9,20 @@
 const SUPABASE_URL = "https://upioadobazfwtvhiyegp.supabase.co";
 const SUPABASE_CLAVE_PUBLICA = "sb_publishable_y5MUb9E-G7GFDnnA2HlaKw_kzDBowGo";
 
+// ---------- Enlaces de los emails (activar cuenta, cambiar contraseña…) ----------
+// Al pulsar el botón de un email, Supabase nos devuelve a la web con información
+// detrás de la «#» de la dirección. La leemos ANTES de que Supabase la borre:
+//  · Si el enlace ha caducado o ya se usó, llega «#error_code=…». En vez de dejar
+//    a la persona en una página que no entiende, la llevamos a entrar.html con
+//    un mensaje claro y la opción de pedir otro email.
+//  · Si todo ha ido bien, llega «type=signup» (cuenta activada) o «type=recovery»
+//    (cambiar contraseña). Lo guardamos en TIPO_DE_ENLACE para dar la bienvenida.
+const datosDelEnlace = new URLSearchParams(location.hash.slice(1));
+if (datosDelEnlace.get("error_code") || datosDelEnlace.get("error")) {
+  location.replace("/entrar.html?enlace=" + encodeURIComponent(datosDelEnlace.get("error_code") || "error"));
+}
+const TIPO_DE_ENLACE = datosDelEnlace.get("type") || "";
+
 // "bd" es el objeto que usamos en las demás páginas para hablar con Supabase
 const bd = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA);
 
@@ -23,7 +37,7 @@ function mostrarAviso(caja, texto, tipo = "ok") {
 function traducirError(error) {
   const m = (error && error.message) || "";
   if (m.includes("Invalid login credentials")) return "El email y la contraseña no coinciden. Revísalos y vuelve a probar.";
-  if (m.includes("Email not confirmed")) return "Aún no has confirmado tu email. Revisa tu correo (y la carpeta de spam).";
+  if (m.includes("Email not confirmed")) return "Aún no has activado tu cuenta. Busca el email de AlertaPatas (mira también en spam) o pide otro abajo.";
   if (m.includes("already registered")) return "Ya existe una cuenta con ese email. Prueba a entrar.";
   if (m.includes("Password should be")) return "La contraseña debe tener al menos 8 caracteres.";
   if (m.includes("rate limit")) return "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.";

@@ -49,6 +49,10 @@
     // Supabase lee el enlace del email y abre la sesión él solo.
     // Aquí solo guardamos la contraseña nueva.
     const aviso = document.getElementById("aviso");
+    // Si el enlace ya no vale, lo decimos nada más abrir (y no al final, tras escribir la contraseña)
+    bd.auth.getSession().then(({ data }) => {
+      if (!data.session) mostrarAviso(aviso, "El enlace ha caducado. Vuelve a pedir uno desde «He olvidado mi contraseña».", "error");
+    });
     document.getElementById("form-nueva").addEventListener("submit", async (e) => {
       e.preventDefault();
       const { data } = await bd.auth.getSession();
