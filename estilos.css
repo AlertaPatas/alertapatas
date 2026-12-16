@@ -333,6 +333,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .aviso { padding: 14px 18px; border-radius: 12px; font-weight: 500; border: var(--grosor) solid var(--borde); }
 .aviso--ok { background: var(--ok-fondo); color: var(--ok-texto); }
 .aviso--error { background: var(--error-fondo); color: var(--error-texto); }
+.aviso--nota { background: var(--nota-fondo); color: var(--nota-texto); }
 
 /* Botón que parece un enlace */
 .enlace {
@@ -686,6 +687,9 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .admin-ajuste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
 .admin-ajuste:first-of-type { border-top: none; }
 .admin-ajuste > div:first-child { flex: 1 1 280px; }
-.admin-ajuste label { font-weight: 700; }
+.admin-ajuste__nombre { margin: 0; font-weight: 700; }
+.admin-ajuste__pronto { display: inline-block; font-weight: 500; font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: var(--nota-fondo); color: var(--nota-texto); vertical-align: middle; }
+.admin-ajuste__casilla { display: grid; gap: 2px; width: 110px; font-size: 0.8rem; font-weight: 500; color: var(--gris); }
+.admin-ajuste__controles { align-items: end; }
 .admin-ajuste__controles { display: flex; gap: 8px; align-items: center; }
-.admin-ajuste input[type="number"] { width: 90px; padding: 8px 10px; font: inherit; border: var(--grosor) solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); }
+.admin-ajuste input[type="number"] { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; border: var(--grosor) solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); }

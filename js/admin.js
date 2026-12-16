@@ -266,63 +266,102 @@ function pintarTabla(series, lista) {
 }
 
 // ---------- 4. AJUSTES ----------
+// Hay dos tipos: los que son iguales para todo el mundo («Para todos») y los
+// que cambian según el plan («Gratis» y «Con suscripción»).
 const formAjustes = document.getElementById("form-ajustes");
+const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Comunidad AlertaPatas", "Placa y tarjeta"];
 
 async function cargarAjustes() {
-  const { data, error } = await bd.from("ajustes").select("*").order("grupo").order("orden");
+  const { data, error } = await bd.from("ajustes").select("*").order("orden");
   if (error) return mostrarAviso(aviso, "No se han podido cargar los ajustes: " + error.message, "error");
   const grupos = {};
   data.forEach((a) => (grupos[a.grupo] ||= []).push(a));
-  formAjustes.replaceChildren(...Object.entries(grupos).map(([grupo, lista]) => {
+  const nombres = Object.keys(grupos).sort((x, y) =>
+    (ORDEN_GRUPOS.indexOf(x) + 1 || 99) - (ORDEN_GRUPOS.indexOf(y) + 1 || 99));
+  formAjustes.replaceChildren(...nombres.map((grupo) => {
     const fieldset = document.createElement("fieldset");
     fieldset.className = "grupo";
     const legend = document.createElement("legend"); legend.textContent = grupo;
-    fieldset.append(legend, ...lista.map(filaAjuste));
+    fieldset.append(legend, ...grupos[grupo].map(filaAjuste));
     return fieldset;
   }));
 }
 
+// Formato de un número con sus decimales (15,90)
+const conDecimales = (a, v) => Number(v).toLocaleString("es-ES",
+  { minimumFractionDigits: a.decimales || 0, maximumFractionDigits: a.decimales || 0 });
+
+function casilla(a, id, valor, titulo) {
+  const caja = document.createElement("label");
+  caja.className = "admin-ajuste__casilla";
+  const texto = document.createElement("span"); texto.textContent = titulo;
+  const entrada = document.createElement("input");
+  entrada.type = "number";
+  entrada.id = id;
+  entrada.min = a.minimo; entrada.max = a.maximo;
+  entrada.step = a.decimales ? 1 / 10 ** a.decimales : 1;
+  entrada.value = Number(valor).toFixed(a.decimales || 0);
+  caja.append(texto, entrada);
+  return { caja, entrada };
+}
+
 function filaAjuste(a) {
+  const doble = a.valor_gratis !== null && a.valor_gratis !== undefined;
   const fila = document.createElement("div");
   fila.className = "admin-ajuste";
   const texto = document.createElement("div");
-  const etiqueta = document.createElement("label");
-  etiqueta.htmlFor = "ajuste-" + a.clave;
+  const etiqueta = document.createElement("p");
+  etiqueta.className = "admin-ajuste__nombre";
   etiqueta.textContent = a.nombre;
+  if (a.se_aplica === false) {
+    const marca = document.createElement("span");
+    marca.className = "admin-ajuste__pronto";
+    marca.textContent = "Se aplicará con la suscripción";
+    etiqueta.append(" ", marca);
+  }
   const nota = document.createElement("p");
   nota.className = "grupo__nota";
-  nota.textContent = a.explicacion + " (entre " + a.minimo + " y " + a.maximo + ")";
+  nota.textContent = a.explicacion + " (entre " + conDecimales(a, a.minimo) + " y " + conDecimales(a, a.maximo) + ")";
   texto.append(etiqueta, nota);
 
-  const entrada = document.createElement("input");
-  entrada.type = "number";
-  entrada.id = "ajuste-" + a.clave;
-  entrada.min = a.minimo; entrada.max = a.maximo; entrada.step = 1;
-  entrada.value = a.valor;
+  const gratis = doble ? casilla(a, "ajuste-" + a.clave + "-gratis", a.valor_gratis, "Gratis") : null;
+  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Con suscripción" : "Para todos");
   const guardar = document.createElement("button");
   guardar.type = "button";
   guardar.className = "boton boton--pequeno";
   guardar.textContent = "Guardar";
   guardar.disabled = true;
-  entrada.addEventListener("input", () => (guardar.disabled = Number(entrada.value) === Number(a.valor)));
+  const cambiado = () => Number(general.entrada.value) !== Number(a.valor) ||
+    (doble && Number(gratis.entrada.value) !== Number(a.valor_gratis));
+  [general, gratis].forEach((c) => c && c.entrada.addEventListener("input", () => (guardar.disabled = !cambiado())));
+
   guardar.addEventListener("click", async () => {
-    const valor = Number(entrada.value);
-    if (!Number.isFinite(valor) || valor < a.minimo || valor > a.maximo) {
-      return mostrarAviso(aviso, "«" + a.nombre + "» tiene que estar entre " + a.minimo + " y " + a.maximo + ".", "error");
+    const valor = Number(general.entrada.value);
+    const valorGratis = doble ? Number(gratis.entrada.value) : null;
+    const fuera = (v) => !Number.isFinite(v) || v < a.minimo || v > a.maximo;
+    if (fuera(valor) || (doble && fuera(valorGratis))) {
+      return mostrarAviso(aviso, "«" + a.nombre + "» tiene que estar entre " +
+        conDecimales(a, a.minimo) + " y " + conDecimales(a, a.maximo) + ".", "error");
     }
     guardar.disabled = true;
-    const { error } = await bd.rpc("admin_guardar_ajuste", { p_clave: a.clave, p_valor: valor });
+    const { error } = await bd.rpc("admin_guardar_ajuste", { p_clave: a.clave, p_valor: valor, p_valor_gratis: valorGratis });
     if (error) {
       guardar.disabled = false;
       return mostrarAviso(aviso, "No se ha guardado: " + error.message, "error");
     }
-    a.valor = Math.round(valor);
-    entrada.value = a.valor;
-    mostrarAviso(aviso, "✅ Guardado: «" + a.nombre + "» ahora es " + a.valor + ".");
+    const redondear = (v) => Math.round(v * 10 ** (a.decimales || 0)) / 10 ** (a.decimales || 0);
+    a.valor = redondear(valor);
+    general.entrada.value = a.valor.toFixed(a.decimales || 0);
+    if (doble) { a.valor_gratis = redondear(valorGratis); gratis.entrada.value = a.valor_gratis.toFixed(a.decimales || 0); }
+    mostrarAviso(aviso, "✅ Guardado: «" + a.nombre + "» ahora es " +
+      (doble ? conDecimales(a, a.valor_gratis) + " gratis y " + conDecimales(a, a.valor) + " con suscripción."
+             : conDecimales(a, a.valor) + "."));
   });
+
   const controles = document.createElement("div");
   controles.className = "admin-ajuste__controles";
-  controles.append(entrada, guardar);
+  if (gratis) controles.append(gratis.caja);
+  controles.append(general.caja, guardar);
   fila.append(texto, controles);
   return fila;
 }
