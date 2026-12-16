@@ -95,7 +95,45 @@
     caja.prepend(boton);
   }
 
+  // ---------- 1c. La rueda dentada ⚙️ (solo para cuentas de administración) ----------
+  // Va a la izquierda del botón ☀️/🌙 y lleva al panel de administración.
+  // En las páginas que hablan con la base de datos se comprueba de verdad
+  // (función es_admin); en las demás se usa lo último que se comprobó.
+  // Aunque alguien lo hiciera aparecer, el panel no da datos a quien no es admin.
+  const RUEDA = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const GUARDADO_ADMIN = "alertapatas-admin";
+
+  function ponerRueda(mostrar) {
+    const existente = document.getElementById("boton-admin");
+    if (!mostrar) { if (existente) existente.remove(); return; }
+    if (existente || location.pathname.replace(/\.html$/, "") === "/admin") return;
+    const tema = document.getElementById("boton-tema");
+    if (!tema) return;
+    const enlace = document.createElement("a");
+    enlace.id = "boton-admin";
+    enlace.className = "boton-tema";
+    enlace.href = "/admin";
+    enlace.innerHTML = RUEDA;
+    enlace.title = idioma === "en" ? "Admin panel" : "Panel de administración";
+    enlace.setAttribute("aria-label", enlace.title);
+    enlace.dataset.sinTraducir = "";
+    tema.before(enlace);
+  }
+
+  function comprobarAdmin() {
+    try { if (localStorage.getItem(GUARDADO_ADMIN) === "si") ponerRueda(true); } catch (e) {}
+    if (typeof bd === "undefined") return;   // esta página no habla con la base de datos
+    bd.auth.getSession().then(({ data }) => {
+      if (!data || !data.session) return false;
+      return bd.rpc("es_admin").then(({ data: esAdmin, error }) => !error && esAdmin === true);
+    }).then((esAdmin) => {
+      try { localStorage.setItem(GUARDADO_ADMIN, esAdmin ? "si" : "no"); } catch (e) {}
+      ponerRueda(esAdmin);
+    }).catch(() => {});
+  }
+
   ponerBoton();
+  comprobarAdmin();
 
   if (idioma !== "en") return;   // En español no hay nada más que hacer
   document.documentElement.lang = "en";
