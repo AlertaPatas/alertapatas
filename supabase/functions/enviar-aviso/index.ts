@@ -38,11 +38,15 @@ Deno.serve(async (req) => {
 
   // 1. "Reservamos" el aviso: si ya se envió o es antiguo, no hacemos nada
   const hace10min = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const { data: aviso } = await bd.from("avisos")
+  const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min)
     .in("tipo", ["encontrada", "accidente"])
     .select("*").maybeSingle();
+  if (error) {
+    console.error("No se pudo leer el aviso:", error.message);
+    return new Response("Error al leer el aviso", { status: 500 });
+  }
   if (!aviso) return new Response("Nada que enviar", { status: 200 });
 
   // 2. Datos para el email

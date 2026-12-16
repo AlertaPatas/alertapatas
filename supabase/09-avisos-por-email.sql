@@ -6,6 +6,11 @@
 -- Se puede ejecutar varias veces sin problema.
 -- =====================================================================
 
+-- La función enviar-aviso entra como "service_role": necesita poder leer estos datos
+-- y marcar el aviso como enviado (en este proyecto no tiene permisos por defecto)
+grant select, update (enviado_en) on public.avisos to service_role;
+grant select on public.propietarios, public.mascotas, public.personas_confianza to service_role;
+
 -- pg_net permite a la base de datos hacer llamadas a internet sin esperar
 create extension if not exists pg_net with schema extensions;
 
