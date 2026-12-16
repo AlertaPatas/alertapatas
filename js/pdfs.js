@@ -3,6 +3,7 @@
     1. Cartel para la puerta de casa
     2. Placa para el collar de cada mascota (delante el nombre, detrás el QR)
     3. Tarjeta del propietario (tamaño tarjeta de crédito, con QR)
+    4. Cartel de búsqueda (A4 con foto, para imprimir y repartir si se pierde)
   Usa dos librerías que solo se cargan al pulsar el botón (así la página va rápida):
     js/jspdf.umd.min.js → crea el PDF
     js/qrcode.js        → calcula el dibujo del código QR
@@ -255,4 +256,127 @@ async function pdfTarjeta(codigoTarjeta) {
 
   pieDePagina(doc, "AlertaPatas · El QR no muestra ningún dato tuyo: solo permite avisar a tus personas de confianza.");
   doc.save("tarjeta-alertapatas.pdf");
+}
+
+// ======================================================
+// 4. CARTEL DE BÚSQUEDA (solo con el modo búsqueda activado)
+//    Solo lleva datos públicos (los marcados con 👀 Público en la ficha).
+//    datos = { mascota, telefono, foto } · foto es un enlace a la imagen (o null)
+// ======================================================
+
+// Convierte una foto en un cuadrado recortado por el centro (como una foto de perfil)
+function fotoCuadrada(url, lado = 900) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = lado;
+      const corte = Math.min(img.width, img.height);
+      c.getContext("2d").drawImage(img, (img.width - corte) / 2, (img.height - corte) / 2, corte, corte, 0, 0, lado, lado);
+      try { ok(c.toDataURL("image/jpeg", 0.88)); } catch { ok(null); }
+    };
+    img.onerror = () => ok(null);
+    img.src = url;
+  });
+}
+
+async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
+  await cargarLibrerias();
+  const doc = nuevoPDF();
+  const publico = (campo) => ((m.visibilidad || {})[campo] || "todos") === "todos";
+  const enlace = DOMINIO + "/p/" + m.codigo_placa;
+
+  // Fondo y marco
+  color(doc, "relleno", COLOR.crema); doc.rect(0, 0, 210, 297, "F");
+  color(doc, "linea", COLOR.coral); doc.setLineWidth(3);
+  doc.roundedRect(8, 8, 194, 281, 8, 8, "S");
+
+  // Franja de arriba: ¿HAS VISTO A ...?
+  color(doc, "relleno", COLOR.coral); doc.roundedRect(8, 8, 194, 50, 8, 8, "F");
+  doc.rect(8, 40, 194, 18, "F");
+  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.blanco);
+  textoQueQuepa(doc, "¿HAS VISTO A", 105, 22, 170, 26);
+  color(doc, "texto", COLOR.amarillo);
+  textoQueQuepa(doc, m.nombre.toUpperCase() + "?", 105, 43, 180, 60);
+
+  // Primero preparamos los textos, para saber cuánto sitio le queda a la foto
+  const datos = [nombreDeEspecie(m.especie)];
+  if (m.raza && publico("raza")) datos.push(m.raza);
+  if (["macho", "hembra"].includes(m.sexo) && publico("sexo")) datos.push(m.sexo === "macho" ? "Macho" : "Hembra");
+  doc.setFontSize(12);
+  doc.setFont("helvetica", "normal");
+  const senas = m.senas && publico("senas") ? doc.splitTextToSize(m.senas, 172).slice(0, 3) : [];
+  doc.setFont("helvetica", "italic");
+  const mensaje = m.mensaje_perdida ? doc.splitTextToSize("«" + m.mensaje_perdida.trim() + "»", 172).slice(0, 4) : [];
+  const fecha = m.perdida_desde
+    ? new Date(m.perdida_desde).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) : null;
+  const ALTO_LINEA = 5.5;
+  const altoTextos = 10 + (senas.length ? 4 + senas.length * ALTO_LINEA : 0) +
+    (fecha ? 9 : 0) + (mensaje.length ? 4 + mensaje.length * ALTO_LINEA : 0);
+
+  // Foto (o una huella grande si no hay foto pública): tan grande como quepa
+  const fy = 68, finTextos = 206;
+  const lado = Math.max(60, Math.min(112, finTextos - fy - 10 - altoTextos));
+  const fx = 105 - lado / 2;
+  const imagen = foto ? await fotoCuadrada(foto) : null;
+  color(doc, "relleno", COLOR.blanco); color(doc, "linea", COLOR.tinta); doc.setLineWidth(1.5);
+  doc.roundedRect(fx - 3, fy - 3, lado + 6, lado + 6, 5, 5, "FD");
+  if (imagen) doc.addImage(imagen, "JPEG", fx, fy, lado, lado);
+  else dibujarHuella(doc, 105, fy + lado / 2, lado * 0.55, COLOR.coral);
+
+  // Cómo es, desde cuándo y el mensaje de la familia
+  let y = fy + lado + 12;
+  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.tinta);
+  textoQueQuepa(doc, datos.join(" · "), 105, y, 180, 18);
+  y += 5;
+  const parrafo = (lineas) => {
+    doc.setFontSize(12);
+    doc.text(lineas, 105, y + 4, { align: "center", baseline: "top", lineHeightFactor: 1.3 });
+    y += 4 + lineas.length * ALTO_LINEA;
+  };
+  if (senas.length) { doc.setFont("helvetica", "normal"); color(doc, "texto", COLOR.tinta); parrafo(senas); }
+  if (fecha) {
+    y += 6;
+    doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.coral);
+    textoQueQuepa(doc, "Se busca desde el " + fecha, 105, y, 170, 15);
+    y += 3;
+  }
+  if (mensaje.length) { doc.setFont("helvetica", "italic"); color(doc, "texto", COLOR.gris); parrafo(mensaje); }
+
+  // Caja de abajo: QR + teléfono
+  const cy = 214, alto = 38;
+  color(doc, "relleno", COLOR.blanco); color(doc, "linea", COLOR.tinta); doc.setLineWidth(1.2);
+  doc.roundedRect(20, cy, 170, alto, 5, 5, "FD");
+  dibujarQR(doc, enlace, 24, cy + 4, alto - 8);
+  const tx = 24 + alto - 8 + 7;
+  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.coral); doc.setFontSize(17);
+  doc.text("ESCANEA EL QR", tx, cy + 11);
+  doc.setFont("helvetica", "normal"); color(doc, "texto", COLOR.tinta); doc.setFontSize(11);
+  doc.text("y avisa a su familia al momento, desde donde estés.", tx, cy + 18);
+  if (telefono) {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(20);
+    doc.text("o llama al " + telefono, tx, cy + 30);
+  } else {
+    doc.setFontSize(9.5); color(doc, "texto", COLOR.gris);
+    doc.text(DOMINIO.replace("https://", "") + "/p/" + m.codigo_placa, tx, cy + 29);
+  }
+
+  // Pie
+  color(doc, "relleno", COLOR.tinta); doc.roundedRect(8, 258, 194, 31, 8, 8, "F");
+  doc.rect(8, 258, 194, 12, "F");
+  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.blanco); doc.setFontSize(16);
+  doc.text("¡Gracias por ayudar a que vuelva a casa!", 105, 268, { align: "center", baseline: "middle" });
+  // "AlertaPatas · www.alertapatas.es" centrado, con cada trozo de su color
+  doc.setFontSize(12);
+  const anchoMarca = doc.getTextWidth("AlertaPatas"), anchoA = doc.getTextWidth("Alerta");
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+  const web = "  ·  www.alertapatas.es", anchoWeb = doc.getTextWidth(web);
+  const x0 = 105 - (anchoMarca + anchoWeb) / 2;
+  color(doc, "texto", COLOR.amarillo); doc.text(web, x0 + anchoMarca, 280, { baseline: "middle" });
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12);
+  color(doc, "texto", COLOR.blanco); doc.text("Alerta", x0, 280, { baseline: "middle" });
+  color(doc, "texto", COLOR.coral); doc.text("Patas", x0 + anchoA, 280, { baseline: "middle" });
+
+  doc.save("cartel-busqueda-" + m.nombre.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, "-") + ".pdf");
 }

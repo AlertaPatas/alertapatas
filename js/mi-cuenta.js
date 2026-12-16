@@ -189,7 +189,13 @@ async function pintarMascotas() {
       compartir.textContent = "📣 Compartir";
       compartir.title = "Comparte su página en WhatsApp o redes para que más gente ayude a buscar";
       compartir.addEventListener("click", () => compartirPerdida(m));
-      botones.append(compartir);
+      // Cartel de búsqueda en PDF para imprimir y repartir (está en js/pdfs.js)
+      const cartel = document.createElement("button");
+      cartel.className = "boton boton--pequeno";
+      cartel.textContent = "🖨️ Cartel";
+      cartel.title = "Descargar un cartel de búsqueda para imprimir y repartir (PDF)";
+      cartel.addEventListener("click", () => descargarCartelBusqueda(m, cartel));
+      botones.append(compartir, cartel);
     }
     tarjeta.append(icono, texto, botones);
     lista.append(tarjeta);
@@ -208,6 +214,19 @@ async function compartirPerdida(m, deOtraPersona = false) {
   }
 }
 
+// Prepara los datos del cartel de búsqueda: solo foto y teléfono públicos
+async function descargarCartelBusqueda(m, boton) {
+  boton.disabled = true;
+  const fotoPublica = m.fotos.find((f) => (f.visibilidad || "todos") === "todos");
+  const enlaces = fotoPublica ? await enlacesDeFotos([fotoPublica.ruta]) : {};
+  const telefono = m.telefono_en_placa === "nunca" ? null : formPerfil.telefono.value.trim() || null;
+  try {
+    await pdfCartelBusqueda({ mascota: m, telefono, foto: fotoPublica ? enlaces[fotoPublica.ruta] : null });
+  } finally {
+    boton.disabled = false;
+  }
+}
+
 // Activa o desactiva el modo perdida desde la lista
 async function cambiarModoPerdida(m, etiqueta) {
   const activar = !m.modo_perdida;
@@ -217,7 +236,7 @@ async function cambiarModoPerdida(m, etiqueta) {
   etiqueta.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, activar
-    ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto!"
+    ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto! Ya tienes su cartel para imprimir en el botón 🖨️ Cartel."
     : "🏠 ¡Qué alegría! " + m.nombre + " ya está en casa.");
   cargarMascotas();
 }
