@@ -141,11 +141,11 @@ form.addEventListener("submit", async (e) => {
     p_longitud: ubicacion ? ubicacion.longitud : null,
   });
   boton.disabled = false;
-  boton.textContent = "Enviar aviso";
+  boton.textContent = "Avisar a su familia";
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   form.hidden = true;
   document.getElementById("boton-encontrado").hidden = true;
-  mostrarAviso(aviso, "¡Gracias de corazón! 💛 Su familia ya tiene tu aviso" +
+  mostrarAviso(aviso, "¡Gracias de corazón! 💛 Su familia ya tiene tu mensaje" +
     (ubicacion ? " con tu ubicación" : "") + ". Si puedes, quédate con " + ficha.nombre + " hasta que te contacten.");
   aviso.scrollIntoView({ behavior: "smooth" });
 });

@@ -30,7 +30,7 @@ function traducirError(error) {
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres persona de confianza de quien te ha invitado.";
-  if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchos avisos en la última hora. Si es urgente, llama al 112.";
+  if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
   if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
   return "Vaya, algo no ha ido bien: " + m;
