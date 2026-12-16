@@ -126,6 +126,83 @@
         <div id="lista-cuidadas" class="mascotas"></div>
       </section>
 
+      <!-- ========== 1c2. COMUNIDAD ALERTAPATAS (js/comunidad.js) ========== -->
+      <section class="bloque" id="bloque-comunidad">
+        <h2>🤝 Comunidad AlertaPatas</h2>
+        <p class="lema-comunidad">Hoy por tus patas, mañana por las mías 🐾</p>
+        <p class="texto-suave">Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo.
+          No hace falta tener mascota para ser miembro. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.</p>
+        <form id="form-comunidad" class="formulario formulario--compacto">
+          <label class="opcion interruptor">
+            <input type="checkbox" name="activo">
+            <span><strong>Quiero ser miembro y ayudar a encontrar mascotas perdidas</strong></span>
+          </label>
+          <p id="comunidad-estado" class="grupo__nota"></p>
+          <div id="comunidad-opciones" hidden>
+            <h3>Tus zonas</h3>
+            <p class="grupo__nota">Por ejemplo: casa, el parque donde paseas o el monte del finde (hasta 5).
+              Toca una zona de la lista y después toca el mapa o arrastra su punto. Con el barrio basta, no hace falta tu portal.</p>
+            <div id="comunidad-mapa" class="mapa-vecinos"></div>
+            <div id="lista-zonas" class="zonas"></div>
+            <div class="botones">
+              <button type="button" id="boton-anadir-zona" class="boton boton--pequeno boton--secundario">+ Añadir zona</button>
+              <button type="button" id="comunidad-ubicacion" class="enlace">📍 Poner la zona elegida donde estoy</button>
+            </div>
+            <p class="grupo__nota">¿Cómo quieres enterarte?</p>
+            <label class="opcion interruptor">
+              <input type="checkbox" name="por_email" checked>
+              <span>📧 Por email</span>
+            </label>
+            <label class="opcion interruptor">
+              <input type="checkbox" name="por_movil">
+              <span>📱 Con una notificación en este móvil</span>
+            </label>
+            <p id="comunidad-movil-nota" class="grupo__nota" hidden>En iPhone, las notificaciones funcionan cuando instalas
+              AlertaPatas en tu pantalla de inicio y la abres desde ahí.</p>
+            <label>Como mucho, ¿cuántas alertas al día?
+              <select name="max_al_dia">
+                <option value="1">1</option>
+                <option value="3">3</option>
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+              </select>
+            </label>
+            <details class="perfil-miembro">
+              <summary><strong>🙂 Tu perfil de miembro</strong> <span class="texto-suave">(opcional)</span></summary>
+              <p class="grupo__nota">Cuéntanos un poco de ti. De momento solo lo ves tú; más adelante podrás elegir si lo ven otros miembros.</p>
+              <div class="perfil-miembro__foto">
+                <img id="comunidad-foto" alt="" hidden>
+                <span id="comunidad-foto-vacia" class="perfil-miembro__vacia">🙂</span>
+                <label class="boton boton--pequeno boton--secundario">📷 Elegir foto
+                  <input type="file" id="comunidad-foto-archivo" accept="image/*" hidden>
+                </label>
+                <button type="button" id="comunidad-foto-quitar" class="enlace enlace--peligro" hidden>Quitar foto</button>
+              </div>
+              <label>Sobre mí
+                <textarea name="sobre_mi" rows="2" maxlength="300" placeholder="Ej.: Me encantan los animales y salgo a correr cada día."></textarea>
+              </label>
+              <fieldset class="grupo">
+                <legend>¿Cuándo sueles pasear?</legend>
+                <div class="opciones-fila">
+                  <label class="opcion"><input type="checkbox" name="paseo_cuando" value="mananas"> Mañanas</label>
+                  <label class="opcion"><input type="checkbox" name="paseo_cuando" value="tardes"> Tardes</label>
+                  <label class="opcion"><input type="checkbox" name="paseo_cuando" value="noches"> Noches</label>
+                  <label class="opcion"><input type="checkbox" name="paseo_cuando" value="findes"> Fines de semana</label>
+                </div>
+              </fieldset>
+              <label>¿Por dónde sueles moverte?
+                <input type="text" name="paseo_donde" maxlength="200" placeholder="Ej.: el parque del barrio, la playa, el monte">
+              </label>
+              <label>¿Tienes o has tenido mascotas?
+                <textarea name="sus_mascotas" rows="2" maxlength="300" placeholder="Ej.: Ahora no, pero de peque tuve una gata, Misi."></textarea>
+              </label>
+            </details>
+            <p class="grupo__nota">Puedes darte de baja cuando quieras.</p>
+            <button type="submit" class="boton boton--pequeno">Guardar</button>
+          </div>
+        </form>
+      </section>
+
       <!-- ========== 1d. FICHA PARA LEER (persona de confianza) ========== -->
       <section class="bloque formulario" id="ver-ficha" hidden>
         <h2 id="ver-ficha-titulo"></h2>
@@ -283,6 +360,36 @@
       </section>
 
     </div>
+
+    <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/comunidad.js) ========== -->
+    <dialog id="ventana-busqueda" class="ventana">
+      <form id="form-busqueda" class="formulario">
+        <h2 id="busqueda-titulo-activar">🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span></h2>
+        <h2 id="busqueda-titulo-mover" hidden>📍 Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
+        <p id="busqueda-intro" class="grupo__nota">Quien escanee su placa verá que le estás buscando, y tus personas de confianza también.</p>
+        <p><strong>¿Dónde le viste por última vez?</strong>
+          Toca el mapa o arrastra el punto hasta ese sitio.</p>
+        <div id="busqueda-mapa" class="mapa-vecinos"></div>
+        <button type="button" id="busqueda-ubicacion" class="enlace">📍 Estoy ahí ahora</button>
+        <label class="opcion interruptor">
+          <input type="checkbox" name="avisar_comunidad" checked>
+          <span><strong>Avisar a la Comunidad AlertaPatas de la zona</strong> Los miembros solo verán una zona aproximada, nunca el sitio exacto.</span>
+        </label>
+        <label class="opcion interruptor">
+          <input type="checkbox" name="sin_lugar">
+          <span>No sé por dónde se ha perdido</span>
+        </label>
+        <label id="busqueda-unirme" class="opcion interruptor caja-comunidad" hidden>
+          <input type="checkbox" name="unirme">
+          <span><strong>Unirme también a la Comunidad AlertaPatas</strong>
+            Hoy por tus patas, mañana por las mías: te avisaremos si se pierde una mascota cerca de esta zona.</span>
+        </label>
+        <div class="botones">
+          <button type="submit" class="boton">🔎 Activar modo búsqueda</button>
+          <button type="button" id="busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 
   <script src="js/supabase.js"></script>
@@ -291,6 +398,7 @@
   <script src="js/pdfs.js"></script>
   <script src="js/avisos.js"></script>
   <script src="js/confianza.js"></script>
+  <script src="js/comunidad.js"></script>
   <script src="/js/idioma.js"></script>
   <script src="/js/app.js"></script>
   <script src="js/mi-cuenta.js"></script>

@@ -506,6 +506,82 @@
     "Cerdo / minipig": "Pig / mini pig", "Vaca": "Cow",
     "Otros": "Others",
     "Araña o insecto": "Spider or insect",
+
+    // Comunidad AlertaPatas (js/comunidad.js)
+    "🤝 Comunidad AlertaPatas": "🤝 AlertaPatas Community",
+    "Hoy por tus patas, mañana por las mías 🐾": "Your paws today, mine tomorrow 🐾",
+    "Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. No hace falta tener mascota para ser miembro. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.":
+      "If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You don't need a pet to be a member. We never show anyone's exact address: only an approximate area.",
+    "Quiero ser miembro y ayudar a encontrar mascotas perdidas": "I want to be a member and help find lost pets",
+    "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!": "✅ You're a member of the AlertaPatas Community. Thanks for lending a paw!",
+    "Tus zonas": "Your areas",
+    "Por ejemplo: casa, el parque donde paseas o el monte del finde (hasta 5). Toca una zona de la lista y después toca el mapa o arrastra su punto. Con el barrio basta, no hace falta tu portal.":
+      "For example: home, the park where you walk or the hills at the weekend (up to 5). Tap an area in the list, then tap the map or drag its pin. Your neighbourhood is enough, no need for your front door.",
+    "+ Añadir zona": "+ Add area",
+    "📍 Poner la zona elegida donde estoy": "📍 Put the selected area where I am",
+    "Nombre (ej.: Casa, Parque)": "Name (e.g. Home, Park)",
+    "Quitar esta zona": "Remove this area",
+    "Casa": "Home", "Parque": "Park", "Trabajo": "Work", "Monte": "Hills", "Otra zona": "Other area", "Mi zona": "My area",
+    "¿Cómo quieres enterarte?": "How would you like to hear about it?",
+    "📧 Por email": "📧 By email",
+    "📱 Con una notificación en este móvil": "📱 With a notification on this phone",
+    "En iPhone, las notificaciones funcionan cuando instalas AlertaPatas en tu pantalla de inicio y la abres desde ahí.":
+      "On iPhone, notifications work once you add AlertaPatas to your home screen and open it from there.",
+    "Como mucho, ¿cuántas alertas al día?": "At most, how many alerts a day?",
+    "Puedes darte de baja cuando quieras.": "You can leave whenever you like.",
+    "🔎 Activar modo búsqueda de": "🔎 Turn on search mode for",
+    "📍 Nuevo avistamiento de": "📍 New sighting of",
+    "Quien escanee su placa verá que le estás buscando, y tus personas de confianza también.":
+      "Anyone who scans their tag will see you're looking for them, and so will your trusted people.",
+    "¿Dónde le viste por última vez?": "Where did you last see them?",
+    "Toca el mapa o arrastra el punto hasta ese sitio.": "Tap the map or drag the pin to that spot.",
+    "📍 Estoy ahí ahora": "📍 I'm there now",
+    "Avisar a la Comunidad AlertaPatas de la zona": "Alert the AlertaPatas Community in the area",
+    "Los miembros solo verán una zona aproximada, nunca el sitio exacto.": "Members will only see an approximate area, never the exact spot.",
+    "No sé por dónde se ha perdido": "I don't know where they got lost",
+    "Unirme también a la Comunidad AlertaPatas": "Also join the AlertaPatas Community",
+    "Hoy por tus patas, mañana por las mías: te avisaremos si se pierde una mascota cerca de esta zona.":
+      "Your paws today, mine tomorrow: we'll let you know if a pet goes missing near this area.",
+    "📍 Guardar el nuevo sitio": "📍 Save the new spot",
+    "📍 Cambiar dónde se vio": "📍 Change where they were seen",
+    "🔎 Buscar por aquí": "🔎 Search around here",
+    "📍 Se perdió por esta zona": "📍 Went missing around here",
+    "(aproximada)": "(approximate)",
+    "Añade al menos una zona.": "Add at least one area.",
+    "🙂 Tu perfil de miembro": "🙂 Your member profile",
+    "(opcional)": "(optional)",
+    "Cuéntanos un poco de ti. De momento solo lo ves tú; más adelante podrás elegir si lo ven otros miembros.":
+      "Tell us a bit about yourself. For now only you can see it; later you'll be able to choose whether other members see it.",
+    "📷 Elegir foto": "📷 Choose photo",
+    "Quitar foto": "Remove photo",
+    "Sobre mí": "About me",
+    "Ej.: Me encantan los animales y salgo a correr cada día.": "E.g. I love animals and go running every day.",
+    "¿Cuándo sueles pasear?": "When do you usually go out walking?",
+    "Mañanas": "Mornings", "Tardes": "Afternoons", "Noches": "Evenings", "Fines de semana": "Weekends",
+    "¿Por dónde sueles moverte?": "Where do you usually go?",
+    "Ej.: el parque del barrio, la playa, el monte": "E.g. the local park, the beach, the hills",
+    "¿Tienes o has tenido mascotas?": "Do you have or have you had pets?",
+    "Ej.: Ahora no, pero de peque tuve una gata, Misi.": "E.g. Not now, but as a kid I had a cat called Misi.",
+    "No se ha podido leer esa foto. Prueba con otra.": "That photo couldn't be read. Try another one.",
+    "¿No tienes mascota? También puedes ayudar": "Don't have a pet? You can still help",
+    "Si te encantan los animales y sueles pasear por el parque, la playa o el monte, únete gratis a la Comunidad AlertaPatas. Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. Nunca verás la dirección de nadie, solo una zona aproximada.":
+      "If you love animals and often walk in the park, on the beach or in the hills, join the AlertaPatas Community for free. If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You'll never see anyone's address, only an approximate area.",
+    "Quiero ayudar": "I want to help",
+    "Puedes tener como mucho 5 zonas.": "You can have up to 5 areas.",
+    "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.": "We couldn't find your location. Move the pin on the map to your neighbourhood.",
+    "No hemos podido saber dónde estás. Mueve el punto en el mapa.": "We couldn't find your location. Move the pin on the map.",
+    "Elige al menos una forma de recibir las alertas: email o móvil.": "Choose at least one way to get alerts: email or phone.",
+    "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.":
+      "🤝 Thank you! You're now a member of the AlertaPatas Community. We'll let you know if a pet goes missing near your areas.",
+    "Has dejado la Comunidad AlertaPatas. ¡Gracias por tu ayuda! Puedes volver cuando quieras.":
+      "You've left the AlertaPatas Community. Thanks for your help! You can come back whenever you like.",
+    "En iPhone, primero instala AlertaPatas en tu pantalla de inicio y ábrela desde ahí. Mientras, te avisamos por email.":
+      "On iPhone, first add AlertaPatas to your home screen and open it from there. Meanwhile, we'll alert you by email.",
+    "Este navegador no permite notificaciones. Te avisaremos por email.": "This browser doesn't support notifications. We'll alert you by email.",
+    "Sin permiso para notificaciones no podemos avisarte en el móvil. Puedes activarlo en los ajustes del navegador.":
+      "Without notification permission we can't alert you on your phone. You can turn it on in your browser settings.",
+    "No se han podido activar las notificaciones en este móvil. Te avisaremos por email.":
+      "Notifications couldn't be turned on for this phone. We'll alert you by email.",
   };
 
   // ---------- 3. Frases con un nombre o un número dentro ----------
@@ -543,6 +619,10 @@
     [/^Ficha de (.+)$/, (m, n) => n + "'s profile"],
     [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto!$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon!"],
     [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto! Ya tienes su cartel para imprimir en el botón 🖨️ Cartel\.$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon! Their poster is ready to print under the 🖨️ Poster button."],
+    [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto! Estamos avisando a la Comunidad AlertaPatas de la zona\. Ya tienes su cartel para imprimir en el botón 🖨️ Cartel\.$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon! We're alerting the AlertaPatas Community in the area. Their poster is ready to print under the 🖨️ Poster button."],
+    [/^Avísame a menos de (\d+) km$/, (m, n) => "Alert me within " + n + " km"],
+    [/^📍 Hecho\. Buscamos a (.+) por la nueva zona( y avisamos a los miembros de la comunidad que estén cerca)?\.$/, (m, n, y) => "📍 Done. We're now searching for " + n + " in the new area" + (y ? " and alerting nearby community members" : "") + "."],
+    [/^¿Buscar a (.+) por aquí\?\n\nAvisaremos a los miembros de la comunidad que estén cerca de este sitio\.$/, (m, n) => "Search for " + n + " around here?\n\nWe'll alert community members near this spot."],
     [/^🏠 ¡Qué alegría! (.+) ya está en casa\.$/, (m, n) => "🏠 Wonderful! " + n + " is back home."],
     [/^¿Activar el modo búsqueda de (.+)\?$/, (m, n) => "Turn on search mode for " + n + "?"],
     [/^¿Activar el modo búsqueda de (.+)\?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus personas de confianza también\.$/, (m, n) => "Turn on search mode for " + n + "?\n\nAnyone who scans their tag will see you're looking for them, and so will your trusted people."],

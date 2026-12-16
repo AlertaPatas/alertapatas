@@ -24,8 +24,12 @@ async function empezar() {
   }
   ficha = data;
   pintar();
-  // Si está perdida, el dueño recibe un aviso de que alguien ha escaneado la placa
-  bd.rpc("registrar_escaneo", { p_codigo: codigo }).then(() => {}); // (sin .then no se envía)
+  // Si está perdida, el dueño recibe un aviso de que alguien ha escaneado la placa.
+  // Si se llega desde un enlace (alerta de la comunidad, compartir…) lleva "?desde=…"
+  // y no es un escaneo de verdad: no avisamos.
+  if (!new URLSearchParams(location.search).has("desde")) {
+    bd.rpc("registrar_escaneo", { p_codigo: codigo }).then(() => {}); // (sin .then no se envía)
+  }
 }
 
 // (desdeCuando está en js/conexion.js)
@@ -47,6 +51,7 @@ function pintar() {
       m.textContent = ficha.mensaje_perdida;
       m.hidden = false;
     }
+    if (ficha.zona) pintarZona(ficha.zona);
   }
 
   // Teléfono del dueño (solo si lo permite)
@@ -117,6 +122,38 @@ async function pintarFotos() {
     }
     document.getElementById("otras-fotos").append(figura);
   });
+}
+
+// Mapa con un círculo en la zona aproximada (la red de vecinos llega aquí desde la alerta)
+async function pintarZona(zona) {
+  const caja = document.getElementById("zona-busqueda");
+  caja.hidden = false;
+  try {
+    if (!window.L) {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "/js/leaflet/leaflet.css";
+      document.head.append(css);
+      await new Promise((ok, mal) => {
+        const s = document.createElement("script");
+        s.src = "/js/leaflet/leaflet.js";
+        s.onload = ok; s.onerror = mal;
+        document.head.append(s);
+      });
+    }
+  } catch {
+    caja.hidden = true;
+    return;
+  }
+  const centro = [zona.latitud, zona.longitud];
+  const mapa = L.map("zona-mapa", { scrollWheelZoom: false }).setView(centro, 14);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(mapa);
+  const circulo = L.circle(centro, { radius: zona.radio_m || 500,
+    color: "#ff5a5f", fillColor: "#ff5a5f", fillOpacity: 0.2, weight: 2 }).addTo(mapa);
+  mapa.fitBounds(circulo.getBounds(), { padding: [20, 20] });
 }
 
 // ---------- "He encontrado a [nombre]" ----------

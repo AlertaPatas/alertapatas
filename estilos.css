@@ -618,3 +618,41 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .mascota__botones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
   .mascota__botones .boton { flex: 1 1 auto; text-align: center; }
 }
+
+/* ========== COMUNIDAD ALERTAPATAS (js/comunidad.js) ========== */
+.mapa-vecinos { height: 280px; border-radius: 12px; border: var(--grosor) solid var(--borde); overflow: hidden; z-index: 0; }
+#comunidad-opciones { display: grid; gap: 14px; }
+#comunidad-opciones h3 { margin: 0; }
+.lema-comunidad { font-family: var(--letra-titulos); font-weight: 700; font-size: 1.15rem; margin: 0 0 6px; }
+.zonas { display: grid; gap: 10px; }
+.zona { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: var(--grosor) solid var(--linea); background: var(--suave); cursor: pointer; }
+.zona--elegida { border-color: var(--principal); }
+.zona__radio { display: grid; gap: 4px; font-weight: 500; }
+.zona input[type="range"] { width: 100%; accent-color: var(--principal); }
+.pin-zona { display: flex; flex-direction: column; align-items: center; width: 36px; }
+.pin-zona__nombre { margin-top: -2px; padding: 1px 6px; border-radius: 999px; background: var(--superficie); color: var(--texto);
+  border: 1.5px solid var(--borde); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.caja-comunidad { background: var(--nota-fondo); color: var(--nota-texto); padding: 12px; border-radius: 12px; }
+/* Ventana "¿Dónde se ha perdido?" */
+.ventana { border: none; padding: 0; background: transparent; width: min(560px, 94vw); max-height: 94vh; color: var(--texto); }
+.ventana::backdrop { background: rgba(22, 22, 22, 0.55); }
+.ventana .formulario { padding: 24px; }
+.ventana h2 { margin: 0; }
+/* Zona aproximada en la página de la placa */
+.zona-busqueda { margin-top: 18px; }
+.zona-busqueda .mapa-vecinos { height: 240px; }
+.pin-vecinos { font-size: 34px; line-height: 1; display: block; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); cursor: grab; }
+.ventana .mapa-vecinos { height: 220px; }
+
+/* Perfil de miembro */
+.perfil-miembro { border-top: 1.5px solid var(--linea); padding-top: 12px; }
+.perfil-miembro summary { cursor: pointer; }
+.perfil-miembro[open] { display: grid; gap: 12px; }
+.perfil-miembro__foto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.perfil-miembro__foto img, .perfil-miembro__vacia { width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+  border: var(--grosor) solid var(--borde); display: grid; place-items: center; font-size: 34px; background: var(--suave); }
+.opciones-fila { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+/* Portada: la comunidad */
+.comunidad-portada { padding: 56px 0; text-align: center; background: var(--suave); }
+.comunidad-portada__texto { max-width: 640px; margin: 0 auto 14px; }
+.comunidad-portada__lema { font-family: var(--letra-titulos); font-weight: 700; font-size: 1.2rem; margin: 0 0 20px; }

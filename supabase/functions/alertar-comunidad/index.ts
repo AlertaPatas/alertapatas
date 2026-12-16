@@ -1,0 +1,132 @@
+// alertar-comunidad: avisa a los miembros de la Comunidad AlertaPatas cuando una mascota entra en modo búsqueda
+// (y les da la buena noticia cuando vuelve a casa).
+//
+// La base de datos la llama sola (ver supabase/10-comunidad-alertapatas.sql) con:
+//   { "mascota_id": "...", "tipo": "busqueda" }
+//   { "mascota_id": "...", "tipo": "en_casa", "perdida_desde": "..." }
+// No hace falta iniciar sesión para llamarla, pero llamarla a mano no sirve para
+// mandar alertas de más: la base de datos apunta a quién se ha avisado y nunca
+// avisa dos veces de la misma búsqueda (ni más de 5 veces al día a nadie).
+//
+// Secretos (en Supabase → Edge Functions → Secrets):
+//   RESEND_API_KEY     → ya está (la usa también enviar-aviso)
+//   VAPID_PUBLIC_KEY   → clave pública de las notificaciones (también está en js/comunidad.js)
+//   VAPID_PRIVATE_KEY  → clave privada de las notificaciones (NUNCA en el código)
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+import { prepararCorreo, prepararNotificacion, type Mascota } from "./correo.ts";
+
+const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
+const RESPONDER_A = "alertapatas@gmail.com";
+
+const bd = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+
+const VAPID_PUBLICA = Deno.env.get("VAPID_PUBLIC_KEY");
+const VAPID_PRIVADA = Deno.env.get("VAPID_PRIVATE_KEY");
+if (VAPID_PUBLICA && VAPID_PRIVADA) {
+  webpush.setVapidDetails("mailto:alertas@alertapatas.es", VAPID_PUBLICA, VAPID_PRIVADA);
+}
+
+type Miembro = { usuario_id: string; por_email: boolean; por_movil: boolean; distancia_km?: number | null };
+
+async function emailDeUsuario(id: string): Promise<string | null> {
+  try {
+    const { data } = await bd.auth.admin.getUserById(id);
+    return data?.user?.email ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Foto pública de la mascota (la primera marcada para "todos"), válida 7 días
+async function fotoPublica(fotos: { ruta: string; visibilidad?: string }[] | null): Promise<string | null> {
+  const foto = (fotos ?? []).find((f) => (f.visibilidad ?? "todos") === "todos");
+  if (!foto) return null;
+  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(foto.ruta, 7 * 24 * 3600);
+  return data?.signedUrl ?? null;
+}
+
+async function enviarEmails(miembros: Miembro[], mascota: Mascota, tipo: "busqueda" | "en_casa", foto: string | null) {
+  const correos = [];
+  for (const v of miembros.filter((v) => v.por_email)) {
+    const email = await emailDeUsuario(v.usuario_id);
+    if (!email) continue;
+    const c = prepararCorreo({ tipo, mascota, distanciaKm: v.distancia_km ?? null, foto });
+    correos.push({ from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto });
+  }
+  // Resend acepta como mucho 100 emails por envío
+  for (let i = 0; i < correos.length; i += 100) {
+    const r = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + Deno.env.get("RESEND_API_KEY"), "Content-Type": "application/json" },
+      body: JSON.stringify(correos.slice(i, i + 100)),
+    });
+    if (!r.ok) console.error("Resend ha fallado:", r.status, await r.text());
+  }
+  return correos.length;
+}
+
+async function enviarNotificaciones(miembros: Miembro[], mascota: Mascota, tipo: "busqueda" | "en_casa") {
+  const quienes = miembros.filter((v) => v.por_movil);
+  if (quienes.length === 0) return 0;
+  if (!VAPID_PUBLICA || !VAPID_PRIVADA) {
+    console.error("Faltan los secretos VAPID: no se envían notificaciones");
+    return 0;
+  }
+  const { data: moviles } = await bd.from("suscripciones_push")
+    .select("id, usuario_id, endpoint, p256dh, auth")
+    .in("usuario_id", quienes.map((v) => v.usuario_id));
+  let enviadas = 0;
+  await Promise.all((moviles ?? []).map(async (m) => {
+    const v = quienes.find((q) => q.usuario_id === m.usuario_id);
+    const n = prepararNotificacion({ tipo, mascota, distanciaKm: v?.distancia_km ?? null, foto: null });
+    try {
+      await webpush.sendNotification(
+        { endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } },
+        JSON.stringify(n),
+        { TTL: 6 * 3600, urgency: "high" },
+      );
+      enviadas++;
+    } catch (e) {
+      const estado = (e as { statusCode?: number }).statusCode;
+      // 404/410 = ese móvil ya no acepta notificaciones (desinstaló la app, etc.)
+      if (estado === 404 || estado === 410) await bd.from("suscripciones_push").delete().eq("id", m.id);
+      else console.error("Notificación fallida:", estado, (e as Error).message);
+    }
+  }));
+  return enviadas;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("Solo POST", { status: 405 });
+  let cuerpo: { mascota_id?: string; tipo?: string; perdida_desde?: string } = {};
+  try { cuerpo = await req.json(); } catch { /* cuerpo vacío */ }
+  const { mascota_id, tipo, perdida_desde } = cuerpo;
+  if (!/^[0-9a-f-]{36}$/i.test(mascota_id || "")) return new Response("Falta mascota_id", { status: 400 });
+  if (tipo !== "busqueda" && tipo !== "en_casa") return new Response("Tipo no válido", { status: 400 });
+
+  const { data: mascota } = await bd.from("mascotas")
+    .select("nombre, especie, codigo_placa, fotos").eq("id", mascota_id).maybeSingle();
+  if (!mascota) return new Response("Mascota no encontrada", { status: 200 });
+
+  // A quién avisar (la base de datos decide y lo apunta)
+  const { data: miembros, error } = tipo === "busqueda"
+    ? await bd.rpc("preparar_alerta_comunidad", { p_mascota_id: mascota_id })
+    : await bd.rpc("preparar_alerta_en_casa", { p_mascota_id: mascota_id, p_perdida_desde: perdida_desde });
+  if (error) {
+    console.error("No se pudo preparar la alerta:", error.message);
+    return new Response("Error", { status: 500 });
+  }
+  if (!miembros || miembros.length === 0) return new Response("Nadie a quien avisar", { status: 200 });
+
+  const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_placa };
+  const foto = tipo === "busqueda" ? await fotoPublica(mascota.fotos) : null;
+  const [emails, moviles] = await Promise.all([
+    enviarEmails(miembros, datosMascota, tipo, foto),
+    enviarNotificaciones(miembros, datosMascota, tipo),
+  ]);
+  return new Response(`Miembros: ${miembros.length} · emails: ${emails} · móviles: ${moviles}`, { status: 200 });
+});

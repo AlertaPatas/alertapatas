@@ -16,6 +16,9 @@ function abrirPestana(nombre) {
 document.querySelectorAll("[data-pestana]").forEach((boton) => {
   boton.addEventListener("click", () => abrirPestana(boton.dataset.pestana));
 });
+// Viene de "Quiero ayudar" en la portada: al entrar abriremos la Comunidad AlertaPatas
+if (paginaDeVuelta().includes("comunidad")) localStorage.setItem("quiere_comunidad", "1");
+
 // Si la dirección acaba en #registro, abre directamente "Crear cuenta"
 if (location.hash === "#registro") abrirPestana("registro");
 
