@@ -161,7 +161,7 @@ async function pintarMascotas() {
     etiqueta.type = "button";
     etiqueta.className = "etiqueta-perdida" + (m.modo_perdida ? " etiqueta-perdida--activa" : "");
     etiqueta.textContent = m.modo_perdida ? "🔎 Modo búsqueda" : "🏠 En casa";
-    etiqueta.title = m.modo_perdida ? "Pulsa si ya ha aparecido" : "Pulsa para activar el modo búsqueda";
+    etiqueta.title = m.modo_perdida ? "Pulsa cuando vuelva a casa" : "Pulsa para activar el modo búsqueda";
     etiqueta.setAttribute("aria-pressed", m.modo_perdida);
     etiqueta.addEventListener("click", () => cambiarModoPerdida(m, etiqueta));
     texto.append(etiqueta);
@@ -217,8 +217,8 @@ async function cambiarModoPerdida(m, etiqueta) {
   etiqueta.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, activar
-    ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Ojalá aparezca pronto!"
-    : "🏠 ¡Qué bien! " + m.nombre + " ya no está en modo búsqueda.");
+    ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto!"
+    : "🏠 ¡Qué alegría! " + m.nombre + " ya está en casa.");
   cargarMascotas();
 }
 

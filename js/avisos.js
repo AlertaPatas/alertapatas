@@ -13,8 +13,8 @@ const TEXTO_AVISO = {
   encontrada: (a) => "📍 Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "👀 Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   accidente: (a) => a.propietario_id === usuarioId
-    ? "🚑 Alguien ha usado tu tarjeta para avisar a tus personas de confianza"
-    : "🚑 A " + (a.propietarios ? a.propietarios.nombre : "alguien") + " le ha pasado algo. Sus mascotas te necesitan",
+    ? "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya tienen el aviso"
+    : "🚑 " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
 };
 
 async function cargarAvisos() {
