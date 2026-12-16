@@ -83,8 +83,8 @@ async function empezar() {
   document.getElementById("panel").hidden = false;
   formPerfil.email.value = data.session.user.email;
   // cargarPersonas y cargarCuidadas están en js/confianza.js
-  // cargarAvisos está en js/avisos.js · cargarVecinos, en js/vecinos.js
-  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarVecinos()]);
+  // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
+  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 
@@ -244,7 +244,13 @@ function barraModoBusqueda(m) {
     }
     boton.className = "boton boton--pequeno boton--verde";
     boton.textContent = "🏠 Ya está en casa";
-    barra.append(texto, boton);
+    // Cambiar el sitio donde se vio por última vez (se avisa a la comunidad de la nueva zona)
+    const mover = document.createElement("button");
+    mover.type = "button";
+    mover.className = "enlace";
+    mover.textContent = "📍 Cambiar dónde se vio";
+    mover.addEventListener("click", () => moverBusqueda(m));   // está en js/comunidad.js
+    barra.append(texto, boton, mover);
   } else {
     boton.className = "boton boton--pequeno boton--secundario";
     boton.textContent = "🔎 Activar modo búsqueda";
@@ -259,10 +265,10 @@ async function cambiarModoPerdida(m, etiqueta) {
   const activar = !m.modo_perdida;
   const cambios = { modo_perdida: activar };
   if (activar) {
-    // Ventana con el mapa: dónde se perdió y si avisamos a los vecinos (js/vecinos.js)
+    // Ventana con el mapa: dónde se perdió y si avisamos a la comunidad (js/comunidad.js)
     const donde = await preguntarDondeSePerdio(m);
     if (!donde) return;
-    Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud, avisar_vecinos: donde.avisar });
+    Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud, avisar_comunidad: donde.avisar });
   }
   etiqueta.disabled = true;
   const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
@@ -270,7 +276,7 @@ async function cambiarModoPerdida(m, etiqueta) {
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, activar
     ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto!" +
-      (cambios.avisar_vecinos ? " Estamos avisando a los vecinos de la zona." : "") +
+      (cambios.avisar_comunidad ? " Estamos avisando a la Comunidad AlertaPatas de la zona." : "") +
       " Ya tienes su cartel para imprimir en el botón 🖨️ Cartel."
     : "🏠 ¡Qué alegría! " + m.nombre + " ya está en casa.");
   cargarMascotas();
@@ -441,7 +447,7 @@ function cerrarFicha() {
 }
 
 // Muestra solo una parte de la página (una ficha) u otra vez todo el panel
-const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-app", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "bloque-vecinos", "form-perfil", "bloque-borrar"];
+const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-app", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "bloque-comunidad", "form-perfil", "bloque-borrar"];
 function mostrarSolo(parte) {
   PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = true));
   parte.hidden = false;

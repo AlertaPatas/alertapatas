@@ -617,10 +617,20 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .mascota__botones .boton { flex: 1 1 auto; text-align: center; }
 }
 
-/* ========== RED DE VECINOS (js/vecinos.js) ========== */
+/* ========== COMUNIDAD ALERTAPATAS (js/comunidad.js) ========== */
 .mapa-vecinos { height: 280px; border-radius: 12px; border: var(--grosor) solid var(--borde); overflow: hidden; z-index: 0; }
-#form-vecinos input[type="range"] { width: 100%; accent-color: var(--principal); margin-top: 8px; }
-#vecinos-opciones { display: grid; gap: 14px; }
+#comunidad-opciones { display: grid; gap: 14px; }
+#comunidad-opciones h3 { margin: 0; }
+.lema-comunidad { font-family: var(--letra-titulos); font-weight: 700; font-size: 1.15rem; margin: 0 0 6px; }
+.zonas { display: grid; gap: 10px; }
+.zona { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: var(--grosor) solid var(--linea); background: var(--suave); cursor: pointer; }
+.zona--elegida { border-color: var(--principal); }
+.zona__radio { display: grid; gap: 4px; font-weight: 500; }
+.zona input[type="range"] { width: 100%; accent-color: var(--principal); }
+.pin-zona { display: flex; flex-direction: column; align-items: center; width: 36px; }
+.pin-zona__nombre { margin-top: -2px; padding: 1px 6px; border-radius: 999px; background: var(--superficie); color: var(--texto);
+  border: 1.5px solid var(--borde); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.caja-comunidad { background: var(--nota-fondo); color: var(--nota-texto); padding: 12px; border-radius: 12px; }
 /* Ventana "¿Dónde se ha perdido?" */
 .ventana { border: none; padding: 0; background: transparent; width: min(560px, 94vw); max-height: 94vh; color: var(--texto); }
 .ventana::backdrop { background: rgba(22, 22, 22, 0.55); }

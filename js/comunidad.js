@@ -1,0 +1,403 @@
+/*
+  comunidad.js: la COMUNIDAD ALERTAPATAS (en mi-cuenta.html).
+  «Hoy por tus patas, mañana por las mías».
+
+  1. El bloque "🤝 Comunidad AlertaPatas": quien quiera ser miembro marca sus zonas
+     (casa, parque, monte…; hasta 5) con su distancia (1-20 km), cómo enterarse
+     (email y/o móvil) y cuántas alertas al día como mucho.
+  2. La ventana "Activar modo búsqueda": el dueño marca dónde se vio por última vez
+     y decide si avisar a la comunidad de la zona (marcado por defecto). También
+     sirve para cambiar ese sitio más tarde (moverBusqueda).
+  3. "Buscar por aquí": mueve la búsqueda al sitio de un aviso (js/avisos.js).
+
+  Las alertas las manda la función alertar-comunidad de Supabase, sola, al activar
+  el modo búsqueda o mover su punto (ver supabase/10-comunidad-alertapatas.sql).
+  Usa Leaflet (cargarLeaflet está en js/avisos.js) y los mapas de OpenStreetMap.
+*/
+
+// Clave PÚBLICA de las notificaciones (es normal que esté aquí; la privada está en Supabase)
+const VAPID_PUBLICA = "";   // PENDIENTE: la pega Jon (la misma que el secreto VAPID_PUBLIC_KEY)
+const CENTRO_ESPANA = [40.4168, -3.7038];
+const MAX_ZONAS = 5;
+const NOMBRES_ZONA = ["Casa", "Parque", "Trabajo", "Monte", "Otra zona"];
+
+let miembro = null;     // fila de comunidad_miembros de esta persona (o null)
+let zonas = [];         // sus zonas: { id?, nombre, latitud, longitud, radio_km, _punto, _circulo }
+let zonasABorrar = [];  // ids de zonas quitadas, se borran al guardar
+let zonaElegida = 0;    // la zona que se mueve al tocar el mapa
+
+function nuevoMapa(lienzo, centro, zoom) {
+  const mapa = L.map(lienzo, { scrollWheelZoom: false }).setView(centro, zoom);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(mapa);
+  return mapa;
+}
+
+function iconoPin(texto) {
+  const caja = document.createElement("div");
+  caja.className = "pin-zona";
+  const pin = document.createElement("span");
+  pin.className = "pin-vecinos";
+  pin.textContent = "📍";
+  caja.append(pin);
+  if (texto) {
+    const nombre = document.createElement("span");
+    nombre.className = "pin-zona__nombre";
+    nombre.textContent = texto;
+    caja.append(nombre);
+  }
+  return L.divIcon({ html: caja, className: "", iconSize: [36, 36], iconAnchor: [18, 34] });
+}
+
+const redondear = (x) => Math.round(x * 1e5) / 1e5;
+
+// ---------- 1. COMUNIDAD ALERTAPATAS ----------
+const formComunidad = document.getElementById("form-comunidad");
+const listaZonas = document.getElementById("lista-zonas");
+let mapaComunidad = null;
+
+async function cargarComunidad() {
+  const [{ data: m }, { data: z }] = await Promise.all([
+    bd.from("comunidad_miembros").select("*").maybeSingle(),
+    bd.from("comunidad_zonas").select("*").order("creado_en"),
+  ]);
+  miembro = m;
+  zonas.forEach((zona) => quitarDelMapa(zona));
+  zonas = (z || []).map((zona) => ({ ...zona }));
+  zonasABorrar = [];
+  zonaElegida = 0;
+  const activo = !!(m && m.activo);
+  formComunidad.activo.checked = activo;
+  formComunidad.por_email.checked = m ? m.por_email : true;
+  formComunidad.por_movil.checked = m ? m.por_movil : false;
+  formComunidad.max_al_dia.value = String(m ? m.max_al_dia : 5);
+  document.getElementById("comunidad-opciones").hidden = !activo;
+  document.getElementById("comunidad-estado").textContent = activo
+    ? "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!" : "";
+  if (!("PushManager" in window)) document.getElementById("comunidad-movil-nota").hidden = false;
+  if (activo) prepararMapaComunidad();
+}
+
+function quitarDelMapa(zona) {
+  if (zona._punto) zona._punto.remove();
+  if (zona._circulo) zona._circulo.remove();
+  zona._punto = zona._circulo = null;
+}
+
+function ponerEnElMapa(zona, i) {
+  quitarDelMapa(zona);
+  const sitio = [zona.latitud, zona.longitud];
+  zona._circulo = L.circle(sitio, { radius: zona.radio_km * 1000,
+    color: "#5a3fe0", fillColor: "#ffd23f", fillOpacity: i === zonaElegida ? 0.3 : 0.12,
+    weight: i === zonaElegida ? 3 : 1.5 }).addTo(mapaComunidad);
+  zona._punto = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin(zona.nombre) }).addTo(mapaComunidad);
+  zona._punto.on("dragstart", () => elegirZona(zonas.indexOf(zona), false));
+  zona._punto.on("drag", (e) => zona._circulo.setLatLng(e.target.getLatLng()));
+  zona._punto.on("dragend", (e) => moverZona(zona, e.target.getLatLng()));
+}
+
+function moverZona(zona, p) {
+  zona.latitud = redondear(p.lat);
+  zona.longitud = redondear(p.lng);
+  zona._punto.setLatLng(p);
+  zona._circulo.setLatLng(p);
+}
+
+function encuadrar() {
+  const circulos = zonas.map((z) => z._circulo).filter(Boolean);
+  if (circulos.length === 0) return;
+  const limites = circulos[0].getBounds();
+  circulos.slice(1).forEach((c) => limites.extend(c.getBounds()));
+  mapaComunidad.fitBounds(limites, { padding: [10, 10] });
+}
+
+function pintarZonas() {
+  listaZonas.replaceChildren();
+  zonas.forEach((zona, i) => {
+    if (mapaComunidad) ponerEnElMapa(zona, i);
+    const fila = document.createElement("div");
+    fila.className = "zona" + (i === zonaElegida ? " zona--elegida" : "");
+    fila.addEventListener("click", (e) => { if (e.target === fila) elegirZona(i); });
+
+    const nombre = document.createElement("input");
+    nombre.type = "text";
+    nombre.maxLength = 40;
+    nombre.placeholder = "Nombre (ej.: Casa, Parque)";
+    nombre.value = zona.nombre;
+    nombre.addEventListener("focus", () => elegirZona(i, false));
+    nombre.addEventListener("change", () => { zona.nombre = nombre.value.trim(); if (zona._punto) zona._punto.setIcon(iconoPin(zona.nombre)); });
+
+    const radio = document.createElement("label");
+    radio.className = "zona__radio";
+    const texto = document.createElement("span");
+    texto.textContent = "Avísame a menos de " + zona.radio_km + " km";
+    const barra = document.createElement("input");
+    barra.type = "range"; barra.min = 1; barra.max = 20; barra.step = 1; barra.value = zona.radio_km;
+    barra.addEventListener("input", () => {
+      zona.radio_km = Number(barra.value);
+      texto.textContent = "Avísame a menos de " + zona.radio_km + " km";
+      if (zona._circulo) zona._circulo.setRadius(zona.radio_km * 1000);
+    });
+    barra.addEventListener("change", encuadrar);
+    barra.addEventListener("focus", () => elegirZona(i, false));
+    radio.append(texto, barra);
+
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "enlace enlace--peligro";
+    quitar.textContent = "Quitar esta zona";
+    quitar.addEventListener("click", () => {
+      if (zona.id) zonasABorrar.push(zona.id);
+      quitarDelMapa(zona);
+      zonas.splice(i, 1);
+      zonaElegida = Math.max(0, Math.min(zonaElegida, zonas.length - 1));
+      pintarZonas();
+    });
+
+    fila.append(nombre, radio, quitar);
+    listaZonas.append(fila);
+  });
+  document.getElementById("boton-anadir-zona").hidden = zonas.length >= MAX_ZONAS;
+}
+
+function elegirZona(i, repintar = true) {
+  if (i < 0 || i === zonaElegida) return;
+  zonaElegida = i;
+  if (repintar) pintarZonas();
+  else {
+    [...listaZonas.children].forEach((f, j) => f.classList.toggle("zona--elegida", j === i));
+    zonas.forEach((z, j) => z._circulo && z._circulo.setStyle({ fillOpacity: j === i ? 0.3 : 0.12, weight: j === i ? 3 : 1.5 }));
+  }
+}
+
+async function prepararMapaComunidad() {
+  if (mapaComunidad) { mapaComunidad.invalidateSize(); return; }
+  try { await cargarLeaflet(); } catch { return; }
+  mapaComunidad = nuevoMapa(document.getElementById("comunidad-mapa"), CENTRO_ESPANA, 5);
+  mapaComunidad.on("click", (e) => { if (zonas[zonaElegida]) moverZona(zonas[zonaElegida], e.latlng); });
+  if (zonas.length === 0) await anadirZona();
+  else { pintarZonas(); encuadrar(); }
+}
+
+async function anadirZona() {
+  if (zonas.length >= MAX_ZONAS) return;
+  let sitio = null;
+  if (zonas.length === 0) {
+    const u = await pedirUbicacion();   // está en js/conexion.js
+    if (u) sitio = [u.latitud, u.longitud];
+  }
+  if (!sitio) sitio = mapaComunidad ? [mapaComunidad.getCenter().lat, mapaComunidad.getCenter().lng] : CENTRO_ESPANA;
+  const usados = zonas.map((z) => z.nombre);
+  zonas.push({ nombre: NOMBRES_ZONA.find((n) => !usados.includes(n)) || "", latitud: redondear(sitio[0]),
+    longitud: redondear(sitio[1]), radio_km: 5 });
+  zonaElegida = zonas.length - 1;
+  pintarZonas();
+  encuadrar();
+}
+
+async function usarMiUbicacionComunidad() {
+  const u = await pedirUbicacion();
+  const zona = zonas[zonaElegida];
+  if (!u || !zona) {
+    return mostrarAviso(aviso, "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.", "error");
+  }
+  moverZona(zona, L.latLng(u.latitud, u.longitud));
+  encuadrar();
+}
+
+formComunidad.activo.addEventListener("change", async () => {
+  const activo = formComunidad.activo.checked;
+  document.getElementById("comunidad-opciones").hidden = !activo;
+  if (activo) prepararMapaComunidad();
+  else if (miembro && miembro.activo) {
+    // Darse de baja se guarda al momento
+    const { error } = await bd.from("comunidad_miembros").update({ activo: false }).eq("usuario_id", usuarioId);
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    mostrarAviso(aviso, "Has dejado la Comunidad AlertaPatas. ¡Gracias por tu ayuda! Puedes volver cuando quieras.");
+    cargarComunidad();
+  }
+});
+document.getElementById("boton-anadir-zona").addEventListener("click", anadirZona);
+document.getElementById("comunidad-ubicacion").addEventListener("click", usarMiUbicacionComunidad);
+
+formComunidad.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (zonas.length === 0) return mostrarAviso(aviso, "Añade al menos una zona.", "error");
+  if (!formComunidad.por_email.checked && !formComunidad.por_movil.checked) {
+    return mostrarAviso(aviso, "Elige al menos una forma de recibir las alertas: email o móvil.", "error");
+  }
+  const boton = formComunidad.querySelector("button[type=submit]");
+  boton.disabled = true;
+  let porMovil = formComunidad.por_movil.checked;
+  if (porMovil && !(await activarNotificacionesMovil())) {
+    porMovil = false;
+    formComunidad.por_movil.checked = false;
+  }
+  const error = await guardarMiembro({
+    por_email: formComunidad.por_email.checked, por_movil: porMovil,
+    max_al_dia: Number(formComunidad.max_al_dia.value),
+  });
+  boton.disabled = false;
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarAviso(aviso, "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
+  cargarComunidad();
+});
+
+// Guarda los ajustes del miembro y sus zonas. Devuelve el error, si lo hay.
+async function guardarMiembro(ajustes) {
+  let r = await bd.from("comunidad_miembros").upsert({ usuario_id: usuarioId, activo: true, ...ajustes });
+  if (r.error) return r.error;
+  if (zonasABorrar.length) {
+    r = await bd.from("comunidad_zonas").delete().in("id", zonasABorrar);
+    if (r.error) return r.error;
+  }
+  for (const z of zonas) {
+    const datos = { nombre: (z.nombre || "").slice(0, 40), latitud: z.latitud, longitud: z.longitud, radio_km: z.radio_km };
+    r = z.id
+      ? await bd.from("comunidad_zonas").update(datos).eq("id", z.id)
+      : await bd.from("comunidad_zonas").insert(datos);
+    if (r.error) return r.error;
+  }
+  return null;
+}
+
+// Pide permiso y apunta este móvil para recibir notificaciones aunque la app esté cerrada
+async function activarNotificacionesMovil() {
+  try {
+    if (!VAPID_PUBLICA || !("PushManager" in window) || !navigator.serviceWorker) {
+      mostrarAviso(aviso, esIphone()   // esIphone está en js/app.js
+        ? "En iPhone, primero instala AlertaPatas en tu pantalla de inicio y ábrela desde ahí. Mientras, te avisamos por email."
+        : "Este navegador no permite notificaciones. Te avisaremos por email.", "error");
+      return false;
+    }
+    const permiso = await Notification.requestPermission();
+    if (permiso !== "granted") {
+      mostrarAviso(aviso, "Sin permiso para notificaciones no podemos avisarte en el móvil. Puedes activarlo en los ajustes del navegador.", "error");
+      return false;
+    }
+    const registro = await navigator.serviceWorker.ready;
+    let sub = await registro.pushManager.getSubscription();
+    if (!sub) {
+      sub = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveEnBytes(VAPID_PUBLICA) });
+    }
+    const datos = sub.toJSON();
+    const { error } = await bd.rpc("guardar_suscripcion_push", {
+      p_endpoint: datos.endpoint, p_p256dh: datos.keys.p256dh, p_auth: datos.keys.auth });
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    mostrarAviso(aviso, "No se han podido activar las notificaciones en este móvil. Te avisaremos por email.", "error");
+    return false;
+  }
+}
+
+function claveEnBytes(base64) {
+  const relleno = "=".repeat((4 - (base64.length % 4)) % 4);
+  const texto = atob((base64 + relleno).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(texto, (c) => c.charCodeAt(0));
+}
+
+
+// ---------- 2. "¿DÓNDE LE VISTE POR ÚLTIMA VEZ?" ----------
+// Devuelve { latitud, longitud, avisar } o null si se cancela.
+const ventanaBusqueda = document.getElementById("ventana-busqueda");
+const formBusqueda = document.getElementById("form-busqueda");
+let mapaBusqueda = null, puntoBusqueda = null;
+
+function preguntarDondeSePerdio(m, moviendo = false) {
+  return new Promise(async (resolver) => {
+    const form = formBusqueda;
+    document.querySelectorAll(".busqueda-nombre").forEach((el) => (el.textContent = m.nombre));
+    document.getElementById("busqueda-titulo-activar").hidden = moviendo;
+    document.getElementById("busqueda-titulo-mover").hidden = !moviendo;
+    document.getElementById("busqueda-intro").hidden = moviendo;
+    form.querySelector("[name=sin_lugar]").closest("label").hidden = moviendo;
+    form.querySelector("button[type=submit]").textContent = moviendo ? "📍 Guardar el nuevo sitio" : "🔎 Activar modo búsqueda";
+    form.avisar_comunidad.checked = m.avisar_comunidad !== false;
+    form.sin_lugar.checked = false;
+    form.unirme.checked = false;
+    document.getElementById("busqueda-unirme").hidden = !!(miembro && miembro.activo);
+    ventanaBusqueda.showModal();
+
+    try { await cargarLeaflet(); } catch { /* sin mapa: se puede activar igual */ }
+    if (window.L) {
+      const primera = zonas[0];
+      const sitio = m.busqueda_latitud != null ? [m.busqueda_latitud, m.busqueda_longitud]
+        : primera ? [primera.latitud, primera.longitud] : CENTRO_ESPANA;
+      const zoom = m.busqueda_latitud != null || primera ? 15 : 5;
+      if (!mapaBusqueda) {
+        mapaBusqueda = nuevoMapa(document.getElementById("busqueda-mapa"), sitio, zoom);
+        puntoBusqueda = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin() }).addTo(mapaBusqueda);
+        mapaBusqueda.on("click", (e) => puntoBusqueda.setLatLng(e.latlng));
+      } else {
+        mapaBusqueda.setView(sitio, zoom);
+        puntoBusqueda.setLatLng(sitio);
+      }
+      setTimeout(() => mapaBusqueda.invalidateSize(), 50);
+      if (m.busqueda_latitud == null && !primera) ponerEnMiUbicacion(true);
+    }
+
+    const terminar = (resultado) => {
+      form.onsubmit = null;
+      ventanaBusqueda.onclose = null;
+      document.getElementById("busqueda-cancelar").onclick = null;
+      if (ventanaBusqueda.open) ventanaBusqueda.close();
+      resolver(resultado);
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const sinLugar = form.sin_lugar.checked || !puntoBusqueda;
+      const p = sinLugar ? null : puntoBusqueda.getLatLng();
+      const resultado = {
+        latitud: p ? redondear(p.lat) : null,
+        longitud: p ? redondear(p.lng) : null,
+        avisar: form.avisar_comunidad.checked && !sinLugar,
+      };
+      // "Hoy por tus patas, mañana por las mías": se une con una zona en ese sitio
+      if (form.unirme.checked && p && !(miembro && miembro.activo)) {
+        if (zonas.length === 0) zonas.push({ nombre: "Mi zona", latitud: resultado.latitud, longitud: resultado.longitud, radio_km: 5 });
+        const error = await guardarMiembro({ por_email: true });
+        if (!error) cargarComunidad();
+      }
+      terminar(resultado);
+    };
+    document.getElementById("busqueda-cancelar").onclick = () => terminar(null);
+    ventanaBusqueda.onclose = () => terminar(null);   // tecla Esc
+  });
+}
+
+async function ponerEnMiUbicacion(silencioso = false) {
+  const u = await pedirUbicacion();
+  if (!u || !mapaBusqueda) {
+    if (!silencioso) alert("No hemos podido saber dónde estás. Mueve el punto en el mapa.");
+    return;
+  }
+  const sitio = [u.latitud, u.longitud];
+  mapaBusqueda.setView(sitio, 16);
+  puntoBusqueda.setLatLng(sitio);
+}
+document.getElementById("busqueda-ubicacion").addEventListener("click", () => ponerEnMiUbicacion());
+
+// Cambia el sitio donde se vio por última vez (al momento: se avisa a los miembros de la nueva zona)
+async function moverBusqueda(m) {
+  const donde = await preguntarDondeSePerdio(m, true);
+  if (!donde) return;
+  await guardarNuevoSitio(m, donde.latitud, donde.longitud, donde.avisar);
+}
+
+async function guardarNuevoSitio(m, latitud, longitud, avisar = true) {
+  const { error } = await bd.from("mascotas")
+    .update({ busqueda_latitud: latitud, busqueda_longitud: longitud, avisar_comunidad: avisar }).eq("id", m.id);
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarAviso(aviso, "📍 Hecho. Buscamos a " + m.nombre + " por la nueva zona" +
+    (avisar ? " y avisamos a los miembros de la comunidad que estén cerca." : "."));
+  cargarMascotas();   // está en js/mi-cuenta.js
+}
+
+// ---------- 3. "BUSCAR POR AQUÍ" (desde un aviso con ubicación, js/avisos.js) ----------
+async function buscarPorAqui(mascota, latitud, longitud) {
+  if (!confirm("¿Buscar a " + mascota.nombre + " por aquí?\n\nAvisaremos a los miembros de la comunidad que estén cerca de este sitio.")) return;
+  await guardarNuevoSitio(mascota, redondear(latitud), redondear(longitud), true);
+}

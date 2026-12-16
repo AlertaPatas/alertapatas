@@ -1,7 +1,7 @@
-// alertar-vecinos: avisa a la red de vecinos cuando una mascota entra en modo búsqueda
+// alertar-comunidad: avisa a los miembros de la Comunidad AlertaPatas cuando una mascota entra en modo búsqueda
 // (y les da la buena noticia cuando vuelve a casa).
 //
-// La base de datos la llama sola (ver supabase/10-red-de-vecinos.sql) con:
+// La base de datos la llama sola (ver supabase/10-comunidad-alertapatas.sql) con:
 //   { "mascota_id": "...", "tipo": "busqueda" }
 //   { "mascota_id": "...", "tipo": "en_casa", "perdida_desde": "..." }
 // No hace falta iniciar sesión para llamarla, pero llamarla a mano no sirve para
@@ -10,7 +10,7 @@
 //
 // Secretos (en Supabase → Edge Functions → Secrets):
 //   RESEND_API_KEY     → ya está (la usa también enviar-aviso)
-//   VAPID_PUBLIC_KEY   → clave pública de las notificaciones (también está en js/vecinos.js)
+//   VAPID_PUBLIC_KEY   → clave pública de las notificaciones (también está en js/comunidad.js)
 //   VAPID_PRIVATE_KEY  → clave privada de las notificaciones (NUNCA en el código)
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -30,7 +30,7 @@ if (VAPID_PUBLICA && VAPID_PRIVADA) {
   webpush.setVapidDetails("mailto:alertas@alertapatas.es", VAPID_PUBLICA, VAPID_PRIVADA);
 }
 
-type Vecino = { usuario_id: string; por_email: boolean; por_movil: boolean; distancia_km?: number | null };
+type Miembro = { usuario_id: string; por_email: boolean; por_movil: boolean; distancia_km?: number | null };
 
 async function emailDeUsuario(id: string): Promise<string | null> {
   try {
@@ -49,9 +49,9 @@ async function fotoPublica(fotos: { ruta: string; visibilidad?: string }[] | nul
   return data?.signedUrl ?? null;
 }
 
-async function enviarEmails(vecinos: Vecino[], mascota: Mascota, tipo: "busqueda" | "en_casa", foto: string | null) {
+async function enviarEmails(miembros: Miembro[], mascota: Mascota, tipo: "busqueda" | "en_casa", foto: string | null) {
   const correos = [];
-  for (const v of vecinos.filter((v) => v.por_email)) {
+  for (const v of miembros.filter((v) => v.por_email)) {
     const email = await emailDeUsuario(v.usuario_id);
     if (!email) continue;
     const c = prepararCorreo({ tipo, mascota, distanciaKm: v.distancia_km ?? null, foto });
@@ -69,8 +69,8 @@ async function enviarEmails(vecinos: Vecino[], mascota: Mascota, tipo: "busqueda
   return correos.length;
 }
 
-async function enviarNotificaciones(vecinos: Vecino[], mascota: Mascota, tipo: "busqueda" | "en_casa") {
-  const quienes = vecinos.filter((v) => v.por_movil);
+async function enviarNotificaciones(miembros: Miembro[], mascota: Mascota, tipo: "busqueda" | "en_casa") {
+  const quienes = miembros.filter((v) => v.por_movil);
   if (quienes.length === 0) return 0;
   if (!VAPID_PUBLICA || !VAPID_PRIVADA) {
     console.error("Faltan los secretos VAPID: no se envían notificaciones");
@@ -113,20 +113,20 @@ Deno.serve(async (req) => {
   if (!mascota) return new Response("Mascota no encontrada", { status: 200 });
 
   // A quién avisar (la base de datos decide y lo apunta)
-  const { data: vecinos, error } = tipo === "busqueda"
-    ? await bd.rpc("preparar_alerta_vecinos", { p_mascota_id: mascota_id })
+  const { data: miembros, error } = tipo === "busqueda"
+    ? await bd.rpc("preparar_alerta_comunidad", { p_mascota_id: mascota_id })
     : await bd.rpc("preparar_alerta_en_casa", { p_mascota_id: mascota_id, p_perdida_desde: perdida_desde });
   if (error) {
     console.error("No se pudo preparar la alerta:", error.message);
     return new Response("Error", { status: 500 });
   }
-  if (!vecinos || vecinos.length === 0) return new Response("Nadie a quien avisar", { status: 200 });
+  if (!miembros || miembros.length === 0) return new Response("Nadie a quien avisar", { status: 200 });
 
   const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_placa };
   const foto = tipo === "busqueda" ? await fotoPublica(mascota.fotos) : null;
   const [emails, moviles] = await Promise.all([
-    enviarEmails(vecinos, datosMascota, tipo, foto),
-    enviarNotificaciones(vecinos, datosMascota, tipo),
+    enviarEmails(miembros, datosMascota, tipo, foto),
+    enviarNotificaciones(miembros, datosMascota, tipo),
   ]);
-  return new Response(`Vecinos: ${vecinos.length} · emails: ${emails} · móviles: ${moviles}`, { status: 200 });
+  return new Response(`Miembros: ${miembros.length} · emails: ${emails} · móviles: ${moviles}`, { status: 200 });
 });

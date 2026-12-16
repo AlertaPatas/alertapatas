@@ -233,6 +233,16 @@ async function mostrarMapa(caja, a) {
   });
   enlaces.append(ir, " ", otro);
   caja.append(enlaces);
+
+  // Si sigue en modo búsqueda: mover la búsqueda a este sitio con un toque (js/comunidad.js)
+  const mia = a.propietario_id === usuarioId && typeof mascotas !== "undefined"
+    ? mascotas.find((m) => m.id === a.mascota_id) : null;
+  if (mia && mia.modo_perdida && typeof buscarPorAqui === "function") {
+    const buscar = crear("button", "boton boton--pequeno", "🔎 Buscar por aquí");
+    buscar.type = "button";
+    buscar.addEventListener("click", () => buscarPorAqui(mia, a.latitud, a.longitud));
+    caja.append(buscar);
+  }
 }
 
 // ---------- Avisos al momento, sin refrescar la página ----------

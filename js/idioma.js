@@ -502,15 +502,21 @@
     "Otros": "Others",
     "Araña o insecto": "Spider or insect",
 
-    // Red de vecinos (js/vecinos.js)
-    "🤝 Red de vecinos": "🤝 Neighbour network",
-    "Si se pierde una mascota cerca de ti, te avisamos para que puedas echar un ojo. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.":
-      "If a pet goes missing near you, we'll let you know so you can keep an eye out. We never show anyone's exact address: only an approximate area.",
-    "Quiero ayudar a encontrar mascotas perdidas cerca de mí": "I want to help find lost pets near me",
-    "Toca el mapa o arrastra el punto hasta tu zona. No hace falta que sea tu portal: con tu barrio basta.":
-      "Tap the map or drag the pin to your area. It doesn't need to be your front door: your neighbourhood is enough.",
-    "📍 Usar mi ubicación": "📍 Use my location",
-    "Avísame de mascotas perdidas a menos de": "Alert me about lost pets within",
+    // Comunidad AlertaPatas (js/comunidad.js)
+    "🤝 Comunidad AlertaPatas": "🤝 AlertaPatas Community",
+    "Hoy por tus patas, mañana por las mías 🐾": "Your paws today, mine tomorrow 🐾",
+    "Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. No hace falta tener mascota para ser miembro. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.":
+      "If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You don't need a pet to be a member. We never show anyone's exact address: only an approximate area.",
+    "Quiero ser miembro y ayudar a encontrar mascotas perdidas": "I want to be a member and help find lost pets",
+    "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!": "✅ You're a member of the AlertaPatas Community. Thanks for lending a paw!",
+    "Tus zonas": "Your areas",
+    "Por ejemplo: casa, el parque donde paseas o el monte del finde (hasta 5). Toca una zona de la lista y después toca el mapa o arrastra su punto. Con el barrio basta, no hace falta tu portal.":
+      "For example: home, the park where you walk or the hills at the weekend (up to 5). Tap an area in the list, then tap the map or drag its pin. Your neighbourhood is enough, no need for your front door.",
+    "+ Añadir zona": "+ Add area",
+    "📍 Poner la zona elegida donde estoy": "📍 Put the selected area where I am",
+    "Nombre (ej.: Casa, Parque)": "Name (e.g. Home, Park)",
+    "Quitar esta zona": "Remove this area",
+    "Casa": "Home", "Parque": "Park", "Trabajo": "Work", "Monte": "Hills", "Otra zona": "Other area", "Mi zona": "My area",
     "¿Cómo quieres enterarte?": "How would you like to hear about it?",
     "📧 Por email": "📧 By email",
     "📱 Con una notificación en este móvil": "📱 With a notification on this phone",
@@ -518,26 +524,33 @@
       "On iPhone, notifications work once you add AlertaPatas to your home screen and open it from there.",
     "Como mucho, ¿cuántas alertas al día?": "At most, how many alerts a day?",
     "Puedes darte de baja cuando quieras.": "You can leave whenever you like.",
-    "Guardar mi zona": "Save my area",
-    "✅ Estás en la red. ¡Gracias por echar una pata!": "✅ You're in the network. Thanks for lending a paw!",
     "🔎 Activar modo búsqueda de": "🔎 Turn on search mode for",
+    "📍 Nuevo avistamiento de": "📍 New sighting of",
     "Quien escanee su placa verá que le estás buscando, y tus personas de confianza también.":
       "Anyone who scans their tag will see you're looking for them, and so will your trusted people.",
     "¿Dónde le viste por última vez?": "Where did you last see them?",
     "Toca el mapa o arrastra el punto hasta ese sitio.": "Tap the map or drag the pin to that spot.",
     "📍 Estoy ahí ahora": "📍 I'm there now",
-    "Avisar a los vecinos de la zona": "Alert neighbours in the area",
-    "Solo verán una zona aproximada, nunca el sitio exacto.": "They'll only see an approximate area, never the exact spot.",
+    "Avisar a la Comunidad AlertaPatas de la zona": "Alert the AlertaPatas Community in the area",
+    "Los miembros solo verán una zona aproximada, nunca el sitio exacto.": "Members will only see an approximate area, never the exact spot.",
     "No sé por dónde se ha perdido": "I don't know where they got lost",
+    "Unirme también a la Comunidad AlertaPatas": "Also join the AlertaPatas Community",
+    "Hoy por tus patas, mañana por las mías: te avisaremos si se pierde una mascota cerca de esta zona.":
+      "Your paws today, mine tomorrow: we'll let you know if a pet goes missing near this area.",
+    "📍 Guardar el nuevo sitio": "📍 Save the new spot",
+    "📍 Cambiar dónde se vio": "📍 Change where they were seen",
+    "🔎 Buscar por aquí": "🔎 Search around here",
     "📍 Se perdió por esta zona": "📍 Went missing around here",
     "(aproximada)": "(approximate)",
+    "Añade al menos una zona.": "Add at least one area.",
+    "Puedes tener como mucho 5 zonas.": "You can have up to 5 areas.",
     "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.": "We couldn't find your location. Move the pin on the map to your neighbourhood.",
     "No hemos podido saber dónde estás. Mueve el punto en el mapa.": "We couldn't find your location. Move the pin on the map.",
     "Elige al menos una forma de recibir las alertas: email o móvil.": "Choose at least one way to get alerts: email or phone.",
-    "🤝 ¡Gracias! Ya estás en la red de vecinos. Te avisaremos si se pierde una mascota cerca de ti.":
-      "🤝 Thank you! You're now in the neighbour network. We'll let you know if a pet goes missing near you.",
-    "Has salido de la red de vecinos. ¡Gracias por tu ayuda! Puedes volver cuando quieras.":
-      "You've left the neighbour network. Thanks for your help! You can come back whenever you like.",
+    "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.":
+      "🤝 Thank you! You're now a member of the AlertaPatas Community. We'll let you know if a pet goes missing near your areas.",
+    "Has dejado la Comunidad AlertaPatas. ¡Gracias por tu ayuda! Puedes volver cuando quieras.":
+      "You've left the AlertaPatas Community. Thanks for your help! You can come back whenever you like.",
     "En iPhone, primero instala AlertaPatas en tu pantalla de inicio y ábrela desde ahí. Mientras, te avisamos por email.":
       "On iPhone, first add AlertaPatas to your home screen and open it from there. Meanwhile, we'll alert you by email.",
     "Este navegador no permite notificaciones. Te avisaremos por email.": "This browser doesn't support notifications. We'll alert you by email.",
@@ -582,7 +595,10 @@
     [/^Ficha de (.+)$/, (m, n) => n + "'s profile"],
     [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto!$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon!"],
     [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto! Ya tienes su cartel para imprimir en el botón 🖨️ Cartel\.$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon! Their poster is ready to print under the 🖨️ Poster button."],
-    [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto! Estamos avisando a los vecinos de la zona\. Ya tienes su cartel para imprimir en el botón 🖨️ Cartel\.$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon! We're alerting neighbours in the area. Their poster is ready to print under the 🖨️ Poster button."],
+    [/^🔎 Modo búsqueda activado para (.+)\. ¡Mucho ánimo, seguro que vuelve pronto! Estamos avisando a la Comunidad AlertaPatas de la zona\. Ya tienes su cartel para imprimir en el botón 🖨️ Cartel\.$/, (m, n) => "🔎 Search mode turned on for " + n + ". Hang in there, they'll surely be back soon! We're alerting the AlertaPatas Community in the area. Their poster is ready to print under the 🖨️ Poster button."],
+    [/^Avísame a menos de (\d+) km$/, (m, n) => "Alert me within " + n + " km"],
+    [/^📍 Hecho\. Buscamos a (.+) por la nueva zona( y avisamos a los miembros de la comunidad que estén cerca)?\.$/, (m, n, y) => "📍 Done. We're now searching for " + n + " in the new area" + (y ? " and alerting nearby community members" : "") + "."],
+    [/^¿Buscar a (.+) por aquí\?\n\nAvisaremos a los miembros de la comunidad que estén cerca de este sitio\.$/, (m, n) => "Search for " + n + " around here?\n\nWe'll alert community members near this spot."],
     [/^🏠 ¡Qué alegría! (.+) ya está en casa\.$/, (m, n) => "🏠 Wonderful! " + n + " is back home."],
     [/^¿Activar el modo búsqueda de (.+)\?$/, (m, n) => "Turn on search mode for " + n + "?"],
     [/^¿Activar el modo búsqueda de (.+)\?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus personas de confianza también\.$/, (m, n) => "Turn on search mode for " + n + "?\n\nAnyone who scans their tag will see you're looking for them, and so will your trusted people."],

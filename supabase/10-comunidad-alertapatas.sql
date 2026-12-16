@@ -1,18 +1,20 @@
 -- =====================================================================
--- 10. RED DE ALERTAS A VECINOS
+-- 10. COMUNIDAD ALERTAPATAS (alertas a miembros cercanos)
 -- Cuando una mascota está en modo búsqueda, avisamos (por email y/o
--- notificación en el móvil) a las personas apuntadas cuya zona esté cerca.
+-- notificación en el móvil) a los miembros con alguna zona cerca.
 --
 -- Qué añade:
---   · mascotas: dónde se perdió (punto exacto, solo lo ve su familia) y una
---     ZONA APROXIMADA (el punto movido al azar hasta 300 m) que es lo único
+--   · mascotas: dónde se vio por última vez (punto exacto, solo lo ve su familia)
+--     y una ZONA APROXIMADA (el punto movido al azar hasta 300 m) que es lo único
 --     que se enseña en público, dentro de un círculo de 500 m.
---   · vecinos_alertas: quién quiere ayudar, su zona, su distancia (1-20 km)
---     y cómo quiere enterarse (email, móvil o las dos).
+--   · comunidad_miembros: quién quiere ayudar, cómo quiere enterarse (email,
+--     móvil o las dos) y cuántas alertas al día como mucho.
+--   · comunidad_zonas: sus zonas (casa, parque…; hasta 5), cada una de 1 a 20 km.
 --   · suscripciones_push: los móviles/navegadores que aceptaron notificaciones.
---   · alertas_vecinos: a quién se ha avisado de cada búsqueda (para no repetir,
---     para el máximo de alertas al día que elige cada persona y para dar la buena noticia al final).
---   · La función alertar-vecinos se llama sola al activar/quitar el modo búsqueda.
+--   · alertas_comunidad: a quién se ha avisado de cada búsqueda (para no repetir,
+--     para el máximo diario y para dar la buena noticia al final).
+--   · La función alertar-comunidad se llama sola al activar/quitar el modo búsqueda
+--     o al mover el punto de búsqueda.
 -- Se puede ejecutar varias veces sin problema.
 -- =====================================================================
 
@@ -23,7 +25,7 @@ alter table public.mascotas
   add column if not exists busqueda_longitud double precision check (busqueda_longitud between -180 and 180),
   add column if not exists zona_latitud      double precision,
   add column if not exists zona_longitud     double precision,
-  add column if not exists avisar_vecinos    boolean not null default true;
+  add column if not exists avisar_comunidad    boolean not null default true;
 
 -- Calcula la zona aproximada. Se mueve el punto al azar (hasta 300 m) UNA sola vez,
 -- así nadie puede adivinar el sitio exacto mirando la zona muchas veces.
@@ -66,13 +68,11 @@ create trigger al_cambiar_zona_busqueda
   for each row execute function public.calcular_zona_busqueda();
 
 
--- ---------- 2. QUIÉN QUIERE AYUDAR ----------
-create table if not exists public.vecinos_alertas (
+-- ---------- 2. MIEMBROS DE LA COMUNIDAD Y SUS ZONAS ----------
+-- Un miembro elige cómo enterarse y cuántas alertas al día como mucho.
+create table if not exists public.comunidad_miembros (
   usuario_id      uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   activo          boolean not null default true,
-  latitud         double precision not null check (latitud between -90 and 90),
-  longitud        double precision not null check (longitud between -180 and 180),
-  radio_km        smallint not null default 5 check (radio_km between 1 and 20),
   por_email       boolean not null default true,
   por_movil       boolean not null default false,
   max_al_dia      smallint not null default 5 check (max_al_dia between 1 and 10),
@@ -80,23 +80,60 @@ create table if not exists public.vecinos_alertas (
   actualizado_en  timestamptz not null default now()
 );
 
-alter table public.vecinos_alertas
-  add column if not exists max_al_dia smallint not null default 5 check (max_al_dia between 1 and 10);
+alter table public.comunidad_miembros enable row level security;
+revoke all on public.comunidad_miembros from anon, authenticated;
+grant select, insert, update, delete on public.comunidad_miembros to authenticated;
 
-alter table public.vecinos_alertas enable row level security;
-revoke all on public.vecinos_alertas from anon, authenticated;
-grant select, insert, update, delete on public.vecinos_alertas to authenticated;
-
-drop policy if exists "Mi zona de vecino" on public.vecinos_alertas;
-create policy "Mi zona de vecino"
-  on public.vecinos_alertas for all to authenticated
+drop policy if exists "Mis ajustes de la comunidad" on public.comunidad_miembros;
+create policy "Mis ajustes de la comunidad"
+  on public.comunidad_miembros for all to authenticated
   using (usuario_id = (select auth.uid()))
   with check (usuario_id = (select auth.uid()));
 
-drop trigger if exists al_cambiar_vecino on public.vecinos_alertas;
-create trigger al_cambiar_vecino
-  before update on public.vecinos_alertas
+drop trigger if exists al_cambiar_miembro on public.comunidad_miembros;
+create trigger al_cambiar_miembro
+  before update on public.comunidad_miembros
   for each row execute function public.marcar_actualizado();
+
+-- Cada miembro puede tener varias zonas (casa, parque, monte…), cada una con su distancia
+create table if not exists public.comunidad_zonas (
+  id          uuid primary key default gen_random_uuid(),
+  usuario_id  uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  nombre      text not null default '' check (char_length(nombre) <= 40),
+  latitud     double precision not null check (latitud between -90 and 90),
+  longitud    double precision not null check (longitud between -180 and 180),
+  radio_km    smallint not null default 5 check (radio_km between 1 and 20),
+  creado_en   timestamptz not null default now()
+);
+create index if not exists comunidad_zonas_usuario_idx on public.comunidad_zonas (usuario_id);
+
+alter table public.comunidad_zonas enable row level security;
+revoke all on public.comunidad_zonas from anon, authenticated;
+grant select, insert, update, delete on public.comunidad_zonas to authenticated;
+
+drop policy if exists "Mis zonas" on public.comunidad_zonas;
+create policy "Mis zonas"
+  on public.comunidad_zonas for all to authenticated
+  using (usuario_id = (select auth.uid()))
+  with check (usuario_id = (select auth.uid()));
+
+-- Como mucho 5 zonas por persona
+create or replace function public.limitar_zonas()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  if (select count(*) from public.comunidad_zonas where usuario_id = new.usuario_id) >= 5 then
+    raise exception 'MAXIMO_ZONAS';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists al_crear_zona on public.comunidad_zonas;
+create trigger al_crear_zona
+  before insert on public.comunidad_zonas
+  for each row execute function public.limitar_zonas();
 
 
 -- ---------- 3. NOTIFICACIONES EN EL MÓVIL ----------
@@ -145,7 +182,7 @@ grant execute on function public.guardar_suscripcion_push(text, text, text) to a
 
 
 -- ---------- 4. A QUIÉN SE HA AVISADO ----------
-create table if not exists public.alertas_vecinos (
+create table if not exists public.alertas_comunidad (
   id             uuid primary key default gen_random_uuid(),
   mascota_id     uuid not null references public.mascotas (id) on delete cascade,
   usuario_id     uuid not null references auth.users (id) on delete cascade,
@@ -155,11 +192,11 @@ create table if not exists public.alertas_vecinos (
   en_casa_en     timestamptz,
   unique (mascota_id, usuario_id, perdida_desde)
 );
-create index if not exists alertas_vecinos_usuario_idx on public.alertas_vecinos (usuario_id, enviada_en desc);
+create index if not exists alertas_comunidad_usuario_idx on public.alertas_comunidad (usuario_id, enviada_en desc);
 
--- Solo la usa la función alertar-vecinos (nadie más la ve)
-alter table public.alertas_vecinos enable row level security;
-revoke all on public.alertas_vecinos from anon, authenticated;
+-- Solo la usa la función alertar-comunidad (nadie más la ve)
+alter table public.alertas_comunidad enable row level security;
+revoke all on public.alertas_comunidad from anon, authenticated;
 
 -- Distancia en km entre dos puntos (fórmula del haversine)
 create or replace function public.distancia_km(lat1 double precision, lon1 double precision,
@@ -173,10 +210,10 @@ as $$
     cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lon2 - lon1) / 2), 2)));
 $$;
 
--- Apunta (y devuelve) a qué vecinos hay que avisar de una búsqueda.
--- Reglas: está activo, la mascota cae dentro de su distancia, no es su familia,
--- no se le ha avisado ya de esta búsqueda y hoy no ha llegado a su máximo de alertas (elige 1-10, 5 por defecto).
-create or replace function public.preparar_alerta_vecinos(p_mascota_id uuid)
+-- Apunta (y devuelve) a qué miembros hay que avisar de una búsqueda.
+-- Reglas: está activo, la mascota cae dentro de alguna de sus zonas, no es su familia,
+-- no se le ha avisado ya de esta búsqueda y hoy no ha llegado a su máximo de alertas.
+create or replace function public.preparar_alerta_comunidad(p_mascota_id uuid)
 returns table (usuario_id uuid, por_email boolean, por_movil boolean, distancia_km real)
 language plpgsql
 security definer set search_path = ''
@@ -186,30 +223,34 @@ declare
   m public.mascotas;
 begin
   select * into m from public.mascotas where id = p_mascota_id;
-  if not found or not m.modo_perdida or not m.avisar_vecinos
+  if not found or not m.modo_perdida or not m.avisar_comunidad
      or m.busqueda_latitud is null or m.perdida_desde is null then
     return;
   end if;
 
   return query
-  with cerca as (
-    select v.usuario_id, v.por_email, v.por_movil,
-           public.distancia_km(v.latitud, v.longitud, m.busqueda_latitud, m.busqueda_longitud) as km
-    from public.vecinos_alertas v
-    where v.activo and (v.por_email or v.por_movil)
-      and v.usuario_id <> m.propietario_id
-      and (select count(*) from public.alertas_vecinos a
-           where a.usuario_id = v.usuario_id and a.enviada_en > now() - interval '24 hours') < v.max_al_dia
+  with dentro as (   -- la zona más cercana de cada miembro que tiene la mascota dentro
+    select z.usuario_id,
+           min(public.distancia_km(z.latitud, z.longitud, m.busqueda_latitud, m.busqueda_longitud)) as km
+    from public.comunidad_zonas z
+    where public.distancia_km(z.latitud, z.longitud, m.busqueda_latitud, m.busqueda_longitud) <= z.radio_km
+    group by z.usuario_id
+  ), cerca as (
+    select d.usuario_id, c.por_email, c.por_movil, d.km
+    from dentro d
+    join public.comunidad_miembros c on c.usuario_id = d.usuario_id
+    where c.activo and (c.por_email or c.por_movil)
+      and d.usuario_id <> m.propietario_id
+      and (select count(*) from public.alertas_comunidad a
+           where a.usuario_id = d.usuario_id and a.enviada_en > now() - interval '24 hours') < c.max_al_dia
   ), nuevos as (
-    insert into public.alertas_vecinos (mascota_id, usuario_id, perdida_desde, distancia_km)
+    insert into public.alertas_comunidad (mascota_id, usuario_id, perdida_desde, distancia_km)
     select m.id, c.usuario_id, m.perdida_desde, c.km::real
     from cerca c
-    join public.vecinos_alertas v on v.usuario_id = c.usuario_id
-    where c.km <= v.radio_km
     order by c.km
     limit 1000
     on conflict (mascota_id, usuario_id, perdida_desde) do nothing
-    returning alertas_vecinos.usuario_id, alertas_vecinos.distancia_km
+    returning alertas_comunidad.usuario_id, alertas_comunidad.distancia_km
   )
   select n.usuario_id, c.por_email, c.por_movil, n.distancia_km
   from nuevos n join cerca c on c.usuario_id = n.usuario_id;
@@ -229,22 +270,22 @@ begin
   end if;
   return query
   with avisados as (
-    update public.alertas_vecinos a set en_casa_en = now()
+    update public.alertas_comunidad a set en_casa_en = now()
     where a.mascota_id = p_mascota_id and a.perdida_desde = p_perdida_desde and a.en_casa_en is null
     returning a.usuario_id
   )
   select v.usuario_id, v.por_email, v.por_movil
-  from avisados x join public.vecinos_alertas v on v.usuario_id = x.usuario_id
+  from avisados x join public.comunidad_miembros v on v.usuario_id = x.usuario_id
   where v.activo;
 end;
 $$;
 
-revoke execute on function public.preparar_alerta_vecinos(uuid) from public, anon, authenticated;
+revoke execute on function public.preparar_alerta_comunidad(uuid) from public, anon, authenticated;
 revoke execute on function public.preparar_alerta_en_casa(uuid, timestamptz) from public, anon, authenticated;
-grant execute on function public.preparar_alerta_vecinos(uuid) to service_role;
+grant execute on function public.preparar_alerta_comunidad(uuid) to service_role;
 grant execute on function public.preparar_alerta_en_casa(uuid, timestamptz) to service_role;
 grant select, delete on public.suscripciones_push to service_role;
-grant select on public.vecinos_alertas, public.mascotas to service_role;
+grant select on public.comunidad_miembros, public.comunidad_zonas, public.mascotas to service_role;
 
 
 -- ---------- 5. LA PÁGINA DE LA PLACA ENSEÑA LA ZONA APROXIMADA ----------
@@ -302,10 +343,10 @@ end;
 $$;
 
 
--- ---------- 6. LLAMAR A alertar-vecinos SOLO ----------
+-- ---------- 6. LLAMAR A alertar-comunidad SOLO ----------
 create extension if not exists pg_net with schema extensions;
 
-create or replace function public.avisar_a_vecinos()
+create or replace function public.avisar_a_comunidad()
 returns trigger
 language plpgsql
 security definer set search_path = ''
@@ -313,8 +354,8 @@ as $$
 declare
   cuerpo jsonb;
 begin
-  if new.modo_perdida and new.avisar_vecinos and new.busqueda_latitud is not null
-     and (not old.modo_perdida or not old.avisar_vecinos
+  if new.modo_perdida and new.avisar_comunidad and new.busqueda_latitud is not null
+     and (not old.modo_perdida or not old.avisar_comunidad
           or new.busqueda_latitud is distinct from old.busqueda_latitud
           or new.busqueda_longitud is distinct from old.busqueda_longitud) then
     cuerpo := jsonb_build_object('mascota_id', new.id, 'tipo', 'busqueda');
@@ -325,20 +366,20 @@ begin
   end if;
 
   perform net.http_post(
-    url := 'https://upioadobazfwtvhiyegp.supabase.co/functions/v1/alertar-vecinos',
+    url := 'https://upioadobazfwtvhiyegp.supabase.co/functions/v1/alertar-comunidad',
     body := cuerpo,
     headers := jsonb_build_object('Content-Type', 'application/json'),
     timeout_milliseconds := 20000
   );
   return new;
 exception when others then
-  raise warning 'avisar_a_vecinos: %', sqlerrm;
+  raise warning 'avisar_a_comunidad: %', sqlerrm;
   return new;
 end;
 $$;
-revoke execute on function public.avisar_a_vecinos() from public, anon, authenticated;
+revoke execute on function public.avisar_a_comunidad() from public, anon, authenticated;
 
-drop trigger if exists al_cambiar_busqueda_avisar_vecinos on public.mascotas;
-create trigger al_cambiar_busqueda_avisar_vecinos
+drop trigger if exists al_cambiar_busqueda_avisar_comunidad on public.mascotas;
+create trigger al_cambiar_busqueda_avisar_comunidad
   after update on public.mascotas
-  for each row execute function public.avisar_a_vecinos();
+  for each row execute function public.avisar_a_comunidad();
