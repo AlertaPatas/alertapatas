@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!--
+  admin.html: el panel de administración (alertapatas.es/admin).
+  Solo lo puede usar una cuenta que esté en la tabla "administradores"
+  (ver supabase/12-panel-de-administracion.sql). Cualquier otra persona
+  ve un mensaje y ningún dato: la base de datos no se los da.
+  Lo que hace cada parte está en js/admin.js.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel de administración · AlertaPatas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+  <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=3">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella">🐾</span></a>
+      <a href="/mi-cuenta" class="boton boton--pequeno boton--secundario">Mi cuenta</a>
+    </div>
+  </header>
+
+  <main class="pagina-simple">
+    <div class="contenedor">
+      <p id="cargando">Cargando…</p>
+
+      <!-- Si la cuenta no es de administración -->
+      <section id="sin-permiso" hidden>
+        <h1>Esta página es solo para la administración</h1>
+        <p>Si eres tú, entra con tu cuenta de AlertaPatas y vuelve a abrir esta página.</p>
+        <a href="/entrar" class="boton">Entrar</a>
+      </section>
+
+      <section id="panel" hidden>
+        <h1>Panel de administración</h1>
+        <p id="aviso" class="aviso" hidden></p>
+        <p class="grupo__nota" id="contando-desde"></p>
+
+        <!-- ===== CIFRAS DE AHORA MISMO ===== -->
+        <h2>Ahora mismo</h2>
+        <div class="admin-cifras" id="cifras"></div>
+
+        <!-- ===== HISTÓRICO ===== -->
+        <div class="admin-cabecera-historico">
+          <h2>Histórico</h2>
+          <div class="admin-periodo" role="group" aria-label="Periodo">
+            <button type="button" class="boton boton--pequeno" data-dias="30">30 días</button>
+            <button type="button" class="boton boton--pequeno boton--secundario" data-dias="90">90 días</button>
+            <button type="button" class="boton boton--pequeno boton--secundario" data-dias="365">1 año</button>
+          </div>
+        </div>
+        <p class="grupo__nota" id="explica-barras"></p>
+        <div class="admin-graficas" id="graficas"></div>
+        <details class="admin-tabla">
+          <summary>Ver los números en una tabla</summary>
+          <div id="tabla"></div>
+        </details>
+
+        <!-- ===== AJUSTES ===== -->
+        <h2>Ajustes</h2>
+        <p class="grupo__nota">Los cambios valen al momento para toda la web, sin publicar nada.
+          Cada número tiene un mínimo y un máximo para que nada se rompa.</p>
+        <form id="form-ajustes" class="formulario"></form>
+      </section>
+    </div>
+  </main>
+
+  <div id="tooltip" class="admin-tooltip" hidden></div>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

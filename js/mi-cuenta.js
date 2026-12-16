@@ -264,6 +264,12 @@ function barraModoBusqueda(m) {
 async function cambiarModoPerdida(m, etiqueta) {
   const activar = !m.modo_perdida;
   const cambios = { modo_perdida: activar };
+  let volvio = null;   // al quitar el modo búsqueda: ¿ha vuelto a casa? (solo para estadísticas)
+  if (!activar) {
+    const respuesta = await preguntarSiHaVuelto(m);
+    if (respuesta === "cancelar") return;
+    volvio = respuesta === "volvio";
+  }
   if (activar) {
     // Ventana con el mapa: dónde se perdió y si avisamos a la comunidad (js/comunidad.js)
     const donde = await preguntarDondeSePerdio(m);
@@ -274,12 +280,28 @@ async function cambiarModoPerdida(m, etiqueta) {
   const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
   etiqueta.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  if (volvio !== null) bd.rpc("registrar_fin_busqueda", { p_mascota_id: m.id, p_volvio: volvio }).then(() => {});
+  if (volvio === false) {
+    mostrarAviso(aviso, "Modo búsqueda desactivado para " + m.nombre + ". Ojalá esté muy pronto en casa.");
+    return cargarMascotas();
+  }
   mostrarAviso(aviso, activar
     ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto!" +
       (cambios.avisar_comunidad ? " Estamos avisando a la Comunidad AlertaPatas de la zona." : "") +
       " Ya tienes su cartel para imprimir en el botón 🖨️ Cartel."
     : "🏠 ¡Qué alegría! " + m.nombre + " ya está en casa.");
   cargarMascotas();
+}
+
+// Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"
+function preguntarSiHaVuelto(m) {
+  const ventana = document.getElementById("ventana-vuelta");
+  document.getElementById("vuelta-titulo").textContent = "🏠 ¿" + m.nombre + " ha vuelto a casa?";
+  ventana.returnValue = "cancelar";
+  return new Promise((resolver) => {
+    ventana.addEventListener("close", () => resolver(ventana.returnValue || "cancelar"), { once: true });
+    ventana.showModal();
+  });
 }
 
 // ---------- 4. OTROS DATOS (los que añade el usuario) ----------
