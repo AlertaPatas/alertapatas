@@ -185,18 +185,24 @@ async function prepararMapaComunidad() {
 
 async function anadirZona() {
   if (zonas.length >= MAX_ZONAS) return;
-  let sitio = null;
-  if (zonas.length === 0) {
-    const u = await pedirUbicacion();   // está en js/conexion.js
-    if (u) sitio = [u.latitud, u.longitud];
-  }
-  if (!sitio) sitio = mapaComunidad ? [mapaComunidad.getCenter().lat, mapaComunidad.getCenter().lng] : CENTRO_ESPANA;
+  const primera = zonas.length === 0;
+  const sitio = mapaComunidad ? [mapaComunidad.getCenter().lat, mapaComunidad.getCenter().lng] : CENTRO_ESPANA;
   const usados = zonas.map((z) => z.nombre);
-  zonas.push({ nombre: NOMBRES_ZONA.find((n) => !usados.includes(n)) || "", latitud: redondear(sitio[0]),
-    longitud: redondear(sitio[1]), radio_km: 5 });
+  const zona = { nombre: NOMBRES_ZONA.find((n) => !usados.includes(n)) || "", latitud: redondear(sitio[0]),
+    longitud: redondear(sitio[1]), radio_km: 5 };
+  zonas.push(zona);
   zonaElegida = zonas.length - 1;
   pintarZonas();
   encuadrar();
+  // La primera zona la ponemos donde está la persona (sin esperar: si el navegador
+  // tarda en pedir permiso, la zona ya existe y se puede mover a mano)
+  if (primera) {
+    const u = await pedirUbicacion();   // está en js/conexion.js
+    if (u && zonas.includes(zona) && zona._punto) {
+      moverZona(zona, L.latLng(u.latitud, u.longitud));
+      encuadrar();
+    }
+  }
 }
 
 async function usarMiUbicacionComunidad() {
