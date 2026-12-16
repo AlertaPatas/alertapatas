@@ -285,6 +285,33 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .pagina-simple h1 { font-size: clamp(2rem, 5vw, 3rem); }
 .pagina-simple h2 { text-align: left; font-size: 1.4rem; margin-top: 1.5em; }
 .centrado { text-align: center; }
+/* ========== PREGUNTAS FRECUENTES (preguntas.html) ========== */
+/* Cada pregunta es una "pegatina" que se abre al pulsarla */
+.preguntas { display: grid; gap: 14px; }
+.pregunta {
+  background: var(--superficie); color: var(--texto);
+  border: var(--grosor) solid var(--borde); border-radius: var(--radio);
+  box-shadow: var(--sombra-peque);
+}
+.pregunta summary {
+  list-style: none; cursor: pointer; padding: 16px 52px 16px 20px; position: relative;
+  font-family: var(--letra-titulos); font-weight: 700; font-size: 1.1rem;
+}
+.pregunta summary::-webkit-details-marker { display: none; }
+/* El "+" de la derecha, que gira y se convierte en "×" al abrir */
+.pregunta summary::after {
+  content: "+"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; line-height: 24px; text-align: center; font-size: 1.3rem;
+  border: var(--grosor) solid var(--borde); border-radius: 50%;
+  background: var(--amarillo); color: var(--sobre-color); transition: transform 0.2s;
+}
+.pregunta[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+.pregunta[open] { box-shadow: var(--sombra); }
+.pregunta p { margin: 0; padding: 0 20px 18px; color: var(--gris); }
+.pregunta summary:focus-visible { outline: 3px solid var(--principal); outline-offset: 3px; border-radius: var(--radio); }
+.preguntas__final { margin-top: 48px; text-align: center; }
+.portada__dudas { margin-top: 28px; text-align: center; }
+
 .emoji-grande { font-size: 4rem; margin: 0; }
 
 /* ========== CUENTAS: entrar, crear cuenta y mi cuenta ========== */
