@@ -269,6 +269,7 @@ formComunidad.addEventListener("submit", async (e) => {
   }
   const boton = formComunidad.querySelector("button[type=submit]");
   boton.disabled = true;
+  const yaEraMiembro = !!(miembro && miembro.activo);   // para no dar la bienvenida cada vez que guarda
   // Si aquí no se pueden recibir notificaciones (casilla escondida), se deja como estaba:
   // quizá las tiene activadas en otro móvil.
   let porMovil = puedeRecibirNotificaciones() ? formComunidad.por_movil.checked : !!(miembro && miembro.por_movil);
@@ -286,7 +287,8 @@ formComunidad.addEventListener("submit", async (e) => {
   });
   boton.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
+  mostrarAviso(aviso, yaEraMiembro ? "Cambios guardados ✔"
+    : "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
   cargarComunidad();
 });
 

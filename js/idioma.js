@@ -652,6 +652,7 @@
     "Puedes tener como mucho 5 zonas.": "You can have up to 5 areas.",
     "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.": "We couldn't find your location. Move the pin on the map to your neighbourhood.",
     "No hemos podido saber dónde estás. Mueve el punto en el mapa.": "We couldn't find your location. Move the pin on the map.",
+    "Cambios guardados ✔": "Changes saved ✔",
     "Elige al menos una forma de recibir las alertas: email o móvil.": "Choose at least one way to get alerts: email or phone.",
     "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.":
       "🤝 Thank you! You're now a member of the AlertaPatas Community. We'll let you know if a pet goes missing near your areas.",
