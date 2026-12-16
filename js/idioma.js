@@ -628,6 +628,7 @@
     [/^📍 Hecho\. Buscamos a (.+) por la nueva zona( y avisamos a los miembros de la comunidad que estén cerca)?\.$/, (m, n, y) => "📍 Done. We're now searching for " + n + " in the new area" + (y ? " and alerting nearby community members" : "") + "."],
     [/^¿Buscar a (.+) por aquí\?\n\nAvisaremos a los miembros de la comunidad que estén cerca de este sitio\.$/, (m, n) => "Search for " + n + " around here?\n\nWe'll alert community members near this spot."],
     [/^🔎 Estamos buscando a (.+)$/, (m, n) => "🔎 We're looking for " + n],
+    [/^🏷️ Vuelve por patas · placa de (.+) \(PDF\)$/, (m, n) => "🏷️ Paws Back Home · " + n + "'s tag (PDF)"],
     [/^🏠 ¡Qué alegría! (.+) ya está en casa\.$/, (m, n) => "🏠 Wonderful! " + n + " is back home."],
     [/^¿Activar el modo búsqueda de (.+)\?$/, (m, n) => "Turn on search mode for " + n + "?"],
     [/^¿Activar el modo búsqueda de (.+)\?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus personas de confianza también\.$/, (m, n) => "Turn on search mode for " + n + "?\n\nAnyone who scans their tag will see you're looking for them, and so will your trusted people."],

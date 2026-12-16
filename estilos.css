@@ -462,7 +462,9 @@ span.etiqueta-perdida { cursor: default; }
 .modo-busqueda--activo .boton--verde { width: 100%; text-align: center; white-space: normal; }
 /* La foto de la mascota buscada lleva un borde rojo */
 .mascota--perdida .mascota__icono { border-color: var(--alerta); border-width: 4px; }
-/* En pantallas anchas, Editar y Placa se quedan arriba a la derecha también en búsqueda */
+/* Placas de cada mascota en "Para imprimir", encima de los otros PDF */
+#botones-placas:not(:empty) { margin-bottom: 16px; }
+/* En pantallas anchas, Editar se quedan arriba a la derecha también en búsqueda */
 @media (min-width: 561px) { .mascota--perdida .mascota__botones { grid-row: 1; grid-column: 3; } }
 .boton--alerta { background: var(--alerta); color: var(--sobre-color); }
 .boton--verde { background: var(--verde); color: var(--sobre-color); }

@@ -162,22 +162,31 @@ async function pintarMascotas() {
     editar.textContent = "Editar";
     editar.addEventListener("click", () => abrirFicha(m));
 
-    // Botón para descargar el PDF de su placa (está en js/pdfs.js)
-    const placa = document.createElement("button");
-    placa.className = "boton boton--pequeno boton--secundario";
-    placa.textContent = "🏷️ Placa";
-    placa.title = "Descargar el diseño de su placa con QR (PDF)";
-    placa.addEventListener("click", () => pdfPlaca(m));
-
     const botones = document.createElement("div");
     botones.className = "mascota__botones";
-    botones.append(editar, placa);
+    botones.append(editar);
 
-    // En casa: Editar y Placa, y debajo la línea "🏠 En casa · ¿Se ha perdido?"
-    // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar y Placa al final
+    // En casa: Editar, y debajo la línea "🏠 En casa · ¿Se ha perdido?"
+    // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar al final
     if (m.modo_perdida) tarjeta.append(icono, texto, barraModoBusqueda(m), botones);
     else tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
     lista.append(tarjeta);
+  });
+  pintarBotonesPlacas();
+}
+
+// En "🖨️ Para imprimir": un botón por mascota para descargar el PDF de su placa (js/pdfs.js)
+function pintarBotonesPlacas() {
+  const caja = document.getElementById("botones-placas");
+  caja.innerHTML = "";
+  mascotas.forEach((m) => {
+    const placa = document.createElement("button");
+    placa.type = "button";
+    placa.className = "boton boton--pequeno boton--secundario";
+    placa.textContent = "🏷️ Vuelve por patas · placa de " + m.nombre + " (PDF)";
+    placa.title = "Descargar el diseño de su placa con QR (PDF)";
+    placa.addEventListener("click", () => pdfPlaca(m));
+    caja.append(placa);
   });
 }
 
