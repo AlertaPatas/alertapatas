@@ -200,7 +200,7 @@ async function pintarMascotas() {
 
 // Comparte la página de su placa: con el modo perdida activado funciona como cartel de "se busca"
 async function compartirPerdida(m, deOtraPersona = false) {
-  const enlace = DOMINIO + "/p/" + m.codigo_placa;   // DOMINIO está en js/pdfs.js
+  const enlace = DOMINIO + "/p/" + m.codigo_placa + "?desde=enlace";   // DOMINIO está en js/pdfs.js · "desde": no cuenta como escaneo
   const texto = "🔎 Estamos buscando a " + m.nombre + ". Si ves a " + m.nombre + ", entra aquí para " +
     (deOtraPersona ? "avisar a su familia:" : "avisarme:");
   if (navigator.share) {

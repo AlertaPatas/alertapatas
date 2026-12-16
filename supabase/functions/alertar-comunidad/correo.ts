@@ -41,7 +41,7 @@ export function prepararNotificacion({ tipo, mascota, distanciaKm }: Datos) {
   return {
     titulo: emoji + " Se busca a " + mascota.nombre,
     cuerpo: "Se ha perdido " + distanciaEnTexto(distanciaKm) + ". Si le ves, toca aquí para avisar a su familia.",
-    url: "/p/" + mascota.codigo_placa,
+    url: "/p/" + mascota.codigo_placa + "?desde=alerta",
     etiqueta: "comunidad-" + mascota.codigo_placa,
   };
 }
@@ -49,7 +49,7 @@ export function prepararNotificacion({ tipo, mascota, distanciaKm }: Datos) {
 export function prepararCorreo(datos: Datos) {
   const { tipo, mascota, foto } = datos;
   const nombre = limpio(mascota.nombre);
-  const enlace = WEB + "/p/" + mascota.codigo_placa;
+  const enlace = WEB + "/p/" + mascota.codigo_placa + "?desde=alerta";   // así no cuenta como "han escaneado la placa"
   const n = prepararNotificacion(datos);
 
   const intro = tipo === "en_casa"

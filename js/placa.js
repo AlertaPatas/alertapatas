@@ -24,8 +24,12 @@ async function empezar() {
   }
   ficha = data;
   pintar();
-  // Si está perdida, el dueño recibe un aviso de que alguien ha escaneado la placa
-  bd.rpc("registrar_escaneo", { p_codigo: codigo }).then(() => {}); // (sin .then no se envía)
+  // Si está perdida, el dueño recibe un aviso de que alguien ha escaneado la placa.
+  // Si se llega desde un enlace (alerta de la comunidad, compartir…) lleva "?desde=…"
+  // y no es un escaneo de verdad: no avisamos.
+  if (!new URLSearchParams(location.search).has("desde")) {
+    bd.rpc("registrar_escaneo", { p_codigo: codigo }).then(() => {}); // (sin .then no se envía)
+  }
 }
 
 // (desdeCuando está en js/conexion.js)
