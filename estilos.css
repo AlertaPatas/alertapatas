@@ -38,9 +38,12 @@
   --letra-texto: "DM Sans", system-ui, sans-serif;
 }
 
-/* ========== PALETA DE COLORES: MODO OSCURO (automático) ========== */
+/* ========== PALETA DE COLORES: MODO OSCURO ========== */
+/* Se usa sola si el móvil u ordenador está en modo oscuro, salvo que la persona
+   haya elegido "claro" con el botón ☀️/🌙 (data-tema="claro" en <html>).
+   Con el botón en "oscuro" (data-tema="oscuro") se usa siempre. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="claro"]) {
     --fondo: #15131c;
     --superficie: #221f2b;
     --suave: #1b1823;
@@ -59,8 +62,30 @@
     --error-fondo: #3a1f22; --error-texto: #ffb3a6;
     --nota-fondo: #3a3115;  --nota-texto: #ffe28a;
   }
-  .pasos, .pie { border-top: var(--grosor) solid var(--linea); }
+  :root:not([data-tema="claro"]) .pasos, :root:not([data-tema="claro"]) .pie { border-top: var(--grosor) solid var(--linea); }
 }
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+    --fondo: #15131c;
+    --superficie: #221f2b;
+    --suave: #1b1823;
+    --texto: #f4f0ff;
+    --gris: #b8b2c9;
+    --borde: #f4f0ff;
+    --sombra-color: #7b66ff;
+    --linea: #3a3548;
+
+    --principal: #9d8aff;
+    --sobre-principal: #15131c;
+    --lila: #4a3f80;
+    --sobre-color: #161616;
+
+    --ok-fondo: #16302a;  --ok-texto: #8ff0c4;
+    --error-fondo: #3a1f22; --error-texto: #ffb3a6;
+    --nota-fondo: #3a3115;  --nota-texto: #ffe28a;
+}
+:root[data-tema="oscuro"] .pasos, :root[data-tema="oscuro"] .pie { border-top: var(--grosor) solid var(--linea); }
+:root[data-tema="claro"] { color-scheme: light; }
 
 /* Nombres antiguos de colores, por si algún trozo de código aún los usa */
 :root {
@@ -509,7 +534,14 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 }
 .aviso-item--nuevo { cursor: pointer; }
 
-/* ========== BOTÓN DE IDIOMA (bandera ES / EN) ========== */
+/* ========== BOTONES DE TEMA (sol/luna) Y DE IDIOMA (bandera ES / EN) ========== */
+.boton-tema {
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; padding: 0; cursor: pointer;
+  color: var(--texto); background: var(--superficie);
+  border: 2px solid var(--borde); border-radius: 50%;
+}
+.boton-tema:hover { background: var(--suave); }
 .boton-idioma {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
   font: 700 0.9rem/1 var(--letra-texto); color: var(--texto);
@@ -520,3 +552,20 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .boton-idioma:hover { background: var(--suave); }
 /* Que las etiquetas y botones de la tarjeta de mascota no se partan en dos líneas */
 .etiqueta-perdida, .mascota__botones .boton { white-space: nowrap; }
+
+/* En el móvil, la cabecera tiene que caber entera: logo, ☀️/🌙, bandera y botones */
+@media (max-width: 480px) {
+  .cabecera .contenedor { width: 94%; }
+  .cabecera__dentro { gap: 6px; }
+  .cabecera__botones { gap: 4px; }
+  .cabecera__botones .boton { white-space: nowrap; }
+  .logo__huella { display: none; }
+  .boton-tema { width: 34px; height: 34px; }
+  .boton-idioma { min-height: 34px; padding: 4px 6px; }
+  .cabecera__botones .boton--pequeno { padding: 5px 8px; font-size: 0.85rem; }
+}
+@media (max-width: 350px) {
+  .cabecera .contenedor { width: 96%; }
+  .logo { font-size: 1rem; }
+  .cabecera__botones .boton--pequeno { padding: 5px 6px; font-size: 0.8rem; }
+}

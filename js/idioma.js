@@ -1,5 +1,6 @@
 /*
-  idioma.js: el botón de la banderita para cambiar entre español e inglés.
+  idioma.js: el botón de la banderita para cambiar entre español e inglés
+  y el botón ☀️/🌙 para cambiar entre modo claro y oscuro.
 
   · El español es el idioma por defecto. La web está escrita en español.
   · Si la persona elige inglés, lo recordamos en su navegador (localStorage)
@@ -48,7 +49,52 @@
       location.reload();
     });
     caja.prepend(boton);
+    ponerBotonTema(caja);
   }
+
+  // ---------- 1b. El botón ☀️/🌙 para cambiar entre modo claro y oscuro ----------
+  // Si nunca se ha pulsado, la web sigue al móvil u ordenador (automático).
+  // Al pulsarlo, guardamos la elección en el navegador ("alertapatas-tema").
+  const SOL = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+  const LUNA = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+  const sistemaOscuro = window.matchMedia("(prefers-color-scheme: dark)");
+  const temaActual = () => document.documentElement.dataset.tema || (sistemaOscuro.matches ? "oscuro" : "claro");
+
+  function pintarBotonTema(boton) {
+    const oscuro = temaActual() === "oscuro";
+    // Enseña el icono del modo al que vas a cambiar
+    boton.innerHTML = oscuro ? SOL : LUNA;
+    const texto = idioma === "en"
+      ? (oscuro ? "Switch to light mode" : "Switch to dark mode")
+      : (oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+    boton.setAttribute("aria-label", texto);
+    boton.title = texto;
+    // Color de la barra del navegador en el móvil
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      m.content = document.documentElement.dataset.tema
+        ? (oscuro ? "#15131c" : "#fdf3e1")
+        : (m.media.includes("dark") ? "#15131c" : "#fdf3e1");
+    });
+  }
+
+  function ponerBotonTema(caja) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.id = "boton-tema";
+    boton.className = "boton-tema";
+    boton.dataset.sinTraducir = "";
+    boton.addEventListener("click", () => {
+      const nuevo = temaActual() === "oscuro" ? "claro" : "oscuro";
+      document.documentElement.dataset.tema = nuevo;
+      try { localStorage.setItem("alertapatas-tema", nuevo); } catch (e) {}
+      pintarBotonTema(boton);
+    });
+    // Si no ha elegido nada y cambia el modo del móvil, el icono se actualiza
+    sistemaOscuro.addEventListener("change", () => pintarBotonTema(boton));
+    pintarBotonTema(boton);
+    caja.prepend(boton);
+  }
+
   ponerBoton();
 
   if (idioma !== "en") return;   // En español no hay nada más que hacer
