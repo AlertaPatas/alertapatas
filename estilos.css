@@ -243,6 +243,7 @@ section { padding: 80px 0; }
 
 /* ========== 5. LISTA DE ESPERA ========== */
 .espera__texto { text-align: center; color: var(--gris); margin-bottom: 32px; }
+.espera__boton { text-align: center; margin-bottom: 24px; }
 .formulario {
   background: var(--superficie);
   padding: 36px;
