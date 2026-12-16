@@ -105,7 +105,7 @@
         <form id="form-persona" class="formulario formulario--compacto" hidden>
           <h3>Nueva persona de confianza</h3>
           <label>Nombre <input type="text" name="nombre" required maxlength="80"></label>
-          <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: hermana, vecino, amiga"></label>
+          <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: familia, vecindario, amistad"></label>
           <label>Email <input type="email" name="email" maxlength="120"></label>
           <label>Teléfono <small>(para mandarle la invitación por WhatsApp)</small> <input type="tel" name="telefono" maxlength="30"></label>
           <p class="grupo__nota">Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada.
@@ -134,7 +134,7 @@
           <p id="ver-ficha-mensaje" class="ficha-perdida__mensaje" hidden></p>
           <div class="botones">
             <a id="boton-llamar-dueno" class="boton boton--pequeno" hidden></a>
-            <button type="button" id="boton-compartir-ver" class="boton boton--pequeno boton--secundario">📣 Compartir para ayudar a encontrarle</button>
+            <button type="button" id="boton-compartir-ver" class="boton boton--pequeno boton--secundario">📣 Compartir para ayudar en la búsqueda</button>
           </div>
         </div>
         <div id="ver-ficha-fotos" class="fotos"></div>
@@ -150,21 +150,21 @@
 
       <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
         Al lado de cada dato hay un botón que dice QUIÉN puede verlo:
-          👀 Todos      → cualquiera que escanee la placa
+          👀 Público    → cualquiera que escanee la placa
           🔒 Confianza  → solo tus personas de confianza
         Al pulsarlo cambia de uno a otro. -->
       <form id="form-mascota" class="formulario" hidden>
         <h2 id="titulo-ficha">Nueva mascota</h2>
-        <p class="grupo__nota">Pulsa <span class="quien quien--ejemplo">👀 Todos</span> o
+        <p class="grupo__nota">Pulsa <span class="quien quien--ejemplo">👀 Público</span> o
           <span class="quien quien--ejemplo quien--confianza">🔒 Confianza</span> para elegir quién puede ver cada dato.
-          No pongas nunca tu dirección en un dato visible para todos.</p>
+          No pongas nunca tu dirección en un dato visible para cualquiera.</p>
 
         <div class="campo">
-          <div class="campo__cabecera"><label for="f-nombre">Nombre</label><span class="quien quien--fijo">👀 Todos</span></div>
+          <div class="campo__cabecera"><label for="f-nombre">Nombre</label><span class="quien quien--fijo">👀 Público</span></div>
           <input id="f-nombre" type="text" name="nombre" required maxlength="60">
         </div>
         <div class="campo">
-          <div class="campo__cabecera"><label for="f-especie">Especie</label><span class="quien quien--fijo">👀 Todos</span></div>
+          <div class="campo__cabecera"><label for="f-especie">Especie</label><span class="quien quien--fijo">👀 Público</span></div>
           <select id="f-especie" name="especie">
             <!-- La lista de especies la rellena js/mi-cuenta.js -->
           </select>
@@ -187,12 +187,12 @@
           <input id="f-fecha_nacimiento" type="date" name="fecha_nacimiento">
         </div>
         <div class="campo">
-          <div class="campo__cabecera"><label for="f-senas">Color y señas para reconocerla</label><button type="button" class="quien" data-campo="senas"></button></div>
+          <div class="campo__cabecera"><label for="f-senas">Color y señas para reconocer a tu mascota</label><button type="button" class="quien" data-campo="senas"></button></div>
           <textarea id="f-senas" name="senas" rows="2" maxlength="500" placeholder="Ej.: marrón con una mancha blanca en el pecho"></textarea>
         </div>
         <div class="campo">
           <div class="campo__cabecera"><label for="f-alergias">Alergias</label><button type="button" class="quien" data-campo="alergias"></button></div>
-          <textarea id="f-alergias" name="alergias" rows="2" maxlength="500" placeholder="Ej.: alérgico al pollo"></textarea>
+          <textarea id="f-alergias" name="alergias" rows="2" maxlength="500" placeholder="Ej.: alergia al pollo"></textarea>
         </div>
         <div class="campo">
           <div class="campo__cabecera"><label for="f-veterinario_nombre">Veterinario (nombre o clínica)</label><button type="button" class="quien" data-campo="veterinario_nombre"></button></div>
@@ -239,17 +239,17 @@
           <legend>🏷️ Su placa con QR</legend>
           <label class="opcion interruptor">
             <input type="checkbox" name="modo_perdida">
-            <span><strong>Modo perdida</strong>: actívalo si se ha perdido.</span>
+            <span><strong>Modo búsqueda</strong>: actívalo si se ha perdido.</span>
           </label>
           <div class="campo">
-            <label for="f-mensaje_perdida">Mensaje si se pierde <small>(solo se ve en modo perdida)</small></label>
+            <label for="f-mensaje_perdida">Mensaje si se pierde <small>(solo se ve en modo búsqueda)</small></label>
             <textarea id="f-mensaje_perdida" name="mensaje_perdida" rows="2" maxlength="500"
-              placeholder="Ej.: Se perdió en el parque del Retiro. Es miedoso, no le persigas. ¡Gracias!"></textarea>
+              placeholder="Ej.: Se perdió en el parque del Retiro. Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!"></textarea>
           </div>
           <div class="campo">
             <label for="f-telefono_en_placa">¿Cuándo enseña la placa tu teléfono?</label>
             <select id="f-telefono_en_placa" name="telefono_en_placa">
-              <option value="perdida">Solo en modo perdida</option>
+              <option value="perdida">Solo en modo búsqueda</option>
               <option value="siempre">Siempre</option>
               <option value="nunca">Nunca (solo el botón de aviso)</option>
             </select>

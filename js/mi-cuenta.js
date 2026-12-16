@@ -28,7 +28,7 @@ const VISIBILIDAD_POR_DEFECTO = {
   veterinario_nombre: "todos", veterinario_telefono: "todos",
   fecha_nacimiento: "confianza", dieta: "confianza", cuidados: "confianza", medicacion: "confianza",
 };
-const TEXTO_QUIEN = { todos: "👀 Todos", confianza: "🔒 Confianza" };
+const TEXTO_QUIEN = { todos: "👀 Público", confianza: "🔒 Confianza" };
 
 // ---------- Rellenar la lista de especies ----------
 const selectEspecie = formMascota.especie;
@@ -160,8 +160,8 @@ async function pintarMascotas() {
     const etiqueta = document.createElement("button");
     etiqueta.type = "button";
     etiqueta.className = "etiqueta-perdida" + (m.modo_perdida ? " etiqueta-perdida--activa" : "");
-    etiqueta.textContent = m.modo_perdida ? "🚨 Perdida" : "🏠 En casa";
-    etiqueta.title = m.modo_perdida ? "Pulsa si ya ha aparecido" : "Pulsa para activar el modo perdida";
+    etiqueta.textContent = m.modo_perdida ? "🔎 Modo búsqueda" : "🏠 En casa";
+    etiqueta.title = m.modo_perdida ? "Pulsa si ya ha aparecido" : "Pulsa para activar el modo búsqueda";
     etiqueta.setAttribute("aria-pressed", m.modo_perdida);
     etiqueta.addEventListener("click", () => cambiarModoPerdida(m, etiqueta));
     texto.append(etiqueta);
@@ -187,7 +187,7 @@ async function pintarMascotas() {
       const compartir = document.createElement("button");
       compartir.className = "boton boton--pequeno";
       compartir.textContent = "📣 Compartir";
-      compartir.title = "Comparte su página en WhatsApp o redes para que más gente le busque";
+      compartir.title = "Comparte su página en WhatsApp o redes para que más gente ayude a buscar";
       compartir.addEventListener("click", () => compartirPerdida(m));
       botones.append(compartir);
     }
@@ -199,10 +199,10 @@ async function pintarMascotas() {
 // Comparte la página de su placa: con el modo perdida activado funciona como cartel de "se busca"
 async function compartirPerdida(m, deOtraPersona = false) {
   const enlace = DOMINIO + "/p/" + m.codigo_placa;   // DOMINIO está en js/pdfs.js
-  const texto = "🚨 " + m.nombre + " se ha perdido. Si lo ves, entra aquí para " +
+  const texto = "🔎 Estamos buscando a " + m.nombre + ". Si ves a " + m.nombre + ", entra aquí para " +
     (deOtraPersona ? "avisar a su familia:" : "avisarme:");
   if (navigator.share) {
-    try { await navigator.share({ title: m.nombre + " se ha perdido", text: texto, url: enlace }); } catch {}
+    try { await navigator.share({ title: "Estamos buscando a " + m.nombre, text: texto, url: enlace }); } catch {}
   } else {
     window.open("https://wa.me/?text=" + encodeURIComponent(texto + " " + enlace), "_blank");
   }
@@ -211,14 +211,14 @@ async function compartirPerdida(m, deOtraPersona = false) {
 // Activa o desactiva el modo perdida desde la lista
 async function cambiarModoPerdida(m, etiqueta) {
   const activar = !m.modo_perdida;
-  if (activar && !confirm("¿Activar el modo perdida de " + m.nombre + "?")) return;
+  if (activar && !confirm("¿Activar el modo búsqueda de " + m.nombre + "?")) return;
   etiqueta.disabled = true;
   const { error } = await bd.from("mascotas").update({ modo_perdida: activar }).eq("id", m.id);
   etiqueta.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, activar
-    ? "🚨 Modo perdida activado para " + m.nombre + ". ¡Ojalá aparezca pronto!"
-    : "🏠 ¡Qué bien! " + m.nombre + " ya no está en modo perdida.");
+    ? "🔎 Modo búsqueda activado para " + m.nombre + ". ¡Ojalá aparezca pronto!"
+    : "🏠 ¡Qué bien! " + m.nombre + " ya no está en modo búsqueda.");
   cargarMascotas();
 }
 

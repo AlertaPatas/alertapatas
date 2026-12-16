@@ -119,7 +119,7 @@ formPersona.addEventListener("submit", async (e) => {
   const { error } = await bd.from("personas_confianza").insert(datos);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   formPersona.hidden = true;
-  mostrarAviso(aviso, "¡" + datos.nombre + " añadida! Ahora mándale la invitación con uno de los botones.");
+  mostrarAviso(aviso, datos.nombre + " ya está en tu lista. Ahora mándale la invitación con uno de los botones.");
   cargarPersonas();
 });
 
@@ -140,8 +140,8 @@ async function cargarCuidadas() {
     const icono = crear("div", "mascota__icono", emojiDeEspecie(m.especie));
     const texto = crear("div");
     texto.append(crear("h3", "", m.nombre));
-    texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su propietario")));
-    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "🚨 Perdida"));
+    texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su familia")));
+    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "🔎 Modo búsqueda"));
     const ver = crear("button", "boton boton--pequeno boton--secundario", "Ver ficha");
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));
@@ -168,7 +168,7 @@ async function verFicha(m) {
   document.getElementById("ver-ficha-titulo").textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
   const dueno = m.propietarios || {};
   document.getElementById("ver-ficha-dueno").textContent =
-    "Mascota de " + (dueno.nombre || "su propietario") + (dueno.telefono ? " · Tel. " + dueno.telefono : "");
+    "Mascota de " + (dueno.nombre || "su familia") + (dueno.telefono ? " · Tel. " + dueno.telefono : "");
 
   // Si está perdida: desde cuándo, el mensaje del dueño, llamarle y compartir
   const bloquePerdida = document.getElementById("ver-ficha-perdida");
@@ -181,7 +181,7 @@ async function verFicha(m) {
     const llamar = document.getElementById("boton-llamar-dueno");
     llamar.hidden = !dueno.telefono;
     if (dueno.telefono) {
-      llamar.textContent = "📞 Llamar a " + (dueno.nombre || "su propietario");
+      llamar.textContent = "📞 Llamar a " + (dueno.nombre || "su familia");
       llamar.href = "tel:" + dueno.telefono.replace(/[^\d+]/g, "");
     }
     document.getElementById("boton-compartir-ver").onclick = () => compartirPerdida(m, true);
