@@ -275,7 +275,7 @@
     "Copiar enlace": "Copy link",
     "¡Copiado!": "Copied!",
     "Copia este enlace:": "Copy this link:",
-    "Mascotas que cuidas": "Pets you look after",
+    "Mascotas que te confían": "Pets entrusted to you",
     "Te han elegido como persona de confianza. Puedes ver toda su información.": "You've been chosen as a trusted person. You can see all their information.",
     "Ver ficha": "View profile",
     "Compartir": "Share",
