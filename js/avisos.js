@@ -153,7 +153,7 @@ function botonIcono(icono, texto, clase = "") {
   return boton;
 }
 
-// Botón "Borrar todos" junto al título "Avisos": borra tus avisos y quita de tu lista
+// Botón "Borrar todas" junto al título "Alertas": borra tus avisos y quita de tu lista
 // los de las mascotas que te confían (a sus dueños no les afecta)
 document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
   if (avisos.length === 0) return;

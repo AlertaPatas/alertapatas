@@ -374,7 +374,7 @@
     "🔔 Alertas": "🔔 Alerts",
     "🔔 ¿Te avisamos al momento, aunque estés en otra pestaña o app?": "🔔 Shall we alert you straight away, even if you're in another tab or app?",
     "Activar notificaciones": "Turn on notifications",
-    "🗑️ Borrar todos": "🗑️ Delete all",
+    "🗑️ Borrar todas": "🗑️ Delete all",
     "🖨️ Para imprimir": "🖨️ To print",
     "🏠 Salir por patas · placa para puerta (PDF)": "🏠 Paws to Safety · door plaque (PDF)",
     "🔑 Patas en buenas manos · tarjeta de emergencia (PDF)": "🔑 In Good Paws · emergency card (PDF)",
