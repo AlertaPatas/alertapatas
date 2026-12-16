@@ -14,7 +14,7 @@ export type Datos = {
   aviso: Aviso;
   mascota: string | null;        // nombre de la mascota (avisos de placa)
   propietario: string | null;    // nombre del propietario
-  paraPropietario: boolean;      // true = el email es para el dueño; false = persona de confianza
+  paraPropietario: boolean;      // true = el email es para el dueño; false = contacto de confianza
 };
 
 const WEB = "https://alertapatas.es";
@@ -41,7 +41,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
       : "🚨 Alerta urgente: " + dueno + " necesita tu ayuda";
     titulo = paraPropietario ? "Alguien ha usado tu tarjeta" : dueno + " necesita tu ayuda";
     intro = paraPropietario
-      ? "Alguien ha escaneado tu tarjeta de AlertaPatas y ha avisado a tus personas de confianza."
+      ? "Alguien ha escaneado tu tarjeta de AlertaPatas y ha avisado a tus contactos de confianza."
       : "Alguien ha escaneado la tarjeta de AlertaPatas de " + dueno +
         " para avisar de que le ha pasado algo. Sus mascotas pueden necesitar que alguien las cuide.";
   } else {
@@ -82,7 +82,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
     </p>
     <p style="font-size:13px; line-height:1.5; color:#5b6178; margin:0;">Recibes este email porque ${paraPropietario
       ? "tienes una cuenta en AlertaPatas"
-      : "eres persona de confianza de " + limpio(dueno) + " en AlertaPatas"}. Si es una emergencia, llama al 112.</p>
+      : "eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas"}. Si es una emergencia, llama al 112.</p>
   </div>
   <p style="text-align:center; font-size:12px; color:#5b6178; margin:16px 0 0;">AlertaPatas · Tu mascota, protegida pase lo que pase</p>
 </div>`;

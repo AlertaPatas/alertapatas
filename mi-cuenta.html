@@ -100,15 +100,15 @@
 
       </div>
 
-      <!-- ===== APARTADO 3: 🤝 CONTACTOS (personas de confianza) ===== -->
+      <!-- ===== APARTADO 3: 🤝 CONTACTOS (contactos de confianza) ===== -->
       <div class="apartado" id="apartado-confianza" hidden>
         <!-- ========== 1b. TUS PERSONAS DE CONFIANZA ========== -->
         <section class="bloque" id="bloque-confianza">
           <div class="bloque__titulo">
-            <h2>Tus personas de confianza</h2>
-            <button id="boton-anadir-persona" class="boton boton--pequeno">+ Añadir persona</button>
+            <h2>Tus contactos de confianza</h2>
+            <button id="boton-anadir-persona" class="boton boton--pequeno">+ Añadir contacto</button>
           </div>
-          <p class="texto-suave">Para cada persona eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
+          <p class="texto-suave">Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
             como 🔒 Confianza) y será a quien avisemos si te pasa algo.</p>
           <p id="sin-personas" class="texto-suave" hidden>Todavía no has añadido a nadie.</p>
           <!-- Aquí js/confianza.js pinta una tarjeta por cada persona -->
@@ -116,7 +116,7 @@
 
           <!-- Formulario para añadir a una persona -->
           <form id="form-persona" class="formulario formulario--compacto" hidden>
-            <h3>Nueva persona de confianza</h3>
+            <h3>Nuevo contacto de confianza</h3>
             <label>Nombre <input type="text" name="nombre" required maxlength="80"></label>
             <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: familia, vecindario, amistad"></label>
             <label>Email <input type="email" name="email" maxlength="120"></label>
@@ -137,7 +137,7 @@
         <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
         <section class="bloque" id="bloque-cuidadas" hidden>
           <h2>Mascotas que te confían</h2>
-          <p class="texto-suave">Te han elegido como persona de confianza. Puedes ver toda su información.
+          <p class="texto-suave">Te han elegido como contacto de confianza. Puedes ver toda su información.
             Si un día no puedes seguir cuidando de alguna, pulsa «Dejar de cuidar» y avisaremos a su familia.</p>
           <div id="lista-cuidadas" class="mascotas"></div>
         </section>
@@ -260,7 +260,7 @@
       </div>
 
       <!-- Fichas que se abren a pantalla completa (tapan el apartado mientras están abiertas) -->
-      <!-- ========== 1d. FICHA PARA LEER (persona de confianza) ========== -->
+      <!-- ========== 1d. FICHA PARA LEER (contacto de confianza) ========== -->
       <section class="bloque formulario" id="ver-ficha" hidden>
         <h2 id="ver-ficha-titulo"></h2>
         <p id="ver-ficha-dueno" class="texto-suave"></p>
@@ -287,7 +287,7 @@
       <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
         Al lado de cada dato hay un botón que dice QUIÉN puede verlo:
           👀 Público    → cualquiera que escanee la placa
-          🔒 Confianza  → solo tus personas de confianza
+          🔒 Confianza  → solo tus contactos de confianza
         Al pulsarlo cambia de uno a otro. -->
       <form id="form-mascota" class="formulario" hidden>
         <h2 id="titulo-ficha">Nueva mascota</h2>
@@ -372,10 +372,10 @@
 
         <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
         <fieldset class="grupo" id="ficha-confianza">
-          <legend>🤝 Sus personas de confianza</legend>
+          <legend>🤝 Sus contactos de confianza</legend>
           <p class="grupo__nota">Verán su ficha completa y les avisaremos si te pasa algo.</p>
           <div id="ficha-confianza-lista" class="opciones-fila"></div>
-          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes personas de confianza. Puedes añadirlas en «Tus personas de confianza».</p>
+          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Puedes añadirlos en «Tus contactos de confianza».</p>
         </fieldset>
 
         <!-- Lo que enseña la placa (el QR del collar) -->
@@ -424,7 +424,7 @@
       <form id="form-busqueda" class="formulario">
         <h2 id="busqueda-titulo-activar">🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span></h2>
         <h2 id="busqueda-titulo-mover" hidden>📍 Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
-        <p id="busqueda-intro" class="grupo__nota">Quien escanee su placa verá que le estás buscando, y tus personas de confianza también.</p>
+        <p id="busqueda-intro" class="grupo__nota">Quien escanee su placa verá que le estás buscando, y tus contactos de confianza también.</p>
         <p><strong>¿Dónde le viste por última vez?</strong>
           Toca el mapa o arrastra el punto hasta ese sitio.</p>
         <div id="busqueda-mapa" class="mapa-vecinos"></div>

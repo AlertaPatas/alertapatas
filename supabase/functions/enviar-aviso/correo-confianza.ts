@@ -1,4 +1,4 @@
-// correo-confianza.ts: email para el dueño cuando una persona de confianza
+// correo-confianza.ts: email para el dueño cuando un contacto de confianza
 // deja de cuidar de una de sus mascotas (alerta "confianza_baja", SQL 11).
 // Está aparte de correo.ts para no mezclarlo con los avisos de placa y tarjeta.
 
@@ -8,13 +8,13 @@ function limpio(texto: string): string {
   return texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }
 
-// persona: nombre de la persona de confianza (va en aviso.mensaje) · mascota: nombre de la mascota
+// persona: nombre del contacto de confianza (va en aviso.mensaje) · mascota: nombre de la mascota
 export function prepararCorreoConfianza(persona: string | null, mascota: string | null) {
-  const quien = persona || "Una de tus personas de confianza";
+  const quien = persona || "Uno de tus contactos de confianza";
   const nombre = mascota || "una de tus mascotas";
   const asunto = "🤝 " + quien + " ya no puede cuidar de " + nombre;
-  const titulo = nombre + " necesita otra persona de confianza";
-  const intro = quien + " nos ha pedido dejar de ser persona de confianza de " + nombre +
+  const titulo = nombre + " necesita otro contacto de confianza";
+  const intro = quien + " nos ha pedido dejar de ser contacto de confianza de " + nombre +
     ". ¡Gracias por el tiempo que ha estado ahí! Para que " + nombre +
     " siga bien cuidada si algún día te pasa algo, elige a otra persona en su ficha.";
 

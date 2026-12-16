@@ -21,7 +21,7 @@ const GRAFICAS = [
   { titulo: "Alertas enviadas a la Comunidad", tipo: "alerta_comunidad" },
   { titulo: "Miembros nuevos de la Comunidad", tipo: "miembro_nuevo" },
   { titulo: "Avisos de accidente (tarjeta)", tipo: "aviso_accidente" },
-  { titulo: "Personas de confianza que aceptan", tipo: "invitacion_aceptada" },
+  { titulo: "Contactos de confianza que aceptan", tipo: "invitacion_aceptada" },
 ];
 
 // ---------- 1. ¿PUEDE ENTRAR? ----------
@@ -62,7 +62,7 @@ function pintarResumen(r) {
       terminadas ? "De " + n(terminadas) + " búsquedas respondidas" +
         (r.horas_mediana != null ? " · mitad en menos de " + n(r.horas_mediana) + " h" : "")
       : "Se cuenta desde hoy, al quitar el modo búsqueda"],
-    ["Personas de confianza", n(r.confianza_aceptadas), n(r.confianza_pendientes) + " invitaciones sin aceptar"],
+    ["Contactos de confianza", n(r.confianza_aceptadas), n(r.confianza_pendientes) + " invitaciones sin aceptar"],
     ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta Patas en buenas manos"],
     ["Comunidad AlertaPatas", n(r.miembros), n(r.miembros_sin_mascota) + " miembros sin mascota"],
     ["Zonas de la Comunidad", n(r.zonas), r.radio_medio != null ? "Radio medio " + n(r.radio_medio) + " km" : "Todavía ninguna"],

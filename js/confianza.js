@@ -1,16 +1,16 @@
 /*
-  confianza.js: personas de confianza en mi-cuenta.html
+  confianza.js: contactos de confianza en mi-cuenta.html
   1. El propietario añade personas y les manda un enlace de invitación
      Para cada persona se elige qué mascotas cuida (SQL 11: tabla confianza_mascotas)
   2. "Mascotas que te confían": si a ti te han elegido, ves sus fichas completas
      y puedes dejar de cuidar una mascota o todas (su familia recibe una alerta)
-  3. En la ficha de cada mascota: qué personas de confianza la cuidan
+  3. En la ficha de cada mascota: qué contactos de confianza la cuidan
   (usa "bd", "usuarioId" y "aviso", que están en conexion.js y mi-cuenta.js)
 */
 const formPersona = document.getElementById("form-persona");
-let personas = [];   // tus personas de confianza
+let personas = [];   // tus contactos de confianza
 let cuidadas = [];   // mascotas de otros que cuidas
-let misPapeles = [];  // personas_confianza en las que la persona de confianza eres tú
+let misPapeles = [];  // personas_confianza en las que el contacto de confianza eres tú
 
 // "Rayo, Luna y Toby"
 function listaNombres(nombres) {
@@ -29,7 +29,7 @@ function enlaceInvitacion(persona) {
 function textoInvitacion(persona) {
   const nombres = mascotas.filter((m) => mascotasDe(persona).includes(m.id)).map((m) => m.nombre);
   const deQuien = nombres.length ? "de " + listaNombres(nombres) : "de mis mascotas";
-  return "¡Hola " + persona.nombre + "! Te he elegido como persona de confianza en AlertaPatas " +
+  return "¡Hola " + persona.nombre + "! Te he elegido como contacto de confianza en AlertaPatas " +
     "para que puedas cuidar " + deQuien + " si algún día me pasa algo. Acepta aquí: " + enlaceInvitacion(persona);
 }
 
@@ -108,7 +108,7 @@ function pintarPersonas() {
       if (p.email) {
         const email = crear("a", "boton boton--pequeno boton--secundario", "Enviar por email");
         email.href = "mailto:" + encodeURIComponent(p.email) +
-          "?subject=" + encodeURIComponent("Te he elegido como persona de confianza en AlertaPatas") +
+          "?subject=" + encodeURIComponent("Te he elegido como contacto de confianza en AlertaPatas") +
           "&body=" + encodeURIComponent(textoInvitacion(p));
         acciones.append(email);
       }
@@ -129,10 +129,10 @@ function pintarPersonas() {
     const quitar = crear("button", "enlace enlace--peligro", "Quitar");
     quitar.type = "button";
     quitar.addEventListener("click", async () => {
-      if (!confirm("¿Quitar a " + p.nombre + " de tus personas de confianza? Dejará de ver tus mascotas.")) return;
+      if (!confirm("¿Quitar a " + p.nombre + " de tus contactos de confianza? Dejará de ver tus mascotas.")) return;
       const { error } = await bd.from("personas_confianza").delete().eq("id", p.id);
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
-      mostrarAviso(aviso, p.nombre + " ya no es persona de confianza.");
+      mostrarAviso(aviso, p.nombre + " ya no es contacto de confianza.");
       cargarPersonas();
     });
     acciones.append(quitar);
@@ -148,7 +148,7 @@ async function cambiarMascotaDePersona(p, m, casilla) {
   if (!casilla.checked && suyas.length === 1 && suyas[0] === m.id) {
     casilla.checked = true;
     return mostrarAviso(aviso, p.nombre + " tiene que cuidar al menos de una mascota. " +
-      "Si ya no quieres que sea tu persona de confianza, pulsa «Quitar».", "error");
+      "Si ya no quieres que sea tu contacto de confianza, pulsa «Quitar».", "error");
   }
   casilla.disabled = true;
   const { error } = casilla.checked
@@ -207,7 +207,7 @@ formPersona.addEventListener("submit", async (e) => {
 
 // ---------- 2. MASCOTAS QUE TE CONFÍAN ----------
 async function cargarCuidadas() {
-  // En qué familias eres persona de confianza (para poder dejar de cuidar)
+  // En qué familias eres contacto de confianza (para poder dejar de cuidar)
   const papeles = await bd.from("personas_confianza")
     .select("id, propietario_id").eq("usuario_id", usuarioId);
   misPapeles = papeles.data || [];

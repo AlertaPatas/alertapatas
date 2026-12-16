@@ -22,7 +22,7 @@ const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
 
 // Quién ve cada dato si el usuario no lo cambia.
-// "todos" = cualquiera que escanee la placa · "confianza" = solo personas de confianza
+// "todos" = cualquiera que escanee la placa · "confianza" = solo contactos de confianza
 const VISIBILIDAD_POR_DEFECTO = {
   sexo: "todos", raza: "todos", senas: "todos", alergias: "todos",
   veterinario_nombre: "todos", veterinario_telefono: "todos",
@@ -46,8 +46,8 @@ function prepararBotonQuien(boton, valor) {
   boton.textContent = TEXTO_QUIEN[valor];
   boton.classList.toggle("quien--confianza", valor === "confianza");
   boton.title = valor === "todos"
-    ? "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus personas de confianza."
-    : "Solo lo verán tus personas de confianza. Pulsa para que lo vea cualquiera.";
+    ? "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus contactos de confianza."
+    : "Solo lo verán tus contactos de confianza. Pulsa para que lo vea cualquiera.";
 }
 function crearBotonQuien(valor, alCambiar) {
   const boton = document.createElement("button");
@@ -273,7 +273,7 @@ function barraModoBusqueda(m) {
     estado.textContent = "🏠 En casa";
     boton.className = "boton boton--pequeno boton--secundario";
     boton.textContent = "🔎 Se ha perdido";
-    boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus personas de confianza y a la comunidad";
+    boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus contactos de confianza y a la comunidad";
     barra.append(estado, boton);
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
@@ -478,7 +478,7 @@ async function abrirFicha(mascota) {
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
 
-  // Sus personas de confianza (js/confianza.js)
+  // Sus contactos de confianza (js/confianza.js)
   pintarConfianzaFicha(mascota ? mascota.id : null);
 
   mostrarSolo(formMascota);
@@ -613,7 +613,7 @@ async function guardarFicha() {
   cerrarFicha();
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada ✔" + (sinQuitar.length
     ? ". " + listaNombres(sinQuitar) + " sigue cuidando de " + ficha.nombre +
-      " porque es la única mascota que cuida: si ya no quieres que sea tu persona de confianza, pulsa «Quitar» en su tarjeta."
+      " porque es la única mascota que cuida: si ya no quieres que sea tu contacto de confianza, pulsa «Quitar» en su tarjeta."
     : ""));
   await cargarMascotas();
   cargarPersonas();   // las tarjetas de personas muestran tus mascotas

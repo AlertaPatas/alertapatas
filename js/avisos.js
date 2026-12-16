@@ -3,7 +3,7 @@
     · 📍 Alguien ha encontrado a tu mascota (desde su placa)
     · 👀 Alguien ha escaneado su placa mientras estaba en modo perdida
     · 🚑 Le ha pasado algo a una persona de la que eres "de confianza" (desde su tarjeta)
-    · 🤝 Una persona de confianza ya no puede cuidar de una mascota tuya (SQL 11)
+    · 🤝 Un contacto de confianza ya no puede cuidar de una mascota tuya (SQL 11)
   (usa "bd", "usuarioId", "aviso" y "crear", de conexion.js, mi-cuenta.js y confianza.js)
 */
 let avisos = [];
@@ -14,10 +14,10 @@ const TEXTO_AVISO = {
   encontrada: (a) => "📍 Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "👀 Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   accidente: (a) => a.propietario_id === usuarioId
-    ? "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya han recibido la alerta"
+    ? "🚑 Alguien ha usado tu tarjeta: tus contactos de confianza ya han recibido la alerta"
     : "🚑 " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
-  // En "mensaje" va el nombre de la persona de confianza
-  confianza_baja: (a) => "🤝 " + (a.mensaje || "Una persona de confianza") + " ya no puede cuidar de " +
+  // En "mensaje" va el nombre del contacto de confianza
+  confianza_baja: (a) => "🤝 " + (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
     (a.mascotas ? a.mascotas.nombre : "tu mascota") + ". Elige a otra persona",
 };
 
@@ -106,7 +106,7 @@ function tarjetaDeAviso(a) {
     llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
     acciones.append(llamar);
   }
-  // Abre la ficha de la mascota, donde se eligen sus personas de confianza (js/mi-cuenta.js)
+  // Abre la ficha de la mascota, donde se eligen sus contactos de confianza (js/mi-cuenta.js)
   const mascotaSinPersona = a.tipo === "confianza_baja" && mascotas.find((m) => m.id === a.mascota_id);
   if (mascotaSinPersona) {
     const elegir = crear("button", "boton boton--pequeno", "🤝 Elegir a otra persona");
