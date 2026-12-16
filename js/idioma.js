@@ -169,7 +169,7 @@
     "Toda la colección": "The whole collection",
     "Añade primero tus mascotas para poder crear la placa para puerta.": "Add your pets first so you can create the door plaque.",
     "¿Qué es la Comunidad AlertaPatas?": "What is the AlertaPatas Community?",
-    "Personas que echan una mano para encontrar mascotas perdidas cerca de donde viven o pasean. Cuando una mascota entra en modo búsqueda, avisamos a los miembros que estén cerca del sitio donde se vio por última vez. Hoy por ti, mañana por mí.": "People who lend a hand to find lost pets near where they live or walk. When a pet goes into search mode, we alert the members near the place where it was last seen. Today it's your paws, tomorrow it'll be mine.",
+    "Personas que echan una mano para encontrar mascotas perdidas cerca de donde viven o pasean. Cuando una mascota entra en modo búsqueda, avisamos a los miembros que estén cerca del sitio donde se vio por última vez. Hoy por ti, mañana por mí.": "People who lend a hand to find lost pets near where they live or walk. When a pet goes into search mode, we alert the members near the place where it was last seen. Today for you, tomorrow for me.",
     "¿Necesito tener mascota para unirme?": "Do I need a pet to join?",
     "No. Solo necesitas una cuenta gratis. Y para pedir ayuda a la Comunidad tampoco hace falta ser miembro, aunque te animamos a unirte.": "No. You just need a free account. And you don't need to be a member to ask the Community for help, although we encourage you to join.",
     "¿Cómo me llegan las alertas de la Comunidad?": "How do Community alerts reach me?",
