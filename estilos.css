@@ -429,3 +429,11 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 }
 .icono:hover { border-color: var(--menta); background: #e6faf4; }
 .icono--peligro:hover { border-color: var(--coral); background: #ffe3dc; }
+
+/* Etiqueta NUEVO en los avisos sin leer (desaparece al tocar el aviso) */
+.etiqueta-nuevo {
+  border: 0; cursor: pointer; align-self: center;
+  background: var(--coral); color: #fff; font: 700 11px/1 Inter, sans-serif; letter-spacing: 0.06em;
+  padding: 6px 10px; border-radius: 999px; box-shadow: 0 2px 0 #c94a2e;
+}
+.aviso-item--nuevo { cursor: pointer; }

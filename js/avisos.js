@@ -42,27 +42,28 @@ function pintarAvisos() {
 function tarjetaDeAviso(a) {
   const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
     (a.tipo === "accidente" ? " aviso-item--urgente" : ""));
-  // Cabecera: título del aviso y, a la derecha, los iconos ✓ (leído) y 🗑️ (borrar)
+  // Cabecera: título del aviso, la etiqueta NUEVO y el icono 🗑️ (borrar) a la derecha
   const cabecera = crear("div", "aviso-item__cabecera");
   cabecera.append(crear("h3", "", TEXTO_AVISO[a.tipo](a)));
-  // Solo el dueño del aviso puede marcarlo como leído o borrarlo
+  // Solo el dueño del aviso ve "NUEVO" y puede borrarlo
   if (a.propietario_id === usuarioId) {
-    const iconos = crear("div", "aviso-item__iconos");
+    const derecha = crear("div", "aviso-item__iconos");
     if (!a.leido) {
-      const leido = botonIcono("✓", "Marcar como leído");
-      leido.addEventListener("click", async () => {
-        await bd.from("avisos").update({ leido: true }).eq("id", a.id);
-        cargarAvisos();
-      });
-      iconos.append(leido);
+      const nuevo = crear("button", "etiqueta-nuevo", "NUEVO");
+      nuevo.type = "button";
+      nuevo.title = "Marcar como leído";
+      derecha.append(nuevo);
+      // Al tocar el aviso (o cualquier botón suyo) deja de ser nuevo
+      tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
     }
     const borrar = botonIcono("🗑️", "Borrar este aviso", "icono--peligro");
-    borrar.addEventListener("click", async () => {
+    borrar.addEventListener("click", async (e) => {
+      e.stopPropagation();   // borrar no necesita marcarlo antes como leído
       await bd.from("avisos").delete().eq("id", a.id);
       cargarAvisos();
     });
-    iconos.append(borrar);
-    cabecera.append(iconos);
+    derecha.append(borrar);
+    cabecera.append(derecha);
   }
   tarjeta.append(cabecera);
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
@@ -93,6 +94,16 @@ function tarjetaDeAviso(a) {
   if (acciones.children.length) tarjeta.append(acciones);
   if (cajaMapa) tarjeta.append(cajaMapa);
   return tarjeta;
+}
+
+// Quita la etiqueta NUEVO sin recargar la lista (así no se cierra el mapa si lo acabas de abrir)
+async function marcarLeido(a, tarjeta) {
+  if (a.leido) return;
+  a.leido = true;
+  tarjeta.classList.remove("aviso-item--nuevo");
+  const etiqueta = tarjeta.querySelector(".etiqueta-nuevo");
+  if (etiqueta) etiqueta.remove();
+  await bd.from("avisos").update({ leido: true }).eq("id", a.id);
 }
 
 // Botón pequeño con solo un icono (el texto sale al pasar el ratón y lo leen los lectores de pantalla)
