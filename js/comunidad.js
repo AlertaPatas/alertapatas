@@ -16,7 +16,7 @@
 */
 
 // Clave PÚBLICA de las notificaciones (es normal que esté aquí; la privada está en Supabase)
-const VAPID_PUBLICA = "";   // PENDIENTE: la pega Jon (la misma que el secreto VAPID_PUBLIC_KEY)
+const VAPID_PUBLICA = "BMdmCesl7KsZ8dgPXNFZZmV80wPMuzJfichYqeOtemgQyRIIc-MD4rC7Hd5FiRHm1hILyme2ZNSkds7wQPKfqFM";
 const CENTRO_ESPANA = [40.4168, -3.7038];
 const MAX_ZONAS = 5;
 const NOMBRES_ZONA = ["Casa", "Parque", "Trabajo", "Monte", "Otra zona"];
