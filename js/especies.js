@@ -91,7 +91,16 @@ function especieConCantidad(valor, cantidad) {
   return cantidad + " " + valor;
 }
 
-// ---------- Qué muestra cada foto extra (la principal es siempre la mascota) ----------
+// ---------- La foto de perfil ----------
+// Las fichas guardan en cada foto «perfil: true/false». En las antiguas (ninguna foto lo dice)
+// la de perfil es la primera. Devuelve la foto de perfil o null si no tiene.
+function fotoDePerfil(fotos) {
+  fotos = fotos || [];
+  if (fotos.some((f) => f && "perfil" in f)) return fotos.find((f) => f.perfil) || null;
+  return fotos[0] || null;
+}
+
+// ---------- Qué muestra cada imagen adicional (la foto de perfil es siempre la mascota) ----------
 // Cada línea: [valor que se guarda, texto que se ve, emoji, ejemplo para el detalle]
 const TIPOS_FOTO = [
   ["mascota", "La mascota", "🐾", "Ej.: de perfil, su mancha en la pata…"],
@@ -107,7 +116,7 @@ function tipoDeFoto(foto) {
   return foto.descripcion ? "otro" : "mascota";
 }
 
-// Texto del pie de una foto extra: «💊 Medicina · Apoquel 16 mg»
+// Texto del pie de una imagen adicional: «💊 Medicina · Apoquel 16 mg»
 function pieDeFoto(foto) {
   const [, texto, emoji] = TIPOS_FOTO.find(([v]) => v === tipoDeFoto(foto));
   return emoji + " " + texto + (foto.descripcion ? " · " + foto.descripcion : "");

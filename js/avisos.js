@@ -187,8 +187,9 @@ async function cargarLeaflet() {
 }
 
 async function fotoDeLaMascota(mascota) {
-  if (!mascota || !mascota.fotos || mascota.fotos.length === 0) return null;
-  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(mascota.fotos[0].ruta, 3600);
+  const perfil = mascota && fotoDePerfil(mascota.fotos);   // js/especies.js
+  if (!perfil) return null;
+  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(perfil.ruta, 3600);
   return data ? data.signedUrl : null;
 }
 

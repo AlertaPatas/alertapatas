@@ -221,13 +221,14 @@ async function cargarCuidadas() {
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
   const lista = document.getElementById("lista-cuidadas");
-  // Su foto principal (la primera); si no tiene, el emoji de su especie. enlacesDeFotos: js/mi-cuenta.js
-  const fotos = await enlacesDeFotos(cuidadas.filter((m) => (m.fotos || []).length).map((m) => m.fotos[0].ruta));
+  // Su foto de perfil; si no tiene, el emoji de su especie. enlacesDeFotos: js/mi-cuenta.js · fotoDePerfil: js/especies.js
+  const fotos = await enlacesDeFotos(cuidadas.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta));
   lista.innerHTML = "";
   cuidadas.forEach((m) => {
     const tarjeta = crear("article", "mascota" + (m.modo_perdida ? " mascota--perdida" : ""));
     const icono = crear("div", "mascota__icono");
-    const foto = (m.fotos || []).length && fotos[m.fotos[0].ruta];
+    const perfil = fotoDePerfil(m.fotos);
+    const foto = perfil && fotos[perfil.ruta];
     if (foto) {
       const img = document.createElement("img");
       img.src = foto;
@@ -377,14 +378,18 @@ async function verFicha(m) {
   const fotos = document.getElementById("ver-ficha-fotos");
   fotos.innerHTML = "";
   const enlaces = await enlacesDeFotos((m.fotos || []).map((f) => f.ruta));
-  // La primera es la foto principal; las demás dicen qué muestran («💊 Medicina · Apoquel 16 mg»)
-  (m.fotos || []).forEach((f, i) => {
+  // Primero la foto de perfil; las imágenes adicionales dicen qué muestran («💊 Medicina · Apoquel 16 mg»)
+  const perfil = fotoDePerfil(m.fotos);
+  const ordenadas = (m.fotos || []).filter((f) => f !== perfil);
+  if (perfil) ordenadas.unshift(perfil);
+  ordenadas.forEach((f) => {
     if (!enlaces[f.ruta]) return;
-    const caja = crear("figure", "foto" + (i === 0 ? " foto--principal" : ""));
+    const esPerfil = f === perfil;
+    const caja = crear("figure", "foto" + (esPerfil ? " foto--principal" : ""));
     const img = crear("img");
     img.src = enlaces[f.ruta];
-    img.alt = i === 0 ? "Foto de " + m.nombre : f.descripcion || "Foto de " + m.nombre;
-    caja.append(img, crear("figcaption", "", i === 0 ? "⭐ Foto principal" : pieDeFoto(f)));
+    img.alt = esPerfil ? "Foto de " + m.nombre : f.descripcion || "Foto de " + m.nombre;
+    caja.append(img, crear("figcaption", "", esPerfil ? "⭐ Foto de perfil" : pieDeFoto(f)));
     fotos.append(caja);
   });
 

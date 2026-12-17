@@ -431,12 +431,24 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .foto__estrella:hover, .foto__estrella:focus-visible { border-style: solid; border-color: var(--amarillo); }
 .formulario .foto select { padding: 6px 8px; font-size: 0.9rem; width: 100%; }
 /* En la ficha que se edita: cada foto en una fila, la imagen a la izquierda y lo demás a la derecha */
-#lista-fotos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-#lista-fotos .foto { grid-template-columns: 96px 1fr; align-content: start; column-gap: 12px; position: relative; }
-#lista-fotos .foto--principal { z-index: 1; }  /* al reordenar, la principal pasa por encima */
-#lista-fotos .foto img { grid-column: 1; grid-row: 1 / span 4; align-self: start; }
-#lista-fotos .foto > :not(img) { grid-column: 2; }
-@media (max-width: 380px) { #lista-fotos { grid-template-columns: 1fr; } #lista-fotos .foto { grid-template-columns: 80px 1fr; } }
+.fotos.fotos--ficha { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.fotos--ficha:empty { display: none; }
+.fotos--ficha .foto { grid-template-columns: 96px 1fr; align-content: start; column-gap: 12px; position: relative; }
+.fotos--ficha .foto--principal { z-index: 1; }  /* al intercambiar, la de perfil pasa por encima */
+.fotos--ficha .foto__cambiar { grid-column: 1; grid-row: 1 / span 4; align-self: start; }
+.fotos--ficha .foto > :not(.foto__cambiar) { grid-column: 2; }
+@media (max-width: 380px) { .fotos.fotos--ficha { grid-template-columns: 1fr; } .fotos--ficha .foto { grid-template-columns: 80px 1fr; } }
+.fotos__titulo { margin: 6px 0 0; font-weight: 700; font-size: 0.95rem; }
+/* Tocar una foto para cambiarla: con ratón, «🔄 Cambiar foto» sale al pasar por encima; en pantallas táctiles, siempre */
+.foto__cambiar { position: relative; display: block; padding: 0; border: none; background: none; cursor: pointer; border-radius: 8px; overflow: hidden; }
+.foto__cambiar img { display: block; }
+.foto__cambiar-texto {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 2px; font-size: 0.72rem; font-weight: 700; text-align: center;
+  background: rgba(22, 22, 22, 0.7); color: #fff; opacity: 0; transition: opacity 0.15s;
+}
+.foto__cambiar:hover .foto__cambiar-texto, .foto__cambiar:focus-visible .foto__cambiar-texto { opacity: 1; }
+.foto__cambiar:focus-visible { outline: 3px solid var(--amarillo); outline-offset: 2px; }
+@media (hover: none) { .foto__cambiar-texto { opacity: 1; } }
 .formulario label.boton { display: inline-block; justify-self: start; font-weight: 600; }
 .mascota__icono { overflow: hidden; }
 .mascota__icono img { width: 100%; height: 100%; object-fit: cover; }
