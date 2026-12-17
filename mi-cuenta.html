@@ -500,14 +500,14 @@
       <form id="form-busqueda" class="formulario" data-sin-aviso>
         <h2 id="busqueda-titulo-activar">🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span> <button type="button" class="info" aria-controls="busqueda-intro" aria-expanded="false" aria-label="Más información">i</button></h2>
         <h2 id="busqueda-titulo-mover" hidden>📍 Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
-        <p id="busqueda-intro" class="nota-info" hidden>Quien escanee su placa verá que le estás buscando, y tus contactos de confianza también.</p>
+        <p id="busqueda-intro" class="nota-info" hidden>Quien escanee su placa verá que está en búsqueda, y tus contactos de confianza también.</p>
         <label class="opcion interruptor" id="busqueda-sin-lugar">
           <input type="checkbox" name="sin_lugar">
           <span>No sé por dónde se ha perdido</span>
         </label>
-        <p id="nota-sin-lugar" class="aviso aviso--nota" hidden>Activaremos la búsqueda sin zona, así que la Comunidad no recibirá aviso. Si puedes, marca aunque sea un sitio aproximado: es lo que más ayuda a encontrarle.</p>
+        <p id="nota-sin-lugar" class="aviso aviso--nota" hidden>Activaremos la búsqueda sin zona, así que la Comunidad no recibirá aviso. Si puedes, marca aunque sea un sitio aproximado: es lo que más ayuda a encontrar a <span class="busqueda-nombre"></span>.</p>
         <div id="busqueda-donde">
-          <p><strong>¿Dónde le viste por última vez?</strong>
+          <p><strong>¿Dónde viste a <span class="busqueda-nombre"></span> por última vez?</strong>
             Toca el mapa o arrastra el punto hasta ese sitio.</p>
           <div id="busqueda-mapa" class="mapa-vecinos"></div>
           <button type="button" id="busqueda-ubicacion" class="enlace">📍 Estoy ahí ahora</button>
@@ -517,7 +517,7 @@
           <span><strong>Avisar a la Comunidad AlertaPatas de la zona</strong> <button type="button" class="info" aria-controls="nota-avisar-comunidad" aria-expanded="false" aria-label="Más información">i</button></span>
         </label>
         <p id="nota-avisar-comunidad" class="nota-info" hidden>Los miembros solo verán una zona aproximada, nunca el sitio exacto.</p>
-        <label id="busqueda-mensaje">Mensaje para quien le encuentre <small>(opcional)</small>
+        <label id="busqueda-mensaje">Mensaje para quien encuentre a <span class="busqueda-nombre"></span> <small>(opcional)</small>
           <textarea name="mensaje" rows="2" maxlength="500"
             placeholder="Ej.: Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!"></textarea>
         </label>

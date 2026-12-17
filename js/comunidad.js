@@ -429,7 +429,7 @@ function claveEnBytes(base64) {
 
 // ---------- 2. "¿DÓNDE LE VISTE POR ÚLTIMA VEZ?" ----------
 // Devuelve { latitud, longitud, avisar, mensaje } o null si se cancela.
-// (Al activar se escribe también el mensaje para quien le encuentre; en «Nuevo avistamiento», no.)
+// (Al activar se escribe también el mensaje para quien encuentre a la mascota; en «Nuevo avistamiento», no.)
 const ventanaBusqueda = document.getElementById("ventana-busqueda");
 const formBusqueda = document.getElementById("form-busqueda");
 let mapaBusqueda = null, puntoBusqueda = null;
