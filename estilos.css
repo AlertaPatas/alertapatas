@@ -675,6 +675,9 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 /* Portada: la comunidad */
 .comunidad-portada { padding: 56px 0; text-align: center; background: var(--suave); }
 .comunidad-portada__texto { max-width: 640px; margin: 0 auto 14px; }
+.comunidad-portada__destacado { display: inline-block; margin: 0 auto 14px; padding: 3px 12px; border-radius: 8px;
+  background: var(--amarillo); color: var(--sobre-color); font-weight: 700; font-size: 0.95rem;
+  border: 2px solid var(--borde); transform: rotate(-1.5deg); }
 .comunidad-portada__lema { font-family: var(--letra-titulos); font-weight: 700; font-size: 1.2rem; margin: 0 0 20px; }
 
 /* ========== PANEL DE ADMINISTRACIÓN (admin.html) ========== */
