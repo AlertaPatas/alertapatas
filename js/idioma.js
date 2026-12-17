@@ -95,7 +95,45 @@
     caja.prepend(boton);
   }
 
+  // ---------- 1c. La rueda dentada ⚙️ (solo para cuentas de administración) ----------
+  // Va a la izquierda del botón ☀️/🌙 y lleva al panel de administración.
+  // En las páginas que hablan con la base de datos se comprueba de verdad
+  // (función es_admin); en las demás se usa lo último que se comprobó.
+  // Aunque alguien lo hiciera aparecer, el panel no da datos a quien no es admin.
+  const RUEDA = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const GUARDADO_ADMIN = "alertapatas-admin";
+
+  function ponerRueda(mostrar) {
+    const existente = document.getElementById("boton-admin");
+    if (!mostrar) { if (existente) existente.remove(); return; }
+    if (existente || location.pathname.replace(/\.html$/, "") === "/admin") return;
+    const tema = document.getElementById("boton-tema");
+    if (!tema) return;
+    const enlace = document.createElement("a");
+    enlace.id = "boton-admin";
+    enlace.className = "boton-tema";
+    enlace.href = "/admin";
+    enlace.innerHTML = RUEDA;
+    enlace.title = idioma === "en" ? "Admin panel" : "Panel de administración";
+    enlace.setAttribute("aria-label", enlace.title);
+    enlace.dataset.sinTraducir = "";
+    tema.before(enlace);
+  }
+
+  function comprobarAdmin() {
+    try { if (localStorage.getItem(GUARDADO_ADMIN) === "si") ponerRueda(true); } catch (e) {}
+    if (typeof bd === "undefined") return;   // esta página no habla con la base de datos
+    bd.auth.getSession().then(({ data }) => {
+      if (!data || !data.session) return false;
+      return bd.rpc("es_admin").then(({ data: esAdmin, error }) => !error && esAdmin === true);
+    }).then((esAdmin) => {
+      try { localStorage.setItem(GUARDADO_ADMIN, esAdmin ? "si" : "no"); } catch (e) {}
+      ponerRueda(esAdmin);
+    }).catch(() => {});
+  }
+
   ponerBoton();
+  comprobarAdmin();
 
   if (idioma !== "en") return;   // En español no hay nada más que hacer
   document.documentElement.lang = "en";
@@ -120,18 +158,18 @@
     "¿Tienes dudas?": "Got questions?",
     "Mira las preguntas frecuentes": "Check our FAQ",
     "¿No encuentras tu respuesta? Escríbenos a": "Can't find your answer? Write to us at",
-    "Resolvemos tus dudas sobre AlertaPatas: la placa para mascota, el modo búsqueda, la placa para puerta, la tarjeta de emergencia y las personas de confianza.": "Answers to your questions about AlertaPatas: the pet tag, search mode, the door plaque, the emergency card and trusted people.",
+    "Resolvemos tus dudas sobre AlertaPatas: la placa para mascota, el modo búsqueda, la placa para puerta, la tarjeta de emergencia y los contactos de confianza.": "Answers to your questions about AlertaPatas: the pet tag, search mode, the door plaque, the emergency card and trusted contacts.",
     "Lo básico": "The basics",
     "Vuelve por patas · Placa para mascota y modo búsqueda": "Paws Back Home · Pet tag and search mode",
     "Salir por patas · Placa para puerta": "Paws to Safety · Door plaque",
-    "Patas en buenas manos · Tarjeta de emergencia y personas de confianza": "In Good Paws · Emergency card and trusted people",
+    "Patas en buenas manos · Tarjeta de emergencia y contactos de confianza": "In Good Paws · Emergency card and trusted contacts",
     "Alertas y privacidad": "Alerts and privacy",
     "✨ Colección AlertaPatas": "✨ AlertaPatas Collection",
     "Placas y tarjetas listas para usar": "Tags, plaques and cards ready to use",
     "Toda la colección": "The whole collection",
     "Añade primero tus mascotas para poder crear la placa para puerta.": "Add your pets first so you can create the door plaque.",
     "¿Qué es la Comunidad AlertaPatas?": "What is the AlertaPatas Community?",
-    "Personas que echan una mano para encontrar mascotas perdidas cerca de donde viven o pasean. Cuando una mascota entra en modo búsqueda, avisamos a los miembros que estén cerca del sitio donde se vio por última vez. Hoy por tus patas, mañana por las mías.": "People who lend a hand to find lost pets near where they live or walk. When a pet goes into search mode, we alert the members near the place where it was last seen. Today it's your paws, tomorrow it'll be mine.",
+    "Personas que echan una mano para encontrar mascotas perdidas cerca de donde viven o pasean. Cuando una mascota entra en modo búsqueda, avisamos a los miembros que estén cerca del sitio donde se vio por última vez. Hoy por ti, mañana por mí.": "People who lend a hand to find lost pets near where they live or walk. When a pet goes into search mode, we alert the members near the place where it was last seen. Today for you, tomorrow for me.",
     "¿Necesito tener mascota para unirme?": "Do I need a pet to join?",
     "No. Solo necesitas una cuenta gratis. Y para pedir ayuda a la Comunidad tampoco hace falta ser miembro, aunque te animamos a unirte.": "No. You just need a free account. And you don't need to be a member to ask the Community for help, although we encourage you to join.",
     "¿Cómo me llegan las alertas de la Comunidad?": "How do Community alerts reach me?",
@@ -149,7 +187,7 @@
     "¿Cómo funciona la placa para mascota?": "How does the pet tag work?",
     "Cada mascota tiene su propio QR. Quien la encuentra lo escanea con la cámara del móvil, ve su nombre y lo que tú elijas enseñar, y con un botón te avisa, con su ubicación si da permiso.": "Each pet has its own QR code. Whoever finds your pet scans it with their phone camera, sees its name and whatever you choose to show, and alerts you with one button, including their location if they allow it.",
     "¿Qué es el modo búsqueda?": "What is search mode?",
-    "Un interruptor en la ficha de tu mascota. Al activarlo, marcas en el mapa dónde se vio por última vez y avisamos a la Comunidad AlertaPatas de la zona. Además, la placa enseña tu mensaje, te avisamos cada vez que alguien la escanea, tus personas de confianza se enteran al momento y puedes imprimir un cartel de búsqueda. Cuando vuelva a casa, lo quitas.": "A switch on your pet's profile. When you turn it on, you mark on the map where your pet was last seen and we alert the AlertaPatas Community in that area. The tag also shows your message, we alert you every time someone scans it, your trusted people find out straight away and you can print a search poster. When your pet is back home, you turn it off.",
+    "Un interruptor en la ficha de tu mascota. Al activarlo, marcas en el mapa dónde se vio por última vez y avisamos a la Comunidad AlertaPatas de la zona. Además, la placa enseña tu mensaje, te avisamos cada vez que alguien la escanea, tus contactos de confianza se enteran al momento y puedes imprimir un cartel de búsqueda. Cuando vuelva a casa, lo quitas.": "A switch on your pet's profile. When you turn it on, you mark on the map where your pet was last seen and we alert the AlertaPatas Community in that area. The tag also shows your message, we alert you every time someone scans it, your trusted contacts find out straight away and you can print a search poster. When your pet is back home, you turn it off.",
     "¿Se verá mi teléfono en la placa?": "Will my phone number show on the tag?",
     "Tú decides: solo en modo búsqueda (así viene), siempre o nunca.": "You decide: only in search mode (the default), always or never.",
     "¿Y el NFC?": "What about NFC?",
@@ -159,13 +197,13 @@
     "¿Qué pone la placa para puerta?": "What does the door plaque say?",
     "Que dentro hay mascotas y cuántas de cada tipo, para que bomberos y vecindario lo sepan en una emergencia. Sin nombres ni datos personales, para que tu casa siga segura.": "That there are pets inside and how many of each kind, so firefighters and neighbours know in an emergency. No names or personal details, so your home stays safe.",
     "¿Para qué sirve la tarjeta de emergencia?": "What is the emergency card for?",
-    "La llevas en la cartera o el llavero. Si sufres un accidente, quien te atienda la escanea: primero le recordamos llamar al 112 y después puede avisar a tus personas de confianza.": "You carry it in your wallet or on your keyring. If you have an accident, whoever helps you scans it: first we remind them to call 112, and then they can alert your trusted people.",
-    "¿Quiénes son las personas de confianza?": "Who are trusted people?",
+    "La llevas en la cartera o el llavero. Si sufres un accidente, quien te atienda la escanea: primero le recordamos llamar al 112 y después puede avisar a tus contactos de confianza.": "You carry it in your wallet or on your keyring. If you have an accident, whoever helps you scans it: first we remind them to call 112, and then they can alert your trusted contacts.",
+    "¿Quiénes son los contactos de confianza?": "Who are trusted contacts?",
     "Familia, amistades o vecindario que cuidarían de tus mascotas. Les mandas una invitación por WhatsApp, email o enlace. Al aceptarla verán las fichas, las alertas y si alguna mascota está en modo búsqueda.": "Family, friends or neighbours who would look after your pets. You send them an invitation by WhatsApp, email or link. Once they accept, they'll see the profiles, the alerts and whether any pet is in search mode.",
     "¿Quién ve cada dato?": "Who sees each detail?",
-    "Al lado de cada dato eliges: todo el mundo o solo tus personas de confianza (por ejemplo, la medicación). El nombre y la especie siempre se ven.": "Next to each detail you choose: everyone, or only your trusted people (medication, for example). The name and species are always shown.",
+    "Al lado de cada dato eliges: todo el mundo o solo tus contactos de confianza (por ejemplo, la medicación). El nombre y la especie siempre se ven.": "Next to each detail you choose: everyone, or only your trusted contacts (medication, for example). The name and species are always shown.",
     "¿Cómo me llegan las alertas?": "How do I get alerts?",
-    "Te llegan por email y aparecen al momento en «Mi cuenta», con sonido. Si tu mascota está en modo búsqueda, o si alguien avisa desde tu tarjeta, también reciben el email tus personas de confianza. Muy pronto llegarán además como notificación en el móvil (las alertas de la Comunidad ya pueden llegarte así).": "They arrive by email and show up straight away in “My account”, with a sound. If your pet is in search mode, or if someone sends an alert from your card, your trusted people get the email too. Very soon they'll also arrive as phone notifications (Community alerts already can).",
+    "Te llegan por email y aparecen al momento en «Mi cuenta», con sonido. Si tu mascota está en modo búsqueda, o si alguien avisa desde tu tarjeta, también reciben el email tus contactos de confianza. Muy pronto llegarán además como notificación en el móvil (las alertas de la Comunidad ya pueden llegarte así).": "They arrive by email and show up straight away in “My account”, with a sound. If your pet is in search mode, or if someone sends an alert from your card, your trusted contacts get the email too. Very soon they'll also arrive as phone notifications (Community alerts already can).",
     "¿Mis datos están seguros?": "Is my data safe?",
     "Se guardan en servidores de la Unión Europea (Frankfurt) y solo se usan para proteger a tus mascotas. Puedes borrar tu cuenta, con todo lo que tiene, cuando quieras desde «Mi cuenta».": "It's stored on servers in the European Union (Frankfurt) and only used to protect your pets. You can delete your account, with everything in it, whenever you like from “My account”.",
 
@@ -184,15 +222,30 @@
     "Salir por patas": "Paws to Safety",
     "Vuelve por patas": "Paws Back Home",
     "Patas en buenas manos": "In Good Paws",
+    // Textos a demanda (ⓘ y «Leer más»)
+    "Una placa para tu puerta que avisa a bomberos y vecinos de que dentro hay mascotas.": "A plaque for your door that tells firefighters and neighbours there are pets inside.",
+    "Dice cuántas, sin nombres ni datos que pongan en riesgo tu casa. Descárgala gratis e imprímela en un minuto.": "It says how many, with no names or details that put your home at risk. Download it for free and print it in a minute.",
+    "Una placa para mascota con QR y NFC. Si alguien la escanea, te llega una alerta con el sitio exacto en el mapa.": "A pet tag with QR and NFC. If someone scans it, you get an alert with the exact spot on the map.",
+    "Quien encuentre a tu mascota solo necesita su móvil, sin instalar nada. Activa el": "Whoever finds your pet only needs their phone, with nothing to install. Turn on",
+    "Una tarjeta de emergencia para tu cartera, o un llavero, que avisa a tus contactos de confianza si sufres un accidente.": "An emergency card for your wallet, or a keyring, that alerts your trusted contacts if you have an accident.",
+    "Quien te atienda la escanea y tus contactos verán al momento lo que tu mascota necesita: comida, medicinas y veterinario.": "Whoever helps you scans it and your contacts will instantly see what your pet needs: food, medicines and vet.",
+    "Únete gratis y te avisamos si se pierde una mascota cerca de tus zonas.": "Join for free and we'll let you know if a pet goes missing near your areas.",
+    "Si te encantan los animales y sueles pasear por el parque, la playa o el monte, puedes echar un ojo cuando alguien busca a su mascota. Nunca verás la dirección de nadie, solo una zona aproximada.": "If you love animals and often walk in the park, on the beach or in the hills, you can keep an eye out when someone is looking for their pet. You'll never see anyone's address, only an approximate area.",
+    "Leer más": "Read more",
+    "Más información": "More information",
+    "Instálala como una app: tendrás su icono en tu pantalla de inicio y la abrirás con un toque, como cualquier otra app.": "Install it like an app: you'll have its icon on your home screen and open it with one tap, like any other app.",
+    "¿Cómo se instala en el iPhone?": "How do I install it on iPhone?",
+    "¿Cómo se instala?": "How do I install it?",
+    "Abre AlertaPatas desde su icono": "Open AlertaPatas from its icon",
     "Una placa para tu puerta que avisa a bomberos y vecinos de que dentro hay mascotas, y cuántas. Sin nombres ni datos que pongan en riesgo tu casa. Descárgala gratis e imprímela en un minuto.": "A plaque for your door that tells firefighters and neighbours there are pets inside, and how many. No names or details that put your home at risk. Download it for free and print it in a minute.",
     "Si se despista en la calle": "If they wander off",
     "Una placa para mascota con QR y NFC. Quien encuentre a tu mascota la escanea con el móvil, sin instalar nada, y te llega una alerta con el sitio exacto en el mapa. Activa el": "A pet tag with QR and NFC. Whoever finds your pet scans it with their phone, with nothing to install, and you get an alert with the exact spot on the map. Turn on",
-    "y tu teléfono y tu mensaje aparecen al momento, y tus personas de confianza se suman a la búsqueda.": "and your phone number and message appear straight away, and your trusted people join the search.",
+    "y tu teléfono y tu mensaje aparecen al momento, y tus contactos de confianza se suman a la búsqueda.": "and your phone number and message appear straight away, and your trusted contacts join the search.",
     "Si a ti te pasa algo": "If something happens to you",
-    "Una tarjeta de emergencia para tu cartera, o un llavero. Si sufres un accidente, quien te atienda la escanea y avisa a tus personas de confianza. Verán al momento lo que tu mascota necesita: comida, medicinas y veterinario.": "An emergency card for your wallet, or a keyring. If you have an accident, whoever helps you scans it and alerts your trusted people. They will instantly see what your pet needs: food, medicines and vet.",
+    "Una tarjeta de emergencia para tu cartera, o un llavero. Si sufres un accidente, quien te atienda la escanea y avisa a tus contactos de confianza. Verán al momento lo que tu mascota necesita: comida, medicinas y veterinario.": "An emergency card for your wallet, or a keyring. If you have an accident, whoever helps you scans it and alerts your trusted contacts. They will instantly see what your pet needs: food, medicines and vet.",
     "Y si algo pasa...": "And if something happens...",
     "Tu mascota nunca estará sola.": "Your pet will never be alone.",
-    "Registra a tus mascotas, elige a tus personas de confianza y descarga tus placas y tu tarjeta de emergencia para imprimir. Gratis.": "Register your pets, choose your trusted people and download your tags, door plaque and emergency card to print. For free.",
+    "Registra a tus mascotas, elige a tus contactos de confianza y descarga tus placas y tu tarjeta de emergencia para imprimir. Gratis.": "Register your pets, choose your trusted contacts and download your tags, door plaque and emergency card to print. For free.",
     "¿Ya tienes cuenta?": "Already have an account?",
     "Entra aquí": "Log in here",
     "¿Quieres la placa o la tarjeta ya hechas?": "Want the tag or the card ready-made?",
@@ -215,7 +268,7 @@
     "Una placa con QR y NFC. Quien la encuentre la escanea con el móvil y te llega un aviso al momento. Si se pierde, activas el": "A pet tag with QR and NFC. Whoever finds your pet scans it with their phone and you get an alert straight away. If your pet goes missing, you turn on",
     "modo búsqueda": "search mode",
     "Que cuiden de mi mascota si me pasa algo": "Have my pet looked after if something happens to me",
-    "Una tarjeta o llavero que llevas contigo. Si sufres un accidente, avisa a tus personas de confianza con todo lo que tu mascota necesita.": "A card or key ring you carry with you. If you have an accident, it alerts your trusted people with everything your pet needs.",
+    "Una tarjeta o llavero que llevas contigo. Si sufres un accidente, avisa a tus contactos de confianza con todo lo que tu mascota necesita.": "A card or key ring you carry with you. If you have an accident, it alerts your trusted contacts with everything your pet needs.",
     "Cómo funciona": "How it works",
     "Registra a tu mascota": "Register your pet",
     "Su nombre, sus cuidados y a quién avisar. Solo tú decides qué se muestra.": "Their name, their care and who to contact. Only you decide what is shown.",
@@ -267,6 +320,9 @@
     "Guardar contraseña": "Save password",
     "Volver a entrar": "Log in again",
     "Si ese email tiene cuenta, te llegará un enlace en unos minutos.": "If that email has an account, you will get a link in a few minutes.",
+    "¡Casi está! 📬": "Almost there! 📬",
+    "Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves en unos minutos, mira en spam o en «Promociones».": "We've sent you an email: tap “Activar mi cuenta” (Activate my account) and you're done. If you can't see it in a few minutes, check your spam or “Promotions” folder.",
+    "¿Ya tenías cuenta con este email? Entonces no te llegará nada: entra o recupera tu contraseña.": "Already had an account with this email? Then nothing will arrive: log in or reset your password.",
     "¡Casi está! Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves, mira en spam.": "Almost there! We've sent you an email: tap “Activar mi cuenta” (Activate my account) and you're done. If you can't see it, check your spam folder.",
     "No me ha llegado el email de activación": "I didn't get the activation email",
     "Activa tu cuenta": "Activate your account",
@@ -285,7 +341,7 @@
     "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.": "You've made several attempts in a row. Wait a few minutes and try again.",
     "Esta invitación no existe o ya se ha usado.": "This invitation does not exist or has already been used.",
     "No puedes aceptar tu propia invitación. Mándasela a la otra persona.": "You can't accept your own invitation. Send it to the other person.",
-    "Ya eres persona de confianza de quien te ha invitado.": "You are already a trusted person for whoever invited you.",
+    "Ya eres contacto de confianza de quien te ha invitado.": "You are already a trusted contact for whoever invited you.",
     "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.": "Many alerts have been sent in the last hour. If it is urgent, call 112.",
     "Este código no existe o ya no está activo.": "This code does not exist or is no longer active.",
     "No hay conexión. Revisa tu internet y vuelve a probar.": "No connection. Check your internet and try again.",
@@ -296,6 +352,14 @@
     "Cerrar sesión": "Log out",
     "Hola,": "Hi,",
     "Tus mascotas": "Your pets",
+    // Barra de apartados de abajo
+    "Mascotas": "Pets",
+    "Alertas": "Alerts",
+    "Contactos": "Contacts",
+    "Comunidad": "Community",
+    "Ver ›": "View ›",
+    "Tienes 1 alerta nueva": "You have 1 new alert",
+    "No tienes alertas. Cuando alguien encuentre o escanee la placa de tu mascota, te lo contaremos aquí 🐾": "You have no alerts. When someone finds or scans your pet's tag, we'll tell you here 🐾",
     "+ Añadir mascota": "+ Add pet",
     "Todavía no has añadido ninguna mascota. ¡Empieza por la primera!": "You haven't added any pets yet. Start with the first one!",
     "Editar": "Edit",
@@ -321,14 +385,14 @@
     "🏠 Cartel para casa (PDF)": "🏠 Home sign (PDF)",
     "🔑 Tu tarjeta y llavero (PDF)": "🔑 Your card and keyring (PDF)",
     "📍 Nuevo avistamiento": "📍 New sighting",
-    "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus personas de confianza y a la comunidad": "Turns on search mode: we alert anyone who scans their tag, your trusted people and the community",
+    "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus contactos de confianza y a la comunidad": "Turns on search mode: we alert anyone who scans their tag, your trusted contacts and the community",
     "Comparte su página en WhatsApp o redes para que más gente ayude a buscar": "Share their page on WhatsApp or social media so more people look for them",
     "Descargar el diseño de su placa con QR (PDF)": "Download the design of their QR tag (PDF)",
     "Las placas de cada mascota están en su tarjeta, en el botón \"🏷️ Placa\".": "Each pet's tags are on its card, under the \"🏷️ Tag\" button.",
     "🔔 Alertas": "🔔 Alerts",
     "🔔 ¿Te avisamos al momento, aunque estés en otra pestaña o app?": "🔔 Shall we alert you straight away, even if you're in another tab or app?",
     "Activar notificaciones": "Turn on notifications",
-    "🗑️ Borrar todos": "🗑️ Delete all",
+    "🗑️ Borrar todas": "🗑️ Delete all",
     "🖨️ Para imprimir": "🖨️ To print",
     "🏠 Salir por patas · placa para puerta (PDF)": "🏠 Paws to Safety · door plaque (PDF)",
     "🔑 Patas en buenas manos · tarjeta de emergencia (PDF)": "🔑 In Good Paws · emergency card (PDF)",
@@ -383,8 +447,8 @@
     "para elegir quién puede ver cada dato. No pongas nunca tu dirección en un dato visible para cualquiera.": "to choose who can see each detail. Never put your address in a detail that everyone can see.",
     "👀 Público": "👀 Public",
     "🔒 Confianza": "🔒 Trusted",
-    "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus personas de confianza.": "Anyone who scans the tag will see it. Tap so that only your trusted people can see it.",
-    "Solo lo verán tus personas de confianza. Pulsa para que lo vea cualquiera.": "Only your trusted people will see it. Tap so that anyone can see it.",
+    "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus contactos de confianza.": "Anyone who scans the tag will see it. Tap so that only your trusted contacts can see it.",
+    "Solo lo verán tus contactos de confianza. Pulsa para que lo vea cualquiera.": "Only your trusted contacts will see it. Tap so that anyone can see it.",
     "➕ Otros datos": "➕ Other details",
     "Añade lo que quieras: nº de chip, seguro, comportamiento con otros animales…": "Add anything you like: microchip number, insurance, behaviour with other animals…",
     "+ Añadir otro dato": "+ Add another detail",
@@ -414,12 +478,14 @@
     "Borrar esta mascota": "Delete this pet",
     "Ficha borrada.": "Profile deleted.",
 
-    // Personas de confianza
-    "Tus personas de confianza": "Your trusted people",
-    "Podrán ver la ficha completa de tus mascotas (también lo marcado como 🔒 Confianza) y serán a quienes avisemos si te pasa algo.": "They will be able to see your pets' full profiles (including what is marked 🔒 Trusted) and they are who we will alert if something happens to you.",
+    // Contactos de confianza
+    "Tus contactos de confianza": "Your trusted contacts",
+    "Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado como 🔒 Confianza) y será a quien avisemos si te pasa algo.": "For each contact you choose which pets they look after. They will see those pets' full profiles (including what is marked 🔒 Trusted) and they are who we will alert if something happens to you.",
+    "Cuida de:": "Looks after:",
+    "Guardar": "Save",
     "Todavía no has añadido a nadie.": "You haven't added anyone yet.",
-    "+ Añadir persona": "+ Add person",
-    "Nueva persona de confianza": "New trusted person",
+    "+ Añadir contacto": "+ Add contact",
+    "Nuevo contacto de confianza": "New trusted contact",
     "Relación": "Relationship",
     "(para mandarle la invitación por WhatsApp)": "(to send them the invitation by WhatsApp)",
     "Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada. Asegúrate de que está de acuerdo en que guardes sus datos.": "We will create an invitation link for you to send them. Until they accept it, they won't see anything. Make sure they agree to you saving their details.",
@@ -433,7 +499,7 @@
     "¡Copiado!": "Copied!",
     "Copia este enlace:": "Copy this link:",
     "Mascotas que te confían": "Pets entrusted to you",
-    "Te han elegido como persona de confianza. Puedes ver toda su información.": "You've been chosen as a trusted person. You can see all their information.",
+    "Te han elegido como contacto de confianza. Puedes ver toda su información.": "You've been chosen as a trusted contact. You can see all their information.",
     "Ver ficha": "View profile",
     "Compartir": "Share",
     "📣 Compartir para ayudar en la búsqueda": "📣 Share to help with the search",
@@ -455,7 +521,7 @@
     "🔔 Tienes una alerta nueva": "🔔 You have a new alert",
     "🔔 ¡Hecho! Te avisaremos al momento mientras tengas AlertaPatas abierta.": "🔔 Done! We'll alert you straight away while you have AlertaPatas open.",
     "🗑️ Alertas borradas.": "🗑️ Alerts deleted.",
-    "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya han recibido la alerta": "🚑 Someone has used your card: your trusted people have been alerted",
+    "🚑 Alguien ha usado tu tarjeta: tus contactos de confianza ya han recibido la alerta": "🚑 Someone has used your card: your trusted contacts have been alerted",
     "desde hace un momento": "since a moment ago",
 
     // Invitación
@@ -483,10 +549,10 @@
     "Buscando tu ubicación…": "Finding your location…",
     "Enviar alerta": "Send alert",
     "Avisar a su familia": "Let their family know",
-    "Alerta enviada. ¡Gracias por ayudar! 💛 Sus personas de confianza se ocuparán de sus mascotas.": "Alert sent. Thank you for helping! 💛 Their trusted people will look after their pets.",
+    "Alerta enviada. ¡Gracias por ayudar! 💛 Sus contactos de confianza se ocuparán de sus mascotas.": "Alert sent. Thank you for helping! 💛 Their trusted contacts will look after their pets.",
     "Enviando…": "Sending…",
     "Usaremos estos datos solo para pasárselos a su familia.": "We'll only use these details to pass them on to their family.",
-    "Usaremos estos datos solo para pasárselos a sus personas de confianza.": "We'll only use these details to pass them on to their trusted people.",
+    "Usaremos estos datos solo para pasárselos a sus contactos de confianza.": "We'll only use these details to pass them on to their trusted contacts.",
     "Esta placa no está activa": "This tag is not active",
     "Puede que el código esté mal o que la placa se haya cambiado por otra.": "The code may be wrong, or the tag may have been replaced with another one.",
     "Esta tarjeta no está activa": "This card is not active",
@@ -496,8 +562,8 @@
     "La persona que lleva esta tarjeta tiene mascotas en casa que dependen de ella. Si le ha pasado algo, puedes avisar a las personas que ha elegido para cuidarlas.": "The person carrying this card has pets at home that depend on them. If something has happened to them, you can alert the people they have chosen to look after their pets.",
     "1. ¿Es una emergencia médica? Primero llama al 112.": "1. Is it a medical emergency? Call 112 first.",
     "📞 Llamar al 112": "📞 Call 112",
-    "2. Avisa a sus personas de confianza": "2. Alert their trusted people",
-    "Esta persona aún no ha elegido personas de confianza: la alerta le llegará a ella.": "This person hasn't chosen any trusted people yet: the alert will go to them.",
+    "2. Avisa a sus contactos de confianza": "2. Alert their trusted contacts",
+    "Esta persona aún no ha elegido contactos de confianza: la alerta le llegará a ella.": "This person hasn't chosen any trusted contacts yet: the alert will go to them.",
     "¿Qué ha pasado?": "What has happened?",
     "Ha tenido un accidente": "They've had an accident",
     "Se ha encontrado mal o ha perdido el conocimiento": "They've felt unwell or lost consciousness",
@@ -543,7 +609,7 @@
     // Comunidad AlertaPatas (js/comunidad.js)
     "🤝 Comunidad AlertaPatas": "🤝 AlertaPatas Community",
     "Comunidad AlertaPatas": "AlertaPatas Community",
-    "Hoy por tus patas, mañana por las mías 🐾": "Your paws today, mine tomorrow 🐾",
+    "Hoy por ti, mañana por mí 🐾": "Today for you, tomorrow for me 🐾",
     "Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. No hace falta tener mascota para ser miembro. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.":
       "If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You don't need a pet to be a member. We never show anyone's exact address: only an approximate area.",
     "Quiero ser miembro y ayudar a encontrar mascotas perdidas": "I want to be a member and help find lost pets",
@@ -559,14 +625,17 @@
     "¿Cómo quieres enterarte?": "How would you like to hear about it?",
     "📧 Por email": "📧 By email",
     "📱 Con una notificación en este móvil": "📱 With a notification on this phone",
-    "En iPhone, las notificaciones funcionan cuando instalas AlertaPatas en tu pantalla de inicio y la abres desde ahí.":
-      "On iPhone, notifications work once you add AlertaPatas to your home screen and open it from there.",
+    "📱 ¿Quieres las alertas también en este iPhone?": "📱 Want alerts on this iPhone too?",
+    "En Safari, pulsa Compartir": "In Safari, tap Share",
+    "Elige «Añadir a pantalla de inicio»": "Choose “Add to Home Screen”",
+    "Abre AlertaPatas desde su icono y activa aquí las notificaciones": "Open AlertaPatas from its icon and turn on notifications here",
+    "📲 Instalar AlertaPatas": "📲 Install AlertaPatas",
     "Como mucho, ¿cuántas alertas al día?": "At most, how many alerts a day?",
     "Puedes darte de baja cuando quieras.": "You can leave whenever you like.",
     "🔎 Activar modo búsqueda de": "🔎 Turn on search mode for",
     "📍 Nuevo avistamiento de": "📍 New sighting of",
-    "Quien escanee su placa verá que le estás buscando, y tus personas de confianza también.":
-      "Anyone who scans their tag will see you're looking for them, and so will your trusted people.",
+    "Quien escanee su placa verá que le estás buscando, y tus contactos de confianza también.":
+      "Anyone who scans their tag will see you're looking for them, and so will your trusted contacts.",
     "¿Dónde le viste por última vez?": "Where did you last see them?",
     "Toca el mapa o arrastra el punto hasta ese sitio.": "Tap the map or drag the pin to that spot.",
     "📍 Estoy ahí ahora": "📍 I'm there now",
@@ -574,36 +643,30 @@
     "Los miembros solo verán una zona aproximada, nunca el sitio exacto.": "Members will only see an approximate area, never the exact spot.",
     "No sé por dónde se ha perdido": "I don't know where they got lost",
     "Unirme también a la Comunidad AlertaPatas": "Also join the AlertaPatas Community",
-    "Hoy por tus patas, mañana por las mías: te avisaremos si se pierde una mascota cerca de esta zona.":
-      "Your paws today, mine tomorrow: we'll let you know if a pet goes missing near this area.",
+    "Hoy por ti, mañana por mí: te avisaremos si se pierde una mascota cerca de esta zona.":
+      "Today for you, tomorrow for me: we'll let you know if a pet goes missing near this area.",
     "📍 Guardar el nuevo sitio": "📍 Save the new spot",
     "📍 Cambiar dónde se vio": "📍 Change where they were seen",
     "🔎 Buscar por aquí": "🔎 Search around here",
     "📍 Se perdió por esta zona": "📍 Went missing around here",
     "(aproximada)": "(approximate)",
     "Añade al menos una zona.": "Add at least one area.",
-    "🙂 Tu perfil de miembro": "🙂 Your member profile",
     "(opcional)": "(optional)",
-    "Cuéntanos un poco de ti. De momento solo lo ves tú; más adelante podrás elegir si lo ven otros miembros.":
-      "Tell us a bit about yourself. For now only you can see it; later you'll be able to choose whether other members see it.",
-    "📷 Elegir foto": "📷 Choose photo",
-    "Quitar foto": "Remove photo",
-    "Sobre mí": "About me",
-    "Ej.: Me encantan los animales y salgo a correr cada día.": "E.g. I love animals and go running every day.",
-    "¿Cuándo sueles pasear?": "When do you usually go out walking?",
     "Mañanas": "Mornings", "Tardes": "Afternoons", "Noches": "Evenings", "Fines de semana": "Weekends",
-    "¿Por dónde sueles moverte?": "Where do you usually go?",
-    "Ej.: el parque del barrio, la playa, el monte": "E.g. the local park, the beach, the hills",
-    "¿Tienes o has tenido mascotas?": "Do you have or have you had pets?",
-    "Ej.: Ahora no, pero de peque tuve una gata, Misi.": "E.g. Not now, but as a kid I had a cat called Misi.",
     "No se ha podido leer esa foto. Prueba con otra.": "That photo couldn't be read. Try another one.",
     "¿No tienes mascota? También puedes ayudar": "Don't have a pet? You can still help",
+    "Entre todos, vuelven antes a casa": "Together, they get home sooner",
+    "Si se pierde una mascota, avisamos a los miembros que están cerca para que echen un ojo.": "If a pet goes missing, we alert nearby members so they can keep an eye out.",
+    "🐾 Con o sin mascota, únete gratis": "🐾 With or without a pet, join for free",
+    "Tú eliges tus zonas (casa, parque, trabajo…) y si te avisamos por email o en el móvil. Y si un día buscas a la tuya, la Comunidad te ayuda. Nunca verás la dirección de nadie, solo una zona aproximada.": "You choose your areas (home, park, work…) and whether we alert you by email or on your phone. And if one day you're looking for yours, the Community helps you. You'll never see anyone's address, only an approximate area.",
+    "Unirme a la Comunidad": "Join the Community",
     "Si te encantan los animales y sueles pasear por el parque, la playa o el monte, únete gratis a la Comunidad AlertaPatas. Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. Nunca verás la dirección de nadie, solo una zona aproximada.":
       "If you love animals and often walk in the park, on the beach or in the hills, join the AlertaPatas Community for free. If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You'll never see anyone's address, only an approximate area.",
     "Quiero ayudar": "I want to help",
     "Puedes tener como mucho 5 zonas.": "You can have up to 5 areas.",
     "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.": "We couldn't find your location. Move the pin on the map to your neighbourhood.",
     "No hemos podido saber dónde estás. Mueve el punto en el mapa.": "We couldn't find your location. Move the pin on the map.",
+    "Cambios guardados ✔": "Changes saved ✔",
     "Elige al menos una forma de recibir las alertas: email o móvil.": "Choose at least one way to get alerts: email or phone.",
     "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.":
       "🤝 Thank you! You're now a member of the AlertaPatas Community. We'll let you know if a pet goes missing near your areas.",
@@ -635,6 +698,7 @@
     [/^📞 Llamar al (.+)$/, (m, n) => "📞 Call " + n],
     [/^📞 Llamar a (.+)$/, (m, n) => "📞 Call " + quien(n)],
     [/^🔔 Alerta nueva: (.+)$/, (m, t) => "🔔 New alert: " + traducir(t).replace(/^\S+\s/, "")],
+    [/^Tienes (\d+) alertas nuevas$/, (m, n) => "You have " + n + " new alerts"],
     [/^🔔 Tienes (\d+) alertas nuevas$/, (m, n) => "🔔 You have " + n + " new alerts"],
     [/^¿Borrar esta alerta\? No se puede deshacer\.$/, () => "Delete this alert? This cannot be undone."],
     [/^¿Borrar estas (\d+) alertas\? No se puede deshacer\.$/, (m, n) => "Delete these " + n + " alerts? This cannot be undone."],
@@ -645,8 +709,8 @@
     [/^(\p{L}+), (\d+) de (\p{L}+), (\d+:\d+)$/u, (m, dia, d, mes, hora) => (DIAS[dia] || dia) + ", " + (MESES[mes] || mes) + " " + d + ", " + hora],
     [/^(\p{L}+) de (\d{4})$/u, (m, mes, a) => MESES[mes] ? MESES[mes] + " " + a : m],
     [/^(.+) ya está en tu lista\. Ahora mándale la invitación con uno de los botones\.$/, (m, n) => n + " is now on your list. Now send them the invitation with one of the buttons."],
-    [/^(.+) ya no es persona de confianza\.$/, (m, n) => n + " is no longer a trusted person."],
-    [/^¿Quitar a (.+) de tus personas de confianza\? Dejará de ver tus mascotas\.$/, (m, n) => "Remove " + n + " from your trusted people? They will no longer see your pets."],
+    [/^(.+) ya no es contacto de confianza\.$/, (m, n) => n + " is no longer a trusted contact."],
+    [/^¿Quitar a (.+) de tus contactos de confianza\? Dejará de ver tus mascotas\.$/, (m, n) => "Remove " + n + " from your trusted contacts? They will no longer see your pets."],
     [/^Mascota de (.+?)( · Tel\. .+)?$/, (m, n, tel) => (n === "su familia" ? "Their family" : n) + "'s pet" + (tel || "")],
     [/^De (.+)$/, (m, n) => n === "su familia" ? "From their family" : "Owner: " + n],
     [/^Foto de (.+)$/, (m, n) => "Photo of " + n],
@@ -664,7 +728,7 @@
     [/^🔑 Tarjeta y llavero de (.+) \(PDF\)$/, (m, n) => "🔑 " + n + "'s card and keyring (PDF)"],
     [/^🏠 ¡Qué alegría! (.+) ya está en casa\.$/, (m, n) => "🏠 Wonderful! " + n + " is back home."],
     [/^¿Activar el modo búsqueda de (.+)\?$/, (m, n) => "Turn on search mode for " + n + "?"],
-    [/^¿Activar el modo búsqueda de (.+)\?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus personas de confianza también\.$/, (m, n) => "Turn on search mode for " + n + "?\n\nAnyone who scans their tag will see you're looking for them, and so will your trusted people."],
+    [/^¿Activar el modo búsqueda de (.+)\?\n\nQuien escanee su placa verá el aviso de búsqueda, y tus contactos de confianza también\.$/, (m, n) => "Turn on search mode for " + n + "?\n\nAnyone who scans their tag will see you're looking for them, and so will your trusted contacts."],
     [/^¿Seguro que quieres borrar la ficha de (.+)\?$/, (m, n) => "Are you sure you want to delete " + n + "'s profile?"],
     [/^No se ha podido subir una foto: (.*)$/, (m, t) => "A photo couldn't be uploaded: " + traducir(t)],
     [/^¡Gracias de corazón! 💛 Su familia ya tiene tu mensaje( con tu ubicación)?\. Si puedes, quédate con (.+) hasta que te contacten\.$/,

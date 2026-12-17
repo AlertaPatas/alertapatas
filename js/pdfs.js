@@ -231,7 +231,7 @@ async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   dibujarLlavero(doc, enlace, 14, 14 + W + 6, 145, W, H);
   dibujarLlavero(doc, enlace, 210 - 14 - 2 * W - 6, 210 - 14 - W, 145, W, H);
 
-  pieDePagina(doc, "AlertaPatas · El QR no muestra ningún dato tuyo: solo permite avisar a tus personas de confianza.");
+  pieDePagina(doc, "AlertaPatas · El QR no muestra ningún dato tuyo: solo permite avisar a tus contactos de confianza.");
   doc.save("tarjeta-y-llavero-alertapatas.pdf");
 }
 
@@ -255,7 +255,7 @@ function dibujarTarjeta(doc, enlace, codigoTarjeta, y) {
   doc.setFont("helvetica", "normal"); doc.setFontSize(8.6); color(doc, "texto", COLOR.blanco);
   doc.text(doc.splitTextToSize(
     "...hay mascotas en casa que dependen de mí y necesitan que alguien las cuide. " +
-    "Por favor, escanea el código del reverso para avisar a mis personas de confianza.", W - 12),
+    "Por favor, escanea el código del reverso para avisar a mis contactos de confianza.", W - 12),
     x1 + 6, y + 29, { lineHeightFactor: 1.35 });
 
   // --- Detrás ---
@@ -268,7 +268,7 @@ function dibujarTarjeta(doc, enlace, codigoTarjeta, y) {
   color(doc, "texto", COLOR.tinta); doc.setFontSize(13); doc.text("Llama al 112", x2 + 48, y + 17);
   color(doc, "texto", COLOR.coral); doc.setFontSize(10); doc.text("2. Escanea el QR", x2 + 48, y + 26);
   doc.setFont("helvetica", "normal"); color(doc, "texto", COLOR.tinta); doc.setFontSize(7.5);
-  doc.text(doc.splitTextToSize("para avisar a mis personas de confianza", 34), x2 + 48, y + 31);
+  doc.text(doc.splitTextToSize("para avisar a mis contactos de confianza", 34), x2 + 48, y + 31);
   color(doc, "texto", COLOR.gris); doc.setFontSize(6.5);
   doc.text(DOMINIO.replace("https://", "") + "/t/" + codigoTarjeta, x2 + 4, y + 50);
 
@@ -298,7 +298,7 @@ function dibujarLlavero(doc, enlace, x1, x2, y, W, H) {
   doc.text(["SI ME PASA", "ALGO..."], x1 + W / 2, y + 32, { align: "center", lineHeightFactor: 1.15 });
   doc.setFont("helvetica", "normal"); doc.setFontSize(6.6); color(doc, "texto", COLOR.blanco);
   doc.text(doc.splitTextToSize(
-    "...hay mascotas en casa que dependen de mí. Escanea el QR del otro lado para avisar a mis personas de confianza.", W - 6),
+    "...hay mascotas en casa que dependen de mí. Escanea el QR del otro lado para avisar a mis contactos de confianza.", W - 6),
     x1 + W / 2, y + 44, { align: "center", lineHeightFactor: 1.3 });
 
   // --- Detrás ---
@@ -309,7 +309,7 @@ function dibujarLlavero(doc, enlace, x1, x2, y, W, H) {
   color(doc, "texto", COLOR.coral); doc.setFont("helvetica", "bold"); doc.setFontSize(8.5);
   doc.text("¿Urgente? Llama al 112", x2 + W / 2, y + 46.5, { align: "center" });
   doc.setFont("helvetica", "normal"); doc.setFontSize(6.4); color(doc, "texto", COLOR.tinta);
-  doc.text(["Después escanea el QR para", "avisar a mis personas de confianza"], x2 + W / 2, y + 51.5, { align: "center", lineHeightFactor: 1.3 });
+  doc.text(["Después escanea el QR para", "avisar a mis contactos de confianza"], x2 + W / 2, y + 51.5, { align: "center", lineHeightFactor: 1.3 });
   color(doc, "texto", COLOR.gris); doc.setFont("helvetica", "bold"); doc.setFontSize(6);
   doc.text("alertapatas.es", x2 + W / 2, y + 60, { align: "center" });   // el código entero no cabe: ya va en el QR
 

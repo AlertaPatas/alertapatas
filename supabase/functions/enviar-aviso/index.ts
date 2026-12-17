@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
       : Promise.resolve({ data: null }),
   ]);
 
-  // 3. A quién: siempre al propietario. A sus personas de confianza (que ya aceptaron):
+  // 3. A quién: siempre al propietario. A sus contactos de confianza (que ya aceptaron):
   //    si es un accidente (las que cuidan alguna de sus mascotas), o si han encontrado a una
   //    mascota que está en modo búsqueda (solo las que cuidan de ESA mascota, SQL 11).
   //    "Ya no puedo cuidar de…" (confianza_baja) es solo para el propietario.

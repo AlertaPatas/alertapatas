@@ -76,6 +76,17 @@
         <button type="submit" class="boton">Crear mi cuenta</button>
       </form>
 
+      <!-- ===== DESPUÉS DE CREAR LA CUENTA ===== -->
+      <!-- Por privacidad, Supabase no dice si ese email ya tenía cuenta (así nadie puede
+           averiguar quién usa AlertaPatas). Por eso el mensaje vale para los dos casos. -->
+      <div id="registro-enviado" class="formulario" data-panel="registro-enviado" hidden>
+        <h1>¡Casi está! 📬</h1>
+        <p>Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves en unos minutos, mira en spam o en «Promociones».</p>
+        <p class="aviso aviso--nota">¿Ya tenías cuenta con este email? Entonces no te llegará nada: entra o recupera tu contraseña.</p>
+        <button type="button" class="boton" data-pestana="entrar">Entrar</button>
+        <button type="button" class="boton boton--secundario" data-pestana="olvido">He olvidado mi contraseña</button>
+      </div>
+
       <!-- ===== PESTAÑA 3: HE OLVIDADO MI CONTRASEÑA ===== -->
       <form id="form-olvido" class="formulario" data-panel="olvido" hidden>
         <h1>Recupera tu contraseña</h1>

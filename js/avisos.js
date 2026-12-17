@@ -3,7 +3,7 @@
     · 📍 Alguien ha encontrado a tu mascota (desde su placa)
     · 👀 Alguien ha escaneado su placa mientras estaba en modo perdida
     · 🚑 Le ha pasado algo a una persona de la que eres "de confianza" (desde su tarjeta)
-    · 🤝 Una persona de confianza ya no puede cuidar de una mascota tuya (SQL 11)
+    · 🤝 Un contacto de confianza ya no puede cuidar de una mascota tuya (SQL 11)
   (usa "bd", "usuarioId", "aviso" y "crear", de conexion.js, mi-cuenta.js y confianza.js)
 */
 let avisos = [];
@@ -14,10 +14,10 @@ const TEXTO_AVISO = {
   encontrada: (a) => "📍 Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "👀 Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   accidente: (a) => a.propietario_id === usuarioId
-    ? "🚑 Alguien ha usado tu tarjeta: tus personas de confianza ya han recibido la alerta"
+    ? "🚑 Alguien ha usado tu tarjeta: tus contactos de confianza ya han recibido la alerta"
     : "🚑 " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
-  // En "mensaje" va el nombre de la persona de confianza
-  confianza_baja: (a) => "🤝 " + (a.mensaje || "Una persona de confianza") + " ya no puede cuidar de " +
+  // En "mensaje" va el nombre del contacto de confianza
+  confianza_baja: (a) => "🤝 " + (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
     (a.mascotas ? a.mascotas.nombre : "tu mascota") + ". Elige a otra persona",
 };
 
@@ -53,19 +53,16 @@ function guardarEstadoPersonal(a, cambios) {
 }
 
 function pintarAvisos() {
-  const bloque = document.getElementById("bloque-avisos");
   const lista = document.getElementById("lista-avisos");
-  bloque.hidden = avisos.length === 0;
+  document.getElementById("sin-avisos").hidden = avisos.length > 0;
   lista.innerHTML = "";
   document.getElementById("boton-borrar-avisos").hidden = avisos.length === 0;
 
   avisos.forEach((a) => lista.append(tarjetaDeAviso(a)));
 
-  // Si se llega desde el enlace de un email de aviso, bajamos hasta los avisos (solo la primera vez)
-  if (location.hash === "#bloque-avisos" && !bloque.hidden && !pintarAvisos.yaBajamos) {
-    pintarAvisos.yaBajamos = true;
-    bloque.scrollIntoView({ behavior: "smooth" });
-  }
+  // Número rojo en «🔔 Alertas» de la barra de abajo (js/mi-cuenta.js).
+  // Si se llega desde el enlace de un email, la página se abre directamente en «Alertas».
+  actualizarContadorAlertas();
 }
 
 // La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
@@ -109,7 +106,7 @@ function tarjetaDeAviso(a) {
     llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
     acciones.append(llamar);
   }
-  // Abre la ficha de la mascota, donde se eligen sus personas de confianza (js/mi-cuenta.js)
+  // Abre la ficha de la mascota, donde se eligen sus contactos de confianza (js/mi-cuenta.js)
   const mascotaSinPersona = a.tipo === "confianza_baja" && mascotas.find((m) => m.id === a.mascota_id);
   if (mascotaSinPersona) {
     const elegir = crear("button", "boton boton--pequeno", "🤝 Elegir a otra persona");
@@ -142,6 +139,7 @@ async function marcarLeido(a, tarjeta) {
   tarjeta.classList.remove("aviso-item--nuevo");
   const etiqueta = tarjeta.querySelector(".etiqueta-nuevo");
   if (etiqueta) etiqueta.remove();
+  actualizarContadorAlertas();   // js/mi-cuenta.js
   if (a.propietario_id === usuarioId) await bd.from("avisos").update({ leido: true }).eq("id", a.id);
   else await guardarEstadoPersonal(a, { leido: true });
 }
@@ -155,7 +153,7 @@ function botonIcono(icono, texto, clase = "") {
   return boton;
 }
 
-// Botón "Borrar todos" junto al título "Avisos": borra tus avisos y quita de tu lista
+// Botón "Borrar todas" junto al título "Alertas": borra tus avisos y quita de tu lista
 // los de las mascotas que te confían (a sus dueños no les afecta)
 document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
   if (avisos.length === 0) return;

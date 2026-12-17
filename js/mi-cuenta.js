@@ -22,7 +22,7 @@ const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
 
 // Quién ve cada dato si el usuario no lo cambia.
-// "todos" = cualquiera que escanee la placa · "confianza" = solo personas de confianza
+// "todos" = cualquiera que escanee la placa · "confianza" = solo contactos de confianza
 const VISIBILIDAD_POR_DEFECTO = {
   sexo: "todos", raza: "todos", senas: "todos", alergias: "todos",
   veterinario_nombre: "todos", veterinario_telefono: "todos",
@@ -46,8 +46,8 @@ function prepararBotonQuien(boton, valor) {
   boton.textContent = TEXTO_QUIEN[valor];
   boton.classList.toggle("quien--confianza", valor === "confianza");
   boton.title = valor === "todos"
-    ? "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus personas de confianza."
-    : "Solo lo verán tus personas de confianza. Pulsa para que lo vea cualquiera.";
+    ? "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus contactos de confianza."
+    : "Solo lo verán tus contactos de confianza. Pulsa para que lo vea cualquiera.";
 }
 function crearBotonQuien(valor, alCambiar) {
   const boton = document.createElement("button");
@@ -88,6 +88,7 @@ async function empezar() {
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
+  elegirPestana(pestanaDeLaDireccion(), { subir: false });
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 
@@ -272,7 +273,7 @@ function barraModoBusqueda(m) {
     estado.textContent = "🏠 En casa";
     boton.className = "boton boton--pequeno boton--secundario";
     boton.textContent = "🔎 Se ha perdido";
-    boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus personas de confianza y a la comunidad";
+    boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus contactos de confianza y a la comunidad";
     barra.append(estado, boton);
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
@@ -315,6 +316,7 @@ async function cambiarModoPerdida(m, etiqueta) {
 // Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"
 function preguntarSiHaVuelto(m) {
   const ventana = document.getElementById("ventana-vuelta");
+  cerrarInfo("nota-vuelta");
   document.getElementById("vuelta-titulo").textContent = "🏠 ¿" + m.nombre + " ha vuelto a casa?";
   ventana.returnValue = "cancelar";
   return new Promise((resolver) => {
@@ -477,7 +479,7 @@ async function abrirFicha(mascota) {
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
 
-  // Sus personas de confianza (js/confianza.js)
+  // Sus contactos de confianza (js/confianza.js)
   pintarConfianzaFicha(mascota ? mascota.id : null);
 
   mostrarSolo(formMascota);
@@ -490,19 +492,71 @@ function cerrarFicha() {
   editandoId = null;
 }
 
-// Muestra solo una parte de la página (una ficha) u otra vez todo el panel
-const PARTES_PANEL = ["bloque-avisos", "bloque-imprimir", "bloque-app", "bloque-mascotas", "bloque-confianza", "bloque-cuidadas", "bloque-comunidad", "form-perfil", "bloque-borrar"];
-function mostrarSolo(parte) {
-  PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = true));
-  parte.hidden = false;
-}
-function mostrarTodo() {
+// ---------- APARTADOS (la barra de abajo: Mascotas, Alertas, Contactos, Comunidad, Mi cuenta) ----------
+// Solo se ve un apartado cada vez. Las fichas (editar mascota o ver una que te confían)
+// tapan el apartado mientras están abiertas y, al cerrarlas, se vuelve a él.
+const PESTANAS = ["mascotas", "alertas", "confianza", "comunidad", "cuenta"];
+let pestanaActual = "mascotas";
+
+function elegirPestana(nombre, { subir = true } = {}) {
+  if (!PESTANAS.includes(nombre)) nombre = "mascotas";
+  pestanaActual = nombre;
   formMascota.hidden = true;
   document.getElementById("ver-ficha").hidden = true;
-  PARTES_PANEL.forEach((id) => (document.getElementById(id).hidden = false));
-  document.getElementById("bloque-cuidadas").hidden = cuidadas.length === 0; // ver js/confianza.js
-  document.getElementById("bloque-avisos").hidden = avisos.length === 0;     // ver js/avisos.js
-  prepararBloqueApp();
+  PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = p !== nombre));
+  document.querySelectorAll("#barra-pestanas button").forEach((b) => {
+    if (b.dataset.pestana === nombre) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
+  history.replaceState(null, "", nombre === "mascotas" ? location.pathname + location.search : "#" + nombre);
+  if (nombre === "cuenta") prepararBloqueApp();
+  // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
+  if (nombre === "comunidad" && formComunidad.activo.checked) prepararMapaComunidad();
+  actualizarContadorAlertas();
+  if (subir) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("#barra-pestanas button").forEach((b) =>
+  b.addEventListener("click", () => elegirPestana(b.dataset.pestana)));
+document.getElementById("franja-alertas").addEventListener("click", () => elegirPestana("alertas"));
+
+// ¿Con qué apartado se abre la página? (#alertas…, o los enlaces de los emails:
+// #bloque-avisos → Alertas, #bloque-comunidad → Comunidad; ?comunidad=1 es «Quiero ayudar» de la portada)
+function pestanaDeLaDireccion() {
+  const hash = location.hash.replace("#", "");
+  if (hash === "bloque-avisos") return "alertas";
+  if (hash === "bloque-comunidad") return "comunidad";
+  if (PESTANAS.includes(hash)) return hash;
+  return new URLSearchParams(location.search).has("comunidad") ? "comunidad" : "mascotas";
+}
+
+// Si cambia la dirección con la página abierta (p. ej. otro enlace a #alertas)
+window.addEventListener("hashchange", () => { if (usuarioId) elegirPestana(pestanaDeLaDireccion()); });
+
+// Número rojo en «🔔 Alertas» y franja amarilla con las alertas sin leer
+function actualizarContadorAlertas() {
+  const sinLeer = (typeof avisos === "undefined" ? [] : avisos).filter((a) => !a.leido).length;   // avisos: js/avisos.js
+  const contador = document.getElementById("contador-alertas");
+  contador.hidden = sinLeer === 0;
+  contador.textContent = sinLeer > 9 ? "9+" : sinLeer;
+  document.querySelector('#barra-pestanas [data-pestana="alertas"]')
+    .setAttribute("aria-label", sinLeer ? "Alertas: " + sinLeer + " sin leer" : "Alertas");
+  const franja = document.getElementById("franja-alertas");
+  franja.hidden = sinLeer === 0 || pestanaActual === "alertas" || !formMascota.hidden || !document.getElementById("ver-ficha").hidden;
+  document.getElementById("franja-alertas-texto").textContent =
+    sinLeer === 1 ? "Tienes 1 alerta nueva" : "Tienes " + sinLeer + " alertas nuevas";
+}
+
+// Muestra solo una ficha (tapa el apartado) u otra vez el apartado en el que estabas
+function mostrarSolo(parte) {
+  PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = true));
+  formMascota.hidden = true;
+  document.getElementById("ver-ficha").hidden = true;
+  parte.hidden = false;
+  actualizarContadorAlertas();
+}
+function mostrarTodo() {
+  elegirPestana(pestanaActual, { subir: false });
 }
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
@@ -565,7 +619,7 @@ async function guardarFicha() {
   cerrarFicha();
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada ✔" + (sinQuitar.length
     ? ". " + listaNombres(sinQuitar) + " sigue cuidando de " + ficha.nombre +
-      " porque es la única mascota que cuida: si ya no quieres que sea tu persona de confianza, pulsa «Quitar» en su tarjeta."
+      " porque es la única mascota que cuida: si ya no quieres que sea tu contacto de confianza, pulsa «Quitar» en su tarjeta."
     : ""));
   await cargarMascotas();
   cargarPersonas();   // las tarjetas de personas muestran tus mascotas
@@ -593,7 +647,6 @@ document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdf
 // avisamos y llevamos a la página de entrar, que luego devuelve aquí.
 function sesionCerrada() {
   mostrarAviso(aviso, "Tu sesión se ha cerrado por seguridad. Te llevamos a entrar de nuevo…", "error");
-  aviso.scrollIntoView({ behavior: "smooth", block: "center" });
   setTimeout(() => (location.href = "entrar.html?volver=mi-cuenta.html"), 3000);
 }
 // Al volver a la pestaña o a la app, renovamos la sesión si hace falta

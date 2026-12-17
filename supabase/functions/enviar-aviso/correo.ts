@@ -14,15 +14,10 @@ export type Datos = {
   aviso: Aviso;
   mascota: string | null;        // nombre de la mascota (avisos de placa)
   propietario: string | null;    // nombre del propietario
-  paraPropietario: boolean;      // true = el email es para el dueño; false = persona de confianza
+  paraPropietario: boolean;      // true = el email es para el dueño; false = contacto de confianza
 };
 
-const WEB = "https://alertapatas.es";
-
-// Para que nadie pueda colar código en el email escribiendo en el mensaje
-function limpio(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-}
+import { COLOR, WEB, caja, emailHtml, enlace, fila, limpio } from "./plantilla.ts";
 
 function hora(fecha: string): string {
   return new Date(fecha).toLocaleString("es-ES", {
@@ -41,7 +36,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
       : "🚨 Alerta urgente: " + dueno + " necesita tu ayuda";
     titulo = paraPropietario ? "Alguien ha usado tu tarjeta" : dueno + " necesita tu ayuda";
     intro = paraPropietario
-      ? "Alguien ha escaneado tu tarjeta de AlertaPatas y ha avisado a tus personas de confianza."
+      ? "Alguien ha escaneado tu tarjeta de AlertaPatas y ha avisado a tus contactos de confianza."
       : "Alguien ha escaneado la tarjeta de AlertaPatas de " + dueno +
         " para avisar de que le ha pasado algo. Sus mascotas pueden necesitar que alguien las cuide.";
   } else {
@@ -55,37 +50,32 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
   }
 
   const filas: string[] = [];
-  const fila = (etiqueta: string, valor: string) =>
-    filas.push('<p style="margin:0 0 10px; font-size:15px; line-height:1.5;"><strong>' + etiqueta +
-      "</strong><br>" + valor + "</p>");
-  if (aviso.mensaje) fila("Mensaje", limpio(aviso.mensaje).replace(/\n/g, "<br>"));
-  if (aviso.lugar) fila("Dónde", limpio(aviso.lugar));
+  if (aviso.mensaje) filas.push(fila("💬", "Mensaje", limpio(aviso.mensaje).replace(/\n/g, "<br>")));
+  if (aviso.lugar) filas.push(fila("📍", "Dónde", limpio(aviso.lugar)));
   if (aviso.telefono) {
     const tel = aviso.telefono.replace(/[^\d+]/g, "");
-    fila("Teléfono de contacto", '<a href="tel:' + tel + '" style="color:#ff6b4a; font-weight:bold;">' +
-      limpio(aviso.telefono) + "</a>");
+    filas.push(fila("📞", "Teléfono de contacto", enlace("tel:" + tel, limpio(aviso.telefono))));
   }
   if (aviso.latitud != null && aviso.longitud != null) {
     const mapa = "https://www.google.com/maps/search/?api=1&query=" + aviso.latitud + "," + aviso.longitud;
-    fila("Ubicación", '<a href="' + mapa + '" style="color:#ff6b4a; font-weight:bold;">Ver en el mapa ↗</a>');
+    filas.push(fila("🗺️", "Ubicación", enlace(mapa, "Ver en el mapa ↗")));
   }
-  fila("Cuándo", hora(aviso.creado_en));
+  filas.push(fila("🕒", "Cuándo", hora(aviso.creado_en)));
 
-  const html = `<div style="font-family: Arial, Helvetica, sans-serif; background:#fff8ef; padding:32px 16px;">
-  <div style="max-width:520px; margin:0 auto; background:#ffffff; border-radius:18px; padding:32px; color:#1d2440;">
-    <p style="font-size:26px; font-weight:bold; margin:0 0 24px;">Alerta<span style="color:#ff6b4a;">Patas</span> 🐾</p>
-    <h1 style="font-size:22px; margin:0 0 12px;">${limpio(titulo)}</h1>
-    <p style="font-size:16px; line-height:1.5; color:#5b6178; margin:0 0 20px;">${limpio(intro)}</p>
-    <div style="background:#fff8ef; border-radius:14px; padding:18px 18px 8px; margin:0 0 24px;">${filas.join("")}</div>
-    <p style="margin:0 0 28px;">
-      <a href="${WEB}/mi-cuenta.html#bloque-avisos" style="display:inline-block; background:#ff6b4a; color:#ffffff; text-decoration:none; font-weight:bold; font-size:16px; padding:14px 26px; border-radius:999px;">Ver la alerta en AlertaPatas</a>
-    </p>
-    <p style="font-size:13px; line-height:1.5; color:#5b6178; margin:0;">Recibes este email porque ${paraPropietario
+  const urgente = aviso.tipo === "accidente";
+  const html = emailHtml({
+    preencabezado: intro,
+    pegatina: urgente ? "🚨 Alerta urgente" : "🐾 ¡Buenas noticias!",
+    colorPegatina: urgente ? COLOR.alerta : COLOR.verde,
+    titulo,
+    intro,
+    cuerpo: caja(filas),
+    boton: { texto: "Ver la alerta en AlertaPatas", url: WEB + "/mi-cuenta.html#bloque-avisos" },
+    nota: urgente ? "Si alguien está en peligro, llama al <strong class=\"fuerte\" style=\"color:#161616;\">112</strong>." : undefined,
+    pie: "Recibes este email porque " + (paraPropietario
       ? "tienes una cuenta en AlertaPatas"
-      : "eres persona de confianza de " + limpio(dueno) + " en AlertaPatas"}. Si es una emergencia, llama al 112.</p>
-  </div>
-  <p style="text-align:center; font-size:12px; color:#5b6178; margin:16px 0 0;">AlertaPatas · Tu mascota, protegida pase lo que pase</p>
-</div>`;
+      : "eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas") + ".",
+  });
 
   const texto = [titulo, "", intro, "",
     ...(aviso.mensaje ? ["Mensaje: " + aviso.mensaje] : []),

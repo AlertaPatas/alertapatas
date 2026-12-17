@@ -31,6 +31,13 @@ function mostrarAviso(caja, texto, tipo = "ok") {
   caja.textContent = texto;
   caja.className = "aviso aviso--" + tipo;
   caja.hidden = false;
+  // En Mi cuenta el mensaje flota abajo: los buenos se cierran solos a los 6 segundos,
+  // los de error se quedan hasta que la persona los toca (así le da tiempo a leerlos)
+  if (caja.closest(".aviso-flotante")) {
+    clearTimeout(caja.temporizador);
+    if (tipo !== "error") caja.temporizador = setTimeout(() => (caja.hidden = true), 6000);
+    caja.onclick = () => (caja.hidden = true);
+  }
 }
 
 // Traduce al español los errores más habituales de Supabase
@@ -44,7 +51,7 @@ function traducirError(error) {
   if (m.includes("MAXIMO_ZONAS")) return "Ya tienes el máximo de zonas.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
-  if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres persona de confianza de quien te ha invitado.";
+  if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
   if (m.includes("JWT expired") || m.includes("permission denied for table"))

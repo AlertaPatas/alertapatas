@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   invitacion.html: aquí llega quien recibe el enlace de invitación
-  ("Te he elegido como persona de confianza"). Puede aceptarla
+  ("Te he elegido como contacto de confianza"). Puede aceptarla
   entrando en su cuenta o creando una nueva.
 -->
 <html lang="es">
@@ -82,7 +82,7 @@
       const nombres = (inv.mascotas || "").split(", ").filter(Boolean);
       const cuales = nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1] : nombres[0];
       document.getElementById("texto").textContent =
-        inv.propietario_nombre + " te ha elegido como persona de confianza para " +
+        inv.propietario_nombre + " te ha elegido como contacto de confianza para " +
         (cuales ? "cuidar de " + cuales : "sus mascotas") + ". " +
         "Si aceptas, podrás ver su ficha completa (dieta, cuidados, medicación…) y te avisaremos si a " +
         inv.propietario_nombre + " le pasa algo y necesita tu ayuda.";
@@ -106,7 +106,7 @@
       const { error } = await bd.rpc("aceptar_invitacion", { p_codigo: codigo });
       localStorage.removeItem("invitacion_pendiente");
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
-      mostrarAviso(aviso, "¡Hecho! Ya eres persona de confianza. Te llevamos a tu cuenta…");
+      mostrarAviso(aviso, "¡Hecho! Ya eres contacto de confianza. Te llevamos a tu cuenta…");
       setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
     });
 

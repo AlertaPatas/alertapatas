@@ -81,7 +81,7 @@ create table if not exists public.comunidad_miembros (
   actualizado_en  timestamptz not null default now()
 );
 
--- Perfil de miembro (opcional). De momento solo lo ve la propia persona.
+-- Perfil de miembro (opcional). QUITADO el 17-dic: el archivo 14 borra estas columnas.
 alter table public.comunidad_miembros
   add column if not exists foto           text check (char_length(foto) <= 200),
   add column if not exists sobre_mi       text check (char_length(sobre_mi) <= 300),

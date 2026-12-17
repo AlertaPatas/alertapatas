@@ -1,6 +1,6 @@
 /*
   comunidad.js: la COMUNIDAD ALERTAPATAS (en mi-cuenta.html).
-  «Hoy por tus patas, mañana por las mías».
+  «Hoy por ti, mañana por mí».
 
   1. El bloque "🤝 Comunidad AlertaPatas": quien quiera ser miembro marca sus zonas
      (casa, parque, monte…; hasta 5) con su distancia (1-20 km), cómo enterarse
@@ -83,13 +83,35 @@ async function cargarComunidad() {
   formComunidad.por_email.checked = m ? m.por_email : true;
   formComunidad.por_movil.checked = m ? m.por_movil : false;
   formComunidad.max_al_dia.value = String(m ? m.max_al_dia : 5);
-  pintarPerfil(m);
   document.getElementById("comunidad-opciones").hidden = !activo;
   document.getElementById("comunidad-estado").textContent = activo
     ? "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!" : "";
-  if (!("PushManager" in window)) document.getElementById("comunidad-movil-nota").hidden = false;
+  // Notificaciones en el móvil: solo si este navegador puede recibirlas. En iPhone solo se puede
+  // con AlertaPatas añadida a la pantalla de inicio: mientras, en vez de la casilla, explicamos cómo.
+  const sinNotificaciones = !puedeRecibirNotificaciones();
+  formComunidad.por_movil.closest("label").hidden = sinNotificaciones;
+  document.getElementById("comunidad-movil-iphone").hidden = !(sinNotificaciones && esIphone());   // esIphone: js/app.js
+  document.getElementById("comunidad-movil-nota").hidden = !(sinNotificaciones && !esIphone());
+  prepararInstalarAndroid();
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
+}
+
+// Botón «Instalar AlertaPatas»: solo en Android, cuando Chrome deja instalarla con un toque
+// (avisoInstalar, instalarApp y appYaInstalada están en js/app.js)
+const botonInstalarComunidad = document.getElementById("comunidad-instalar");
+function prepararInstalarAndroid() {
+  botonInstalarComunidad.hidden = !(/android/i.test(navigator.userAgent) && avisoInstalar && !appYaInstalada());
+}
+document.addEventListener("app-instalable", prepararInstalarAndroid);
+botonInstalarComunidad.addEventListener("click", async () => {
+  if (await instalarApp()) mostrarAviso(aviso, "¡Listo! Ya tienes AlertaPatas en tu pantalla de inicio 🐾");
+  prepararInstalarAndroid();
+});
+
+// ¿Puede este navegador recibir notificaciones aunque la web esté cerrada?
+function puedeRecibirNotificaciones() {
+  return !!VAPID_PUBLICA && "PushManager" in window && "serviceWorker" in navigator && "Notification" in window;
 }
 
 function quitarDelMapa(zona) {
@@ -184,10 +206,21 @@ function elegirZona(i, repintar = true) {
   }
 }
 
+// Dibuja el mapa de zonas. Solo se puede con el apartado «Comunidad» a la vista: si está
+// escondido, el mapa cree que mide 0 y sale gris. Por eso también se llama al abrir el
+// apartado (elegirPestana, en js/mi-cuenta.js).
 async function prepararMapaComunidad() {
-  if (mapaComunidad) { mapaComunidad.invalidateSize(); return; }
+  const lienzo = document.getElementById("comunidad-mapa");
+  if (lienzo.offsetParent === null) return;   // escondido: ya se dibujará al abrir el apartado
+  if (mapaComunidad) {
+    mapaComunidad.invalidateSize();
+    pintarZonas();   // las zonas pueden haberse recargado (p. ej. después de «Guardar»)
+    encuadrar();
+    return;
+  }
   try { await cargarLeaflet(); } catch { return; }
-  mapaComunidad = nuevoMapa(document.getElementById("comunidad-mapa"), CENTRO_ESPANA, 5);
+  if (mapaComunidad) return;   // otra llamada lo ha creado mientras se cargaba el mapa
+  mapaComunidad = nuevoMapa(lienzo, CENTRO_ESPANA, 5);
   mapaComunidad.on("click", (e) => { if (zonas[zonaElegida]) moverZona(zonas[zonaElegida], e.latlng); });
   if (zonas.length === 0) await anadirZona();
   else { pintarZonas(); encuadrar(); }
@@ -248,19 +281,25 @@ formComunidad.addEventListener("submit", async (e) => {
   }
   const boton = formComunidad.querySelector("button[type=submit]");
   boton.disabled = true;
-  let porMovil = formComunidad.por_movil.checked;
-  if (porMovil && !(await activarNotificacionesMovil())) {
-    porMovil = false;
+  const yaEraMiembro = !!(miembro && miembro.activo);   // para no dar la bienvenida cada vez que guarda
+  // Si aquí no se pueden recibir notificaciones (casilla escondida), se deja como estaba:
+  // quizá las tiene activadas en otro móvil.
+  let porMovil = puedeRecibirNotificaciones() ? formComunidad.por_movil.checked : !!(miembro && miembro.por_movil);
+  if (puedeRecibirNotificaciones() && porMovil && !(await activarNotificacionesMovil())) {
+    // No se han podido activar: no guardamos nada, para que el mensaje rojo no lo tape uno verde.
+    // La persona lo lee, y si quiere guarda otra vez solo con el email.
     formComunidad.por_movil.checked = false;
+    boton.disabled = false;
+    return;
   }
   const error = await guardarMiembro({
     por_email: formComunidad.por_email.checked, por_movil: porMovil,
     max_al_dia: Number(formComunidad.max_al_dia.value),
-    ...(await datosPerfil()),
   });
   boton.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
+  mostrarAviso(aviso, yaEraMiembro ? "Cambios guardados ✔"
+    : "🤝 ¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
   cargarComunidad();
 });
 
@@ -282,75 +321,6 @@ async function guardarMiembro(ajustes) {
   return null;
 }
 
-// ---------- Perfil de miembro (opcional) ----------
-let fotoPerfil = { ruta: null, archivo: null, quitar: false };
-
-async function pintarPerfil(m) {
-  const f = formComunidad;
-  f.sobre_mi.value = (m && m.sobre_mi) || "";
-  f.paseo_donde.value = (m && m.paseo_donde) || "";
-  f.sus_mascotas.value = (m && m.sus_mascotas) || "";
-  const cuando = (m && m.paseo_cuando) || [];
-  f.querySelectorAll("[name=paseo_cuando]").forEach((c) => (c.checked = cuando.includes(c.value)));
-  fotoPerfil = { ruta: (m && m.foto) || null, archivo: null, quitar: false };
-  let enlace = null;
-  if (fotoPerfil.ruta) {
-    const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(fotoPerfil.ruta, 3600);
-    enlace = data ? data.signedUrl : null;
-  }
-  verFotoPerfil(enlace);
-}
-
-function verFotoPerfil(enlace) {
-  const img = document.getElementById("comunidad-foto");
-  img.hidden = !enlace;
-  if (enlace) img.src = enlace;
-  document.getElementById("comunidad-foto-vacia").hidden = !!enlace;
-  document.getElementById("comunidad-foto-quitar").hidden = !enlace;
-}
-
-document.getElementById("comunidad-foto-archivo").addEventListener("change", async (e) => {
-  const archivo = e.target.files[0];
-  e.target.value = "";
-  if (!archivo) return;
-  try {
-    fotoPerfil.archivo = await reducirFoto(archivo);   // está en js/mi-cuenta.js
-    fotoPerfil.quitar = false;
-    verFotoPerfil(URL.createObjectURL(fotoPerfil.archivo));
-  } catch {
-    mostrarAviso(aviso, "No se ha podido leer esa foto. Prueba con otra.", "error");
-  }
-});
-document.getElementById("comunidad-foto-quitar").addEventListener("click", () => {
-  fotoPerfil.archivo = null;
-  fotoPerfil.quitar = true;
-  verFotoPerfil(null);
-});
-
-// Sube la foto si ha cambiado y devuelve los datos del perfil para guardar
-async function datosPerfil() {
-  const f = formComunidad;
-  let foto = fotoPerfil.ruta;
-  if (fotoPerfil.archivo) {
-    const ruta = usuarioId + "/perfil-" + Date.now() + ".jpg";
-    const { error } = await bd.storage.from("fotos-mascotas").upload(ruta, fotoPerfil.archivo, { contentType: "image/jpeg" });
-    if (!error) {
-      if (fotoPerfil.ruta) bd.storage.from("fotos-mascotas").remove([fotoPerfil.ruta]);
-      foto = ruta;
-    }
-  } else if (fotoPerfil.quitar && fotoPerfil.ruta) {
-    bd.storage.from("fotos-mascotas").remove([fotoPerfil.ruta]);
-    foto = null;
-  }
-  return {
-    foto,
-    sobre_mi: f.sobre_mi.value.trim() || null,
-    paseo_donde: f.paseo_donde.value.trim() || null,
-    sus_mascotas: f.sus_mascotas.value.trim() || null,
-    paseo_cuando: [...f.querySelectorAll("[name=paseo_cuando]:checked")].map((c) => c.value),
-  };
-}
-
 // Viene de la portada ("Quiero ayudar"): abrimos la comunidad directamente
 function abrirComunidadSiLaPide() {
   const pide = new URLSearchParams(location.search).has("comunidad") || localStorage.getItem("quiere_comunidad");
@@ -358,7 +328,7 @@ function abrirComunidadSiLaPide() {
   if (!pide || (miembro && miembro.activo)) return;
   formComunidad.activo.checked = true;
   formComunidad.activo.dispatchEvent(new Event("change"));
-  document.getElementById("bloque-comunidad").scrollIntoView({ behavior: "smooth" });
+  elegirPestana("comunidad");   // js/mi-cuenta.js
 }
 
 // Pide permiso y apunta este móvil para recibir notificaciones aunque la app esté cerrada
@@ -410,7 +380,8 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     document.querySelectorAll(".busqueda-nombre").forEach((el) => (el.textContent = m.nombre));
     document.getElementById("busqueda-titulo-activar").hidden = moviendo;
     document.getElementById("busqueda-titulo-mover").hidden = !moviendo;
-    document.getElementById("busqueda-intro").hidden = moviendo;
+    cerrarInfo("busqueda-intro");
+    cerrarInfo("nota-avisar-comunidad");
     form.querySelector("[name=sin_lugar]").closest("label").hidden = moviendo;
     form.querySelector("button[type=submit]").textContent = moviendo ? "📍 Guardar el nuevo sitio" : "🔎 Activar modo búsqueda";
     form.avisar_comunidad.checked = m.avisar_comunidad !== false;
@@ -453,7 +424,7 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         longitud: p ? redondear(p.lng) : null,
         avisar: form.avisar_comunidad.checked && !sinLugar,
       };
-      // "Hoy por tus patas, mañana por las mías": se une con una zona en ese sitio
+      // "Hoy por ti, mañana por mí": se une con una zona en ese sitio
       if (form.unirme.checked && p && !(miembro && miembro.activo)) {
         if (zonas.length === 0) zonas.push({ nombre: "Mi zona", latitud: resultado.latitud, longitud: resultado.longitud, radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM) });
         const error = await guardarMiembro({ por_email: true });
