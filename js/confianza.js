@@ -221,10 +221,21 @@ async function cargarCuidadas() {
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
   const lista = document.getElementById("lista-cuidadas");
+  // Su foto principal (la primera); si no tiene, el emoji de su especie. enlacesDeFotos: js/mi-cuenta.js
+  const fotos = await enlacesDeFotos(cuidadas.filter((m) => (m.fotos || []).length).map((m) => m.fotos[0].ruta));
   lista.innerHTML = "";
   cuidadas.forEach((m) => {
     const tarjeta = crear("article", "mascota" + (m.modo_perdida ? " mascota--perdida" : ""));
-    const icono = crear("div", "mascota__icono", emojiDeEspecie(m.especie));
+    const icono = crear("div", "mascota__icono");
+    const foto = (m.fotos || []).length && fotos[m.fotos[0].ruta];
+    if (foto) {
+      const img = document.createElement("img");
+      img.src = foto;
+      img.alt = "Foto de " + m.nombre;
+      icono.append(img);
+    } else {
+      icono.textContent = emojiDeEspecie(m.especie);
+    }
     const texto = crear("div");
     texto.append(crear("h3", "", m.nombre));
     texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su familia")));

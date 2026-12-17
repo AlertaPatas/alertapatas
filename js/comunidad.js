@@ -262,12 +262,16 @@ async function usarMiUbicacionComunidad() {
   encuadrar();
 }
 
-// Ventana «¿Dejar la Comunidad AlertaPatas?»: devuelve true si de verdad quiere dejarla
+// Ventana «¿Dejar la Comunidad AlertaPatas?». Devuelve null si se queda,
+// o { borrarZonas } si de verdad quiere dejarla (con la casilla «Borrar también mis zonas»)
 function confirmarDejarComunidad() {
   const ventana = document.getElementById("ventana-dejar-comunidad");
+  const casilla = ventana.querySelector("[name=borrar_zonas]");
+  casilla.checked = false;   // por defecto las zonas se guardan
   return new Promise((resolver) => {
     ventana.returnValue = "";
-    ventana.addEventListener("close", () => resolver(ventana.returnValue === "dejar"), { once: true });   // Esc = seguir
+    ventana.addEventListener("close", () =>
+      resolver(ventana.returnValue === "dejar" ? { borrarZonas: casilla.checked } : null), { once: true });   // Esc = seguir
     ventana.showModal();
   });
 }
@@ -278,7 +282,8 @@ formComunidad.activo.addEventListener("change", async () => {
   if (activo) prepararMapaComunidad();
   else if (miembro && miembro.activo) {
     // Antes de darse de baja, recordamos lo que implica
-    if (!(await confirmarDejarComunidad())) {
+    const respuesta = await confirmarDejarComunidad();
+    if (!respuesta) {
       formComunidad.activo.checked = true;
       document.getElementById("comunidad-opciones").hidden = false;
       return;
@@ -286,7 +291,14 @@ formComunidad.activo.addEventListener("change", async () => {
     // Darse de baja se guarda al momento
     const { error } = await bd.from("comunidad_miembros").update({ activo: false }).eq("usuario_id", usuarioId);
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    mostrarAviso(aviso, "Has dejado la Comunidad AlertaPatas. ¡Gracias por tu ayuda! Puedes volver cuando quieras.");
+    // Si lo ha pedido, sus zonas se borran también (si no, se guardan por si vuelve)
+    if (respuesta.borrarZonas) {
+      const r = await bd.from("comunidad_zonas").delete().eq("usuario_id", usuarioId);
+      if (r.error) return mostrarAviso(aviso, traducirError(r.error), "error");
+    }
+    mostrarAviso(aviso, respuesta.borrarZonas
+      ? "Has dejado la Comunidad AlertaPatas y hemos borrado tus zonas. ¡Gracias por tu ayuda! Puedes volver cuando quieras."
+      : "Has dejado la Comunidad AlertaPatas. ¡Gracias por tu ayuda! Puedes volver cuando quieras.");
     cargarComunidad();
   }
 });

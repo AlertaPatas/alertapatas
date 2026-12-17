@@ -181,6 +181,48 @@ async function pintarMascotas() {
     lista.append(tarjeta);
   });
   pintarBotonesPlacas();
+  pintarAvisosSinFoto();
+}
+
+// Recuadros amarillos «X aún no tiene foto» (solo en el apartado Mascotas): uno por cada mascota
+// sin foto principal. Se quita al ponerle foto o al tocar «No quiero añadir foto aún»
+// (lo recordamos en este aparato, para cada mascota).
+const claveSinFoto = (m) => "alertapatas-sin-foto-" + m.id;
+function pintarAvisosSinFoto() {
+  const caja = document.getElementById("avisos-sin-foto");
+  caja.innerHTML = "";
+  mascotas.filter((m) => m.fotos.length === 0).forEach((m) => {
+    try { if (localStorage.getItem(claveSinFoto(m))) return; } catch (e) { /* sin guardar: se enseña */ }
+    const recuadro = document.createElement("div");
+    recuadro.className = "caja-comunidad invitar-comunidad aviso-sin-foto";
+    const texto = document.createElement("p");
+    const titulo = document.createElement("strong");
+    titulo.textContent = "📷 " + m.nombre + " aún no tiene foto";
+    texto.append(titulo, document.createElement("br"),
+      "Te aconsejamos añadirla: si " + m.nombre + " se pierde, su foto ayuda muchísimo a reconocerle. " +
+      "Sale en su placa, en el cartel de búsqueda y en las alertas.");
+    const botones = document.createElement("div");
+    botones.className = "botones";
+    const anadir = document.createElement("button");
+    anadir.type = "button";
+    anadir.className = "boton boton--pequeno";
+    anadir.textContent = "Añadir foto de " + m.nombre;
+    anadir.addEventListener("click", async () => {
+      await abrirFicha(m);
+      document.getElementById("lista-fotos").closest("fieldset").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    const no = document.createElement("button");
+    no.type = "button";
+    no.className = "enlace";
+    no.textContent = "No quiero añadir foto aún";
+    no.addEventListener("click", () => {
+      try { localStorage.setItem(claveSinFoto(m), "1"); } catch (e) { /* sin guardar, no pasa nada */ }
+      recuadro.remove();
+    });
+    botones.append(anadir, no);
+    recuadro.append(texto, botones);
+    caja.append(recuadro);
+  });
 }
 
 // En "🖨️ Para imprimir": un botón por mascota para descargar el PDF de su placa (js/pdfs.js)
@@ -409,13 +451,56 @@ function crearSelectorTipo(foto, detalle) {
   return select;
 }
 
-// Pone una foto extra como principal: pasa a ser la primera (y la que había, a segunda)
+// Pone una foto extra como principal: pasa a ser la primera (y la que había, a segunda).
+// Solo puede ser principal una foto de «🐾 La mascota»: es la que sirve para reconocerla.
 function hacerPrincipal(i) {
+  if (fotosFicha[i].tipo !== "mascota") {
+    return mostrarAviso(aviso, "Solo una foto de «🐾 La mascota» puede ser la principal: es la que sirve para reconocerla. " +
+      "Si en esta foto sale tu mascota, cambia antes «¿Qué muestra?» a «🐾 La mascota».", "error");
+  }
   const [foto] = fotosFicha.splice(i, 1);
   fotosFicha.unshift(foto);
   foto.visibilidad = "todos";
   pintarFotos({ animar: true });
   fichaCambiada();
+}
+
+// «Borrar foto»: primero pregunta (ventana con la foto en pequeño). La foto se borra de verdad al guardar la ficha.
+async function borrarFoto(foto) {
+  const i = fotosFicha.indexOf(foto);
+  const principal = i === 0;
+  const otraDeLaMascota = fotosFicha.findIndex((f, j) => j > 0 && f.tipo === "mascota");
+  // La principal no se puede quedar en una foto que no sea de la mascota (su pienso, su medicina…)
+  if (principal && fotosFicha.length > 1 && otraDeLaMascota < 0) {
+    return mostrarAviso(aviso, "No puedes borrar la foto principal mientras las otras fotos no sean de tu mascota. " +
+      "Para cambiarla, añade antes otra foto de tu mascota y pulsa «☆ Hacer principal».", "error");
+  }
+  let texto = "Se borrará del todo cuando pulses «Guardar ficha».";
+  if (principal && otraDeLaMascota > 0) texto += " La siguiente foto de tu mascota pasará a ser la principal.";
+  else if (principal) texto += " Tu mascota se quedará sin foto: te recomendamos poner otra, sirve para reconocerla.";
+  if (!(await confirmarBorrarFoto(foto, texto))) return;
+
+  if (foto.ruta) fotosABorrar.push(foto.ruta);
+  fotosFicha.splice(i, 1);
+  if (principal && otraDeLaMascota > 0) {
+    // La siguiente foto de la mascota sube a principal (ya no está en otraDeLaMascota: se ha corrido una)
+    const [nueva] = fotosFicha.splice(otraDeLaMascota - 1, 1);
+    fotosFicha.unshift(nueva);
+  }
+  if (fotosFicha[0]) fotosFicha[0].visibilidad = "todos";
+  pintarFotos({ animar: true });
+  fichaCambiada();
+}
+
+function confirmarBorrarFoto(foto, texto) {
+  const ventana = document.getElementById("ventana-borrar-foto");
+  document.getElementById("borrar-foto-vista").src = foto.vista || "";
+  document.getElementById("borrar-foto-texto").textContent = texto;
+  return new Promise((resolver) => {
+    ventana.returnValue = "";
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "borrar"), { once: true });   // Esc = cancelar
+    ventana.showModal();
+  });
 }
 
 function pintarFotos({ animar = false } = {}) {
@@ -440,14 +525,8 @@ function pintarFotos({ animar = false } = {}) {
     const quitar = document.createElement("button");
     quitar.type = "button";
     quitar.className = "enlace enlace--peligro";
-    quitar.textContent = "Quitar foto";
-    quitar.addEventListener("click", () => {
-      if (foto.ruta) fotosABorrar.push(foto.ruta);
-      fotosFicha.splice(i, 1);
-      if (fotosFicha[0]) fotosFicha[0].visibilidad = "todos";
-      pintarFotos({ animar: true });
-      fichaCambiada();
-    });
+    quitar.textContent = "Borrar foto";
+    quitar.addEventListener("click", () => borrarFoto(foto));
 
     if (principal) {
       const marca = document.createElement("p");
@@ -561,7 +640,8 @@ async function abrirFicha(mascota) {
   // Fotos
   fotosABorrar = [];
   fotosFicha = (mascota ? mascota.fotos : []).map((f) => ({ ...f, tipo: tipoDeFoto(f) }));
-  if (fotosFicha[0]) fotosFicha[0].visibilidad = "todos";
+  // La principal es siempre la mascota (fichas antiguas: quizá se hizo principal otra foto)
+  if (fotosFicha[0]) Object.assign(fotosFicha[0], { visibilidad: "todos", tipo: "mascota" });
   const enlaces = await enlacesDeFotos(fotosFicha.map((f) => f.ruta));
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
@@ -699,7 +779,7 @@ async function guardarFicha() {
     }
     const principal = ficha.fotos.length === 0;
     ficha.fotos.push(principal
-      ? { ruta, descripcion: "", visibilidad: "todos" }   // la principal es la mascota y la ve todo el mundo
+      ? { ruta, tipo: "mascota", descripcion: "", visibilidad: "todos" }   // la principal es la mascota y la ve todo el mundo
       : { ruta, tipo: foto.tipo, descripcion: (foto.descripcion || "").trim(), visibilidad: foto.visibilidad });
   }
 
