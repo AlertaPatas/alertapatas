@@ -273,8 +273,9 @@ function pintarTabla(series, lista) {
 const formAjustes = document.getElementById("form-ajustes");
 // Hay cambios sin guardar si algún botón «Guardar» está activo: entonces, antes de salir
 // de la página, se pregunta. (vigilarCambios está en js/app.js, que se carga después de este archivo)
-document.addEventListener("DOMContentLoaded", () =>
-  vigilarCambios(() => !!formAjustes.querySelector("[data-guardar]:not(:disabled)")));
+document.addEventListener("DOMContentLoaded", () => vigilarCambios(
+  () => !!formAjustes.querySelector("[data-guardar]:not(:disabled)"),
+  () => formAjustes.querySelectorAll("[data-guardar]:not(:disabled)").forEach((b) => b.click())));
 const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Comunidad AlertaPatas", "Placa y tarjeta"];
 
 async function cargarAjustes() {

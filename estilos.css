@@ -665,9 +665,16 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .pin-vecinos { font-size: 34px; line-height: 1; display: block; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); cursor: grab; }
 .ventana .mapa-vecinos { height: 220px; }
 /* Ventana «Tienes cambios sin guardar» (js/app.js) */
-#ventana-sin-guardar { width: min(420px, 92vw); }
-#ventana-sin-guardar h2 { font-size: 1.3rem; }
+#ventana-sin-guardar { width: min(440px, 94vw); }
+#ventana-sin-guardar .formulario { position: relative; padding: 18px 16px 16px; gap: 10px; }
+#ventana-sin-guardar h2 { font-size: 1.2rem; padding-right: 34px; }
 #ventana-sin-guardar p { margin: 0; }
+#ventana-sin-guardar .botones { gap: 10px; margin-top: 6px; flex-wrap: nowrap; }
+#ventana-sin-guardar .boton--pequeno { flex: 1 1 auto; padding: 8px 10px; font-size: 0.92rem; white-space: nowrap; }
+@media (max-width: 340px) { #ventana-sin-guardar .botones { flex-wrap: wrap; } }
+.ventana__cerrar { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: none; border-radius: 50%;
+  background: transparent; color: var(--texto); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.ventana__cerrar:hover, .ventana__cerrar:focus-visible { background: rgba(127, 127, 127, 0.18); }
 
 .opciones-fila { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 /* Portada: la comunidad */

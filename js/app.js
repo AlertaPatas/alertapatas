@@ -67,7 +67,8 @@ function cerrarInfo(id) {
   · En el JS:
       cambiosGuardados(form)  cuando se ha guardado bien (o se ha vuelto a cargar de la base de datos).
       marcarCambios(form)     para cambios que no son escribir ni pulsar (p. ej. mover un punto en el mapa).
-      vigilarCambios(fn)      si la página sabe por su cuenta si hay algo sin guardar (panel admin).
+      vigilarCambios(hay, guardar)  si la página sabe por su cuenta si hay algo sin guardar (panel admin):
+                              hay() dice si hay cambios; guardar() los guarda («Guardar y continuar»).
   · form.reset() también lo deja «sin cambios».
 */
 const formulariosConCambios = new Set();
@@ -83,14 +84,14 @@ function marcarCambios(form) {
 function cambiosGuardados(form) {
   formulariosConCambios.delete(form);
 }
-function vigilarCambios(fn) {
-  otrosVigilantes.push(fn);
+function vigilarCambios(hay, guardar) {
+  otrosVigilantes.push({ hay, guardar });
 }
 // ¿Hay algo sin guardar? (ids: solo en esos formularios; sin ids: en toda la página)
 function hayCambiosSinGuardar(ids) {
   const formularios = [...formulariosConCambios].filter((f) => f.isConnected && (!ids || ids.includes(f.id)));
   if (formularios.length) return true;
-  return !ids && otrosVigilantes.some((fn) => { try { return fn(); } catch { return false; } });
+  return !ids && otrosVigilantes.some((v) => { try { return v.hay(); } catch { return false; } });
 }
 
 // 1. Escribir, elegir o marcar algo dentro de un formulario
@@ -112,32 +113,108 @@ document.addEventListener("click", (e) => {
   marcarCambios(boton.form);
 }, true);
 
-// 3. Antes de perder los cambios, preguntamos con una ventana de AlertaPatas
-function preguntarSiSalir() {
+// 3. Antes de perder los cambios, preguntamos con una ventana de AlertaPatas:
+//    «Guardar y continuar», «Salir sin guardar» o ✕ (también Esc o tocar fuera) para seguir editando.
+function ventanaSinGuardar() {
   let ventana = document.getElementById("ventana-sin-guardar");
-  if (!ventana) {
-    ventana = document.createElement("dialog");
-    ventana.id = "ventana-sin-guardar";
-    ventana.className = "ventana";
-    ventana.innerHTML =
-      '<form method="dialog" class="formulario" data-sin-aviso>' +
-        "<h2>✋ Tienes cambios sin guardar</h2>" +
-        "<p>Si sales ahora, se perderán.</p>" +
-        '<div class="botones">' +
-          '<button value="seguir" class="boton" autofocus>Seguir editando</button>' +
-          '<button value="salir" class="boton boton--secundario">Salir sin guardar</button>' +
-        "</div>" +
-      "</form>";
-    document.body.append(ventana);
-  }
+  if (ventana) return ventana;
+  ventana = document.createElement("dialog");
+  ventana.id = "ventana-sin-guardar";
+  ventana.className = "ventana";
+  ventana.innerHTML =
+    '<div class="formulario">' +
+      '<button type="button" value="seguir" class="ventana__cerrar" aria-label="Seguir editando" title="Seguir editando">✕</button>' +
+      "<h2>✋ Tienes cambios sin guardar</h2>" +
+      "<p>Si sales sin guardar, se perderán.</p>" +
+      '<div class="botones">' +
+        '<button type="button" value="guardar" class="boton boton--pequeno">Guardar y continuar</button>' +
+        '<button type="button" value="salir" class="boton boton--pequeno boton--secundario">Salir sin guardar</button>' +
+      "</div>" +
+    "</div>";
+  document.body.append(ventana);
+  return ventana;
+}
+
+// Devuelve "guardado", "salir" o "seguir". guardar(): intenta guardar y dice si ha ido bien.
+function preguntarSiSalir(guardar) {
+  const ventana = ventanaSinGuardar();
   if (typeof ventana.showModal !== "function") {   // navegadores muy antiguos
-    return Promise.resolve(confirm("Tienes cambios sin guardar. Si sales ahora, se perderán.\n\n¿Salir sin guardar?"));
+    return Promise.resolve(confirm("Tienes cambios sin guardar. Si sales ahora, se perderán.\n\n¿Salir sin guardar?") ? "salir" : "seguir");
   }
+  const botones = ventana.querySelectorAll("button");
+  const botonGuardar = ventana.querySelector('[value="guardar"]');
   return new Promise((resolver) => {
-    ventana.returnValue = "seguir";   // si la cierra con Esc, sigue editando
-    ventana.addEventListener("close", () => resolver(ventana.returnValue === "salir"), { once: true });
+    let guardando = false;
+    const terminar = (respuesta) => { ventana.close(); resolver(respuesta); };
+    ventana.onclick = async (e) => {
+      if (guardando) return;
+      if (e.target === ventana) return terminar("seguir");   // ha tocado fuera de la ventana
+      const boton = e.target.closest("button");
+      if (!boton) return;
+      if (boton.value !== "guardar") return terminar(boton.value);
+      guardando = true;
+      botones.forEach((b) => (b.disabled = true));
+      botonGuardar.textContent = "Guardando…";
+      const bien = await guardar();
+      guardando = false;
+      botones.forEach((b) => (b.disabled = false));
+      botonGuardar.textContent = "Guardar y continuar";
+      // Si algo ha fallado, se queda donde estaba y ve el mensaje de error de la página
+      terminar(bien ? "guardado" : "seguir");
+    };
+    ventana.oncancel = (e) => {   // tecla Esc
+      e.preventDefault();
+      if (!guardando) terminar("seguir");
+    };
     ventana.showModal();
   });
+}
+
+// «Guardar y continuar»: pulsamos por la persona el botón de guardar de cada formulario con
+// cambios y esperamos a que se guarde (cambiosGuardados) o a que salga un mensaje de error.
+function esperar(comprobar, maximo = 30000) {
+  return new Promise((resolver) => {
+    const inicio = Date.now();
+    (function mirar() {
+      const r = comprobar();
+      if (r !== null) return resolver(r);
+      if (Date.now() - inicio > maximo) return resolver(false);
+      setTimeout(mirar, 150);
+    })();
+  });
+}
+function erroresALaVista() {
+  return new Map([...document.querySelectorAll(".aviso--error")]
+    .filter((a) => !a.hidden && a.offsetParent !== null).map((a) => [a, a.textContent]));
+}
+function hayErrorNuevo(antes) {
+  return [...erroresALaVista()].some(([a, texto]) => antes.get(a) !== texto);
+}
+async function guardarFormulario(form) {
+  if (!form.checkValidity()) {   // falta algo obligatorio: lo enseñamos al cerrar la ventana
+    setTimeout(() => form.reportValidity(), 50);
+    return false;
+  }
+  const antes = erroresALaVista();
+  if (form.requestSubmit) form.requestSubmit();
+  else { const b = form.querySelector('[type="submit"]'); if (b) b.click(); else return false; }
+  return esperar(() => (!formulariosConCambios.has(form) ? true : hayErrorNuevo(antes) ? false : null));
+}
+async function guardarCambios(ids) {
+  const formularios = [...formulariosConCambios].filter((f) => f.isConnected && (!ids || ids.includes(f.id)));
+  for (const form of formularios) {
+    if (!(await guardarFormulario(form))) return false;
+  }
+  if (!ids) {
+    for (const v of otrosVigilantes) {
+      if (!v.hay()) continue;
+      if (!v.guardar) return false;
+      const antes = erroresALaVista();
+      v.guardar();
+      if (!(await esperar(() => (!v.hay() ? true : hayErrorNuevo(antes) ? false : null)))) return false;
+    }
+  }
+  return true;
 }
 
 // ¿Este enlace saca a la persona de la página (en la misma pestaña)?
@@ -153,6 +230,7 @@ function enlaceQueSale(enlace, e) {
 let repitiendoClic = false;
 window.addEventListener("click", (e) => {
   if (repitiendoClic || saliendoSinGuardar || !e.target.closest) return;
+  if (e.target.closest("#ventana-sin-guardar")) return;
   const accion = e.target.closest("a[href], [data-descarta], #boton-idioma");   // la banderita recarga la página
   if (!accion) return;
   const esEnlace = accion.matches("a[href]");
@@ -160,19 +238,19 @@ window.addEventListener("click", (e) => {
   const ids = !esEnlace && accion.dataset.descarta ? accion.dataset.descarta.split(/\s+/) : null;
   if (!hayCambiosSinGuardar(ids)) return;
 
-  // Paramos el clic, preguntamos, y si quiere salir lo repetimos
+  // Paramos el clic, preguntamos, y si guarda o quiere salir lo repetimos
   e.preventDefault();
   e.stopImmediatePropagation();
-  preguntarSiSalir().then((salir) => {
-    if (!salir) return;
+  preguntarSiSalir(() => guardarCambios(ids)).then((respuesta) => {
+    if (respuesta === "seguir") return;
     if (esEnlace) { saliendoSinGuardar = true; location.href = accion.href; return; }
-    if (ids) ids.forEach((id) => {
+    if (respuesta === "salir" && ids) ids.forEach((id) => {
       const form = document.getElementById(id);
       if (!form || !formulariosConCambios.has(form)) return;
       cambiosGuardados(form);
       form.dispatchEvent(new Event("cambios-descartados"));
     });
-    else {
+    else if (respuesta === "salir") {
       formulariosConCambios.clear();
       // Por si el botón recarga o cambia de página (banderita, cerrar sesión): sin segundo aviso
       saliendoSinGuardar = true;
