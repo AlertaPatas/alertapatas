@@ -55,7 +55,9 @@ async function enviarEmails(miembros: Miembro[], mascota: Mascota, tipo: "busque
     const email = await emailDeUsuario(v.usuario_id);
     if (!email) continue;
     const c = prepararCorreo({ tipo, mascota, distanciaKm: v.distancia_km ?? null, foto });
-    correos.push({ from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto });
+    correos.push({ from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto,
+      // Enlace de baja estándar: Gmail y Outlook muestran «Cancelar suscripción» en vez de que la gente pulse «Es spam»
+      headers: { "List-Unsubscribe": "<mailto:hola@alertapatas.es?subject=Baja%20Comunidad>, <https://alertapatas.es/mi-cuenta#bloque-comunidad>" } });
   }
   // Resend acepta como mucho 100 emails por envío
   for (let i = 0; i < correos.length; i += 100) {

@@ -433,6 +433,7 @@
     "Si ese email tiene cuenta, te llegará un enlace en unos minutos.": "If that email has an account, you will get a link in a few minutes.",
     "¡Casi está! 📬": "Almost there! 📬",
     "Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves en unos minutos, mira en spam o en «Promociones».": "We've sent you an email: tap “Activar mi cuenta” (Activate my account) and you're done. If you can't see it in a few minutes, check your spam or “Promotions” folder.",
+    "💡 Si lo encuentras en spam, márcalo como «No es spam» y añade alertas@alertapatas.es a tus contactos. Así las alertas de tus mascotas te llegarán siempre a la bandeja de entrada.": "💡 If you find it in spam, mark it as “Not spam” and add alertas@alertapatas.es to your contacts. That way your pets' alerts will always reach your inbox.",
     "¿Ya tenías cuenta con este email? Entonces no te llegará nada: entra o recupera tu contraseña.": "Already had an account with this email? Then nothing will arrive: log in or reset your password.",
     "¡Casi está! Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves, mira en spam.": "Almost there! We've sent you an email: tap “Activar mi cuenta” (Activate my account) and you're done. If you can't see it, check your spam folder.",
     "No me ha llegado el email de activación": "I didn't get the activation email",
