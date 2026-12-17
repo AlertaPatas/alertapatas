@@ -48,6 +48,17 @@
         <span>🔔 <span id="franja-alertas-texto"></span></span><span>Ver ›</span>
       </button>
 
+      <!-- Recuadro «Únete a la Comunidad»: se ve en cualquier apartado (menos en Comunidad) mientras la persona
+           no sea miembro (también si lo fue y lo dejó). Solo se quita al unirse o al tocar «No deseo unirme aún» (js/comunidad.js). -->
+      <div id="invitar-comunidad" class="caja-comunidad invitar-comunidad" hidden>
+        <p><strong>🤝 Únete a la Comunidad AlertaPatas</strong><br>
+          Hoy por ti, mañana por mí: si se pierde una mascota cerca de ti, te avisamos para que eches un ojo. Es gratis.</p>
+        <div class="botones">
+          <button type="button" id="invitar-comunidad-si" class="boton boton--pequeno">Unirme a la Comunidad</button>
+          <button type="button" id="invitar-comunidad-no" class="enlace">No deseo unirme aún</button>
+        </div>
+      </div>
+
       <!--
         La página se divide en 5 APARTADOS (pestañas). Se cambia de uno a otro con la
         barra de abajo (<nav class="barra-pestanas">). Solo se ve uno cada vez.
@@ -497,6 +508,26 @@
     </dialog>
 
     <!-- ========== VENTANA: ¿HA VUELTO A CASA? (js/mi-cuenta.js) ========== -->
+    <!-- ========== VENTANA: ¿SEGURO QUE QUIERES DEJAR LA COMUNIDAD? (js/comunidad.js) ========== -->
+    <dialog id="ventana-dejar-comunidad" class="ventana">
+      <form method="dialog" class="formulario">
+        <h2>🤝 ¿Dejar la Comunidad AlertaPatas?</h2>
+        <div class="texto-dejar">
+        <p>Si lo dejas:</p>
+        <ul>
+          <li>Ya no te avisaremos cuando se pierda una mascota cerca de tus zonas.</li>
+          <li>Tus zonas se quedan guardadas por si vuelves.</li>
+          <li>Seguirás pudiendo pedir ayuda a la Comunidad si se pierde la tuya.</li>
+        </ul>
+        <p>Cuantos más miembros hay cerca, antes vuelven a casa. Puedes volver cuando quieras.</p>
+        </div>
+        <div class="botones">
+          <button type="submit" value="seguir" class="boton">Seguir en la Comunidad</button>
+          <button type="submit" value="dejar" class="boton boton--secundario">Sí, dejar la Comunidad</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="ventana-vuelta" class="ventana">
       <form method="dialog" class="formulario">
         <h2><span id="vuelta-titulo">🏠 ¿Ha vuelto a casa?</span> <button type="button" class="info" aria-controls="nota-vuelta" aria-expanded="false" aria-label="Más información">i</button></h2>

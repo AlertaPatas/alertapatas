@@ -792,6 +792,20 @@
     "🐾 Con o sin mascota, únete gratis": "🐾 With or without a pet, join for free",
     "Tú eliges tus zonas (casa, parque, trabajo…) y si te avisamos por email o en el móvil. Y si un día buscas a la tuya, la Comunidad te ayuda. Nunca verás la dirección de nadie, solo una zona aproximada.": "You choose your areas (home, park, work…) and whether we alert you by email or on your phone. And if one day you're looking for yours, the Community helps you. You'll never see anyone's address, only an approximate area.",
     "Unirme a la Comunidad": "Join the Community",
+    "🤝 Únete a la Comunidad AlertaPatas": "🤝 Join the AlertaPatas Community",
+    "Hoy por ti, mañana por mí: si se pierde una mascota cerca de ti, te avisamos para que eches un ojo. Es gratis.":
+      "Today for you, tomorrow for me: if a pet goes missing near you, we'll let you know so you can keep an eye out. It's free.",
+    "No deseo unirme aún": "I don't want to join yet",
+    "🤝 ¿Dejar la Comunidad AlertaPatas?": "🤝 Leave the AlertaPatas Community?",
+    "Si lo dejas:": "If you leave:",
+    "Ya no te avisaremos cuando se pierda una mascota cerca de tus zonas.": "We'll no longer alert you when a pet goes missing near your areas.",
+    "Tus zonas se quedan guardadas por si vuelves.": "Your areas stay saved in case you come back.",
+    "Seguirás pudiendo pedir ayuda a la Comunidad si se pierde la tuya.": "You can still ask the Community for help if yours goes missing.",
+    "Cuantos más miembros hay cerca, antes vuelven a casa. Puedes volver cuando quieras.": "The more members nearby, the sooner they get home. You can come back whenever you like.",
+    "Seguir en la Comunidad": "Stay in the Community",
+    "Sí, dejar la Comunidad": "Yes, leave the Community",
+    "De acuerdo. Si un día quieres unirte, ve al apartado 🤝 Comunidad de la barra de abajo y enciende «Quiero ser miembro».":
+      "OK. If you ever want to join, go to the 🤝 Community tab in the bottom bar and turn on “I want to be a member”.",
     "Si te encantan los animales y sueles pasear por el parque, la playa o el monte, únete gratis a la Comunidad AlertaPatas. Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo. Nunca verás la dirección de nadie, solo una zona aproximada.":
       "If you love animals and often walk in the park, on the beach or in the hills, join the AlertaPatas Community for free. If a pet goes missing near your areas, we'll let you know so you can keep an eye out. You'll never see anyone's address, only an approximate area.",
     "Quiero ayudar": "I want to help",

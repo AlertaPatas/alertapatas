@@ -774,6 +774,14 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 }
 .franja-alertas[hidden] { display: none; }
 
+/* Recuadro amarillo «Únete a la Comunidad» (Mi cuenta, en todos los apartados menos Comunidad) */
+.invitar-comunidad { margin: 12px 0 4px; border: var(--grosor) solid var(--borde); }
+.invitar-comunidad p { margin: 0 0 10px; }
+.invitar-comunidad .botones { align-items: center; }
+.invitar-comunidad[hidden] { display: none; }
+.texto-dejar p { margin: 0; }
+.texto-dejar ul { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 4px; }
+
 /* Mensajes de Mi cuenta: flotan encima de la barra de abajo, se vean donde se vean */
 .aviso-flotante {
   position: fixed; z-index: 30; left: 0; right: 0;
