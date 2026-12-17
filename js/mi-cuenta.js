@@ -563,8 +563,12 @@ function mostrarTodo() {
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
-// La franja «Tienes alertas nuevas» cierra la ficha: si hay cambios sin guardar, se pregunta antes (js/app.js)
-document.getElementById("franja-alertas").dataset.descarta = "form-mascota";
+// Cambiar de apartado (la barra de abajo o la franja «Tienes alertas nuevas») con algo sin guardar:
+// se pregunta antes (js/app.js). Si elige «Salir sin guardar», volvemos a poner lo que estaba guardado.
+document.getElementById("franja-alertas").dataset.descarta = "form-mascota form-perfil form-comunidad form-persona";
+formPerfil.addEventListener("cambios-descartados", cargarPerfil);
+formComunidad.addEventListener("cambios-descartados", cargarComunidad);   // js/comunidad.js
+document.getElementById("form-persona").addEventListener("cambios-descartados", (e) => (e.target.hidden = true));
 
 // ---------- 7. GUARDAR LA FICHA ----------
 formMascota.addEventListener("submit", async (e) => {

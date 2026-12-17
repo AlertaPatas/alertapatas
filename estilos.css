@@ -664,6 +664,10 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .zona-busqueda .mapa-vecinos { height: 240px; }
 .pin-vecinos { font-size: 34px; line-height: 1; display: block; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); cursor: grab; }
 .ventana .mapa-vecinos { height: 220px; }
+/* Ventana «Tienes cambios sin guardar» (js/app.js) */
+#ventana-sin-guardar { width: min(420px, 92vw); }
+#ventana-sin-guardar h2 { font-size: 1.3rem; }
+#ventana-sin-guardar p { margin: 0; }
 
 .opciones-fila { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 /* Portada: la comunidad */

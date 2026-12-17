@@ -60,8 +60,10 @@ function cerrarInfo(id) {
   · En el HTML:
       data-sin-aviso      en un <form>: no vigilarlo (p. ej. el de entrar con tu contraseña).
       data-sin-cambios    en un botón de un formulario: pulsarlo no cuenta como cambio.
-      data-descarta="x"   en un botón que tira lo no guardado del formulario con id «x»
+      data-descarta="x y" en un botón que tira lo no guardado de los formularios con id «x» e «y»
                           (p. ej. «Cancelar»). Sin valor = el de todos (p. ej. «Cerrar sesión»).
+                          Si elige «Salir sin guardar», cada formulario recibe el evento
+                          «cambios-descartados», para que la página vuelva a poner lo guardado.
   · En el JS:
       cambiosGuardados(form)  cuando se ha guardado bien (o se ha vuelto a cargar de la base de datos).
       marcarCambios(form)     para cambios que no son escribir ni pulsar (p. ej. mover un punto en el mapa).
@@ -164,7 +166,12 @@ window.addEventListener("click", (e) => {
   preguntarSiSalir().then((salir) => {
     if (!salir) return;
     if (esEnlace) { saliendoSinGuardar = true; location.href = accion.href; return; }
-    if (ids) ids.forEach((id) => cambiosGuardados(document.getElementById(id)));
+    if (ids) ids.forEach((id) => {
+      const form = document.getElementById(id);
+      if (!form || !formulariosConCambios.has(form)) return;
+      cambiosGuardados(form);
+      form.dispatchEvent(new Event("cambios-descartados"));
+    });
     else {
       formulariosConCambios.clear();
       // Por si el botón recarga o cambia de página (banderita, cerrar sesión): sin segundo aviso
