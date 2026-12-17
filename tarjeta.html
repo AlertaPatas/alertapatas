@@ -131,6 +131,7 @@
       boton.textContent = "Enviar alerta";
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       form.hidden = true;
+      cambiosGuardados(form);   // enviada (js/app.js)
       mostrarAviso(aviso, "Alerta enviada. ¡Gracias por ayudar! 💛 Sus contactos de confianza se ocuparán de sus mascotas.");
       aviso.scrollIntoView({ behavior: "smooth" });
     });

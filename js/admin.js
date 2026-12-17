@@ -271,6 +271,10 @@ function pintarTabla(series, lista) {
 // Hay dos tipos: los que son iguales para todo el mundo («Para todos») y los
 // que cambian según el plan («Gratis» y «Con suscripción»).
 const formAjustes = document.getElementById("form-ajustes");
+// Hay cambios sin guardar si algún botón «Guardar» está activo: entonces, antes de salir
+// de la página, se pregunta. (vigilarCambios está en js/app.js, que se carga después de este archivo)
+document.addEventListener("DOMContentLoaded", () =>
+  vigilarCambios(() => !!formAjustes.querySelector("[data-guardar]:not(:disabled)")));
 const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Comunidad AlertaPatas", "Placa y tarjeta"];
 
 async function cargarAjustes() {
@@ -333,6 +337,7 @@ function filaAjuste(a) {
   guardar.className = "boton boton--pequeno";
   guardar.textContent = "Guardar";
   guardar.disabled = true;
+  guardar.dataset.guardar = "";   // para saber si hay cambios sin guardar (abajo)
   const cambiado = () => Number(general.entrada.value) !== Number(a.valor) ||
     (doble && Number(gratis.entrada.value) !== Number(a.valor_gratis));
   [general, gratis].forEach((c) => c && c.entrada.addEventListener("input", () => (guardar.disabled = !cambiado())));

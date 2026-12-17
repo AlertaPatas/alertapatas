@@ -201,6 +201,7 @@ formPersona.addEventListener("submit", async (e) => {
     if (error2) mostrarAviso(aviso, traducirError(error2), "error");
   }
   formPersona.hidden = true;
+  cambiosGuardados(formPersona);   // js/app.js
   mostrarAviso(aviso, datos.nombre + " ya está en tu lista. Ahora mándale la invitación con uno de los botones.");
   cargarPersonas();
 });

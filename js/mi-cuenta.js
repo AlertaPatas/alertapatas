@@ -99,6 +99,7 @@ async function cargarPerfil() {
   formPerfil.nombre.value = data.nombre || "";
   formPerfil.telefono.value = data.telefono || "";
   codigoTarjeta = data.codigo_tarjeta;
+  cambiosGuardados(formPerfil);   // recién cargados de la base de datos: sin cambios (js/app.js)
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + " 👋";
   // Botón de la tarjeta y el llavero en "🖨️ Para imprimir" con el nombre de la persona
   document.getElementById("boton-pdf-tarjeta").textContent = data.nombre ? "🔑 Tarjeta y llavero de " + data.nombre + " (PDF)" : "🔑 Tu tarjeta y llavero (PDF)";
@@ -488,6 +489,7 @@ async function abrirFicha(mascota) {
 }
 
 function cerrarFicha() {
+  cambiosGuardados(formMascota);   // guardada, borrada o cancelada: ya no hay nada pendiente (js/app.js)
   mostrarTodo();
   editandoId = null;
 }
@@ -561,6 +563,8 @@ function mostrarTodo() {
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
+// La franja «Tienes alertas nuevas» cierra la ficha: si hay cambios sin guardar, se pregunta antes (js/app.js)
+document.getElementById("franja-alertas").dataset.descarta = "form-mascota";
 
 // ---------- 7. GUARDAR LA FICHA ----------
 formMascota.addEventListener("submit", async (e) => {

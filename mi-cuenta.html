@@ -28,7 +28,7 @@
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
       <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella">🐾</span></a>
-      <button id="boton-salir" class="boton boton--pequeno boton--secundario">Cerrar sesión</button>
+      <button id="boton-salir" data-descarta class="boton boton--pequeno boton--secundario">Cerrar sesión</button>
     </div>
   </header>
 
@@ -122,7 +122,7 @@
         <section class="bloque" id="bloque-confianza">
           <div class="bloque__titulo">
             <h2>Tus contactos de confianza <button type="button" class="info" aria-controls="nota-contactos" aria-expanded="false" aria-label="Más información">i</button></h2>
-            <button id="boton-anadir-persona" class="boton boton--pequeno">+ Añadir contacto</button>
+            <button id="boton-anadir-persona" data-descarta="form-persona" class="boton boton--pequeno">+ Añadir contacto</button>
           </div>
           <p id="nota-contactos" class="nota-info" hidden>Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
             como 🔒 Confianza) y será a quien avisemos si te pasa algo.</p>
@@ -145,7 +145,7 @@
             </fieldset>
             <div class="botones">
               <button type="submit" class="boton">Guardar y crear invitación</button>
-              <button type="button" id="boton-cancelar-persona" class="boton boton--secundario">Cancelar</button>
+              <button type="button" id="boton-cancelar-persona" data-descarta="form-persona" class="boton boton--secundario">Cancelar</button>
             </div>
           </form>
         </section>
@@ -209,7 +209,7 @@
               </details>
               <p id="comunidad-movil-nota" class="grupo__nota" hidden>Este navegador no permite notificaciones. Te avisaremos por email.</p>
               <!-- Solo en Android, si Chrome deja instalarla con un toque (js/comunidad.js) -->
-              <button type="button" id="comunidad-instalar" class="boton boton--pequeno boton--secundario" hidden>📲 Instalar AlertaPatas</button>
+              <button type="button" id="comunidad-instalar" data-sin-cambios class="boton boton--pequeno boton--secundario" hidden>📲 Instalar AlertaPatas</button>
               <label>Como mucho, ¿cuántas alertas al día?
                 <select name="max_al_dia">
                   <option value="1">1</option>
@@ -277,7 +277,7 @@
         <section class="bloque peligro" id="bloque-borrar">
           <h2>Borrar mi cuenta</h2>
           <p class="texto-suave">Se borrarán tu cuenta, tus datos y las fichas de todas tus mascotas. No se puede deshacer.</p>
-          <button id="boton-borrar-cuenta" class="enlace enlace--peligro">Quiero borrar mi cuenta</button>
+          <button id="boton-borrar-cuenta" data-descarta class="enlace enlace--peligro">Quiero borrar mi cuenta</button>
         </section>
 
       </div>
@@ -426,8 +426,8 @@
 
         <div class="botones">
           <button type="submit" class="boton">Guardar ficha</button>
-          <button type="button" id="boton-cancelar" class="boton boton--secundario">Cancelar</button>
-          <button type="button" id="boton-borrar-mascota" class="enlace enlace--peligro" hidden>Borrar esta mascota</button>
+          <button type="button" id="boton-cancelar" data-descarta="form-mascota" class="boton boton--secundario">Cancelar</button>
+          <button type="button" id="boton-borrar-mascota" data-sin-cambios class="enlace enlace--peligro" hidden>Borrar esta mascota</button>
         </div>
       </form>
 
@@ -437,16 +437,16 @@
          Iconos dibujados con el mismo trazo que el sol/luna de arriba; el apartado abierto
          va en un círculo amarillo con borde y sombra (estilo Pegatina, elegido por Jon). -->
     <nav class="barra-pestanas" id="barra-pestanas" aria-label="Apartados de tu cuenta">
-      <button type="button" data-pestana="mascotas" aria-current="page"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="5.2" cy="10.3" rx="1.7" ry="2.1"/><ellipse cx="9.2" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="14.8" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="18.8" cy="10.3" rx="1.7" ry="2.1"/><path d="M12 11.8c-2.6 0-5.2 3.4-5.2 5.8 0 1.5 1.2 2.4 2.6 2.4 1.1 0 1.6-.5 2.6-.5s1.5.5 2.6.5c1.4 0 2.6-.9 2.6-2.4 0-2.4-2.6-5.8-5.2-5.8z"/></svg></span>Mascotas</button>
-      <button type="button" data-pestana="alertas"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Alertas<span id="contador-alertas" class="barra-pestanas__numero" hidden></span></button>
-      <button type="button" data-pestana="confianza"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c1.6.6 2.7 2.2 3 4.7"/></svg></span>Contactos</button>
-      <button type="button" data-pestana="comunidad"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20V11l5-4 5 4v9z"/><path d="M13.5 13.5l3.5-3 3.5 3V20h-7"/><path d="M7 20v-4h3v4"/></svg></span>Comunidad</button>
-      <button type="button" data-pestana="cuenta"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-4 3.9-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg></span>Mi cuenta</button>
+      <button type="button" data-descarta="form-mascota" data-pestana="mascotas" aria-current="page"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="5.2" cy="10.3" rx="1.7" ry="2.1"/><ellipse cx="9.2" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="14.8" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="18.8" cy="10.3" rx="1.7" ry="2.1"/><path d="M12 11.8c-2.6 0-5.2 3.4-5.2 5.8 0 1.5 1.2 2.4 2.6 2.4 1.1 0 1.6-.5 2.6-.5s1.5.5 2.6.5c1.4 0 2.6-.9 2.6-2.4 0-2.4-2.6-5.8-5.2-5.8z"/></svg></span>Mascotas</button>
+      <button type="button" data-descarta="form-mascota" data-pestana="alertas"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Alertas<span id="contador-alertas" class="barra-pestanas__numero" hidden></span></button>
+      <button type="button" data-descarta="form-mascota" data-pestana="confianza"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c1.6.6 2.7 2.2 3 4.7"/></svg></span>Contactos</button>
+      <button type="button" data-descarta="form-mascota" data-pestana="comunidad"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20V11l5-4 5 4v9z"/><path d="M13.5 13.5l3.5-3 3.5 3V20h-7"/><path d="M7 20v-4h3v4"/></svg></span>Comunidad</button>
+      <button type="button" data-descarta="form-mascota" data-pestana="cuenta"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-4 3.9-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg></span>Mi cuenta</button>
     </nav>
 
     <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/comunidad.js) ========== -->
     <dialog id="ventana-busqueda" class="ventana">
-      <form id="form-busqueda" class="formulario">
+      <form id="form-busqueda" class="formulario" data-sin-aviso>
         <h2 id="busqueda-titulo-activar">🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span> <button type="button" class="info" aria-controls="busqueda-intro" aria-expanded="false" aria-label="Más información">i</button></h2>
         <h2 id="busqueda-titulo-mover" hidden>📍 Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
         <p id="busqueda-intro" class="nota-info" hidden>Quien escanee su placa verá que le estás buscando, y tus contactos de confianza también.</p>

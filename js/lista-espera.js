@@ -24,7 +24,7 @@
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     // Trampa para robots: una persona nunca rellena este campo invisible
-    if (form["bot-field"].value) { location.href = "/gracias.html"; return; }
+    if (form["bot-field"].value) { cambiosGuardados(form); location.href = "/gracias.html"; return; }
 
     const boton = form.querySelector("button[type=submit]");
     boton.disabled = true;
@@ -46,6 +46,7 @@
       });
       // 409 = ese email ya estaba apuntado: para la persona es lo mismo, ya está en la lista
       if (respuesta.ok || respuesta.status === 409) {
+        cambiosGuardados(form);   // js/app.js
         location.href = "/gracias.html";
         return;
       }
