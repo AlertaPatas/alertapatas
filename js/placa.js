@@ -182,6 +182,7 @@ form.addEventListener("submit", async (e) => {
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   form.hidden = true;
   document.getElementById("boton-encontrado").hidden = true;
+  cambiosGuardados(form);   // enviado (js/app.js)
   mostrarAviso(aviso, "¡Gracias de corazón! 💛 Su familia ya tiene tu mensaje" +
     (ubicacion ? " con tu ubicación" : "") + ". Si puedes, quédate con " + ficha.nombre + " hasta que te contacten.");
   aviso.scrollIntoView({ behavior: "smooth" });

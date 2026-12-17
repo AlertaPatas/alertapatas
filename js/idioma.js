@@ -607,6 +607,13 @@
     "🔔 Alertas de esta mascota": "🔔 Alerts for this pet",
     "Guardar ficha": "Save profile",
     "Cancelar": "Cancel",
+    // Aviso de cambios sin guardar (js/app.js)
+    "✋ Tienes cambios sin guardar": "✋ You have unsaved changes",
+    "Si sales sin guardar, se perderán.": "If you leave without saving, they'll be lost.",
+    "Seguir editando": "Keep editing",
+    "Guardar y continuar": "Save and continue",
+    "Salir sin guardar": "Leave without saving",
+    "Tienes cambios sin guardar. Si sales ahora, se perderán. ¿Salir sin guardar?": "You have unsaved changes. If you leave now, they'll be lost.\n\nLeave without saving?",
     "Borrar esta mascota": "Delete this pet",
     "Ficha borrada.": "Profile deleted.",
 

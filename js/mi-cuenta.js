@@ -99,6 +99,7 @@ async function cargarPerfil() {
   formPerfil.nombre.value = data.nombre || "";
   formPerfil.telefono.value = data.telefono || "";
   codigoTarjeta = data.codigo_tarjeta;
+  cambiosGuardados(formPerfil);   // recién cargados de la base de datos: sin cambios (js/app.js)
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + " 👋";
   // Botón de la tarjeta y el llavero en "🖨️ Para imprimir" con el nombre de la persona
   document.getElementById("boton-pdf-tarjeta").textContent = data.nombre ? "🔑 Tarjeta y llavero de " + data.nombre + " (PDF)" : "🔑 Tu tarjeta y llavero (PDF)";
@@ -488,6 +489,7 @@ async function abrirFicha(mascota) {
 }
 
 function cerrarFicha() {
+  cambiosGuardados(formMascota);   // guardada, borrada o cancelada: ya no hay nada pendiente (js/app.js)
   mostrarTodo();
   editandoId = null;
 }
@@ -562,6 +564,12 @@ function mostrarTodo() {
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
+// Cambiar de apartado (la barra de abajo o la franja «Tienes alertas nuevas») con algo sin guardar:
+// se pregunta antes (js/app.js). Si elige «Salir sin guardar», volvemos a poner lo que estaba guardado.
+document.getElementById("franja-alertas").dataset.descarta = "form-mascota form-perfil form-comunidad form-persona";
+formPerfil.addEventListener("cambios-descartados", cargarPerfil);
+formComunidad.addEventListener("cambios-descartados", cargarComunidad);   // js/comunidad.js
+document.getElementById("form-persona").addEventListener("cambios-descartados", (e) => (e.target.hidden = true));
 
 // ---------- 7. GUARDAR LA FICHA ----------
 formMascota.addEventListener("submit", async (e) => {

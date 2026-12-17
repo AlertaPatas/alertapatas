@@ -83,6 +83,7 @@ async function cargarComunidad() {
   formComunidad.por_email.checked = m ? m.por_email : true;
   formComunidad.por_movil.checked = m ? m.por_movil : false;
   formComunidad.max_al_dia.value = String(m ? m.max_al_dia : 5);
+  cambiosGuardados(formComunidad);   // recién cargado de la base de datos: sin cambios (js/app.js)
   document.getElementById("comunidad-opciones").hidden = !activo;
   document.getElementById("comunidad-estado").textContent = activo
     ? "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!" : "";
@@ -135,6 +136,7 @@ function ponerEnElMapa(zona, i) {
 }
 
 function moverZona(zona, p) {
+  marcarCambios(formComunidad);   // mover una zona en el mapa también es un cambio (js/app.js)
   zona.latitud = redondear(p.lat);
   zona.longitud = redondear(p.lng);
   zona._punto.setLatLng(p);

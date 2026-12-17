@@ -76,6 +76,7 @@ document.getElementById("form-registro").addEventListener("submit", (e) => {
     });
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
     if (data.session) {
+      cambiosGuardados(f);   // js/app.js
       location.href = paginaDeVuelta(); // si no hace falta confirmar el email
     } else {
       // Dejamos el email ya escrito en «Entrar» y «He olvidado mi contraseña» por si los pulsa
