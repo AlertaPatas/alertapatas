@@ -815,3 +815,19 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .leer-mas summary::after { content: " ▾"; }
 .leer-mas[open] summary { display: none; }
 .admin-cabecera-historico + .grupo__nota { margin-top: 10px; }
+/* Ajustes del panel: el nombre del grupo (p. ej. «Suscripción») va como etiqueta lila
+   con letra de títulos, para que no se confunda con el nombre de cada ajuste */
+#form-ajustes .grupo legend {
+  font-family: var(--letra-titulos); font-weight: 800; font-size: 1.2rem;
+  color: var(--sobre-color); background: var(--lila);
+  padding: 4px 14px; border: var(--grosor) solid var(--borde); border-radius: 999px;
+  width: max-content; max-width: 100%; box-shadow: var(--sombra-peque); transform: rotate(-1deg);
+}
+#form-ajustes .admin-ajuste__nombre { font-size: 1rem; }
+/* Panel: jerarquía clara entre títulos pequeños y valores */
+.admin-cifra__titulo, .admin-grafica figcaption span:first-child {
+  text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.78rem; font-weight: 700; color: var(--principal);
+}
+.admin-ajuste__casilla { width: 130px; }
+.admin-ajuste__casilla > span { white-space: nowrap; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; font-weight: 700; color: var(--principal); }
+.admin-cuentas th, .admin-tabla th { background: var(--suave); font-weight: 700; color: var(--principal); }
