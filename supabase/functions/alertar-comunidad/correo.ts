@@ -36,7 +36,7 @@ export function prepararNotificacion({ tipo, mascota, distanciaKm }: Datos) {
   }
   return {
     titulo: emoji + " Se busca a " + mascota.nombre,
-    cuerpo: "Se ha perdido " + distanciaEnTexto(distanciaKm) + ". Si le ves, toca aquí para avisar a su familia.",
+    cuerpo: "Se ha perdido " + distanciaEnTexto(distanciaKm) + ". Si ves a " + mascota.nombre + ", toca aquí para avisar a su familia.",
     url: "/p/" + mascota.codigo_placa + "?desde=alerta",
     etiqueta: "comunidad-" + mascota.codigo_placa,
   };
@@ -51,12 +51,12 @@ export function prepararCorreo(datos: Datos) {
   const intro = tipo === "en_casa"
     ? "Hace poco te avisamos de que " + mascota.nombre + " se había perdido cerca de ti. ¡Ya ha vuelto a casa! " +
       "Gracias por formar parte de la Comunidad AlertaPatas: hoy por ti, mañana por mí 💛"
-    : mascota.nombre + " se ha perdido " + distanciaEnTexto(datos.distanciaKm) + " y su familia le está buscando. " +
-      "Si le ves, entra en su página: verás su foto, la zona aproximada y un botón para avisar a su familia al momento."
+    : mascota.nombre + " se ha perdido " + distanciaEnTexto(datos.distanciaKm) + " y su familia está buscando por la zona. " +
+      "Si ves a " + mascota.nombre + ", entra en su página: verás su foto, la zona aproximada y un botón para avisar a su familia al momento."
 
   const enBusqueda = tipo === "busqueda";
   const html = emailHtml({
-    preencabezado: enBusqueda ? "Si le ves, avisa a su familia con un toque." : "Gracias por estar pendiente 💛",
+    preencabezado: enBusqueda ? "Si ves a " + mascota.nombre + ", avisa a su familia con un toque." : "Gracias por estar pendiente 💛",
     pegatina: enBusqueda ? "🔎 Se busca cerca de ti" : "🏠 ¡Ya está en casa!",
     colorPegatina: enBusqueda ? COLOR.amarillo : COLOR.verde,
     fotoArriba: foto && enBusqueda ? fotoRedonda(foto, "Foto de " + nombre) : undefined,

@@ -203,7 +203,7 @@ function pintarAvisosSinFoto() {
     const titulo = document.createElement("strong");
     titulo.textContent = "📷 " + m.nombre + " aún no tiene foto de perfil";
     texto.append(titulo, document.createElement("br"),
-      "Te aconsejamos añadirla: si " + m.nombre + " se pierde, su foto ayuda muchísimo a reconocerle. " +
+      "Te aconsejamos añadirla: si " + m.nombre + " se pierde, su foto ayuda muchísimo a reconocer a " + m.nombre + ". " +
       "Sale en su ficha, en el cartel de búsqueda y en las alertas.");
     const botones = document.createElement("div");
     botones.className = "botones";
@@ -311,7 +311,7 @@ function barraModoBusqueda(m) {
     mover.className = "enlace";
     mover.textContent = "📍 Nuevo avistamiento";
     mover.addEventListener("click", () => moverBusqueda(m));   // está en js/comunidad.js
-    // El mensaje para quien le encuentre (sale en su ficha y en el cartel): se puede cambiar cuando se quiera
+    // El mensaje para quien encuentre a la mascota (sale en su ficha y en el cartel): se puede cambiar cuando se quiera
     const mensaje = document.createElement("button");
     mensaje.type = "button";
     mensaje.className = "enlace";
@@ -372,7 +372,7 @@ async function cambiarModoPerdida(m, etiqueta) {
   cargarMascotas();
 }
 
-// «✏️ Cambiar mensaje» (mascota en búsqueda): el texto para quien le encuentre
+// «✏️ Cambiar mensaje» (mascota en búsqueda): el texto para quien encuentre a la mascota
 async function cambiarMensajeBusqueda(m) {
   const ventana = document.getElementById("ventana-mensaje");
   const texto = ventana.querySelector("textarea");
