@@ -58,9 +58,12 @@
              Se esconde para siempre al tocar «Guardar» o «Ya lo he hecho» (js/avisos.js). -->
         <div id="barra-contacto" class="barra-notificaciones" hidden>
           <span>📧 Guarda AlertaPatas en tus contactos para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto" aria-expanded="false" aria-label="Más información">i</button></span>
+          <p id="contacto-ordenador" hidden>Copia la dirección y añádela a los contactos de tu correo (Gmail, Outlook…).</p>
           <p id="nota-barra-contacto" class="nota-info" hidden>Si tu correo nos tiene en tus contactos, confía en nosotros y nunca mandará a spam una alerta de AlertaPatas. Se guardan alertas@alertapatas.es (de ahí salen las alertas) y hola@alertapatas.es (para escribirnos).</p>
           <div class="botones">
-            <a href="/alertapatas.vcf" class="boton boton--pequeno" data-guardar-contacto>📇 Guardar en mis contactos</a>
+            <!-- En el móvil: ficha de contacto (.vcf). En el ordenador: copiar la dirección para añadirla en el correo. -->
+            <a href="/alertapatas.vcf" id="contacto-movil" class="boton boton--pequeno" data-guardar-contacto>📇 Guardar en mis contactos</a>
+            <button type="button" id="contacto-copiar" class="boton boton--pequeno" hidden>📋 Copiar alertas@alertapatas.es</button>
             <button type="button" id="contacto-ya-hecho" class="enlace">Ya lo he hecho</button>
           </div>
         </div>

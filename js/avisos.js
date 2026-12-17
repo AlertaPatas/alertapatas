@@ -409,10 +409,26 @@ function prepararBarraContacto() {
     barra.hidden = true;
   };
   try { barra.hidden = !!localStorage.getItem(CONTACTO_GUARDADO); } catch (e) { barra.hidden = false; }
+  // En un ordenador la ficha de contacto no sirve de mucho: en su lugar, copiar la dirección
+  const movil = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || esIphone();   // js/app.js
+  if (!movil) {
+    document.getElementById("contacto-movil").hidden = true;
+    document.getElementById("contacto-ordenador").hidden = false;
+    const copiar = document.getElementById("contacto-copiar");
+    copiar.hidden = false;
+    copiar.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText("alertas@alertapatas.es");
+        mostrarAviso(aviso, "📋 Copiado. Ahora añádelo a los contactos de tu correo.");
+      } catch (e) {
+        mostrarAviso(aviso, "Añade alertas@alertapatas.es a los contactos de tu correo.");
+      }
+    };
+  }
   document.querySelectorAll("[data-guardar-contacto]").forEach((a) => a.addEventListener("click", ocultar));
   document.getElementById("contacto-ya-hecho").onclick = ocultar;
 }
-prepararBarraContacto();
+document.addEventListener("DOMContentLoaded", prepararBarraContacto);   // cuando ya está js/app.js (esIphone)
 
 // Interruptor «Recibir notificaciones en este dispositivo» (apartado Mi cuenta):
 // para activarlas o quitarlas cuando se quiera, también después de tocar «Ahora no».
