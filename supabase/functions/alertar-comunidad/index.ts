@@ -41,9 +41,12 @@ async function emailDeUsuario(id: string): Promise<string | null> {
   }
 }
 
-// Foto pública de la mascota (la primera marcada para "todos"), válida 7 días
-async function fotoPublica(fotos: { ruta: string; visibilidad?: string }[] | null): Promise<string | null> {
-  const foto = (fotos ?? []).find((f) => (f.visibilidad ?? "todos") === "todos");
+// Foto de perfil de la mascota (siempre pública), válida 7 días. Las fichas guardan
+// «perfil: true/false» en cada foto; en las antiguas (sin esa marca) es la primera.
+type Foto = { ruta: string; perfil?: boolean };
+async function fotoPublica(fotos: Foto[] | null): Promise<string | null> {
+  const lista = fotos ?? [];
+  const foto = lista.some((f) => f && "perfil" in f) ? lista.find((f) => f.perfil) : lista[0];
   if (!foto) return null;
   const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(foto.ruta, 7 * 24 * 3600);
   return data?.signedUrl ?? null;

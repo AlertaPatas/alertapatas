@@ -101,7 +101,7 @@ async function pintarFotos() {
 
   ficha.fotos.forEach((f, i) => {
     if (!enlaces[f.ruta]) return;
-    if (i === 0) {   // la foto principal, grande y redonda arriba
+    if (f.principal) {   // la foto de perfil, grande y redonda arriba (ver_placa la marca como «principal»)
       const img = document.getElementById("foto-principal");
       img.src = enlaces[f.ruta];
       img.alt = "Foto de " + ficha.nombre;
@@ -109,7 +109,7 @@ async function pintarFotos() {
       document.getElementById("emoji-especie").hidden = true;
       return;
     }
-    // Las fotos extra, debajo, con lo que muestran («💊 Medicina · Apoquel 16 mg»)
+    // Las imágenes adicionales, debajo, con lo que muestran («💊 Medicina · Apoquel 16 mg»)
     const figura = document.createElement("figure");
     figura.className = "foto";
     const img = document.createElement("img");
