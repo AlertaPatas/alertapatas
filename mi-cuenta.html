@@ -414,10 +414,10 @@
           <button type="button" id="boton-anadir-extra" class="boton boton--pequeno boton--secundario">+ Añadir otro dato</button>
         </fieldset>
 
-        <!-- Hasta 3 fotos: de la mascota, de su pienso, de sus medicinas… -->
+        <!-- Fotos: la principal (la mascota) y las extra (su pienso, sus medicinas…). El máximo sale del panel admin -->
         <fieldset class="grupo">
-          <legend>📷 Fotos <small>(hasta 3, opcional)</small> <button type="button" class="info" aria-controls="nota-fotos" aria-expanded="false" aria-label="Más información">i</button></legend>
-          <p id="nota-fotos" class="nota-info" hidden>De tu mascota o de cosas útiles: su pienso, sus medicinas, su arnés…</p>
+          <legend>📷 Fotos <small id="fotos-limite">(hasta 5, opcional)</small> <button type="button" class="info" aria-controls="nota-fotos" aria-expanded="false" aria-label="Más información">i</button></legend>
+          <p id="nota-fotos" class="nota-info" hidden>La ⭐ foto principal sale en la placa, el cartel de búsqueda y las alertas. En las fotos extra puedes enseñar cosas útiles (sus medicinas, su pienso, su arnés…) y decir qué son.</p>
           <div id="lista-fotos" class="fotos"></div>
           <label id="boton-anadir-foto" class="boton boton--pequeno boton--secundario">
             + Añadir foto

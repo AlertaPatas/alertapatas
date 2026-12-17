@@ -90,3 +90,25 @@ function especieConCantidad(valor, cantidad) {
   }
   return cantidad + " " + valor;
 }
+
+// ---------- Qué muestra cada foto extra (la principal es siempre la mascota) ----------
+// Cada línea: [valor que se guarda, texto que se ve, emoji, ejemplo para el detalle]
+const TIPOS_FOTO = [
+  ["mascota", "La mascota", "🐾", "Ej.: de perfil, su mancha en la pata…"],
+  ["medicina", "Medicina", "💊", "Ej.: Apoquel 16 mg, 1 al día con comida"],
+  ["comida", "Comida", "🍖", "Ej.: pienso Royal Canin Mini Adult"],
+  ["accesorio", "Accesorio", "🦮", "Ej.: su arnés rojo, su juguete favorito"],
+  ["otro", "Otra cosa", "📎", "Ej.: su cartilla, su transportín"],
+];
+
+// Tipo de una foto guardada (las antiguas no lo tenían: si tenían texto, «Otra cosa»)
+function tipoDeFoto(foto) {
+  if (TIPOS_FOTO.some(([v]) => v === foto.tipo)) return foto.tipo;
+  return foto.descripcion ? "otro" : "mascota";
+}
+
+// Texto del pie de una foto extra: «💊 Medicina · Apoquel 16 mg»
+function pieDeFoto(foto) {
+  const [, texto, emoji] = TIPOS_FOTO.find(([v]) => v === tipoDeFoto(foto));
+  return emoji + " " + texto + (foto.descripcion ? " · " + foto.descripcion : "");
+}

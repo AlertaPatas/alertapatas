@@ -8,12 +8,13 @@ const aviso = document.getElementById("aviso");
 const formMascota = document.getElementById("form-mascota");
 const formPerfil = document.getElementById("form-perfil");
 const CARPETA_FOTOS = "fotos-mascotas";   // nombre de la carpeta de fotos en Supabase
-const MAX_FOTOS = 3;
+let maxFotos = 5;           // se cambia desde el panel de administración (ajuste «Fotos por mascota»)
 
 let usuarioId = null;
 let mascotas = [];          // las mascotas cargadas de la base de datos
 let editandoId = null;      // id de la mascota que se está editando (null = nueva)
-let fotosFicha = [];        // fotos de la ficha abierta: {ruta?, archivo?, vista, descripcion, visibilidad}
+let fotosFicha = [];        // fotos de la ficha abierta: {ruta?, archivo?, vista, tipo, descripcion, visibilidad}
+                            // la primera es siempre la foto principal
 let fotosABorrar = [];      // rutas de fotos quitadas, se borran al guardar
 
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
@@ -209,7 +210,7 @@ async function compartirPerdida(m, deOtraPersona = false) {
   }
 }
 
-// Prepara los datos del cartel de búsqueda: solo foto y teléfono públicos
+// Prepara los datos del cartel de búsqueda: la foto principal (o la primera pública) y el teléfono público
 async function descargarCartelBusqueda(m, boton) {
   boton.disabled = true;
   const fotoPublica = m.fotos.find((f) => (f.visibilidad || "todos") === "todos");
@@ -379,27 +380,62 @@ function leerExtras() {
 }
 
 // ---------- 5. FOTOS ----------
+// La primera foto es la «foto principal»: sale en la placa, el cartel, las alertas
+// y la Comunidad, y siempre la ve todo el mundo. Las demás son «fotos extra»:
+// cada una dice qué muestra (medicina, comida…) y quién la puede ver.
 const listaFotos = document.getElementById("lista-fotos");
 const entradaFoto = document.getElementById("f-foto");
 
-function pintarFotos() {
+// El límite de fotos lo decide el panel de administración
+bd.from("ajustes").select("valor").eq("clave", "mascota_fotos_max").maybeSingle().then(({ data }) => {
+  if (data) maxFotos = Number(data.valor) || maxFotos;
+  document.getElementById("fotos-limite").textContent = "(hasta " + maxFotos + ", opcional)";
+  if (listaFotos.children.length || fotosFicha.length) pintarFotos();
+});
+
+// Avisa al formulario de que algo ha cambiado (para el aviso de cambios sin guardar)
+const fichaCambiada = () => formMascota.dispatchEvent(new Event("input", { bubbles: true }));
+
+function crearSelectorTipo(foto, detalle) {
+  const select = document.createElement("select");
+  select.className = "foto__tipo";
+  select.setAttribute("aria-label", "¿Qué muestra?");
+  TIPOS_FOTO.forEach(([valor, texto, emoji]) => select.append(new Option(emoji + " " + texto, valor)));
+  select.value = foto.tipo;
+  select.addEventListener("change", () => {
+    foto.tipo = select.value;
+    detalle.placeholder = TIPOS_FOTO.find(([v]) => v === foto.tipo)[3];
+  });
+  return select;
+}
+
+// Pone una foto extra como principal: pasa a ser la primera (y la que había, a segunda)
+function hacerPrincipal(i) {
+  const [foto] = fotosFicha.splice(i, 1);
+  fotosFicha.unshift(foto);
+  foto.visibilidad = "todos";
+  pintarFotos({ animar: true });
+  fichaCambiada();
+}
+
+function pintarFotos({ animar = false } = {}) {
+  // Para la animación: dónde estaba cada foto antes de volver a pintarlas
+  const antes = new Map();
+  if (animar) listaFotos.querySelectorAll(".foto").forEach((caja) => antes.set(caja.foto, caja.getBoundingClientRect()));
+
   listaFotos.innerHTML = "";
   fotosFicha.forEach((foto, i) => {
+    const principal = i === 0;
     const caja = document.createElement("div");
-    caja.className = "foto";
+    caja.className = "foto" + (principal ? " foto--principal" : "");
+    caja.foto = foto;
 
     const img = document.createElement("img");
     img.src = foto.vista || "";
-    img.alt = foto.descripcion || "Foto " + (i + 1);
+    img.alt = principal ? "Foto principal" : foto.descripcion || "Foto " + (i + 1);
 
-    const descripcion = document.createElement("input");
-    descripcion.type = "text";
-    descripcion.placeholder = "¿Qué es? (ej.: su pienso)";
-    descripcion.maxLength = 120;
-    descripcion.value = foto.descripcion || "";
-    descripcion.addEventListener("input", () => (foto.descripcion = descripcion.value));
-
-    const quien = crearBotonQuien(foto.visibilidad, (v) => (foto.visibilidad = v));
+    const pie = document.createElement("div");
+    pie.className = "foto__pie";
 
     const quitar = document.createElement("button");
     quitar.type = "button";
@@ -408,16 +444,64 @@ function pintarFotos() {
     quitar.addEventListener("click", () => {
       if (foto.ruta) fotosABorrar.push(foto.ruta);
       fotosFicha.splice(i, 1);
-      pintarFotos();
+      if (fotosFicha[0]) fotosFicha[0].visibilidad = "todos";
+      pintarFotos({ animar: true });
+      fichaCambiada();
     });
 
-    const pie = document.createElement("div");
-    pie.className = "foto__pie";
-    pie.append(quien, quitar);
-    caja.append(img, descripcion, pie);
+    if (principal) {
+      const marca = document.createElement("p");
+      marca.className = "foto__marca";
+      marca.textContent = "⭐ Foto principal";
+      marca.title = "Sale en la placa, el cartel de búsqueda y las alertas. La ve todo el mundo.";
+      const quien = document.createElement("span");
+      quien.className = "quien quien--fijo";
+      quien.textContent = TEXTO_QUIEN.todos;
+      quien.title = "La foto principal la ve todo el mundo: sirve para reconocer a tu mascota.";
+      pie.append(quien, quitar);
+      caja.append(marca, img, pie);
+    } else {
+      const estrella = document.createElement("button");
+      estrella.type = "button";
+      estrella.className = "foto__estrella";
+      estrella.textContent = "☆ Hacer principal";
+      estrella.addEventListener("click", () => hacerPrincipal(i));
+
+      const detalle = document.createElement("input");
+      detalle.type = "text";
+      detalle.maxLength = 120;
+      detalle.value = foto.descripcion || "";
+      detalle.setAttribute("aria-label", "Nombre o detalle");
+      detalle.addEventListener("input", () => (foto.descripcion = detalle.value));
+      const tipo = crearSelectorTipo(foto, detalle);
+      detalle.placeholder = TIPOS_FOTO.find(([v]) => v === foto.tipo)[3];
+
+      const quien = crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); });
+      pie.append(quien, quitar);
+      caja.append(estrella, img, tipo, detalle, pie);
+    }
     listaFotos.append(caja);
   });
-  document.getElementById("boton-anadir-foto").hidden = fotosFicha.length >= MAX_FOTOS;
+  document.getElementById("boton-anadir-foto").hidden = fotosFicha.length >= maxFotos;
+  document.getElementById("boton-anadir-foto").firstChild.textContent =
+    fotosFicha.length ? "+ Añadir foto extra" : "+ Añadir foto principal";
+
+  // Animación: cada foto sale de donde estaba y se desliza a su sitio nuevo
+  if (!animar || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  listaFotos.querySelectorAll(".foto").forEach((caja) => {
+    const desde = antes.get(caja.foto);
+    if (!desde) return;
+    const hasta = caja.getBoundingClientRect();
+    const dx = desde.left - hasta.left, dy = desde.top - hasta.top;
+    if (!dx && !dy) return;
+    caja.animate(
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
+      { duration: 450, easing: "cubic-bezier(.2,.8,.2,1)" });
+    if (caja.classList.contains("foto--principal")) {
+      caja.animate([{ boxShadow: "0 0 0 6px var(--amarillo)" }, { boxShadow: "0 0 0 0 transparent" }],
+        { duration: 900, delay: 300, easing: "ease-out" });
+    }
+  });
 }
 
 // Hace la foto más pequeña (máx. 1600 px) antes de subirla.
@@ -442,11 +526,12 @@ function reducirFoto(archivo) {
 entradaFoto.addEventListener("change", async () => {
   const archivo = entradaFoto.files[0];
   entradaFoto.value = "";
-  if (!archivo || fotosFicha.length >= MAX_FOTOS) return;
+  if (!archivo || fotosFicha.length >= maxFotos) return;
   try {
     const reducida = await reducirFoto(archivo);
-    fotosFicha.push({ archivo: reducida, vista: URL.createObjectURL(reducida), descripcion: "", visibilidad: "todos" });
+    fotosFicha.push({ archivo: reducida, vista: URL.createObjectURL(reducida), tipo: "mascota", descripcion: "", visibilidad: "todos" });
     pintarFotos();
+    fichaCambiada();
   } catch {
     mostrarAviso(aviso, "No hemos podido leer esa foto. Prueba con otra (JPG o PNG).", "error");
   }
@@ -475,7 +560,8 @@ async function abrirFicha(mascota) {
 
   // Fotos
   fotosABorrar = [];
-  fotosFicha = (mascota ? mascota.fotos : []).map((f) => ({ ...f }));
+  fotosFicha = (mascota ? mascota.fotos : []).map((f) => ({ ...f, tipo: tipoDeFoto(f) }));
+  if (fotosFicha[0]) fotosFicha[0].visibilidad = "todos";
   const enlaces = await enlacesDeFotos(fotosFicha.map((f) => f.ruta));
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
@@ -611,7 +697,10 @@ async function guardarFicha() {
       if (error) return mostrarAviso(aviso, "No se ha podido subir una foto: " + traducirError(error), "error");
       foto.ruta = ruta; // si luego falla otra cosa, no la volvemos a subir
     }
-    ficha.fotos.push({ ruta, descripcion: (foto.descripcion || "").trim(), visibilidad: foto.visibilidad });
+    const principal = ficha.fotos.length === 0;
+    ficha.fotos.push(principal
+      ? { ruta, descripcion: "", visibilidad: "todos" }   // la principal es la mascota y la ve todo el mundo
+      : { ruta, tipo: foto.tipo, descripcion: (foto.descripcion || "").trim(), visibilidad: foto.visibilidad });
   }
 
   const { error } = editandoId
