@@ -513,6 +513,7 @@ function elegirPestana(nombre, { subir = true } = {}) {
   if (nombre === "cuenta") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
   if (nombre === "comunidad" && formComunidad.activo.checked) prepararMapaComunidad();
+  mostrarInvitacionComunidad();   // el recuadro «Únete a la Comunidad» no sale en el propio apartado (js/comunidad.js)
   actualizarContadorAlertas();
   if (subir) window.scrollTo({ top: 0, behavior: "smooth" });
 }

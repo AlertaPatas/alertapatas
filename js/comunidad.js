@@ -92,6 +92,8 @@ async function cargarComunidad() {
   formComunidad.por_movil.closest("label").hidden = sinNotificaciones;
   document.getElementById("comunidad-movil-iphone").hidden = !(sinNotificaciones && esIphone());   // esIphone: js/app.js
   document.getElementById("comunidad-movil-nota").hidden = !(sinNotificaciones && !esIphone());
+  comunidadCargada = true;
+  mostrarInvitacionComunidad();
   prepararInstalarAndroid();
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
@@ -330,6 +332,30 @@ function abrirComunidadSiLaPide() {
   formComunidad.activo.dispatchEvent(new Event("change"));
   elegirPestana("comunidad");   // js/mi-cuenta.js
 }
+
+// Recuadro amarillo «Únete a la Comunidad» (arriba de Mi cuenta, en todos los apartados menos Comunidad).
+// Sale a quien nunca se ha unido. Se quita al unirse o al tocar «No deseo unirme aún» (se recuerda en este
+// dispositivo). Quien se unió y luego lo dejó ya sabe dónde está: a esa persona no se le muestra.
+const invitarComunidad = document.getElementById("invitar-comunidad");
+const claveNoUnirme = () => "alertapatas-no-unirme-comunidad-" + usuarioId;   // usuarioId: js/mi-cuenta.js
+let comunidadCargada = false;   // hasta saber si es miembro, no se enseña
+function mostrarInvitacionComunidad() {
+  if (!comunidadCargada) return;
+  let dijoQueNo = false;
+  try { dijoQueNo = !!localStorage.getItem(claveNoUnirme()); } catch (e) { /* sin guardar, se sigue viendo */ }
+  invitarComunidad.hidden = !!miembro || dijoQueNo || pestanaActual === "comunidad";   // pestanaActual: js/mi-cuenta.js
+}
+document.getElementById("invitar-comunidad-si").addEventListener("click", () => {
+  elegirPestana("comunidad");   // js/mi-cuenta.js
+  formComunidad.activo.checked = true;
+  formComunidad.activo.dispatchEvent(new Event("change"));
+  formComunidad.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.getElementById("invitar-comunidad-no").addEventListener("click", () => {
+  try { localStorage.setItem(claveNoUnirme(), "1"); } catch (e) { /* sin guardar, no pasa nada */ }
+  invitarComunidad.hidden = true;
+  mostrarAviso(aviso, "De acuerdo. Si un día quieres unirte, ve al apartado 🤝 Comunidad de la barra de abajo y enciende «Quiero ser miembro».");
+});
 
 // Pide permiso y apunta este móvil para recibir notificaciones aunque la app esté cerrada
 async function activarNotificacionesMovil() {
