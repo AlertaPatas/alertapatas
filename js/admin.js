@@ -4,7 +4,8 @@
   2. Pinta las cifras de "ahora mismo" (admin_resumen)
   3. Pinta el histórico en gráficas de barras (admin_serie), con tabla
   4. Muestra los ajustes y los guarda (admin_guardar_ajuste)
-  Todas las cifras son totales: el panel nunca muestra datos de una persona.
+  5. Muestra el listado de cuentas (admin_cuentas): email, nombre y números.
+     Nunca teléfonos, nombres de mascotas ni ubicaciones.
 */
 const aviso = document.getElementById("aviso");
 const tooltip = document.getElementById("tooltip");
@@ -41,6 +42,7 @@ async function empezar() {
   pintarResumen(resumen);
   cargarHistorico();
   cargarAjustes();
+  cargarCuentas();
 }
 
 // ---------- 2. AHORA MISMO ----------
@@ -84,7 +86,7 @@ function pintarResumen(r) {
 
   document.getElementById("contando-desde").textContent = r.contando_desde
     ? "El contador funciona desde el " + new Date(r.contando_desde).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) +
-      ". Lo anterior se ha recuperado de lo que seguía guardado (los escaneos antiguos no se podían recuperar)."
+      ". Lo anterior se ha recuperado de lo que seguía guardado."
     : "El contador empieza a contar con lo próximo que pase en la web. Lo anterior se ha recuperado de lo que seguía guardado.";
 }
 
@@ -367,3 +369,57 @@ function filaAjuste(a) {
 }
 
 empezar();
+
+// ---------- 5. LISTADO DE CUENTAS ----------
+let cuentas = [];
+
+async function cargarCuentas() {
+  const nota = document.getElementById("cuentas-nota");
+  const { data, error } = await bd.rpc("admin_cuentas");
+  if (error) {
+    nota.textContent = "No se ha podido cargar el listado de cuentas." +
+      (/admin_cuentas/.test(error.message || "") ? " Falta pegar el SQL 15 en Supabase." : "");
+    return;
+  }
+  cuentas = data || [];
+  const buscar = document.getElementById("cuentas-buscar");
+  buscar.hidden = cuentas.length === 0;
+  buscar.addEventListener("input", pintarCuentas);
+  pintarCuentas();
+}
+
+function pintarCuentas() {
+  const texto = document.getElementById("cuentas-buscar").value.trim().toLowerCase();
+  const lista = texto
+    ? cuentas.filter((c) => (c.email || "").toLowerCase().includes(texto) || (c.nombre || "").toLowerCase().includes(texto))
+    : cuentas;
+  const n = (x) => Number(x || 0).toLocaleString("es-ES");
+  document.getElementById("cuentas-nota").textContent = cuentas.length
+    ? (texto ? n(lista.length) + " de " + n(cuentas.length) + " cuentas" : n(cuentas.length) + " cuentas, de la más nueva a la más antigua")
+    : "Todavía no hay cuentas.";
+
+  const fecha = (f) => f ? new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "Nunca";
+  const siNo = (b) => (b ? "Sí" : "–");
+  const columnas = [
+    ["Email", (c) => c.email + (c.es_admin ? " ⚙️" : "")],
+    ["Nombre", (c) => c.nombre || "–"],
+    ["Alta", (c) => fecha(c.alta)],
+    ["Último acceso", (c) => fecha(c.ultimo_acceso)],
+    ["Email confirmado", (c) => (c.email_confirmado ? "Sí" : "No")],
+    ["Mascotas", (c) => n(c.mascotas) + (c.en_busqueda ? " (" + n(c.en_busqueda) + " en búsqueda)" : "")],
+    ["Sus contactos de confianza", (c) => n(c.contactos_confianza)],
+    ["Es contacto de confianza de", (c) => n(c.es_contacto_de)],
+    ["Comunidad", (c) => (c.comunidad ? "Sí · " + n(c.zonas) + (c.zonas == 1 ? " zona" : " zonas") : "–")],
+    ["Avisos al móvil", (c) => siNo(c.avisos_movil)],
+  ];
+
+  const tabla = document.createElement("table");
+  const cabeza = tabla.createTHead().insertRow();
+  columnas.forEach(([t]) => { const th = document.createElement("th"); th.textContent = t; cabeza.append(th); });
+  const cuerpo = tabla.createTBody();
+  lista.forEach((c) => {
+    const fila = cuerpo.insertRow();
+    columnas.forEach(([, valor]) => { fila.insertCell().textContent = valor(c); });
+  });
+  document.getElementById("cuentas").replaceChildren(lista.length ? tabla : "");
+}

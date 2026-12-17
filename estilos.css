@@ -699,6 +699,11 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .admin-tabla table { border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
 .admin-tabla th, .admin-tabla td { border-bottom: 1px solid var(--linea); padding: 6px 8px; text-align: right; white-space: nowrap; }
 .admin-tabla th:first-child, .admin-tabla td:first-child { text-align: left; }
+.admin-buscar { width: 100%; max-width: 360px; box-sizing: border-box; padding: 8px 12px; font: inherit; border: var(--grosor) solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); }
+.admin-cuentas table { border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
+.admin-cuentas th, .admin-cuentas td { border-bottom: 1px solid var(--linea); padding: 6px 8px; text-align: left; white-space: nowrap; }
+.admin-cuentas th { position: sticky; top: 0; background: var(--fondo); }
+.admin-cuentas { max-height: 480px; overflow-y: auto; }
 .admin-ajuste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
 .admin-ajuste:first-of-type { border-top: none; }
 .admin-ajuste > div:first-child { flex: 1 1 280px; }
