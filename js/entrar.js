@@ -9,7 +9,7 @@ function abrirPestana(nombre) {
     panel.hidden = panel.dataset.panel !== nombre;
   });
   document.querySelectorAll(".pestana").forEach((boton) => {
-    boton.classList.toggle("activa", boton.dataset.pestana === nombre);
+    boton.classList.toggle("activa", boton.dataset.pestana === nombre.replace("-enviado", ""));
   });
   aviso.hidden = true;
 }
@@ -78,8 +78,11 @@ document.getElementById("form-registro").addEventListener("submit", (e) => {
     if (data.session) {
       location.href = paginaDeVuelta(); // si no hace falta confirmar el email
     } else {
+      // Dejamos el email ya escrito en «Entrar» y «He olvidado mi contraseña» por si los pulsa
+      const email = f.email.value.trim();
+      document.querySelectorAll("#form-entrar [name=email], #form-olvido [name=email]").forEach((campo) => (campo.value = email));
       f.reset();
-      mostrarAviso(aviso, "¡Casi está! Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves, mira en spam.");
+      abrirPestana("registro-enviado");
     }
   });
 });
