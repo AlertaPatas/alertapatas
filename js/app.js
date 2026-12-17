@@ -29,3 +29,21 @@ async function instalarApp() {
   avisoInstalar = null;
   return outcome === "accepted";
 }
+
+// ---------- Botones ⓘ: enseñan u ocultan una explicación al tocarlos ----------
+// En el HTML: <button class="info" aria-controls="nota-x"> y <p id="nota-x" class="nota-info" hidden>
+document.addEventListener("click", (e) => {
+  const boton = e.target.closest(".info");
+  if (!boton) return;
+  e.preventDefault();   // si está dentro de una casilla, que no la marque
+  const nota = document.getElementById(boton.getAttribute("aria-controls"));
+  if (!nota) return;
+  nota.hidden = !nota.hidden;
+  boton.setAttribute("aria-expanded", String(!nota.hidden));
+});
+// Vuelve a esconder una explicación (p. ej. al abrir de nuevo una ventana)
+function cerrarInfo(id) {
+  const nota = document.getElementById(id);
+  if (nota) nota.hidden = true;
+  document.querySelectorAll('.info[aria-controls="' + id + '"]').forEach((b) => b.setAttribute("aria-expanded", "false"));
+}

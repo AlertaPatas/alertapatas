@@ -451,7 +451,8 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     document.querySelectorAll(".busqueda-nombre").forEach((el) => (el.textContent = m.nombre));
     document.getElementById("busqueda-titulo-activar").hidden = moviendo;
     document.getElementById("busqueda-titulo-mover").hidden = !moviendo;
-    document.getElementById("busqueda-intro").hidden = moviendo;
+    cerrarInfo("busqueda-intro");
+    cerrarInfo("nota-avisar-comunidad");
     form.querySelector("[name=sin_lugar]").closest("label").hidden = moviendo;
     form.querySelector("button[type=submit]").textContent = moviendo ? "📍 Guardar el nuevo sitio" : "🔎 Activar modo búsqueda";
     form.avisar_comunidad.checked = m.avisar_comunidad !== false;

@@ -316,6 +316,7 @@ async function cambiarModoPerdida(m, etiqueta) {
 // Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"
 function preguntarSiHaVuelto(m) {
   const ventana = document.getElementById("ventana-vuelta");
+  cerrarInfo("nota-vuelta");
   document.getElementById("vuelta-titulo").textContent = "🏠 ¿" + m.nombre + " ha vuelto a casa?";
   ventana.returnValue = "cancelar";
   return new Promise((resolver) => {

@@ -777,3 +777,22 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .pasos-iphone__icono--azul { color: #0a84ff; }
 .pasos-iphone__icono--app { border: none; background: none; }
 .pasos-iphone__icono--app img { width: 42px; height: 42px; border-radius: 10px; }
+
+/* ---------- Botón ⓘ: enseña u oculta una explicación al tocarlo (js/app.js) ----------
+   <button class="info" aria-controls="id-de-la-nota"> junto a un título, y
+   <p id="id-de-la-nota" class="nota-info" hidden> con la explicación. */
+.info { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: 4px; padding: 0;
+  border-radius: 50%; border: 2px solid var(--borde); background: var(--superficie); color: var(--texto);
+  font: 700 15px/1 var(--letra-texto); vertical-align: middle; cursor: pointer; flex: none; }
+.info[aria-expanded="true"] { background: var(--amarillo); color: var(--sobre-color); }
+.info:focus-visible { outline: 3px solid var(--principal); outline-offset: 2px; }
+.nota-info { margin: 8px 0; padding: 10px 12px; border: 2px solid var(--borde); border-radius: 12px;
+  background: var(--nota-fondo); color: var(--nota-texto); font-size: 0.95rem; width: 100%; }
+.etiqueta-con-info { display: flex; align-items: center; gap: 4px; }
+.etiqueta-con-info > label { flex: 0 1 auto; width: auto; margin: 0; }
+
+/* «Leer más ▾» de la portada: el resto del texto se abre al tocarlo */
+.leer-mas summary { cursor: pointer; color: var(--principal); font-weight: 700; list-style: none; margin-top: 6px; }
+.leer-mas summary::-webkit-details-marker { display: none; }
+.leer-mas summary::after { content: " ▾"; }
+.leer-mas[open] summary { display: none; }
