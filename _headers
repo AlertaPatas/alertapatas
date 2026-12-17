@@ -1,0 +1,4 @@
+# Cabeceras de Cloudflare Pages
+# La ficha de contacto: así el móvil la abre como contacto (iPhone muestra «Crear contacto nuevo")
+/alertapatas.vcf
+  Content-Type: text/vcard; charset=utf-8
