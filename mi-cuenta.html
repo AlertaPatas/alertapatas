@@ -54,6 +54,17 @@
       -->
       <!-- ===== APARTADO 1: 🐾 MASCOTAS ===== -->
       <div class="apartado" id="apartado-mascotas">
+        <!-- Barra del primer acceso: guardar AlertaPatas en los contactos para que las alertas no vayan a spam.
+             Se esconde para siempre al tocar «Guardar» o «Ya lo he hecho» (js/avisos.js). -->
+        <div id="barra-contacto" class="barra-notificaciones" hidden>
+          <span>📧 Guarda AlertaPatas en tus contactos para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto" aria-expanded="false" aria-label="Más información">i</button></span>
+          <p id="nota-barra-contacto" class="nota-info" hidden>Si tu correo nos tiene en tus contactos, confía en nosotros y nunca mandará a spam una alerta de tu mascota. Se guardan alertas@alertapatas.es (de ahí salen las alertas) y hola@alertapatas.es (para escribirnos).</p>
+          <div class="botones">
+            <a href="/alertapatas.vcf" class="boton boton--pequeno" data-guardar-contacto>📇 Guardar en mis contactos</a>
+            <button type="button" id="contacto-ya-hecho" class="enlace">Ya lo he hecho</button>
+          </div>
+        </div>
+
         <!-- ========== 1. TUS MASCOTAS ========== -->
         <section class="bloque" id="bloque-mascotas">
           <div class="bloque__titulo">
@@ -258,6 +269,13 @@
             <p class="grupo__nota">Abre el menú de tu navegador (⋮) y elige <strong>"Instalar aplicación"</strong> o
               <strong>"Añadir a pantalla de inicio"</strong>.</p>
           </details>
+        </section>
+
+        <!-- ========== EMAILS DE ALERTA: guardar AlertaPatas en contactos (siempre a mano) ========== -->
+        <section class="bloque" id="bloque-contacto">
+          <h2>📧 Emails de alerta <button type="button" class="info" aria-controls="nota-contacto" aria-expanded="false" aria-label="Más información">i</button></h2>
+          <p id="nota-contacto" class="nota-info" hidden>Guarda AlertaPatas en tus contactos y tu correo nunca mandará a spam una alerta de tu mascota. En el ordenador, añade alertas@alertapatas.es a los contactos de tu correo. Si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
+          <a href="/alertapatas.vcf" class="boton boton--pequeno boton--secundario" data-guardar-contacto>📇 Guardar AlertaPatas en mis contactos</a>
         </section>
 
         <!-- ========== NOTIFICACIONES EN ESTE DISPOSITIVO (solo si puede recibirlas; js/avisos.js) ========== -->

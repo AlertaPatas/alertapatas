@@ -398,6 +398,22 @@ async function prepararBarraNotificaciones() {
   };
 }
 
+// Barra del primer acceso «Guarda AlertaPatas en tus contactos» (apartado Mascotas).
+// Sale hasta que se toca «Guardar en mis contactos» o «Ya lo he hecho»; el bloque de Mi cuenta queda siempre.
+const CONTACTO_GUARDADO = "alertapatas-contacto-guardado";
+function prepararBarraContacto() {
+  const barra = document.getElementById("barra-contacto");
+  if (!barra) return;
+  const ocultar = () => {
+    try { localStorage.setItem(CONTACTO_GUARDADO, "1"); } catch (e) { /* sin guardar, no pasa nada */ }
+    barra.hidden = true;
+  };
+  try { barra.hidden = !!localStorage.getItem(CONTACTO_GUARDADO); } catch (e) { barra.hidden = false; }
+  document.querySelectorAll("[data-guardar-contacto]").forEach((a) => a.addEventListener("click", ocultar));
+  document.getElementById("contacto-ya-hecho").onclick = ocultar;
+}
+prepararBarraContacto();
+
 // Interruptor «Recibir notificaciones en este dispositivo» (apartado Mi cuenta):
 // para activarlas o quitarlas cuando se quiera, también después de tocar «Ahora no».
 const interruptorNotificaciones = document.getElementById("notificaciones-aqui");

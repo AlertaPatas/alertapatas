@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:;AlertaPatas;;;
+FN:AlertaPatas
+ORG:AlertaPatas
+EMAIL;TYPE=INTERNET,PREF:alertas@alertapatas.es
+EMAIL;TYPE=INTERNET:hola@alertapatas.es
+URL:https://alertapatas.es
+NOTE:Alertas de tus mascotas (alertas@) y contacto (hola@).
+END:VCARD
