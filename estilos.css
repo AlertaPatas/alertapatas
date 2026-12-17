@@ -674,13 +674,27 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .comunidad-portada__lema { font-family: var(--letra-titulos); font-weight: 700; font-size: 1.2rem; margin: 0 0 20px; }
 
 /* ========== PANEL DE ADMINISTRACIÓN (admin.html) ========== */
+/* Títulos de cada sección del panel: icono en "pegatina" amarilla + raya gruesa encima */
+.pagina-simple h2.admin-titulo {
+  display: flex; align-items: center; gap: 12px;
+  font-size: clamp(1.6rem, 3.5vw, 2rem); margin: 2.2em 0 0.6em; padding-top: 0.9em;
+  border-top: var(--grosor) solid var(--borde);
+}
+.admin-titulo__icono {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+  font-size: 1.4rem; background: var(--amarillo);
+  border: var(--grosor) solid var(--borde); border-radius: 12px;
+  box-shadow: var(--sombra-peque); transform: rotate(-4deg);
+}
+.admin-cabecera-historico { border-top: var(--grosor) solid var(--borde); margin-top: 2.2em; padding-top: 0.9em; }
+.admin-cabecera-historico h2.admin-titulo { border-top: none; margin: 0; padding-top: 0; }
 .admin-cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .admin-cifra { background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-peque); padding: 14px 16px; }
 .admin-cifra p { margin: 0; }
 .admin-cifra__titulo { font-weight: 700; font-size: 0.95rem; }
 .admin-cifra__valor { font-family: var(--letra-titulos); font-weight: 800; font-size: 2rem; line-height: 1.2; }
 .admin-cifra__nota { font-size: 0.85rem; color: var(--gris); }
-.admin-cabecera-historico { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.admin-cabecera-historico { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .admin-periodo { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-graficas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 12px; }
 .admin-grafica { margin: 0; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: var(--radio); padding: 14px 16px 10px; }
@@ -800,3 +814,4 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .leer-mas summary::-webkit-details-marker { display: none; }
 .leer-mas summary::after { content: " ▾"; }
 .leer-mas[open] summary { display: none; }
+.admin-cabecera-historico + .grupo__nota { margin-top: 10px; }

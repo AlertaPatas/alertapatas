@@ -395,7 +395,7 @@ function pintarCuentas() {
     : cuentas;
   const n = (x) => Number(x || 0).toLocaleString("es-ES");
   document.getElementById("cuentas-nota").textContent = cuentas.length
-    ? (texto ? n(lista.length) + " de " + n(cuentas.length) + " cuentas" : n(cuentas.length) + " cuentas, de la más nueva a la más antigua")
+    ? (texto ? n(lista.length) + " de " + n(cuentas.length) + (cuentas.length === 1 ? " cuenta" : " cuentas") : (cuentas.length === 1 ? "1 cuenta" : n(cuentas.length) + " cuentas, de la más nueva a la más antigua"))
     : "Todavía no hay cuentas.";
 
   const fecha = (f) => f ? new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "Nunca";
