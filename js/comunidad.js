@@ -350,16 +350,19 @@ function abrirComunidadSiLaPide() {
 }
 
 // Recuadro amarillo «Únete a la Comunidad» (arriba de Mi cuenta, en todos los apartados menos Comunidad).
-// Sale a quien no es miembro. Se quita al unirse o al tocar «No deseo unirme aún» (se recuerda en este
-// dispositivo). También sale a quien fue miembro y lo dejó.
+// Sale a quien no es miembro, hasta que se une o toca «No deseo unirme aún» (guardamos cuándo, en este
+// dispositivo). Si después se une y deja la Comunidad, vuelve a salir: la baja (actualizado_en de su fila,
+// lo pone la base de datos) es posterior a aquel «no». Así funciona aunque se dé de baja desde otro aparato.
 const invitarComunidad = document.getElementById("invitar-comunidad");
 const claveNoUnirme = () => "alertapatas-no-unirme-comunidad-" + usuarioId;   // usuarioId: js/mi-cuenta.js
 let comunidadCargada = false;   // hasta saber si es miembro, no se enseña
 function mostrarInvitacionComunidad() {
   if (!comunidadCargada) return;
-  let dijoQueNo = false;
-  try { dijoQueNo = !!localStorage.getItem(claveNoUnirme()); } catch (e) { /* sin guardar, se sigue viendo */ }
-  invitarComunidad.hidden = !!(miembro && miembro.activo) || dijoQueNo || pestanaActual === "comunidad";   // pestanaActual: js/mi-cuenta.js
+  let dijoQueNo = 0;
+  try { dijoQueNo = Number(localStorage.getItem(claveNoUnirme())) || 0; } catch (e) { /* sin guardar, se sigue viendo */ }
+  const dejoLaComunidad = miembro && !miembro.activo ? new Date(miembro.actualizado_en).getTime() : 0;
+  const ocultar = (miembro && miembro.activo) || (dijoQueNo > 0 && dijoQueNo > dejoLaComunidad);
+  invitarComunidad.hidden = !!ocultar || pestanaActual === "comunidad";   // pestanaActual: js/mi-cuenta.js
 }
 document.getElementById("invitar-comunidad-si").addEventListener("click", () => {
   elegirPestana("comunidad");   // js/mi-cuenta.js
@@ -368,7 +371,7 @@ document.getElementById("invitar-comunidad-si").addEventListener("click", () => 
   formComunidad.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 document.getElementById("invitar-comunidad-no").addEventListener("click", () => {
-  try { localStorage.setItem(claveNoUnirme(), "1"); } catch (e) { /* sin guardar, no pasa nada */ }
+  try { localStorage.setItem(claveNoUnirme(), String(Date.now())); } catch (e) { /* sin guardar, no pasa nada */ }
   invitarComunidad.hidden = true;
   mostrarAviso(aviso, "De acuerdo. Si un día quieres unirte, ve al apartado 🤝 Comunidad de la barra de abajo y enciende «Quiero ser miembro».");
 });
