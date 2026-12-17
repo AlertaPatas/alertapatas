@@ -954,25 +954,32 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 @media (max-width: 899px) { .portada__movil { width: 220px; } .portada__movil .movil__pantalla { min-height: 200px; } }
 section[id] { scroll-margin-top: 76px; }
 
-/* Placa para puerta dibujada en la demo (como el PDF) */
+/* Placa para puerta dibujada en la demo (igual que el PDF). Rojo y blanco de emergencia: colores fijos a propósito (también en modo oscuro) */
 .cartel-puerta {
-  width: 250px; flex: none; background: #fff8f2; color: #1e2440; text-align: center;
-  border: 5px solid #ff6b4a; border-radius: 22px; overflow: hidden;
-  box-shadow: 6px 6px 0 var(--amarillo); font-family: Arial, Helvetica, sans-serif; font-weight: 700;
+  width: 260px; flex: none; position: relative; background: #e30613; color: #fff; text-align: center;
+  border: 3px solid #161616; border-radius: 20px; overflow: hidden; box-shadow: 6px 6px 0 #161616;
+  display: flex; flex-direction: column; align-items: center; font-family: var(--letra-titulos); font-weight: 800;
 }
-.cartel-puerta p { margin: 0; line-height: 1.15; }
-.cartel-puerta__cabecera { background: #ff6b4a; color: #fff; padding: 12px 6px; font-size: 0.95rem; }
-.cartel-puerta__cuerpo { padding: 14px 12px 12px; min-width: 0; display: grid; gap: 8px; }
-.cartel-puerta__titulo { font-size: 0.92rem; }
-.cartel-puerta__titulo span { display: block; color: #ff6b4a; }
-.cartel-puerta__huellas { font-size: 1rem; display: flex; justify-content: space-between; padding: 0 6px; }
-.cartel-puerta__caja { border: 2.5px solid #1e2440; border-radius: 12px; background: #fff; padding: 10px; display: grid; gap: 4px; }
-.cartel-puerta__viven { font-size: 0.7rem; }
-.cartel-puerta__animal { color: #ff6b4a; font-size: 1.1rem; }
-.cartel-puerta__animal--oscuro { color: #1e2440; }
-.cartel-puerta__112 { color: #ff6b4a; font-size: 0.95rem; }
-.cartel-puerta__pie { background: #1e2440; color: #fff; padding: 9px; font-size: 0.95rem; }
-.cartel-puerta__pie span { color: #ff6b4a; }
+.cartel-puerta::before { content: ""; position: absolute; inset: 6px; border: 2px solid #fff; border-radius: 14px; pointer-events: none; }
+.cartel-puerta p { margin: 0; line-height: 1.05; }
+.cartel-puerta__cabecera { font-size: 1.45rem; padding: 16px 24px 0; }
+.cartel-puerta__dibujo { margin-top: 8px; width: 196px; height: 112px; background: #fff; border: 2px solid #161616; border-radius: 60px 60px 16px 16px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+.cartel-puerta__dibujo img { width: 132px; height: auto; display: block; }
+.cartel-puerta__viven { font-size: 0.95rem; letter-spacing: 1.5px; margin: 8px 0 5px !important; }
+.cartel-puerta__cajas { display: flex; gap: 6px; padding: 0 16px; width: 100%; box-sizing: border-box; }
+.cartel-puerta__caja { flex: 1; background: #fff; color: #161616; border: 2px solid #161616; border-radius: 10px; padding: 4px 2px 5px; display: flex; flex-direction: column; align-items: center; }
+.cartel-puerta__caja img { width: 30px; height: 30px; }
+.cartel-puerta__num { color: #e30613; font-size: 1.35rem; line-height: 1; }
+.cartel-puerta__tipo { font-family: var(--letra-texto); font-weight: 700; font-size: 0.55rem; letter-spacing: 0.5px; }
+.cartel-puerta__lema { font-size: 0.8rem; margin: 7px 0 6px !important; }
+.cartel-puerta__pie { align-self: stretch; margin: 0 7px 7px; background: #fff; color: #161616; border-radius: 0 0 12px 12px; padding: 7px 8px; display: flex; align-items: center; gap: 6px; text-align: left; }
+.cartel-puerta__qr { width: 38px; height: 38px; flex: none; }
+.cartel-puerta__web { flex: 1; min-width: 0; display: grid; }
+.cartel-puerta__marca { font-size: 0.82rem; }
+.cartel-puerta__marca span { color: #e30613; }
+.cartel-puerta__frase { font-family: var(--letra-texto); font-weight: 700; font-size: 0.5rem; color: #555; }
+.cartel-puerta__112 { display: flex; align-items: center; gap: 2px; background: #e30613; color: #fff; border: 2px solid #161616; border-radius: 9px; padding: 2px 6px 2px 4px; font-size: 1rem; }
+.cartel-puerta__112 svg { width: 15px; height: 15px; }
 
 /* ¿Cómo funciona la Comunidad? */
 .como-comunidad {
