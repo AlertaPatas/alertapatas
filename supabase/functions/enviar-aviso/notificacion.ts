@@ -1,0 +1,39 @@
+// notificacion.ts: prepara la notificación del móvil de un aviso (título + texto corto). No envía nada.
+// La enseña sw.js. Tocarla abre las Alertas de «Mi cuenta».
+
+type Datos = {
+  aviso: { id: string; tipo: string; mensaje: string | null; lugar: string | null };
+  mascota: string | null;        // nombre de la mascota
+  propietario: string | null;    // nombre del propietario
+  paraPropietario: boolean;      // true = para el dueño; false = contacto de confianza
+};
+
+const corto = (texto: string, max: number) => (texto.length > max ? texto.slice(0, max - 1) + "…" : texto);
+
+export function prepararNotificacion({ aviso, mascota, propietario, paraPropietario }: Datos) {
+  const nombre = mascota || "tu mascota";
+  const dueno = propietario || "Alguien";
+  let titulo: string, cuerpo: string;
+
+  if (aviso.tipo === "accidente") {
+    titulo = paraPropietario ? "🚑 Alguien ha usado tu tarjeta" : "🚑 " + dueno + " necesita tu ayuda";
+    cuerpo = paraPropietario
+      ? "Tus contactos de confianza ya tienen la alerta."
+      : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";
+  } else if (aviso.tipo === "confianza_baja") {
+    titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " + nombre;
+    cuerpo = "Toca para elegir a otra persona.";
+  } else {
+    titulo = paraPropietario
+      ? "📍 ¡Alguien ha encontrado a " + nombre + "!"
+      : "📍 Han encontrado a " + nombre + ", la mascota de " + dueno;
+    cuerpo = aviso.mensaje || (aviso.lugar ? "Dónde: " + aviso.lugar : "Toca para ver la alerta.");
+  }
+
+  return {
+    titulo: corto(titulo, 90),
+    cuerpo: corto(cuerpo, 160),
+    url: "/mi-cuenta.html#bloque-avisos",
+    etiqueta: "aviso-" + aviso.id,   // la misma que usa js/avisos.js: así nunca salen dos iguales
+  };
+}

@@ -35,7 +35,7 @@
       <section id="sin-permiso" hidden>
         <h1>Esta página es solo para la administración</h1>
         <p>Si eres tú, entra con tu cuenta de AlertaPatas y vuelve a abrir esta página.</p>
-        <a href="/entrar" class="boton">Entrar</a>
+        <a href="/entrar?volver=admin.html" class="boton">Entrar</a>
       </section>
 
       <section id="panel" hidden>
@@ -44,12 +44,12 @@
         <p class="grupo__nota" id="contando-desde"></p>
 
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
-        <h2>Ahora mismo</h2>
+        <h2 class="admin-titulo"><span class="admin-titulo__icono" aria-hidden="true">📊</span>Ahora mismo</h2>
         <div class="admin-cifras" id="cifras"></div>
 
         <!-- ===== HISTÓRICO ===== -->
         <div class="admin-cabecera-historico">
-          <h2>Histórico</h2>
+          <h2 class="admin-titulo"><span class="admin-titulo__icono" aria-hidden="true">📈</span>Histórico</h2>
           <div class="admin-periodo" role="group" aria-label="Periodo">
             <button type="button" class="boton boton--pequeno" data-dias="30">30 días</button>
             <button type="button" class="boton boton--pequeno boton--secundario" data-dias="90">90 días</button>
@@ -63,8 +63,14 @@
           <div id="tabla"></div>
         </details>
 
+        <!-- ===== CUENTAS ===== -->
+        <h2 class="admin-titulo"><span class="admin-titulo__icono" aria-hidden="true">👥</span>Cuentas</h2>
+        <p class="grupo__nota" id="cuentas-nota">Cargando cuentas…</p>
+        <input type="search" id="cuentas-buscar" class="admin-buscar" placeholder="Buscar por email o nombre" aria-label="Buscar cuentas" hidden>
+        <div class="admin-tabla__scroll admin-cuentas" id="cuentas"></div>
+
         <!-- ===== AJUSTES ===== -->
-        <h2>Ajustes</h2>
+        <h2 class="admin-titulo"><span class="admin-titulo__icono" aria-hidden="true">⚙️</span>Ajustes</h2>
         <p class="grupo__nota">Los cambios valen al momento para toda la web, sin publicar nada.
           Cada número tiene un mínimo y un máximo para que nada se rompa.</p>
         <p class="aviso aviso--nota">Hasta que empiece la suscripción, todas las cuentas tienen lo de

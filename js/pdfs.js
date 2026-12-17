@@ -1,6 +1,6 @@
 /*
   pdfs.js: crea los PDF para imprimir desde "Mi cuenta"
-    1. Cartel para la puerta de casa
+    1. Placa para la puerta de casa (rojo y blanco, perro bombero, QR a la web y 112)
     2. Placa para el collar de cada mascota (delante el nombre, detrás el QR)
     3. Tarjeta y llavero del propietario (con QR, para la cartera, las llaves o la mochila)
     4. Cartel de búsqueda (A4 con foto, para imprimir y repartir si se pierde)
@@ -85,69 +85,114 @@ function pieDePagina(doc, texto) {
 }
 
 // ======================================================
-// 1. CARTEL PARA LA PUERTA
+// 1. PLACA PARA PUERTA (rojo y blanco de emergencia, con el perro bombero)
 // ======================================================
+const ROJO = [227, 6, 19], NEGRO = [22, 22, 22];
+
+// Convierte un dibujo .svg de la web en una imagen PNG que el PDF puede usar
+async function svgAPng(url, anchoPx) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const alto = Math.round(anchoPx * (img.naturalHeight || 1) / (img.naturalWidth || 1));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = anchoPx; lienzo.height = alto;
+  lienzo.getContext("2d").drawImage(img, 0, 0, anchoPx, alto);
+  return lienzo.toDataURL("image/png");
+}
+
+// Dibujo en blanco y negro de cada especie (archivos en img/emojis, el nombre es el código del emoji)
+const DIBUJO_ESPECIE = { perro: "1f415", gato: "1f408", conejo: "1f407" };
+function dibujoDeEspecie(valor) {
+  if (DIBUJO_ESPECIE[valor]) return DIBUJO_ESPECIE[valor];
+  return emojiDeEspecie(valor).codePointAt(0).toString(16);
+}
+
 async function pdfCartelPuerta(mascotas) {
   if (mascotas.length === 0) return alert("Añade primero tus mascotas para poder crear la placa para puerta.");
   await cargarLibrerias();
   const doc = nuevoPDF();
 
-  // Fondo y marco
-  color(doc, "relleno", COLOR.crema); doc.rect(0, 0, 210, 297, "F");
-  color(doc, "linea", COLOR.coral); doc.setLineWidth(3);
-  doc.roundedRect(8, 8, 194, 281, 8, 8, "S");
-
-  // Franja de arriba
-  color(doc, "relleno", COLOR.coral); doc.roundedRect(8, 8, 194, 38, 8, 8, "F");
-  doc.rect(8, 30, 194, 16, "F");
-  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.blanco);
-  textoQueQuepa(doc, "EN CASO DE EMERGENCIA", 105, 27, 180, 34);
-
-  // Mensaje principal
-  color(doc, "texto", COLOR.tinta);
-  textoQueQuepa(doc, "AYUDA A MIS MASCOTAS", 105, 68, 180, 36);
-  color(doc, "texto", COLOR.coral);
-  textoQueQuepa(doc, "A SALIR POR PATAS", 105, 86, 180, 36);
-  dibujarHuella(doc, 30, 108, 14, COLOR.amarillo);
-  dibujarHuella(doc, 180, 108, 14, COLOR.amarillo);
-
-  // Cuántas hay de cada tipo
+  // Cuántas hay de cada tipo. Caben 4 casillas: si hay más especies, las últimas van juntas en «Otros»
   const cuenta = {};
   mascotas.forEach((m) => (cuenta[m.especie] = (cuenta[m.especie] || 0) + 1));
-  const lineas = Object.entries(cuenta).map(([esp, n]) => especieConCantidad(esp, n).toUpperCase());
-  const altoLinea = lineas.length > 5 ? 11 : 15;
-  const altoCaja = 34 + lineas.length * altoLinea;
-  color(doc, "relleno", COLOR.blanco); color(doc, "linea", COLOR.tinta); doc.setLineWidth(1.2);
-  doc.roundedRect(30, 122, 150, altoCaja, 6, 6, "FD");
-  color(doc, "texto", COLOR.tinta); doc.setFont("helvetica", "bold");
-  textoQueQuepa(doc, "EN ESTA CASA VIVEN:", 105, 136, 130, 20);
-  lineas.forEach((texto, i) => {
-    color(doc, "texto", i % 2 ? COLOR.tinta : COLOR.coral);
-    textoQueQuepa(doc, texto, 105, 152 + i * altoLinea, 135, lineas.length > 5 ? 20 : 28);
+  let grupos = Object.entries(cuenta).sort((x, y) => y[1] - x[1])
+    .map(([esp, n]) => ({ dibujo: dibujoDeEspecie(esp), n, texto: especieConCantidad(esp, n).replace(/^\d+ /, "") }));
+  if (grupos.length > 4) {
+    const resto = grupos.slice(3).reduce((suma, g) => suma + g.n, 0);
+    grupos = grupos.slice(0, 3).concat({ dibujo: "1f43e", n: resto, texto: resto === 1 ? "otro" : "otros" });
+  }
+
+  // Dibujos (se cargan de la web y se pasan a imagen)
+  const [perro, telefono, ...iconos] = await Promise.all([
+    svgAPng("img/perro-bombero.svg", 800),
+    svgAPng("img/telefono.svg", 96),
+    ...grupos.map((g) => svgAPng("img/emojis/" + g.dibujo + ".svg", 200).catch(() => svgAPng("img/emojis/1f43e.svg", 200))),
+  ]);
+
+  // Placa roja con borde negro y línea blanca por dentro
+  doc.setLineWidth(1.5);
+  color(doc, "relleno", ROJO); color(doc, "linea", NEGRO);
+  doc.roundedRect(8, 8, 194, 281, 10, 10, "FD");
+  color(doc, "linea", COLOR.blanco); doc.setLineWidth(1);
+  doc.roundedRect(12.5, 12.5, 185, 272, 7, 7, "S");
+
+  // Título
+  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.blanco);
+  textoQueQuepa(doc, "EN CASO DE", 105, 33, 170, 44);
+  textoQueQuepa(doc, "EMERGENCIA", 105, 51, 170, 44);
+
+  // Perro bombero en un recuadro blanco
+  color(doc, "relleno", COLOR.blanco); color(doc, "linea", NEGRO); doc.setLineWidth(1);
+  doc.roundedRect(33, 62, 144, 88, 16, 16, "FD");
+  doc.addImage(perro, "PNG", 105 - 48, 68, 96, 81.6);
+
+  // Aquí viven + casillas
+  color(doc, "texto", COLOR.blanco);
+  doc.setFontSize(24);
+  doc.text("AQUÍ VIVEN", 105, 163, { align: "center", baseline: "middle", charSpace: 0.8 });
+
+  const hueco = 5, ancho = (166 - hueco * (grupos.length - 1)) / grupos.length;
+  const anchoCaja = Math.min(ancho, 52);
+  const inicio = 105 - (anchoCaja * grupos.length + hueco * (grupos.length - 1)) / 2;
+  grupos.forEach((g, i) => {
+    const x = inicio + i * (anchoCaja + hueco), y = 173;
+    color(doc, "relleno", COLOR.blanco); color(doc, "linea", NEGRO); doc.setLineWidth(1);
+    doc.roundedRect(x, y, anchoCaja, 56, 5, 5, "FD");
+    doc.addImage(iconos[i], "PNG", x + anchoCaja / 2 - 9.5, y + 3, 19, 19);
+    doc.setFont("helvetica", "bold"); color(doc, "texto", ROJO);
+    doc.setFontSize(32);
+    doc.text(String(g.n), x + anchoCaja / 2, y + 32, { align: "center", baseline: "middle" });
+    color(doc, "texto", NEGRO); doc.setFontSize(12);
+    const lineas = doc.splitTextToSize(g.texto.toUpperCase(), anchoCaja - 4).slice(0, 2);
+    doc.text(lineas, x + anchoCaja / 2, y + (lineas.length > 1 ? 44 : 47), { align: "center", baseline: "middle", lineHeightFactor: 1.1 });
   });
 
-  // Total y mensaje
-  const total = mascotas.length;
-  doc.setFont("helvetica", "normal"); color(doc, "texto", COLOR.tinta);
-  textoQueQuepa(doc, "Total: " + total + (total === 1 ? " animal" : " animales") + ". ¡Gracias por ayudarles!",
-    105, 122 + altoCaja + 12, 170, 16);
+  // Lema
+  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.blanco);
+  textoQueQuepa(doc, "«Ayúdanos a salir por patas»", 105, 240, 170, 22);
 
-  // Teléfono de emergencias
-  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.coral);
-  textoQueQuepa(doc, "EMERGENCIAS: 112", 105, 236, 170, 26);
+  // Pie blanco: QR a la web, nombre y 112
+  color(doc, "relleno", COLOR.blanco);
+  doc.roundedRect(12.5, 250, 185, 34.5, 7, 7, "F");
+  doc.rect(12.5, 250, 185, 10, "F");
+  dibujarQR(doc, DOMINIO, 19, 253.5, 27, NEGRO);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(24);
+  color(doc, "texto", NEGRO);
+  doc.text("AlertaPatas", 52, 264, { baseline: "middle" });
+  const anchoNombre = doc.getTextWidth("AlertaPatas");
+  color(doc, "texto", ROJO);
+  doc.text(".es", 52 + anchoNombre, 264, { baseline: "middle" });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(12); color(doc, "texto", COLOR.gris);
+  doc.text("Protege a tus mascotas", 52, 274, { baseline: "middle" });
 
-  // Pie
-  color(doc, "relleno", COLOR.tinta); doc.roundedRect(8, 255, 194, 34, 8, 8, "F");
-  doc.rect(8, 255, 194, 14, "F");
-  doc.setFont("helvetica", "bold");
-  color(doc, "texto", COLOR.blanco); doc.setFontSize(22);
-  doc.text("Alerta", 105, 268, { align: "right", baseline: "middle" });
-  color(doc, "texto", COLOR.coral);
-  doc.text("Patas", 105, 268, { baseline: "middle" });
-  color(doc, "texto", COLOR.amarillo); doc.setFontSize(15);
-  doc.text("www.alertapatas.es", 105, 279, { align: "center", baseline: "middle" });
+  color(doc, "relleno", ROJO); color(doc, "linea", NEGRO); doc.setLineWidth(1);
+  doc.roundedRect(145, 257, 46, 20, 4, 4, "FD");
+  doc.addImage(telefono, "PNG", 149, 261, 12, 12);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(30); color(doc, "texto", COLOR.blanco);
+  doc.text("112", 177, 267.5, { align: "center", baseline: "middle" });
 
-  doc.save("cartel-puerta-alertapatas.pdf");
+  doc.save("placa-puerta-alertapatas.pdf");
 }
 
 // ======================================================
