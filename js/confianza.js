@@ -201,6 +201,7 @@ formPersona.addEventListener("submit", async (e) => {
     if (error2) mostrarAviso(aviso, traducirError(error2), "error");
   }
   formPersona.hidden = true;
+  cambiosGuardados(formPersona);   // js/app.js
   mostrarAviso(aviso, datos.nombre + " ya está en tu lista. Ahora mándale la invitación con uno de los botones.");
   cargarPersonas();
 });
@@ -365,14 +366,14 @@ async function verFicha(m) {
   const fotos = document.getElementById("ver-ficha-fotos");
   fotos.innerHTML = "";
   const enlaces = await enlacesDeFotos((m.fotos || []).map((f) => f.ruta));
-  (m.fotos || []).forEach((f) => {
+  // La primera es la foto principal; las demás dicen qué muestran («💊 Medicina · Apoquel 16 mg»)
+  (m.fotos || []).forEach((f, i) => {
     if (!enlaces[f.ruta]) return;
-    const caja = crear("figure", "foto");
+    const caja = crear("figure", "foto" + (i === 0 ? " foto--principal" : ""));
     const img = crear("img");
     img.src = enlaces[f.ruta];
-    img.alt = f.descripcion || "Foto de " + m.nombre;
-    caja.append(img);
-    if (f.descripcion) caja.append(crear("figcaption", "", f.descripcion));
+    img.alt = i === 0 ? "Foto de " + m.nombre : f.descripcion || "Foto de " + m.nombre;
+    caja.append(img, crear("figcaption", "", i === 0 ? "⭐ Foto principal" : pieDeFoto(f)));
     fotos.append(caja);
   });
 

@@ -28,7 +28,7 @@
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
       <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella">🐾</span></a>
-      <button id="boton-salir" class="boton boton--pequeno boton--secundario">Cerrar sesión</button>
+      <button id="boton-salir" data-descarta class="boton boton--pequeno boton--secundario">Cerrar sesión</button>
     </div>
   </header>
 
@@ -48,12 +48,37 @@
         <span>🔔 <span id="franja-alertas-texto"></span></span><span>Ver ›</span>
       </button>
 
+      <!-- Recuadro «Únete a la Comunidad»: se ve en cualquier apartado (menos en Comunidad) mientras la persona
+           no sea miembro (también si lo fue y lo dejó). Solo se quita al unirse o al tocar «No deseo unirme aún» (js/comunidad.js). -->
+      <div id="invitar-comunidad" class="caja-comunidad invitar-comunidad" hidden>
+        <p><strong>🤝 Únete a la Comunidad AlertaPatas</strong><br>
+          Hoy por ti, mañana por mí: si se pierde una mascota cerca de ti, te avisamos para que eches un ojo. Es gratis.</p>
+        <div class="botones">
+          <button type="button" id="invitar-comunidad-si" data-descarta="form-mascota form-perfil form-persona" class="boton boton--pequeno">Unirme a la Comunidad</button>
+          <button type="button" id="invitar-comunidad-no" class="enlace">No deseo unirme aún</button>
+        </div>
+      </div>
+
       <!--
         La página se divide en 5 APARTADOS (pestañas). Se cambia de uno a otro con la
         barra de abajo (<nav class="barra-pestanas">). Solo se ve uno cada vez.
       -->
       <!-- ===== APARTADO 1: 🐾 MASCOTAS ===== -->
       <div class="apartado" id="apartado-mascotas">
+        <!-- Barra del primer acceso: guardar AlertaPatas en los contactos para que las alertas no vayan a spam.
+             Se esconde para siempre al tocar «Guardar» o «Ya lo he hecho» (js/avisos.js). -->
+        <div id="barra-contacto" class="barra-notificaciones" hidden>
+          <span>📧 Guarda AlertaPatas en tus contactos para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto" aria-expanded="false" aria-label="Más información">i</button></span>
+          <p id="contacto-ordenador" hidden>Copia la dirección y añádela a los contactos de tu correo (Gmail, Outlook…).</p>
+          <p id="nota-barra-contacto" class="nota-info" hidden>Si tu correo nos tiene en tus contactos, confía en nosotros y nunca mandará a spam una alerta de AlertaPatas. Se guardan alertas@alertapatas.es (de ahí salen las alertas) y hola@alertapatas.es (para escribirnos).</p>
+          <div class="botones">
+            <!-- En el móvil: ficha de contacto (.vcf). En el ordenador: copiar la dirección para añadirla en el correo. -->
+            <a href="/alertapatas.vcf" id="contacto-movil" class="boton boton--pequeno" data-guardar-contacto>📇 Guardar en mis contactos</a>
+            <button type="button" id="contacto-copiar" class="boton boton--pequeno" hidden>📋 Copiar alertas@alertapatas.es</button>
+            <button type="button" id="contacto-ya-hecho" class="enlace">Ya lo he hecho</button>
+          </div>
+        </div>
+
         <!-- ========== 1. TUS MASCOTAS ========== -->
         <section class="bloque" id="bloque-mascotas">
           <div class="bloque__titulo">
@@ -122,7 +147,7 @@
         <section class="bloque" id="bloque-confianza">
           <div class="bloque__titulo">
             <h2>Tus contactos de confianza <button type="button" class="info" aria-controls="nota-contactos" aria-expanded="false" aria-label="Más información">i</button></h2>
-            <button id="boton-anadir-persona" class="boton boton--pequeno">+ Añadir contacto</button>
+            <button id="boton-anadir-persona" data-descarta="form-persona" class="boton boton--pequeno">+ Añadir contacto</button>
           </div>
           <p id="nota-contactos" class="nota-info" hidden>Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
             como 🔒 Confianza) y será a quien avisemos si te pasa algo.</p>
@@ -145,7 +170,7 @@
             </fieldset>
             <div class="botones">
               <button type="submit" class="boton">Guardar y crear invitación</button>
-              <button type="button" id="boton-cancelar-persona" class="boton boton--secundario">Cancelar</button>
+              <button type="button" id="boton-cancelar-persona" data-descarta="form-persona" class="boton boton--secundario">Cancelar</button>
             </div>
           </form>
         </section>
@@ -209,7 +234,7 @@
               </details>
               <p id="comunidad-movil-nota" class="grupo__nota" hidden>Este navegador no permite notificaciones. Te avisaremos por email.</p>
               <!-- Solo en Android, si Chrome deja instalarla con un toque (js/comunidad.js) -->
-              <button type="button" id="comunidad-instalar" class="boton boton--pequeno boton--secundario" hidden>📲 Instalar AlertaPatas</button>
+              <button type="button" id="comunidad-instalar" data-sin-cambios class="boton boton--pequeno boton--secundario" hidden>📲 Instalar AlertaPatas</button>
               <label>Como mucho, ¿cuántas alertas al día?
                 <select name="max_al_dia">
                   <option value="1">1</option>
@@ -260,6 +285,13 @@
           </details>
         </section>
 
+        <!-- ========== EMAILS DE ALERTA: guardar AlertaPatas en contactos (siempre a mano) ========== -->
+        <section class="bloque" id="bloque-contacto">
+          <h2>📧 Emails de alerta <button type="button" class="info" aria-controls="nota-contacto" aria-expanded="false" aria-label="Más información">i</button></h2>
+          <p id="nota-contacto" class="nota-info" hidden>Guarda AlertaPatas en tus contactos y tu correo nunca mandará a spam una alerta de AlertaPatas. Si el botón no te funciona (por ejemplo, si miras el correo en el ordenador), añade a mano alertas@alertapatas.es a los contactos de tu correo. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
+          <a href="/alertapatas.vcf" class="boton boton--pequeno boton--secundario" data-guardar-contacto>📇 Guardar AlertaPatas en mis contactos</a>
+        </section>
+
         <!-- ========== NOTIFICACIONES EN ESTE DISPOSITIVO (solo si puede recibirlas; js/avisos.js) ========== -->
         <section class="bloque" id="bloque-notificaciones" hidden>
           <h2>🔔 Notificaciones <button type="button" class="info" aria-controls="nota-notificaciones" aria-expanded="false" aria-label="Más información">i</button></h2>
@@ -277,7 +309,7 @@
         <section class="bloque peligro" id="bloque-borrar">
           <h2>Borrar mi cuenta</h2>
           <p class="texto-suave">Se borrarán tu cuenta, tus datos y las fichas de todas tus mascotas. No se puede deshacer.</p>
-          <button id="boton-borrar-cuenta" class="enlace enlace--peligro">Quiero borrar mi cuenta</button>
+          <button id="boton-borrar-cuenta" data-descarta class="enlace enlace--peligro">Quiero borrar mi cuenta</button>
         </section>
 
       </div>
@@ -382,10 +414,10 @@
           <button type="button" id="boton-anadir-extra" class="boton boton--pequeno boton--secundario">+ Añadir otro dato</button>
         </fieldset>
 
-        <!-- Hasta 3 fotos: de la mascota, de su pienso, de sus medicinas… -->
+        <!-- Fotos: la principal (la mascota) y las extra (su pienso, sus medicinas…). El máximo sale del panel admin -->
         <fieldset class="grupo">
-          <legend>📷 Fotos <small>(hasta 3, opcional)</small> <button type="button" class="info" aria-controls="nota-fotos" aria-expanded="false" aria-label="Más información">i</button></legend>
-          <p id="nota-fotos" class="nota-info" hidden>De tu mascota o de cosas útiles: su pienso, sus medicinas, su arnés…</p>
+          <legend>📷 Fotos <small id="fotos-limite">(hasta 5, opcional)</small> <button type="button" class="info" aria-controls="nota-fotos" aria-expanded="false" aria-label="Más información">i</button></legend>
+          <p id="nota-fotos" class="nota-info" hidden>La ⭐ foto principal sale en la placa, el cartel de búsqueda y las alertas. En las fotos extra puedes enseñar cosas útiles (sus medicinas, su pienso, su arnés…) y decir qué son.</p>
           <div id="lista-fotos" class="fotos"></div>
           <label id="boton-anadir-foto" class="boton boton--pequeno boton--secundario">
             + Añadir foto
@@ -426,8 +458,8 @@
 
         <div class="botones">
           <button type="submit" class="boton">Guardar ficha</button>
-          <button type="button" id="boton-cancelar" class="boton boton--secundario">Cancelar</button>
-          <button type="button" id="boton-borrar-mascota" class="enlace enlace--peligro" hidden>Borrar esta mascota</button>
+          <button type="button" id="boton-cancelar" data-descarta="form-mascota" class="boton boton--secundario">Cancelar</button>
+          <button type="button" id="boton-borrar-mascota" data-sin-cambios class="enlace enlace--peligro" hidden>Borrar esta mascota</button>
         </div>
       </form>
 
@@ -437,16 +469,16 @@
          Iconos dibujados con el mismo trazo que el sol/luna de arriba; el apartado abierto
          va en un círculo amarillo con borde y sombra (estilo Pegatina, elegido por Jon). -->
     <nav class="barra-pestanas" id="barra-pestanas" aria-label="Apartados de tu cuenta">
-      <button type="button" data-pestana="mascotas" aria-current="page"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="5.2" cy="10.3" rx="1.7" ry="2.1"/><ellipse cx="9.2" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="14.8" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="18.8" cy="10.3" rx="1.7" ry="2.1"/><path d="M12 11.8c-2.6 0-5.2 3.4-5.2 5.8 0 1.5 1.2 2.4 2.6 2.4 1.1 0 1.6-.5 2.6-.5s1.5.5 2.6.5c1.4 0 2.6-.9 2.6-2.4 0-2.4-2.6-5.8-5.2-5.8z"/></svg></span>Mascotas</button>
-      <button type="button" data-pestana="alertas"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Alertas<span id="contador-alertas" class="barra-pestanas__numero" hidden></span></button>
-      <button type="button" data-pestana="confianza"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c1.6.6 2.7 2.2 3 4.7"/></svg></span>Contactos</button>
-      <button type="button" data-pestana="comunidad"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20V11l5-4 5 4v9z"/><path d="M13.5 13.5l3.5-3 3.5 3V20h-7"/><path d="M7 20v-4h3v4"/></svg></span>Comunidad</button>
-      <button type="button" data-pestana="cuenta"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-4 3.9-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg></span>Mi cuenta</button>
+      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="mascotas" aria-current="page"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="5.2" cy="10.3" rx="1.7" ry="2.1"/><ellipse cx="9.2" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="14.8" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="18.8" cy="10.3" rx="1.7" ry="2.1"/><path d="M12 11.8c-2.6 0-5.2 3.4-5.2 5.8 0 1.5 1.2 2.4 2.6 2.4 1.1 0 1.6-.5 2.6-.5s1.5.5 2.6.5c1.4 0 2.6-.9 2.6-2.4 0-2.4-2.6-5.8-5.2-5.8z"/></svg></span>Mascotas</button>
+      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="alertas"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Alertas<span id="contador-alertas" class="barra-pestanas__numero" hidden></span></button>
+      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="confianza"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c1.6.6 2.7 2.2 3 4.7"/></svg></span>Contactos</button>
+      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="comunidad"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20V11l5-4 5 4v9z"/><path d="M13.5 13.5l3.5-3 3.5 3V20h-7"/><path d="M7 20v-4h3v4"/></svg></span>Comunidad</button>
+      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="cuenta"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-4 3.9-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg></span>Mi cuenta</button>
     </nav>
 
     <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/comunidad.js) ========== -->
     <dialog id="ventana-busqueda" class="ventana">
-      <form id="form-busqueda" class="formulario">
+      <form id="form-busqueda" class="formulario" data-sin-aviso>
         <h2 id="busqueda-titulo-activar">🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span> <button type="button" class="info" aria-controls="busqueda-intro" aria-expanded="false" aria-label="Más información">i</button></h2>
         <h2 id="busqueda-titulo-mover" hidden>📍 Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
         <p id="busqueda-intro" class="nota-info" hidden>Quien escanee su placa verá que le estás buscando, y tus contactos de confianza también.</p>
@@ -476,6 +508,26 @@
     </dialog>
 
     <!-- ========== VENTANA: ¿HA VUELTO A CASA? (js/mi-cuenta.js) ========== -->
+    <!-- ========== VENTANA: ¿SEGURO QUE QUIERES DEJAR LA COMUNIDAD? (js/comunidad.js) ========== -->
+    <dialog id="ventana-dejar-comunidad" class="ventana">
+      <form method="dialog" class="formulario">
+        <h2>🤝 ¿Dejar la Comunidad AlertaPatas?</h2>
+        <div class="texto-dejar">
+        <p>Si lo dejas:</p>
+        <ul>
+          <li>Ya no te avisaremos cuando se pierda una mascota cerca de tus zonas.</li>
+          <li>Tus zonas se quedan guardadas por si vuelves.</li>
+          <li>Seguirás pudiendo pedir ayuda a la Comunidad si se pierde la tuya.</li>
+        </ul>
+        <p>Cuantos más miembros hay cerca, antes vuelven a casa. Puedes volver cuando quieras.</p>
+        </div>
+        <div class="botones">
+          <button type="submit" value="seguir" class="boton">Seguir en la Comunidad</button>
+          <button type="submit" value="dejar" class="boton boton--secundario">Sí, dejar la Comunidad</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="ventana-vuelta" class="ventana">
       <form method="dialog" class="formulario">
         <h2><span id="vuelta-titulo">🏠 ¿Ha vuelto a casa?</span> <button type="button" class="info" aria-controls="nota-vuelta" aria-expanded="false" aria-label="Más información">i</button></h2>

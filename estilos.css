@@ -421,6 +421,22 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .formulario .foto input { padding: 8px 10px; font-size: 0.9rem; }
 .foto__pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .foto__pie .enlace { font-size: 0.85rem; }
+/* La foto principal (⭐) va siempre la primera y con borde amarillo */
+.foto--principal { border-color: var(--amarillo); box-shadow: 4px 4px 0 var(--amarillo); }
+.foto__marca { margin: 0; font-size: 0.85rem; font-weight: 700; }
+.foto__estrella {
+  justify-self: start; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  padding: 2px 10px; border-radius: 999px; background: none; color: inherit; border: 2px dashed var(--linea);
+}
+.foto__estrella:hover, .foto__estrella:focus-visible { border-style: solid; border-color: var(--amarillo); }
+.formulario .foto select { padding: 6px 8px; font-size: 0.9rem; width: 100%; }
+/* En la ficha que se edita: cada foto en una fila, la imagen a la izquierda y lo demás a la derecha */
+#lista-fotos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+#lista-fotos .foto { grid-template-columns: 96px 1fr; align-content: start; column-gap: 12px; position: relative; }
+#lista-fotos .foto--principal { z-index: 1; }  /* al reordenar, la principal pasa por encima */
+#lista-fotos .foto img { grid-column: 1; grid-row: 1 / span 4; align-self: start; }
+#lista-fotos .foto > :not(img) { grid-column: 2; }
+@media (max-width: 380px) { #lista-fotos { grid-template-columns: 1fr; } #lista-fotos .foto { grid-template-columns: 80px 1fr; } }
 .formulario label.boton { display: inline-block; justify-self: start; font-weight: 600; }
 .mascota__icono { overflow: hidden; }
 .mascota__icono img { width: 100%; height: 100%; object-fit: cover; }
@@ -664,6 +680,17 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .zona-busqueda .mapa-vecinos { height: 240px; }
 .pin-vecinos { font-size: 34px; line-height: 1; display: block; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); cursor: grab; }
 .ventana .mapa-vecinos { height: 220px; }
+/* Ventana «Tienes cambios sin guardar» (js/app.js) */
+#ventana-sin-guardar { width: min(440px, 94vw); }
+#ventana-sin-guardar .formulario { position: relative; padding: 18px 16px 16px; gap: 10px; }
+#ventana-sin-guardar h2 { font-size: 1.2rem; padding-right: 34px; }
+#ventana-sin-guardar p { margin: 0; }
+#ventana-sin-guardar .botones { gap: 10px; margin-top: 6px; flex-wrap: nowrap; }
+#ventana-sin-guardar .boton--pequeno { flex: 1 1 auto; padding: 8px 10px; font-size: 0.92rem; white-space: nowrap; }
+@media (max-width: 340px) { #ventana-sin-guardar .botones { flex-wrap: wrap; } }
+.ventana__cerrar { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: none; border-radius: 50%;
+  background: transparent; color: var(--texto); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.ventana__cerrar:hover, .ventana__cerrar:focus-visible { background: rgba(127, 127, 127, 0.18); }
 
 .opciones-fila { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 /* Portada: la comunidad */
@@ -773,6 +800,14 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   border: var(--grosor) solid var(--borde); border-radius: 14px; box-shadow: var(--sombra-peque);
 }
 .franja-alertas[hidden] { display: none; }
+
+/* Recuadro amarillo «Únete a la Comunidad» (Mi cuenta, en todos los apartados menos Comunidad) */
+.invitar-comunidad { margin: 12px 0 4px; border: var(--grosor) solid var(--borde); }
+.invitar-comunidad p { margin: 0 0 10px; }
+.invitar-comunidad .botones { align-items: center; }
+.invitar-comunidad[hidden] { display: none; }
+.texto-dejar p { margin: 0; }
+.texto-dejar ul { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 4px; }
 
 /* Mensajes de Mi cuenta: flotan encima de la barra de abajo, se vean donde se vean */
 .aviso-flotante {
@@ -1033,3 +1068,21 @@ section[id] { scroll-margin-top: 76px; }
 .admin-ajuste__casilla { width: 130px; }
 .admin-ajuste__casilla > span { white-space: nowrap; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; font-weight: 700; color: var(--principal); }
 .admin-cuentas th, .admin-tabla th { background: var(--suave); font-weight: 700; color: var(--principal); }
+
+/* ========== PANEL ADMIN EN EL MÓVIL ========== */
+@media (max-width: 560px) {
+  #form-ajustes { padding: 14px; }
+  #form-ajustes .grupo { padding: 16px 12px; }
+  #form-ajustes .grupo legend { font-size: 1.05rem; }
+  .admin-ajuste > div:first-child { flex-basis: 100%; }
+  .admin-ajuste__controles { width: 100%; flex-wrap: wrap; }
+  .admin-ajuste__casilla { flex: 1 1 0; width: auto; min-width: 0; }
+  .admin-ajuste__controles .boton { flex: 1 1 100%; }
+  .admin-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-cifra { padding: 10px 12px; }
+  .admin-cifra__valor { font-size: 1.6rem; }
+  .admin-graficas { grid-template-columns: minmax(0, 1fr); }
+  .pagina-simple h2.admin-titulo { font-size: 1.5rem; }
+  .admin-titulo__icono { width: 38px; height: 38px; font-size: 1.2rem; }
+  .admin-buscar { max-width: none; }
+}

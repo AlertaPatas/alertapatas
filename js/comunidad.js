@@ -83,6 +83,7 @@ async function cargarComunidad() {
   formComunidad.por_email.checked = m ? m.por_email : true;
   formComunidad.por_movil.checked = m ? m.por_movil : false;
   formComunidad.max_al_dia.value = String(m ? m.max_al_dia : 5);
+  cambiosGuardados(formComunidad);   // recién cargado de la base de datos: sin cambios (js/app.js)
   document.getElementById("comunidad-opciones").hidden = !activo;
   document.getElementById("comunidad-estado").textContent = activo
     ? "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!" : "";
@@ -92,6 +93,8 @@ async function cargarComunidad() {
   formComunidad.por_movil.closest("label").hidden = sinNotificaciones;
   document.getElementById("comunidad-movil-iphone").hidden = !(sinNotificaciones && esIphone());   // esIphone: js/app.js
   document.getElementById("comunidad-movil-nota").hidden = !(sinNotificaciones && !esIphone());
+  comunidadCargada = true;
+  mostrarInvitacionComunidad();
   prepararInstalarAndroid();
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
@@ -133,6 +136,7 @@ function ponerEnElMapa(zona, i) {
 }
 
 function moverZona(zona, p) {
+  marcarCambios(formComunidad);   // mover una zona en el mapa también es un cambio (js/app.js)
   zona.latitud = redondear(p.lat);
   zona.longitud = redondear(p.lng);
   zona._punto.setLatLng(p);
@@ -258,11 +262,27 @@ async function usarMiUbicacionComunidad() {
   encuadrar();
 }
 
+// Ventana «¿Dejar la Comunidad AlertaPatas?»: devuelve true si de verdad quiere dejarla
+function confirmarDejarComunidad() {
+  const ventana = document.getElementById("ventana-dejar-comunidad");
+  return new Promise((resolver) => {
+    ventana.returnValue = "";
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "dejar"), { once: true });   // Esc = seguir
+    ventana.showModal();
+  });
+}
+
 formComunidad.activo.addEventListener("change", async () => {
   const activo = formComunidad.activo.checked;
   document.getElementById("comunidad-opciones").hidden = !activo;
   if (activo) prepararMapaComunidad();
   else if (miembro && miembro.activo) {
+    // Antes de darse de baja, recordamos lo que implica
+    if (!(await confirmarDejarComunidad())) {
+      formComunidad.activo.checked = true;
+      document.getElementById("comunidad-opciones").hidden = false;
+      return;
+    }
     // Darse de baja se guarda al momento
     const { error } = await bd.from("comunidad_miembros").update({ activo: false }).eq("usuario_id", usuarioId);
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
@@ -330,6 +350,33 @@ function abrirComunidadSiLaPide() {
   formComunidad.activo.dispatchEvent(new Event("change"));
   elegirPestana("comunidad");   // js/mi-cuenta.js
 }
+
+// Recuadro amarillo «Únete a la Comunidad» (arriba de Mi cuenta, en todos los apartados menos Comunidad).
+// Sale a quien no es miembro, hasta que se une o toca «No deseo unirme aún» (guardamos cuándo, en este
+// dispositivo). Si después se une y deja la Comunidad, vuelve a salir: la baja (actualizado_en de su fila,
+// lo pone la base de datos) es posterior a aquel «no». Así funciona aunque se dé de baja desde otro aparato.
+const invitarComunidad = document.getElementById("invitar-comunidad");
+const claveNoUnirme = () => "alertapatas-no-unirme-comunidad-" + usuarioId;   // usuarioId: js/mi-cuenta.js
+let comunidadCargada = false;   // hasta saber si es miembro, no se enseña
+function mostrarInvitacionComunidad() {
+  if (!comunidadCargada) return;
+  let dijoQueNo = 0;
+  try { dijoQueNo = Number(localStorage.getItem(claveNoUnirme())) || 0; } catch (e) { /* sin guardar, se sigue viendo */ }
+  const dejoLaComunidad = miembro && !miembro.activo ? new Date(miembro.actualizado_en).getTime() : 0;
+  const ocultar = (miembro && miembro.activo) || (dijoQueNo > 0 && dijoQueNo > dejoLaComunidad);
+  invitarComunidad.hidden = !!ocultar || pestanaActual === "comunidad";   // pestanaActual: js/mi-cuenta.js
+}
+document.getElementById("invitar-comunidad-si").addEventListener("click", () => {
+  elegirPestana("comunidad");   // js/mi-cuenta.js
+  formComunidad.activo.checked = true;
+  formComunidad.activo.dispatchEvent(new Event("change"));
+  formComunidad.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.getElementById("invitar-comunidad-no").addEventListener("click", () => {
+  try { localStorage.setItem(claveNoUnirme(), String(Date.now())); } catch (e) { /* sin guardar, no pasa nada */ }
+  invitarComunidad.hidden = true;
+  mostrarAviso(aviso, "De acuerdo. Si un día quieres unirte, ve al apartado 🤝 Comunidad de la barra de abajo y enciende «Quiero ser miembro».");
+});
 
 // Pide permiso y apunta este móvil para recibir notificaciones aunque la app esté cerrada
 async function activarNotificacionesMovil() {

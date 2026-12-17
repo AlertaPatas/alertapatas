@@ -101,25 +101,23 @@ async function pintarFotos() {
 
   ficha.fotos.forEach((f, i) => {
     if (!enlaces[f.ruta]) return;
-    if (i === 0) {   // la primera, grande y redonda arriba
+    if (i === 0) {   // la foto principal, grande y redonda arriba
       const img = document.getElementById("foto-principal");
       img.src = enlaces[f.ruta];
       img.alt = "Foto de " + ficha.nombre;
       img.hidden = false;
       document.getElementById("emoji-especie").hidden = true;
-      if (!f.descripcion) return;
+      return;
     }
+    // Las fotos extra, debajo, con lo que muestran («💊 Medicina · Apoquel 16 mg»)
     const figura = document.createElement("figure");
     figura.className = "foto";
     const img = document.createElement("img");
     img.src = enlaces[f.ruta];
     img.alt = f.descripcion || "Foto de " + ficha.nombre;
-    figura.append(img);
-    if (f.descripcion) {
-      const pie = document.createElement("figcaption");
-      pie.textContent = f.descripcion;
-      figura.append(pie);
-    }
+    const pie = document.createElement("figcaption");
+    pie.textContent = pieDeFoto(f);
+    figura.append(img, pie);
     document.getElementById("otras-fotos").append(figura);
   });
 }
@@ -182,6 +180,7 @@ form.addEventListener("submit", async (e) => {
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   form.hidden = true;
   document.getElementById("boton-encontrado").hidden = true;
+  cambiosGuardados(form);   // enviado (js/app.js)
   mostrarAviso(aviso, "¡Gracias de corazón! 💛 Su familia ya tiene tu mensaje" +
     (ubicacion ? " con tu ubicación" : "") + ". Si puedes, quédate con " + ficha.nombre + " hasta que te contacten.");
   aviso.scrollIntoView({ behavior: "smooth" });

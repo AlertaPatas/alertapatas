@@ -62,6 +62,7 @@
       const { error } = await bd.auth.updateUser({ password: e.target.contrasena.value });
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       mostrarAviso(aviso, "¡Contraseña cambiada! Te llevamos a tu cuenta…");
+      cambiosGuardados(e.target);   // js/app.js
       setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
     });
   </script>
