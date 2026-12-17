@@ -83,7 +83,6 @@ async function cargarComunidad() {
   formComunidad.por_email.checked = m ? m.por_email : true;
   formComunidad.por_movil.checked = m ? m.por_movil : false;
   formComunidad.max_al_dia.value = String(m ? m.max_al_dia : 5);
-  pintarPerfil(m);
   document.getElementById("comunidad-opciones").hidden = !activo;
   document.getElementById("comunidad-estado").textContent = activo
     ? "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!" : "";
@@ -296,7 +295,6 @@ formComunidad.addEventListener("submit", async (e) => {
   const error = await guardarMiembro({
     por_email: formComunidad.por_email.checked, por_movil: porMovil,
     max_al_dia: Number(formComunidad.max_al_dia.value),
-    ...(await datosPerfil()),
   });
   boton.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
@@ -321,75 +319,6 @@ async function guardarMiembro(ajustes) {
     if (r.error) return r.error;
   }
   return null;
-}
-
-// ---------- Perfil de miembro (opcional) ----------
-let fotoPerfil = { ruta: null, archivo: null, quitar: false };
-
-async function pintarPerfil(m) {
-  const f = formComunidad;
-  f.sobre_mi.value = (m && m.sobre_mi) || "";
-  f.paseo_donde.value = (m && m.paseo_donde) || "";
-  f.sus_mascotas.value = (m && m.sus_mascotas) || "";
-  const cuando = (m && m.paseo_cuando) || [];
-  f.querySelectorAll("[name=paseo_cuando]").forEach((c) => (c.checked = cuando.includes(c.value)));
-  fotoPerfil = { ruta: (m && m.foto) || null, archivo: null, quitar: false };
-  let enlace = null;
-  if (fotoPerfil.ruta) {
-    const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(fotoPerfil.ruta, 3600);
-    enlace = data ? data.signedUrl : null;
-  }
-  verFotoPerfil(enlace);
-}
-
-function verFotoPerfil(enlace) {
-  const img = document.getElementById("comunidad-foto");
-  img.hidden = !enlace;
-  if (enlace) img.src = enlace;
-  document.getElementById("comunidad-foto-vacia").hidden = !!enlace;
-  document.getElementById("comunidad-foto-quitar").hidden = !enlace;
-}
-
-document.getElementById("comunidad-foto-archivo").addEventListener("change", async (e) => {
-  const archivo = e.target.files[0];
-  e.target.value = "";
-  if (!archivo) return;
-  try {
-    fotoPerfil.archivo = await reducirFoto(archivo);   // está en js/mi-cuenta.js
-    fotoPerfil.quitar = false;
-    verFotoPerfil(URL.createObjectURL(fotoPerfil.archivo));
-  } catch {
-    mostrarAviso(aviso, "No se ha podido leer esa foto. Prueba con otra.", "error");
-  }
-});
-document.getElementById("comunidad-foto-quitar").addEventListener("click", () => {
-  fotoPerfil.archivo = null;
-  fotoPerfil.quitar = true;
-  verFotoPerfil(null);
-});
-
-// Sube la foto si ha cambiado y devuelve los datos del perfil para guardar
-async function datosPerfil() {
-  const f = formComunidad;
-  let foto = fotoPerfil.ruta;
-  if (fotoPerfil.archivo) {
-    const ruta = usuarioId + "/perfil-" + Date.now() + ".jpg";
-    const { error } = await bd.storage.from("fotos-mascotas").upload(ruta, fotoPerfil.archivo, { contentType: "image/jpeg" });
-    if (!error) {
-      if (fotoPerfil.ruta) bd.storage.from("fotos-mascotas").remove([fotoPerfil.ruta]);
-      foto = ruta;
-    }
-  } else if (fotoPerfil.quitar && fotoPerfil.ruta) {
-    bd.storage.from("fotos-mascotas").remove([fotoPerfil.ruta]);
-    foto = null;
-  }
-  return {
-    foto,
-    sobre_mi: f.sobre_mi.value.trim() || null,
-    paseo_donde: f.paseo_donde.value.trim() || null,
-    sus_mascotas: f.sus_mascotas.value.trim() || null,
-    paseo_cuando: [...f.querySelectorAll("[name=paseo_cuando]:checked")].map((c) => c.value),
-  };
 }
 
 // Viene de la portada ("Quiero ayudar"): abrimos la comunidad directamente
