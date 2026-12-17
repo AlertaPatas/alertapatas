@@ -819,7 +819,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
    con letra de títulos, para que no se confunda con el nombre de cada ajuste */
 #form-ajustes .grupo legend {
   font-family: var(--letra-titulos); font-weight: 800; font-size: 1.2rem;
-  color: var(--sobre-color); background: var(--lila);
+  color: var(--texto); background: var(--lila);
   padding: 4px 14px; border: var(--grosor) solid var(--borde); border-radius: 999px;
   width: max-content; max-width: 100%; box-shadow: var(--sombra-peque); transform: rotate(-1deg);
 }
