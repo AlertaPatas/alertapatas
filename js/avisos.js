@@ -292,6 +292,7 @@ function escucharAvisos() {
     }
   });
   prepararBarraNotificaciones();
+  prepararInterruptorNotificaciones();
 }
 
 async function avisoNuevo(cambio) {
@@ -354,13 +355,83 @@ function sonarDing() {
   } catch (e) { /* si el navegador no deja sonar, no pasa nada */ }
 }
 
-// Barra "Activar notificaciones": solo si el navegador las permite y aún no se ha decidido
-function prepararBarraNotificaciones() {
+// Barra "Activar notificaciones": para que las alertas lleguen al móvil aunque AlertaPatas
+// esté cerrada (las manda la función enviar-aviso de Supabase). Reutiliza lo de la Comunidad
+// (puedeRecibirNotificaciones y activarNotificacionesMovil están en js/comunidad.js).
+//   · Si este móvil puede y aún no las tiene → botón «Activar notificaciones».
+//   · iPhone sin añadir a la pantalla de inicio → los 3 pasos para hacerlo.
+//   · Ya activadas, permiso denegado, ordenador sin notificaciones o «Ahora no» → nada.
+const NO_PREGUNTAR = "alertapatas-notificaciones-ahora-no";
+async function prepararBarraNotificaciones() {
   const barra = document.getElementById("barra-notificaciones");
-  barra.hidden = !("Notification" in window) || Notification.permission !== "default";
-  document.getElementById("boton-notificaciones").onclick = async () => {
-    const respuesta = await Notification.requestPermission();
+  const iphone = document.getElementById("notificaciones-iphone");
+  const boton = document.getElementById("boton-notificaciones");
+  let mostrar = "nada";
+  try {
+    if (localStorage.getItem(NO_PREGUNTAR)) mostrar = "nada";
+    else if (puedeRecibirNotificaciones()) {
+      if (Notification.permission !== "denied") {
+        const registro = await navigator.serviceWorker.getRegistration();
+        const sub = registro && (await registro.pushManager.getSubscription());
+        if (!sub || Notification.permission !== "granted") mostrar = "boton";
+      }
+    } else if (esIphone() && !appYaInstalada()) mostrar = "iphone";   // js/app.js
+  } catch (e) { mostrar = "nada"; }
+
+  barra.hidden = mostrar === "nada";
+  iphone.hidden = mostrar !== "iphone";
+  document.getElementById("notificaciones-pregunta").hidden = mostrar !== "boton";
+  boton.hidden = mostrar !== "boton";
+
+  boton.onclick = async () => {
+    boton.disabled = true;
+    const ok = await activarNotificacionesMovil();
+    boton.disabled = false;
+    if (!ok) return;   // activarNotificacionesMovil ya ha explicado qué ha pasado
     barra.hidden = true;
-    if (respuesta === "granted") mostrarAviso(aviso, "🔔 ¡Hecho! Te avisaremos al momento mientras tengas AlertaPatas abierta.");
+    mostrarAviso(aviso, "🔔 ¡Hecho! Te llegarán las alertas a este dispositivo, aunque AlertaPatas esté cerrada.");
+    prepararInterruptorNotificaciones();
+  };
+  document.getElementById("notificaciones-ahora-no").onclick = () => {
+    try { localStorage.setItem(NO_PREGUNTAR, "1"); } catch (e) { /* sin guardar, no pasa nada */ }
+    barra.hidden = true;
   };
 }
+
+// Interruptor «Recibir notificaciones en este dispositivo» (apartado Mi cuenta):
+// para activarlas o quitarlas cuando se quiera, también después de tocar «Ahora no».
+const interruptorNotificaciones = document.getElementById("notificaciones-aqui");
+async function suscripcionDeEsteDispositivo() {
+  const registro = await navigator.serviceWorker.getRegistration();
+  return registro ? registro.pushManager.getSubscription() : null;
+}
+async function prepararInterruptorNotificaciones() {
+  const bloque = document.getElementById("bloque-notificaciones");
+  bloque.hidden = !puedeRecibirNotificaciones();   // js/comunidad.js
+  if (bloque.hidden) return;
+  try {
+    interruptorNotificaciones.checked = Notification.permission === "granted" && !!(await suscripcionDeEsteDispositivo());
+  } catch (e) { interruptorNotificaciones.checked = false; }
+}
+interruptorNotificaciones.addEventListener("change", async () => {
+  interruptorNotificaciones.disabled = true;
+  if (interruptorNotificaciones.checked) {
+    const ok = await activarNotificacionesMovil();
+    interruptorNotificaciones.checked = ok;
+    if (ok) mostrarAviso(aviso, "🔔 ¡Hecho! Te llegarán las alertas a este dispositivo, aunque AlertaPatas esté cerrada.");
+  } else {
+    try {
+      const sub = await suscripcionDeEsteDispositivo();
+      if (sub) {
+        await bd.from("suscripciones_push").delete().eq("endpoint", sub.endpoint);
+        await sub.unsubscribe();
+      }
+      mostrarAviso(aviso, "Listo: ya no te enviaremos notificaciones a este dispositivo. Las alertas te siguen llegando por email.");
+    } catch (e) {
+      interruptorNotificaciones.checked = true;
+      mostrarAviso(aviso, "No se han podido quitar las notificaciones. Inténtalo otra vez.", "error");
+    }
+  }
+  interruptorNotificaciones.disabled = false;
+  prepararBarraNotificaciones();
+});

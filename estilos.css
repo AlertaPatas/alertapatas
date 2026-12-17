@@ -574,6 +574,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 /* Barra para activar notificaciones y aviso recién llegado */
 .barra-notificaciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between;
   background: var(--nota-fondo); color: var(--nota-texto); border: 2px solid var(--borde); border-radius: 14px; padding: 12px 18px; margin-bottom: 20px; font-weight: 500; }
+.barra-notificaciones .pasos-iphone { flex-basis: 100%; }
 .aviso-item--recien { animation: recien 1s ease-in-out 3; }
 @keyframes recien { 50% { box-shadow: 0 0 0 6px var(--amarillo); } }
 
