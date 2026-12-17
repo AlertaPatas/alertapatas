@@ -68,16 +68,23 @@
         <!-- Barra del primer acceso: guardar AlertaPatas en los contactos para que las alertas no vayan a spam.
              Se esconde para siempre al tocar «Guardar» o «Ya lo he hecho» (js/avisos.js). -->
         <div id="barra-contacto" class="barra-notificaciones" hidden>
-          <span>📧 Guarda AlertaPatas en tus contactos para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto" aria-expanded="false" aria-label="Más información">i</button></span>
-          <p id="contacto-ordenador" hidden>Copia la dirección y añádela a los contactos de tu correo (Gmail, Outlook…).</p>
-          <p id="nota-barra-contacto" class="nota-info" hidden>Si tu correo nos tiene en tus contactos, confía en nosotros y nunca mandará a spam una alerta de AlertaPatas. Se guardan alertas@alertapatas.es (de ahí salen las alertas) y hola@alertapatas.es (para escribirnos).</p>
+          <!-- Móvil: un toque abre la ficha de contacto. Ordenador: hay que copiar la dirección y añadirla a mano.
+               js/avisos.js enseña solo la versión que toca (data-solo-movil / data-solo-ordenador). -->
+          <span data-solo-movil>📧 Guarda AlertaPatas en tus contactos para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto" aria-expanded="false" aria-label="Más información">i</button></span>
+          <p id="nota-barra-contacto" class="nota-info" data-solo-movil hidden>Al pulsar el botón se abre una ficha de contacto con nuestras dos direcciones: alertas@alertapatas.es (de ahí salen las alertas) y hola@alertapatas.es (para escribirnos). Guárdala y tu correo no mandará nuestras alertas a spam.</p>
+          <span data-solo-ordenador hidden>📧 Añade alertas@alertapatas.es a los contactos de tu correo para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto-pc" aria-expanded="false" aria-label="Más información">i</button></span>
+          <p id="nota-barra-contacto-pc" class="nota-info" data-solo-ordenador hidden>Pulsa «Copiar» y, en tu correo (Gmail, Outlook…), abre Contactos, crea uno nuevo y pega la dirección. Así tu correo no mandará nuestras alertas a spam.</p>
           <div class="botones">
             <!-- En el móvil: ficha de contacto (.vcf). En el ordenador: copiar la dirección para añadirla en el correo. -->
-            <a href="/alertapatas.vcf" id="contacto-movil" class="boton boton--pequeno" data-guardar-contacto>📇 Guardar en mis contactos</a>
-            <button type="button" id="contacto-copiar" class="boton boton--pequeno" hidden>📋 Copiar alertas@alertapatas.es</button>
+            <a href="/alertapatas.vcf" class="boton boton--pequeno" data-guardar-contacto data-solo-movil>📇 Guardar en mis contactos</a>
+            <button type="button" class="boton boton--pequeno" data-copiar-contacto data-solo-ordenador hidden>📋 Copiar alertas@alertapatas.es</button>
             <button type="button" id="contacto-ya-hecho" class="enlace">Ya lo he hecho</button>
           </div>
         </div>
+
+        <!-- Recuadros «X aún no tiene foto»: uno por cada mascota sin foto principal (js/mi-cuenta.js).
+             Cada uno se quita al añadirle foto o al tocar «No quiero añadir foto aún» (se recuerda en este aparato). -->
+        <div id="avisos-sin-foto"></div>
 
         <!-- ========== 1. TUS MASCOTAS ========== -->
         <section class="bloque" id="bloque-mascotas">
@@ -90,6 +97,14 @@
           </p>
           <!-- Aquí js/mi-cuenta.js pinta una tarjeta por cada mascota -->
           <div id="lista-mascotas" class="mascotas"></div>
+        </section>
+
+        <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
+        <section class="bloque" id="bloque-cuidadas" hidden>
+          <h2>Mascotas que te confían <button type="button" class="info" aria-controls="nota-cuidadas" aria-expanded="false" aria-label="Más información">i</button></h2>
+          <p id="nota-cuidadas" class="nota-info" hidden>Te han elegido como contacto de confianza. Puedes ver toda su información.
+            Si un día no puedes seguir cuidando de alguna, pulsa «Dejar de cuidar» y avisaremos a su familia.</p>
+          <div id="lista-cuidadas" class="mascotas"></div>
         </section>
 
         <!-- ========== 1a2. PARA IMPRIMIR ========== -->
@@ -175,13 +190,6 @@
           </form>
         </section>
 
-        <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
-        <section class="bloque" id="bloque-cuidadas" hidden>
-          <h2>Mascotas que te confían <button type="button" class="info" aria-controls="nota-cuidadas" aria-expanded="false" aria-label="Más información">i</button></h2>
-          <p id="nota-cuidadas" class="nota-info" hidden>Te han elegido como contacto de confianza. Puedes ver toda su información.
-            Si un día no puedes seguir cuidando de alguna, pulsa «Dejar de cuidar» y avisaremos a su familia.</p>
-          <div id="lista-cuidadas" class="mascotas"></div>
-        </section>
 
       </div>
 
@@ -287,9 +295,11 @@
 
         <!-- ========== EMAILS DE ALERTA: guardar AlertaPatas en contactos (siempre a mano) ========== -->
         <section class="bloque" id="bloque-contacto">
-          <h2>📧 Emails de alerta <button type="button" class="info" aria-controls="nota-contacto" aria-expanded="false" aria-label="Más información">i</button></h2>
-          <p id="nota-contacto" class="nota-info" hidden>Guarda AlertaPatas en tus contactos y tu correo nunca mandará a spam una alerta de AlertaPatas. Si el botón no te funciona (por ejemplo, si miras el correo en el ordenador), añade a mano alertas@alertapatas.es a los contactos de tu correo. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
-          <a href="/alertapatas.vcf" class="boton boton--pequeno boton--secundario" data-guardar-contacto>📇 Guardar AlertaPatas en mis contactos</a>
+          <h2>📧 Emails de alerta <button type="button" class="info" aria-controls="nota-contacto" aria-expanded="false" aria-label="Más información" data-solo-movil>i</button><button type="button" class="info" aria-controls="nota-contacto-pc" aria-expanded="false" aria-label="Más información" data-solo-ordenador hidden>i</button></h2>
+          <p id="nota-contacto" class="nota-info" data-solo-movil hidden>Guarda AlertaPatas en tus contactos y tu correo nunca mandará a spam una alerta de AlertaPatas. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
+          <p id="nota-contacto-pc" class="nota-info" data-solo-ordenador hidden>Pulsa «Copiar» y, en tu correo (Gmail, Outlook…), abre Contactos, crea uno nuevo y pega la dirección. Así tu correo nunca mandará a spam una alerta de AlertaPatas. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
+          <a href="/alertapatas.vcf" class="boton boton--pequeno boton--secundario" data-guardar-contacto data-solo-movil>📇 Guardar AlertaPatas en mis contactos</a>
+          <button type="button" class="boton boton--pequeno boton--secundario" data-copiar-contacto data-solo-ordenador hidden>📋 Copiar alertas@alertapatas.es</button>
         </section>
 
         <!-- ========== NOTIFICACIONES EN ESTE DISPOSITIVO (solo si puede recibirlas; js/avisos.js) ========== -->
@@ -516,14 +526,31 @@
         <p>Si lo dejas:</p>
         <ul>
           <li>Ya no te avisaremos cuando se pierda una mascota cerca de tus zonas.</li>
-          <li>Tus zonas se quedan guardadas por si vuelves.</li>
+          <li>Tus zonas se quedan guardadas por si vuelves, salvo que marques la casilla de abajo.</li>
           <li>Seguirás pudiendo pedir ayuda a la Comunidad si se pierde la tuya.</li>
         </ul>
         <p>Cuantos más miembros hay cerca, antes vuelven a casa. Puedes volver cuando quieras.</p>
         </div>
+        <label class="opcion interruptor">
+          <input type="checkbox" name="borrar_zonas">
+          <span>🗑️ Borrar también mis zonas</span>
+        </label>
         <div class="botones">
           <button type="submit" value="seguir" class="boton">Seguir en la Comunidad</button>
           <button type="submit" value="dejar" class="boton boton--secundario">Sí, dejar la Comunidad</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ========== VENTANA: ¿BORRAR ESTA FOTO? (js/mi-cuenta.js) ========== -->
+    <dialog id="ventana-borrar-foto" class="ventana">
+      <form method="dialog" class="formulario">
+        <h2>🗑️ ¿Borrar esta foto?</h2>
+        <img id="borrar-foto-vista" class="borrar-foto__vista" alt="">
+        <p id="borrar-foto-texto"></p>
+        <div class="botones">
+          <button type="submit" value="borrar" class="boton boton--alerta">Sí, borrar foto</button>
+          <button type="submit" value="cancelar" class="boton boton--secundario">Cancelar</button>
         </div>
       </form>
     </dialog>

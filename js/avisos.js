@@ -409,13 +409,19 @@ function prepararBarraContacto() {
     barra.hidden = true;
   };
   try { barra.hidden = !!localStorage.getItem(CONTACTO_GUARDADO); } catch (e) { barra.hidden = false; }
-  // En un ordenador la ficha de contacto no sirve de mucho: en su lugar, copiar la dirección
+  // Móvil: el botón abre la ficha de contacto (.vcf) y se guarda con un toque.
+  // Ordenador: eso no sirve, hay que copiar la dirección y añadirla a mano en el correo.
+  // Cada texto y botón lleva data-solo-movil o data-solo-ordenador (barra de Mascotas y bloque de Mi cuenta).
   const movil = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || esIphone();   // js/app.js
-  if (!movil) {
-    document.getElementById("contacto-movil").hidden = true;
-    document.getElementById("contacto-ordenador").hidden = false;
-    const copiar = document.getElementById("contacto-copiar");
-    copiar.hidden = false;
+  document.querySelectorAll("[data-solo-movil]").forEach((el) => {
+    if (!movil) el.hidden = true;
+  });
+  document.querySelectorAll("[data-solo-ordenador]").forEach((el) => {
+    // Las notas ⓘ se quedan cerradas: solo se abren al tocar su botón
+    if (movil) el.hidden = true;
+    else if (!el.classList.contains("nota-info")) el.hidden = false;
+  });
+  document.querySelectorAll("[data-copiar-contacto]").forEach((copiar) => {
     copiar.onclick = async () => {
       try {
         await navigator.clipboard.writeText("alertas@alertapatas.es");
@@ -424,7 +430,7 @@ function prepararBarraContacto() {
         mostrarAviso(aviso, "Añade alertas@alertapatas.es a los contactos de tu correo.");
       }
     };
-  }
+  });
   document.querySelectorAll("[data-guardar-contacto]").forEach((a) => a.addEventListener("click", ocultar));
   document.getElementById("contacto-ya-hecho").onclick = ocultar;
 }
