@@ -765,3 +765,15 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 @media (min-width: 721px) { .aviso-flotante { bottom: 110px; } }
 @keyframes aviso-entra { from { transform: translateY(16px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .aviso-flotante .aviso { animation: none; } }
+
+/* Comunidad: pasos para añadir AlertaPatas a la pantalla de inicio del iPhone (se abren al tocar) */
+.pasos-iphone summary { cursor: pointer; color: var(--principal); font-weight: 700; }
+.pasos-iphone ol { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; gap: 10px; counter-reset: paso; }
+.pasos-iphone li { display: flex; align-items: center; gap: 12px; counter-increment: paso; }
+.pasos-iphone li::before { content: counter(paso); flex: none; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--lila); color: var(--texto); font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
+.pasos-iphone__icono { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--superficie); border: var(--grosor) solid var(--borde); color: var(--texto); overflow: hidden; }
+.pasos-iphone__icono--azul { color: #0a84ff; }
+.pasos-iphone__icono--app { border: none; background: none; }
+.pasos-iphone__icono--app img { width: 42px; height: 42px; border-radius: 10px; }

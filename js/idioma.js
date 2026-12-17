@@ -607,8 +607,11 @@
     "¿Cómo quieres enterarte?": "How would you like to hear about it?",
     "📧 Por email": "📧 By email",
     "📱 Con una notificación en este móvil": "📱 With a notification on this phone",
-    "📱 ¿Quieres las alertas también en este iPhone? Añade AlertaPatas a tu pantalla de inicio: en Safari, pulsa Compartir (el cuadrado con la flecha hacia arriba) y elige «Añadir a pantalla de inicio». Después ábrela desde ese icono y aquí podrás activar las notificaciones.":
-      "📱 Want alerts on this iPhone too? Add AlertaPatas to your home screen: in Safari, tap Share (the square with the arrow pointing up) and choose “Add to Home Screen”. Then open it from that icon and you'll be able to turn on notifications here.",
+    "📱 ¿Quieres las alertas también en este iPhone?": "📱 Want alerts on this iPhone too?",
+    "En Safari, pulsa Compartir": "In Safari, tap Share",
+    "Elige «Añadir a pantalla de inicio»": "Choose “Add to Home Screen”",
+    "Abre AlertaPatas desde su icono y activa aquí las notificaciones": "Open AlertaPatas from its icon and turn on notifications here",
+    "📲 Instalar AlertaPatas": "📲 Install AlertaPatas",
     "Como mucho, ¿cuántas alertas al día?": "At most, how many alerts a day?",
     "Puedes darte de baja cuando quieras.": "You can leave whenever you like.",
     "🔎 Activar modo búsqueda de": "🔎 Turn on search mode for",

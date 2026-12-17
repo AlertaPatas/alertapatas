@@ -89,13 +89,26 @@ async function cargarComunidad() {
     ? "✅ Eres miembro de la Comunidad AlertaPatas. ¡Gracias por echar una pata!" : "";
   // Notificaciones en el móvil: solo si este navegador puede recibirlas. En iPhone solo se puede
   // con AlertaPatas añadida a la pantalla de inicio: mientras, en vez de la casilla, explicamos cómo.
-  const nota = document.getElementById("comunidad-movil-nota");
-  formComunidad.por_movil.closest("label").hidden = !puedeRecibirNotificaciones();
-  nota.hidden = puedeRecibirNotificaciones();
-  if (!puedeRecibirNotificaciones() && !esIphone()) nota.textContent = "Este navegador no permite notificaciones. Te avisaremos por email.";
+  const sinNotificaciones = !puedeRecibirNotificaciones();
+  formComunidad.por_movil.closest("label").hidden = sinNotificaciones;
+  document.getElementById("comunidad-movil-iphone").hidden = !(sinNotificaciones && esIphone());   // esIphone: js/app.js
+  document.getElementById("comunidad-movil-nota").hidden = !(sinNotificaciones && !esIphone());
+  prepararInstalarAndroid();
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
 }
+
+// Botón «Instalar AlertaPatas»: solo en Android, cuando Chrome deja instalarla con un toque
+// (avisoInstalar, instalarApp y appYaInstalada están en js/app.js)
+const botonInstalarComunidad = document.getElementById("comunidad-instalar");
+function prepararInstalarAndroid() {
+  botonInstalarComunidad.hidden = !(/android/i.test(navigator.userAgent) && avisoInstalar && !appYaInstalada());
+}
+document.addEventListener("app-instalable", prepararInstalarAndroid);
+botonInstalarComunidad.addEventListener("click", async () => {
+  if (await instalarApp()) mostrarAviso(aviso, "¡Listo! Ya tienes AlertaPatas en tu pantalla de inicio 🐾");
+  prepararInstalarAndroid();
+});
 
 // ¿Puede este navegador recibir notificaciones aunque la web esté cerrada?
 function puedeRecibirNotificaciones() {
