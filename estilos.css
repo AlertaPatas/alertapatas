@@ -1033,3 +1033,21 @@ section[id] { scroll-margin-top: 76px; }
 .admin-ajuste__casilla { width: 130px; }
 .admin-ajuste__casilla > span { white-space: nowrap; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; font-weight: 700; color: var(--principal); }
 .admin-cuentas th, .admin-tabla th { background: var(--suave); font-weight: 700; color: var(--principal); }
+
+/* ========== PANEL ADMIN EN EL MÓVIL ========== */
+@media (max-width: 560px) {
+  #form-ajustes { padding: 14px; }
+  #form-ajustes .grupo { padding: 16px 12px; }
+  #form-ajustes .grupo legend { font-size: 1.05rem; }
+  .admin-ajuste > div:first-child { flex-basis: 100%; }
+  .admin-ajuste__controles { width: 100%; flex-wrap: wrap; }
+  .admin-ajuste__casilla { flex: 1 1 0; width: auto; min-width: 0; }
+  .admin-ajuste__controles .boton { flex: 1 1 100%; }
+  .admin-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-cifra { padding: 10px 12px; }
+  .admin-cifra__valor { font-size: 1.6rem; }
+  .admin-graficas { grid-template-columns: minmax(0, 1fr); }
+  .pagina-simple h2.admin-titulo { font-size: 1.5rem; }
+  .admin-titulo__icono { width: 38px; height: 38px; font-size: 1.2rem; }
+  .admin-buscar { max-width: none; }
+}

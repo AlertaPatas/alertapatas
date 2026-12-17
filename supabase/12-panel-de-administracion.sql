@@ -72,7 +72,7 @@ insert into public.ajustes (clave, valor, minimo, maximo, nombre, explicacion, g
    'Cuántas zonas puede tener cada miembro como mucho.', 'Comunidad AlertaPatas', 3),
   ('comunidad_alertas_dia_max', 10, 1, 10, 'Alertas al día por miembro (tope)',
    'Cada miembro elige cuántas quiere; esto es el tope para todo el mundo.', 'Comunidad AlertaPatas', 4),
-  ('comunidad_personas_por_busqueda', 1000, 10, 5000, 'Personas avisadas por búsqueda',
+  ('comunidad_personas_por_busqueda', 1000, 10, 5000, 'Miembros avisados por búsqueda',
    'Como mucho, a cuántos miembros (los más cercanos) se avisa de cada búsqueda.', 'Comunidad AlertaPatas', 5),
   ('placa_avisos_hora_max', 10, 1, 50, '«Avisar a su familia» por mascota y hora',
    'Frena abusos: cuántos avisos de «la he encontrado» se aceptan por mascota en una hora.', 'Placa y tarjeta', 1),
