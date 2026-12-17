@@ -260,11 +260,27 @@ async function usarMiUbicacionComunidad() {
   encuadrar();
 }
 
+// Ventana «¿Dejar la Comunidad AlertaPatas?»: devuelve true si de verdad quiere dejarla
+function confirmarDejarComunidad() {
+  const ventana = document.getElementById("ventana-dejar-comunidad");
+  return new Promise((resolver) => {
+    ventana.returnValue = "";
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "dejar"), { once: true });   // Esc = seguir
+    ventana.showModal();
+  });
+}
+
 formComunidad.activo.addEventListener("change", async () => {
   const activo = formComunidad.activo.checked;
   document.getElementById("comunidad-opciones").hidden = !activo;
   if (activo) prepararMapaComunidad();
   else if (miembro && miembro.activo) {
+    // Antes de darse de baja, recordamos lo que implica
+    if (!(await confirmarDejarComunidad())) {
+      formComunidad.activo.checked = true;
+      document.getElementById("comunidad-opciones").hidden = false;
+      return;
+    }
     // Darse de baja se guarda al momento
     const { error } = await bd.from("comunidad_miembros").update({ activo: false }).eq("usuario_id", usuarioId);
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
@@ -334,8 +350,8 @@ function abrirComunidadSiLaPide() {
 }
 
 // Recuadro amarillo «Únete a la Comunidad» (arriba de Mi cuenta, en todos los apartados menos Comunidad).
-// Sale a quien nunca se ha unido. Se quita al unirse o al tocar «No deseo unirme aún» (se recuerda en este
-// dispositivo). Quien se unió y luego lo dejó ya sabe dónde está: a esa persona no se le muestra.
+// Sale a quien no es miembro. Se quita al unirse o al tocar «No deseo unirme aún» (se recuerda en este
+// dispositivo). También sale a quien fue miembro y lo dejó.
 const invitarComunidad = document.getElementById("invitar-comunidad");
 const claveNoUnirme = () => "alertapatas-no-unirme-comunidad-" + usuarioId;   // usuarioId: js/mi-cuenta.js
 let comunidadCargada = false;   // hasta saber si es miembro, no se enseña
@@ -343,7 +359,7 @@ function mostrarInvitacionComunidad() {
   if (!comunidadCargada) return;
   let dijoQueNo = false;
   try { dijoQueNo = !!localStorage.getItem(claveNoUnirme()); } catch (e) { /* sin guardar, se sigue viendo */ }
-  invitarComunidad.hidden = !!miembro || dijoQueNo || pestanaActual === "comunidad";   // pestanaActual: js/mi-cuenta.js
+  invitarComunidad.hidden = !!(miembro && miembro.activo) || dijoQueNo || pestanaActual === "comunidad";   // pestanaActual: js/mi-cuenta.js
 }
 document.getElementById("invitar-comunidad-si").addEventListener("click", () => {
   elegirPestana("comunidad");   // js/mi-cuenta.js

@@ -779,6 +779,8 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .invitar-comunidad p { margin: 0 0 10px; }
 .invitar-comunidad .botones { align-items: center; }
 .invitar-comunidad[hidden] { display: none; }
+.texto-dejar p { margin: 0; }
+.texto-dejar ul { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 4px; }
 
 /* Mensajes de Mi cuenta: flotan encima de la barra de abajo, se vean donde se vean */
 .aviso-flotante {
