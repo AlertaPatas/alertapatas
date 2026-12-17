@@ -453,20 +453,13 @@
           <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Puedes añadirlos en «Tus contactos de confianza».</p>
         </fieldset>
 
-        <!-- Lo que enseña la placa (el QR del collar) -->
-        <fieldset class="grupo">
-          <legend>🏷️ Su placa con QR</legend>
-          <label class="opcion interruptor">
-            <input type="checkbox" name="modo_perdida">
-            <span><strong>Modo búsqueda</strong>: actívalo si no encuentras a tu mascota.</span>
-          </label>
+        <!-- Lo que ve quien escanea la placa (el QR del collar): el teléfono y una vista previa.
+             El modo búsqueda y su mensaje ya no van aquí: se activan con «🔎 Se ha perdido» en la lista. -->
+        <fieldset class="grupo" id="vista-placa">
+          <legend>👀 Lo que se ve al escanear su placa <button type="button" class="info" aria-controls="nota-vista-placa" aria-expanded="false" aria-label="Más información">i</button></legend>
+          <p id="nota-vista-placa" class="nota-info" hidden>Es lo que verá quien escanee su placa: la foto de perfil, su nombre y los datos e imágenes marcados <span class="quien quien--ejemplo">👀 Público</span>. Cambia en cuanto tocas algo de la ficha. En modo búsqueda se añaden el aviso, tu mensaje y la zona aproximada.</p>
           <div class="campo">
-            <label for="f-mensaje_perdida">Mensaje para quien encuentre a tu mascota <small>(solo se ve en modo búsqueda)</small></label>
-            <textarea id="f-mensaje_perdida" name="mensaje_perdida" rows="2" maxlength="500"
-              placeholder="Ej.: Se perdió en el parque del Retiro. Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!"></textarea>
-          </div>
-          <div class="campo">
-            <div class="etiqueta-con-info"><label for="f-telefono_en_placa">¿Cuándo enseña la placa tu teléfono?</label> <button type="button" class="info" aria-controls="nota-telefono-placa" aria-expanded="false" aria-label="Más información">i</button></div>
+            <div class="etiqueta-con-info"><label for="f-telefono_en_placa">¿Cuándo se ve tu teléfono?</label> <button type="button" class="info" aria-controls="nota-telefono-placa" aria-expanded="false" aria-label="Más información">i</button></div>
             <select id="f-telefono_en_placa" name="telefono_en_placa">
               <option value="perdida">Solo en modo búsqueda</option>
               <option value="siempre">Siempre</option>
@@ -474,6 +467,12 @@
             </select>
             <p id="nota-telefono-placa" class="nota-info" hidden>Es el teléfono de "Tus datos". Si no hay ninguno, solo saldrá el botón de aviso.</p>
           </div>
+          <div class="vista-placa__pestanas" role="tablist">
+            <button type="button" role="tab" data-vista="normal" aria-selected="true">🏠 Por defecto</button>
+            <button type="button" role="tab" data-vista="busqueda" aria-selected="false">🔎 Modo búsqueda</button>
+          </div>
+          <!-- js/mi-cuenta.js pinta aquí la vista previa -->
+          <div id="vista-placa-movil" class="vista-placa" aria-live="polite"></div>
         </fieldset>
 
         <div class="botones">
@@ -502,18 +501,25 @@
         <h2 id="busqueda-titulo-activar">🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span> <button type="button" class="info" aria-controls="busqueda-intro" aria-expanded="false" aria-label="Más información">i</button></h2>
         <h2 id="busqueda-titulo-mover" hidden>📍 Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
         <p id="busqueda-intro" class="nota-info" hidden>Quien escanee su placa verá que le estás buscando, y tus contactos de confianza también.</p>
-        <p><strong>¿Dónde le viste por última vez?</strong>
-          Toca el mapa o arrastra el punto hasta ese sitio.</p>
-        <div id="busqueda-mapa" class="mapa-vecinos"></div>
-        <button type="button" id="busqueda-ubicacion" class="enlace">📍 Estoy ahí ahora</button>
+        <label class="opcion interruptor" id="busqueda-sin-lugar">
+          <input type="checkbox" name="sin_lugar">
+          <span>No sé por dónde se ha perdido</span>
+        </label>
+        <p id="nota-sin-lugar" class="aviso aviso--nota" hidden>Activaremos la búsqueda sin zona, así que la Comunidad no recibirá aviso. Si puedes, marca aunque sea un sitio aproximado: es lo que más ayuda a encontrarle.</p>
+        <div id="busqueda-donde">
+          <p><strong>¿Dónde le viste por última vez?</strong>
+            Toca el mapa o arrastra el punto hasta ese sitio.</p>
+          <div id="busqueda-mapa" class="mapa-vecinos"></div>
+          <button type="button" id="busqueda-ubicacion" class="enlace">📍 Estoy ahí ahora</button>
+        </div>
         <label class="opcion interruptor">
           <input type="checkbox" name="avisar_comunidad" checked>
           <span><strong>Avisar a la Comunidad AlertaPatas de la zona</strong> <button type="button" class="info" aria-controls="nota-avisar-comunidad" aria-expanded="false" aria-label="Más información">i</button></span>
         </label>
         <p id="nota-avisar-comunidad" class="nota-info" hidden>Los miembros solo verán una zona aproximada, nunca el sitio exacto.</p>
-        <label class="opcion interruptor">
-          <input type="checkbox" name="sin_lugar">
-          <span>No sé por dónde se ha perdido</span>
+        <label id="busqueda-mensaje">Mensaje para quien le encuentre <small>(opcional)</small>
+          <textarea name="mensaje" rows="2" maxlength="500"
+            placeholder="Ej.: Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!"></textarea>
         </label>
         <label id="busqueda-unirme" class="opcion interruptor caja-comunidad" hidden>
           <input type="checkbox" name="unirme">
@@ -548,6 +554,20 @@
         <div class="botones">
           <button type="submit" value="seguir" class="boton">Seguir en la Comunidad</button>
           <button type="submit" value="dejar" class="boton boton--secundario">Sí, dejar la Comunidad</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ========== VENTANA: CAMBIAR EL MENSAJE DE BÚSQUEDA (js/mi-cuenta.js) ========== -->
+    <dialog id="ventana-mensaje" class="ventana">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2>✏️ Mensaje para quien encuentre a <span id="mensaje-nombre"></span></h2>
+        <p class="grupo__nota">Sale en su ficha al escanear la placa y en el cartel de búsqueda.</p>
+        <textarea name="mensaje" rows="3" maxlength="500"
+          placeholder="Ej.: Se ha visto por el polideportivo. Se asusta con facilidad: por favor, no corras detrás."></textarea>
+        <div class="botones">
+          <button type="submit" value="guardar" class="boton">Guardar mensaje</button>
+          <button type="submit" value="cancelar" class="boton boton--secundario">Cancelar</button>
         </div>
       </form>
     </dialog>

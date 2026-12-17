@@ -428,7 +428,8 @@ function claveEnBytes(base64) {
 
 
 // ---------- 2. "¿DÓNDE LE VISTE POR ÚLTIMA VEZ?" ----------
-// Devuelve { latitud, longitud, avisar } o null si se cancela.
+// Devuelve { latitud, longitud, avisar, mensaje } o null si se cancela.
+// (Al activar se escribe también el mensaje para quien le encuentre; en «Nuevo avistamiento», no.)
 const ventanaBusqueda = document.getElementById("ventana-busqueda");
 const formBusqueda = document.getElementById("form-busqueda");
 let mapaBusqueda = null, puntoBusqueda = null;
@@ -441,12 +442,14 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     document.getElementById("busqueda-titulo-mover").hidden = !moviendo;
     cerrarInfo("busqueda-intro");
     cerrarInfo("nota-avisar-comunidad");
-    form.querySelector("[name=sin_lugar]").closest("label").hidden = moviendo;
+    document.getElementById("busqueda-sin-lugar").hidden = moviendo;
+    document.getElementById("busqueda-mensaje").hidden = moviendo;
+    form.mensaje.value = "";
     form.querySelector("button[type=submit]").textContent = moviendo ? "📍 Guardar el nuevo sitio" : "🔎 Activar modo búsqueda";
     form.avisar_comunidad.checked = m.avisar_comunidad !== false;
     form.sin_lugar.checked = false;
     form.unirme.checked = false;
-    document.getElementById("busqueda-unirme").hidden = !!(miembro && miembro.activo);
+    mostrarSinLugar(false);
     ventanaBusqueda.showModal();
 
     try { await cargarLeaflet(); } catch { /* sin mapa: se puede activar igual */ }
@@ -482,6 +485,7 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         latitud: p ? redondear(p.lat) : null,
         longitud: p ? redondear(p.lng) : null,
         avisar: form.avisar_comunidad.checked && !sinLugar,
+        mensaje: moviendo ? undefined : form.mensaje.value.trim() || null,
       };
       // "Hoy por ti, mañana por mí": se une con una zona en ese sitio
       if (form.unirme.checked && p && !(miembro && miembro.activo)) {
@@ -495,6 +499,18 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     ventanaBusqueda.onclose = () => terminar(null);   // tecla Esc
   });
 }
+
+// «No sé por dónde se ha perdido»: se esconde el mapa, no se puede avisar a la Comunidad
+// (no sabemos a quién) y una nota lo explica y anima a marcar al menos un sitio aproximado.
+function mostrarSinLugar(sinLugar) {
+  document.getElementById("busqueda-donde").hidden = sinLugar;
+  document.getElementById("nota-sin-lugar").hidden = !sinLugar;
+  formBusqueda.avisar_comunidad.closest("label").hidden = sinLugar;
+  if (sinLugar) cerrarInfo("nota-avisar-comunidad");
+  document.getElementById("busqueda-unirme").hidden = sinLugar || !!(miembro && miembro.activo);
+  if (!sinLugar && mapaBusqueda) setTimeout(() => mapaBusqueda.invalidateSize(), 50);
+}
+formBusqueda.sin_lugar.addEventListener("change", () => mostrarSinLugar(formBusqueda.sin_lugar.checked));
 
 async function ponerEnMiUbicacion(silencioso = false) {
   const u = await pedirUbicacion();

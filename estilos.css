@@ -1107,3 +1107,34 @@ section[id] { scroll-margin-top: 76px; }
 .aviso-sin-foto .botones { align-items: center; }
 /* Ventana «¿Dejar la Comunidad?»: la casilla de borrar zonas */
 #ventana-dejar-comunidad .opcion { margin: 4px 0 0; }
+
+/* ===== «👀 Lo que se ve al escanear su placa»: vista previa en pequeño (js/mi-cuenta.js) ===== */
+.vista-placa__pestanas { display: flex; gap: 6px; margin-top: 6px; }
+.vista-placa__pestanas button {
+  flex: 1; font: inherit; font-weight: 700; font-size: 0.9rem; padding: 8px 10px; cursor: pointer;
+  border: var(--grosor) solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto);
+}
+.vista-placa__pestanas button[aria-selected="true"] { background: var(--amarillo); color: #161616; }
+.vista-placa {
+  display: grid; gap: 10px; padding: 14px; border: var(--grosor) dashed var(--linea); border-radius: 16px;
+  background: var(--fondo); font-size: 0.9rem;
+}
+.vista-placa__banda { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--alerta); color: var(--sobre-color); }
+.vista-placa__banda em { font-size: 0.85rem; opacity: 0.95; }
+.vista-placa__zona { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--superficie); border: 2px solid var(--linea); }
+.vista-placa__presentacion { display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 1.05rem; }
+.vista-placa__foto, .vista-placa__emoji { width: 84px; height: 84px; border-radius: 50%; border: var(--grosor) solid var(--borde); object-fit: cover; }
+.vista-placa__emoji { display: grid; place-items: center; font-size: 2.6rem; background: var(--superficie); }
+.vista-placa__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vista-placa__boton { padding: 5px 10px; border-radius: 999px; border: 2px solid var(--borde); background: var(--superficie); font-weight: 700; font-size: 0.8rem; }
+.vista-placa__boton--principal { background: var(--principal); color: var(--sobre-principal); }
+.vista-placa__titulo { margin: 4px 0 0; font-weight: 700; }
+.vista-placa__datos { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+.vista-placa__datos dt { font-weight: 700; }
+.vista-placa__datos dd { margin: 0; overflow-wrap: anywhere; }
+.vista-placa__imagenes { display: flex; flex-wrap: wrap; gap: 8px; }
+.vista-placa__imagenes figure { margin: 0; width: 84px; font-size: 0.75rem; }
+.vista-placa__imagenes img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; display: block; }
+.vista-placa__vacio { margin: 0; color: var(--gris); }
+.modo-busqueda__enlaces { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#nota-sin-lugar { margin: 0; }

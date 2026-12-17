@@ -16,10 +16,12 @@ let editandoId = null;      // id de la mascota que se está editando (null = nu
 let fotosFicha = [];        // fotos de la ficha abierta: {ruta?, archivo?, vista, perfil, tipo, descripcion, visibilidad}
                             // perfil: true en la foto de perfil (como mucho una)
 let fotosABorrar = [];      // rutas de fotos quitadas, se borran al guardar
+let fichaAbierta = null;    // la mascota de la ficha abierta (null si es nueva)
 
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
 const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "senas", "alergias",
-  "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "mensaje_perdida", "telefono_en_placa"];
+  "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "telefono_en_placa"];
+// (El modo búsqueda y su mensaje no están en la ficha: se activan con «🔎 Se ha perdido» en la lista)
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
 
 // Quién ve cada dato si el usuario no lo cambia.
@@ -309,9 +311,19 @@ function barraModoBusqueda(m) {
     mover.className = "enlace";
     mover.textContent = "📍 Nuevo avistamiento";
     mover.addEventListener("click", () => moverBusqueda(m));   // está en js/comunidad.js
+    // El mensaje para quien le encuentre (sale en su ficha y en el cartel): se puede cambiar cuando se quiera
+    const mensaje = document.createElement("button");
+    mensaje.type = "button";
+    mensaje.className = "enlace";
+    mensaje.textContent = "✏️ Cambiar mensaje";
+    mensaje.title = m.mensaje_perdida ? "Ahora: «" + m.mensaje_perdida + "»" : "Todavía no has escrito ningún mensaje";
+    mensaje.addEventListener("click", () => cambiarMensajeBusqueda(m));
+    const enlaces = document.createElement("div");
+    enlaces.className = "modo-busqueda__enlaces";
+    enlaces.append(mover, mensaje);
     boton.className = "boton boton--pequeno boton--verde";
     boton.textContent = "🏠 ¡Ya está en casa!";
-    barra.append(fila, mover, boton);
+    barra.append(fila, enlaces, boton);
   } else {
     barra.className = "modo-busqueda";
     const estado = document.createElement("p");
@@ -340,7 +352,8 @@ async function cambiarModoPerdida(m, etiqueta) {
     // Ventana con el mapa: dónde se perdió y si avisamos a la comunidad (js/comunidad.js)
     const donde = await preguntarDondeSePerdio(m);
     if (!donde) return;
-    Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud, avisar_comunidad: donde.avisar });
+    Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud,
+      avisar_comunidad: donde.avisar, mensaje_perdida: donde.mensaje });
   }
   etiqueta.disabled = true;
   const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
@@ -356,6 +369,25 @@ async function cambiarModoPerdida(m, etiqueta) {
       (cambios.avisar_comunidad ? " Estamos avisando a la Comunidad AlertaPatas de la zona." : "") +
       " Ya tienes su cartel para imprimir en el botón 🖨️ Cartel."
     : "🏠 ¡Qué alegría! " + m.nombre + " ya está en casa.");
+  cargarMascotas();
+}
+
+// «✏️ Cambiar mensaje» (mascota en búsqueda): el texto para quien le encuentre
+async function cambiarMensajeBusqueda(m) {
+  const ventana = document.getElementById("ventana-mensaje");
+  const texto = ventana.querySelector("textarea");
+  document.getElementById("mensaje-nombre").textContent = m.nombre;
+  texto.value = m.mensaje_perdida || "";
+  ventana.returnValue = "";
+  const guardar = await new Promise((resolver) => {
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "guardar"), { once: true });   // Esc = cancelar
+    ventana.showModal();
+    texto.focus();
+  });
+  if (!guardar) return;
+  const { error } = await bd.from("mascotas").update({ mensaje_perdida: texto.value.trim() || null }).eq("id", m.id);
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarAviso(aviso, "Mensaje guardado ✔");
   cargarMascotas();
 }
 
@@ -587,6 +619,7 @@ function pintarFotos({ animar = false } = {}) {
     listaFotos.append(caja);
   });
   document.getElementById("boton-anadir-foto").hidden = !caben;
+  programarVistaPrevia();
 
   // Animación: cada foto sale de donde estaba y se desliza a su sitio nuevo
   if (!animar || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -675,6 +708,112 @@ entradaCambiar.addEventListener("change", async () => {
   mostrarAviso(aviso, "🔄 Foto cambiada. Pulsa «Guardar ficha» para guardarla.");
 });
 
+// ---------- 5b. LO QUE SE VE AL ESCANEAR SU PLACA (vista previa) ----------
+// Una copia en pequeño de la página de su placa, hecha con lo que hay ahora en la ficha
+// (aunque no esté guardado): foto de perfil, nombre, datos e imágenes 👀 Públicos y el teléfono.
+// Dos pestañas: «🏠 Por defecto» y «🔎 Modo búsqueda» (aviso, mensaje y zona).
+const NOMBRES_PLACA = {
+  sexo: "Sexo", raza: "Raza", fecha_nacimiento: "Fecha de nacimiento", senas: "Cómo reconocerme",
+  alergias: "⚠️ Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
+  dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación",
+};
+const SEXOS_PLACA = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
+let vistaPlaca = "normal";
+
+function crearEn(padre, etiqueta, clase, texto) {
+  const el = document.createElement(etiqueta);
+  if (clase) el.className = clase;
+  if (texto !== undefined) el.textContent = texto;
+  padre.append(el);
+  return el;
+}
+
+function pintarVistaPrevia() {
+  const caja = document.getElementById("vista-placa-movil");
+  if (formMascota.hidden) return;
+  caja.innerHTML = "";
+  const busqueda = vistaPlaca === "busqueda";
+  const nombre = formMascota.nombre.value.trim() || "tu mascota";
+
+  if (busqueda) {
+    const banda = crearEn(caja, "div", "vista-placa__banda");
+    crearEn(banda, "strong", "", "🏠 ¡Ayúdame a volver a casa!");
+    crearEn(banda, "span", "", "Mi familia me está buscando.");
+    const mensaje = fichaAbierta && fichaAbierta.modo_perdida && fichaAbierta.mensaje_perdida;
+    crearEn(banda, "em", "", mensaje ? "«" + mensaje + "»"
+      : "(Aquí saldrá el mensaje que escribas al pulsar «🔎 Se ha perdido»)");
+    crearEn(caja, "p", "vista-placa__zona", "📍 Se perdió por esta zona (mapa con la zona aproximada)");
+  }
+
+  const presentacion = crearEn(caja, "div", "vista-placa__presentacion");
+  const perfil = perfilDeLaFicha();
+  if (perfil && perfil.vista) {
+    const img = crearEn(presentacion, "img", "vista-placa__foto");
+    img.src = perfil.vista;
+    img.alt = "Foto de perfil";
+  } else {
+    crearEn(presentacion, "div", "vista-placa__emoji", emojiDeEspecie(formMascota.especie.value));
+  }
+  crearEn(presentacion, "strong", "", "Hola, soy " + nombre);
+
+  // Teléfono de «Tus datos», según el desplegable
+  const cuando = formMascota.telefono_en_placa.value;
+  const telefono = formPerfil.telefono.value.trim();
+  const botones = crearEn(caja, "div", "vista-placa__botones");
+  if (telefono && (cuando === "siempre" || (cuando === "perdida" && busqueda))) {
+    crearEn(botones, "span", "vista-placa__boton", "📞 Llamar a mi familia");
+    crearEn(botones, "span", "vista-placa__boton", "💬 WhatsApp");
+  }
+  crearEn(botones, "span", "vista-placa__boton vista-placa__boton--principal", "📍 He encontrado a " + nombre);
+
+  // Datos marcados 👀 Público (y los «otros datos» públicos)
+  const datos = [];
+  formMascota.querySelectorAll("button.quien[data-campo]").forEach((b) => {
+    const campo = b.dataset.campo;
+    let valor = formMascota[campo] ? formMascota[campo].value.trim() : "";
+    if (b.dataset.valor !== "todos" || !valor) return;
+    if (campo === "sexo") valor = SEXOS_PLACA[valor] || valor;
+    if (campo === "fecha_nacimiento") valor = new Date(valor).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+    datos.push([NOMBRES_PLACA[campo] || campo, valor]);
+  });
+  leerExtras().filter((d) => d.visibilidad === "todos" && d.valor).forEach((d) => datos.push([d.nombre, d.valor]));
+  if (datos.length) {
+    crearEn(caja, "p", "vista-placa__titulo", "Lo que debes saber de mí");
+    const lista = crearEn(caja, "dl", "vista-placa__datos");
+    datos.forEach(([n, v]) => { crearEn(lista, "dt", "", n); crearEn(lista, "dd", "", v); });
+  }
+
+  // Imágenes adicionales públicas
+  const publicas = fotosFicha.filter((f) => !f.perfil && f.visibilidad === "todos" && f.vista);
+  if (publicas.length) {
+    const fila = crearEn(caja, "div", "vista-placa__imagenes");
+    publicas.forEach((f) => {
+      const figura = crearEn(fila, "figure", "");
+      const img = crearEn(figura, "img", "");
+      img.src = f.vista;
+      img.alt = "";
+      crearEn(figura, "figcaption", "", pieDeFoto(f));
+    });
+  }
+  if (!datos.length && !publicas.length) {
+    crearEn(caja, "p", "vista-placa__vacio", "No hay datos ni imágenes marcados 👀 Público: solo se verán su nombre y el botón de aviso.");
+  }
+}
+
+// Se repinta al tocar cualquier cosa de la ficha (un dato, 👀/🔒, una foto…)
+let vistaPendiente = false;
+function programarVistaPrevia() {
+  if (vistaPendiente) return;
+  vistaPendiente = true;
+  requestAnimationFrame(() => { vistaPendiente = false; pintarVistaPrevia(); });
+}
+["input", "change", "click"].forEach((ev) => formMascota.addEventListener(ev, programarVistaPrevia));
+document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => b.addEventListener("click", () => {
+  vistaPlaca = b.dataset.vista;
+  document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((x) => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+  pintarVistaPrevia();
+}));
+
 // ---------- 6. ABRIR / CERRAR LA FICHA ----------
 async function abrirFicha(mascota) {
   formMascota.reset();
@@ -687,7 +826,7 @@ async function abrirFicha(mascota) {
   CAMPOS_TEXTO.forEach((campo) => (formMascota[campo].value = mascota ? mascota[campo] || "" : ""));
   if (!mascota) formMascota.especie.value = "perro";
   if (!formMascota.telefono_en_placa.value) formMascota.telefono_en_placa.value = "perdida";
-  formMascota.modo_perdida.checked = mascota ? mascota.modo_perdida : false;
+  fichaAbierta = mascota;
   formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) =>
     prepararBotonQuien(boton, visibilidad[boton.dataset.campo] || "confianza"));
 
@@ -711,6 +850,10 @@ async function abrirFicha(mascota) {
   pintarConfianzaFicha(mascota ? mascota.id : null);
 
   mostrarSolo(formMascota);
+  // Vista previa de la placa: empieza en «🏠 Por defecto»
+  vistaPlaca = "normal";
+  document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => b.setAttribute("aria-selected", b.dataset.vista === "normal" ? "true" : "false"));
+  pintarVistaPrevia();
   aviso.hidden = true;
   formMascota.scrollIntoView({ behavior: "smooth" });
 }
@@ -820,7 +963,6 @@ async function guardarFicha() {
     const valor = formMascota[campo].value.trim();
     ficha[campo] = valor === "" ? null : valor; // vacío = sin dato
   });
-  ficha.modo_perdida = formMascota.modo_perdida.checked;
   ficha.visibilidad = {};
   formMascota.querySelectorAll("button.quien[data-campo]").forEach((b) => (ficha.visibilidad[b.dataset.campo] = b.dataset.valor));
   ficha.campos_extra = leerExtras();
