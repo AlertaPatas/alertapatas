@@ -83,10 +83,26 @@
       <!-- ===== APARTADO 2: 🔔 ALERTAS ===== -->
       <div class="apartado" id="apartado-alertas" hidden>
         <!-- ========== 1a. AVISOS (alguien ha encontrado a tu mascota, etc.) ========== -->
-        <!-- Barra para activar las notificaciones del sistema (solo si el navegador las permite) -->
+        <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
+             (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
+             los 3 pasos. Se esconde al activarlas o al tocar «Ahora no». -->
         <div id="barra-notificaciones" class="barra-notificaciones" hidden>
-          <span>🔔 ¿Te avisamos al momento, aunque estés en otra pestaña o app?</span>
-          <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
+          <span id="notificaciones-pregunta">🔔 ¿Te avisamos con una notificación, aunque AlertaPatas esté cerrada?</span>
+          <details id="notificaciones-iphone" class="pasos-iphone" hidden>
+            <summary>🔔 ¿Quieres las alertas como notificación en este iPhone?</summary>
+            <ol>
+              <li><span class="pasos-iphone__icono pasos-iphone__icono--azul"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>
+                <span>En Safari, pulsa Compartir</span></li>
+              <li><span class="pasos-iphone__icono"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
+                <span>Elige «Añadir a pantalla de inicio»</span></li>
+              <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=3" alt="" width="40" height="40"></span>
+                <span>Abre AlertaPatas desde su icono y activa aquí las notificaciones</span></li>
+            </ol>
+          </details>
+          <div class="botones">
+            <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
+            <button type="button" id="notificaciones-ahora-no" class="enlace">Ahora no</button>
+          </div>
         </div>
 
         <section class="bloque" id="bloque-avisos">
@@ -242,6 +258,19 @@
             <p class="grupo__nota">Abre el menú de tu navegador (⋮) y elige <strong>"Instalar aplicación"</strong> o
               <strong>"Añadir a pantalla de inicio"</strong>.</p>
           </details>
+        </section>
+
+        <!-- ========== NOTIFICACIONES EN ESTE DISPOSITIVO (solo si puede recibirlas; js/avisos.js) ========== -->
+        <section class="bloque" id="bloque-notificaciones" hidden>
+          <h2>🔔 Notificaciones <button type="button" class="info" aria-controls="nota-notificaciones" aria-expanded="false" aria-label="Más información">i</button></h2>
+          <p id="nota-notificaciones" class="nota-info" hidden>Te avisamos aunque AlertaPatas esté cerrada: alertas de tus mascotas,
+            de las que te confían y de la Comunidad (si lo eliges allí). Se activan en cada móvil u ordenador por separado.</p>
+          <div class="formulario formulario--compacto">
+            <label class="opcion interruptor">
+              <input type="checkbox" id="notificaciones-aqui">
+              <span>Recibir notificaciones en este dispositivo</span>
+            </label>
+          </div>
         </section>
 
         <!-- ========== 4. BORRAR CUENTA (RGPD) ========== -->
