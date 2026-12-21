@@ -360,10 +360,10 @@ function abrirComunidadSiLaPide() {
   if (!pide || (miembro && miembro.activo)) return;
   formComunidad.activo.checked = true;
   formComunidad.activo.dispatchEvent(new Event("change"));
-  elegirPestana("comunidad");   // js/mi-cuenta.js
+  elegirPestana("ajustes");   // js/mi-cuenta.js
 }
 
-// Recuadro amarillo «Únete a la Comunidad» (arriba de Mi cuenta, en todos los apartados menos Comunidad).
+// Recuadro «Únete a la Comunidad» (en «Tu plan», cuando el plan ya está listo).
 // Sale a quien no es miembro, hasta que se une o toca «No deseo unirme aún» (guardamos cuándo, en este
 // dispositivo). Si después se une y deja la Comunidad, vuelve a salir: la baja (actualizado_en de su fila,
 // lo pone la base de datos) es posterior a aquel «no». Así funciona aunque se dé de baja desde otro aparato.
@@ -376,10 +376,11 @@ function mostrarInvitacionComunidad() {
   try { dijoQueNo = Number(localStorage.getItem(claveNoUnirme())) || 0; } catch (e) { /* sin guardar, se sigue viendo */ }
   const dejoLaComunidad = miembro && !miembro.activo ? new Date(miembro.actualizado_en).getTime() : 0;
   const ocultar = (miembro && miembro.activo) || (dijoQueNo > 0 && dijoQueNo > dejoLaComunidad);
-  invitarComunidad.hidden = !!ocultar || pestanaActual === "comunidad";   // pestanaActual: js/mi-cuenta.js
+  // Solo en «Tu plan» y cuando el plan ya está listo (planListo: js/plan.js): antes, lo primero es el plan
+  invitarComunidad.hidden = !!ocultar || pestanaActual !== "plan" || !planListo;   // pestanaActual: js/mi-cuenta.js
 }
 document.getElementById("invitar-comunidad-si").addEventListener("click", () => {
-  elegirPestana("comunidad");   // js/mi-cuenta.js
+  elegirPestana("ajustes");   // js/mi-cuenta.js
   formComunidad.activo.checked = true;
   formComunidad.activo.dispatchEvent(new Event("change"));
   formComunidad.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -387,7 +388,7 @@ document.getElementById("invitar-comunidad-si").addEventListener("click", () => 
 document.getElementById("invitar-comunidad-no").addEventListener("click", () => {
   try { localStorage.setItem(claveNoUnirme(), String(Date.now())); } catch (e) { /* sin guardar, no pasa nada */ }
   invitarComunidad.hidden = true;
-  mostrarAviso(aviso, "De acuerdo. Si un día quieres unirte, ve al apartado 🤝 Comunidad de la barra de abajo y enciende «Quiero ser miembro».");
+  mostrarAviso(aviso, "De acuerdo. Si un día quieres unirte, ve a ⚙️ Ajustes, en la barra de abajo, y enciende «Quiero ser miembro».");
 });
 
 // Pide permiso y apunta este móvil para recibir notificaciones aunque la app esté cerrada

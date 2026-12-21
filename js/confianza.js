@@ -140,6 +140,7 @@ function pintarPersonas() {
     tarjeta.append(acciones);
     lista.append(tarjeta);
   });
+  if (typeof actualizarPlan === "function") actualizarPlan();   // js/plan.js
 }
 
 // Marcar o desmarcar una mascota en la tarjeta de una persona

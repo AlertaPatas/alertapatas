@@ -782,7 +782,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 
 .barra-pestanas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-template-columns: repeat(3, 1fr);
   max-width: 720px; margin: 0 auto;
   background: var(--superficie); border-top: var(--grosor) solid var(--borde);
   padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
@@ -1144,3 +1144,18 @@ section[id] { scroll-margin-top: 76px; }
 .vista-placa__vacio { margin: 0; color: var(--gris); }
 .modo-busqueda__enlaces { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 #nota-sin-lugar { margin: 0; }
+
+/* ===== «Tu plan» (Mi cuenta, js/plan.js): anillo de progreso y un solo botón con el siguiente paso ===== */
+.estado-plan__cabeza { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.estado-plan__cabeza h2 { margin: 0; }
+.estado-plan__cabeza .grupo__nota { margin: 2px 0 0; }
+.estado-plan__anillo { width: 56px; height: 56px; flex: none; }
+.estado-plan .boton { width: 100%; }
+.estado-plan__lista { margin-top: 12px; }
+.estado-plan__lista summary { cursor: pointer; color: var(--gris); font-weight: 600; }
+.estado-plan__lista ol { margin: 8px 0 0; padding-left: 22px; }
+.estado-plan__lista li { margin: 6px 0; }
+.estado-plan__lista li.hecho { color: var(--gris); }
+.nota-visible { margin-top: 4px; }
+.estado-plan { margin-top: 16px; padding: 18px; background: var(--superficie); border: var(--grosor) solid var(--borde);
+  border-radius: var(--radio); box-shadow: var(--sombra); }

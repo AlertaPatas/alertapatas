@@ -403,8 +403,8 @@ async function prepararBarraNotificaciones() {
 // Sale hasta que se toca «Guardar en mis contactos» o «Ya lo he hecho»; el bloque de Mi cuenta queda siempre.
 const CONTACTO_GUARDADO = "alertapatas-contacto-guardado";
 function prepararBarraContacto() {
-  const barra = document.getElementById("barra-contacto");
-  if (!barra) return;
+  // (La barra ya no está en Mi cuenta: ahora es un paso de «Tu plan», js/plan.js. Si no está, solo se prepara el bloque de Ajustes.)
+  const barra = document.getElementById("barra-contacto") || document.createElement("div");
   const ocultar = () => {
     try { localStorage.setItem(CONTACTO_GUARDADO, "1"); } catch (e) { /* sin guardar, no pasa nada */ }
     barra.hidden = true;
@@ -433,7 +433,8 @@ function prepararBarraContacto() {
     };
   });
   document.querySelectorAll("[data-guardar-contacto]").forEach((a) => a.addEventListener("click", ocultar));
-  document.getElementById("contacto-ya-hecho").onclick = ocultar;
+  const yaHecho = document.getElementById("contacto-ya-hecho");
+  if (yaHecho) yaHecho.onclick = ocultar;
 }
 document.addEventListener("DOMContentLoaded", prepararBarraContacto);   // cuando ya está js/app.js (esIphone)
 

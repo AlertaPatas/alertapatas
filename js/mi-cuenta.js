@@ -186,6 +186,7 @@ async function pintarMascotas() {
   });
   pintarBotonesPlacas();
   pintarAvisosSinFoto();
+  if (typeof actualizarPlan === "function") actualizarPlan();   // js/plan.js
 }
 
 // Recuadros amarillos «X aún no tiene foto» (solo en el apartado Mascotas): uno por cada mascota
@@ -864,27 +865,31 @@ function cerrarFicha() {
   editandoId = null;
 }
 
-// ---------- APARTADOS (la barra de abajo: Mascotas, Alertas, Contactos, Comunidad, Mi cuenta) ----------
+// ---------- APARTADOS (la barra de abajo: Tu plan, Alertas y Ajustes) ----------
 // Solo se ve un apartado cada vez. Las fichas (editar mascota o ver una que te confían)
 // tapan el apartado mientras están abiertas y, al cerrarlas, se vuelve a él.
-const PESTANAS = ["mascotas", "alertas", "confianza", "comunidad", "cuenta"];
-let pestanaActual = "mascotas";
+const PESTANAS = ["plan", "alertas", "ajustes"];
+// Nombres antiguos (enlaces guardados, emails): a qué apartado van ahora
+const PESTANAS_ANTIGUAS = { mascotas: "plan", confianza: "plan", comunidad: "ajustes", cuenta: "ajustes" };
+let pestanaActual = "plan";
 
 function elegirPestana(nombre, { subir = true } = {}) {
-  if (!PESTANAS.includes(nombre)) nombre = "mascotas";
+  nombre = PESTANAS_ANTIGUAS[nombre] || nombre;
+  if (!PESTANAS.includes(nombre)) nombre = "plan";
   pestanaActual = nombre;
   formMascota.hidden = true;
   document.getElementById("ver-ficha").hidden = true;
   PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = p !== nombre));
+  document.getElementById("saludo").hidden = nombre !== "plan";   // «Hola, …» solo en Tu plan; Ajustes lleva su título
   document.querySelectorAll("#barra-pestanas button").forEach((b) => {
     if (b.dataset.pestana === nombre) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
   // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
-  history.replaceState(null, "", nombre === "mascotas" ? location.pathname + location.search : "#" + nombre);
-  if (nombre === "cuenta") prepararBloqueApp();
+  history.replaceState(null, "", nombre === "plan" ? location.pathname + location.search : "#" + nombre);
+  if (nombre === "ajustes") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
-  if (nombre === "comunidad" && formComunidad.activo.checked) prepararMapaComunidad();
+  if (nombre === "ajustes" && formComunidad.activo.checked) prepararMapaComunidad();
   mostrarInvitacionComunidad();   // el recuadro «Únete a la Comunidad» no sale en el propio apartado (js/comunidad.js)
   actualizarContadorAlertas();
   if (subir) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -898,9 +903,9 @@ document.getElementById("franja-alertas").addEventListener("click", () => elegir
 function pestanaDeLaDireccion() {
   const hash = location.hash.replace("#", "");
   if (hash === "bloque-avisos") return "alertas";
-  if (hash === "bloque-comunidad") return "comunidad";
-  if (PESTANAS.includes(hash)) return hash;
-  return new URLSearchParams(location.search).has("comunidad") ? "comunidad" : "mascotas";
+  if (hash === "bloque-comunidad") return "ajustes";
+  if (PESTANAS.includes(hash) || PESTANAS_ANTIGUAS[hash]) return PESTANAS_ANTIGUAS[hash] || hash;
+  return new URLSearchParams(location.search).has("comunidad") ? "ajustes" : "plan";
 }
 
 // Si cambia la dirección con la página abierta (p. ej. otro enlace a #alertas)
