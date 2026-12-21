@@ -92,6 +92,7 @@ async function empezar() {
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
+  if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
   elegirPestana(pestanaDeLaDireccion(), { subir: false });
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)

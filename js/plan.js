@@ -88,6 +88,7 @@ function actualizarPlan() {
     lista.append(li);
   });
   caja.hidden = false;
+  if (planListo && typeof revisarPremioInvitacion === "function") revisarPremioInvitacion();   // js/invitar.js
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();   // js/comunidad.js
 }
 

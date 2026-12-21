@@ -30,6 +30,15 @@ async function instalarApp() {
   return outcome === "accepted";
 }
 
+// ---------- Invitaciones: alertapatas.es/?r=CODIGO (js/invitar.js, SQL 23) ----------
+// Se guarda en el aparato para apuntarlo cuando la persona cree su cuenta y entre.
+(function () {
+  const r = new URLSearchParams(location.search).get("r");
+  if (r && /^[A-Za-z0-9]{4,16}$/.test(r)) {
+    try { localStorage.setItem("alertapatas-invitado-por", r.toUpperCase()); } catch (e) { /* sin guardar */ }
+  }
+})();
+
 // ---------- Botones ⓘ: enseñan u ocultan una explicación al tocarlos ----------
 // En el HTML: <button class="info" aria-controls="nota-x"> y <p id="nota-x" class="nota-info" hidden>
 document.addEventListener("click", (e) => {

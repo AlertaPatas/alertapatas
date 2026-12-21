@@ -262,6 +262,13 @@
     "Solo está en tu cuenta. Si quieres quitarla, usa «Borrar esta mascota».": "You're their only owner. To remove them, use “Delete this pet”.",
     "Entra en tu cuenta para aceptar.": "Sign in to accept.",
     // Productos físicos (activar) y placa para puerta con QR
+    "Invita a alguien": "Invite someone",
+    "Comparte AlertaPatas con quien tenga mascotas.": "Share AlertaPatas with anyone who has pets.",
+    "Compartir mi enlace": "Share my link",
+    "¿Te está sirviendo AlertaPatas?": "Is AlertaPatas helping you?",
+    "Tu opinión ayuda a que otras familias se animen a preparar su plan. Son dos minutos.": "Your review helps other families decide to prepare their plan. It takes two minutes.",
+    "Escribir una reseña": "Write a review",
+    "Enlace copiado. Pégalo en un mensaje para quien quieras.": "Link copied. Paste it in a message to anyone you like.",
     "Otra cosa": "Something else",
     "Esta placa para puerta no tiene el aviso activo": "This door plaque's alert is not active",
     "Puede que el código esté mal o que la familia lo haya desactivado.": "The code may be wrong, or the family may have turned it off.",
@@ -1159,6 +1166,11 @@
   const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone", "Alguien": "Someone" }[x] || x);
 
   const FRASES = [
+    // Invitar a alguien (js/invitar.js)
+    [/^Cuando la persona que invites tenga su plan listo, las dos ganáis (\d+) mes(es)? gratis de suscripción\.$/, (m, n) => "When the person you invite has their plan ready, you both get " + n + (n === "1" ? " month" : " months") + " of free subscription."],
+    [/^(\d+) personas? ha(n)? llegado con tu enlace(?:\. Llevas (\d+) mes(?:es)? ganados?)?\.$/, (m, n, x, y, g) => n + (n === "1" ? " person has" : " people have") + " joined with your link" + (g ? ". You have earned " + g + (g === "1" ? " month" : " months") : "") + "."],
+    [/^¡Tu plan está listo! Por venir con una invitación, ganáis (\d+) mes(es)? gratis de suscripción tú y quien te invitó\.$/, (m, n) => "Your plan is ready! Because you were invited, you and the person who invited you each get " + n + (n === "1" ? " month" : " months") + " of free subscription."],
+    [/^Copia este enlace: (.+)$/, (m, e) => "Copy this link: " + e],
     // Productos físicos y placa para puerta (activar.html, js/avisos.js, js/mi-cuenta.js)
     [/^Puede pasar algo en casa de (.+)$/, (m, n) => "Something may be happening at " + n + "'s home"],
     [/^La placa ya es de (.+)\. Pruébala: escanéala con el móvil\.$/, (m, n) => "The tag now belongs to " + n + ". Try it: scan it with your phone."],
