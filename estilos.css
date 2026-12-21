@@ -1135,9 +1135,10 @@ section[id] { scroll-margin-top: 76px; }
 .vista-placa__boton { padding: 5px 10px; border-radius: 999px; border: 2px solid var(--borde); background: var(--superficie); font-weight: 700; font-size: 0.8rem; }
 .vista-placa__boton--principal { background: var(--principal); color: var(--sobre-principal); }
 .vista-placa__titulo { margin: 4px 0 0; font-weight: 700; }
-.vista-placa__datos { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
-.vista-placa__datos dt { font-weight: 700; }
-.vista-placa__datos dd { margin: 0; overflow-wrap: anywhere; }
+.vista-placa__datos { margin: 0; display: grid; gap: 2px; }
+.vista-placa__datos dt { font-size: 0.85rem; color: var(--gris); }
+.vista-placa__datos dt:not(:first-child) { margin-top: 6px; }
+.vista-placa__datos dd { margin: 0; font-weight: 600; overflow-wrap: break-word; }
 .vista-placa__imagenes { display: flex; flex-wrap: wrap; gap: 8px; }
 .vista-placa__imagenes figure { margin: 0; width: 84px; font-size: 0.75rem; }
 .vista-placa__imagenes img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; display: block; }
@@ -1172,3 +1173,10 @@ section[id] { scroll-margin-top: 76px; }
 .asistente__ahora-no { display: block; margin: 20px auto 0; }
 .asistente__atras { margin-bottom: 4px; }
 body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; }
+
+/* «Añadir más detalles» en la ficha de la mascota: lo menos urgente, plegado */
+.mas-detalles { margin-top: 24px; }
+.mas-detalles > summary { cursor: pointer; font-weight: 700; color: var(--principal); padding: 12px 0; }
+.mas-detalles > summary small { font-weight: 400; color: var(--gris); }
+.mas-detalles[open] { display: grid; gap: 24px; }
+.mas-detalles[open] > summary { margin-bottom: -12px; }

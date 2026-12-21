@@ -144,6 +144,21 @@
     "No hay conexión. Comprueba tu internet y vuelve a probar.": "No connection. Check your internet and try again.",
     // Títulos de las pestañas del navegador
     "AlertaPatas · Tu mascota, protegida pase lo que pase": "AlertaPatas · Your pet, protected whatever happens",
+    // Ficha de la mascota: poco a la vista y «Añadir más detalles»
+    "🐾 Lo básico": "🐾 The basics",
+    "📷 Su foto": "📷 Their photo",
+    "Sale en su ficha, en el cartel de búsqueda y en las alertas. Toca la foto para cambiarla.": "It appears on their profile, on the missing poster and in alerts. Tap the photo to change it.",
+    "💊 Lo que necesita si te pasa algo": "💊 What they need if something happens to you",
+    "Es lo que verán tus contactos de confianza. Con esto, cualquiera puede cuidarla unos días.": "This is what your trusted contacts will see. With it, anyone can look after them for a few days.",
+    "Comida": "Food",
+    "🤝 Sus contactos de confianza": "🤝 Their trusted contacts",
+    "Verán su ficha completa y les avisaremos si te pasa algo.": "They'll see the full profile and we'll alert them if something happens to you.",
+    "Aún no tienes contactos de confianza. Puedes añadirlos en «Quién cuida de tus mascotas».": "You don't have any trusted contacts yet. You can add them in “Who looks after your pets”.",
+    "Añadir más detalles": "Add more details",
+    "(raza, señas, fecha de nacimiento…)": "(breed, markings, date of birth…)",
+    "🔎 Para reconocerla": "🔎 To recognise them",
+    "Cosas útiles para quien la cuide: sus medicinas, su pienso, su arnés… Di qué es cada una.": "Useful things for whoever looks after them: their medicines, their food, their harness… Say what each one is.",
+    "Apartados de tu cuenta": "Account sections",
     // Giro a «plan de emergencia» (portada y preguntas frecuentes)
     "¿Cómo se llama tu mascota?": "What's your pet's name?",
     "Empezamos por lo básico. Su foto, sus cuidados y lo demás, después.": "Let's start with the basics. Their photo, care and the rest come later.",

@@ -398,6 +398,9 @@
           <span class="quien quien--ejemplo quien--confianza">🔒 Confianza</span> para elegir quién puede ver cada dato.
           No pongas nunca tu dirección en un dato visible para cualquiera.</p>
 
+        <!-- 1. Lo básico (siempre a la vista) -->
+        <fieldset class="grupo">
+          <legend>🐾 Lo básico</legend>
         <div class="campo">
           <div class="campo__cabecera"><label for="f-nombre">Nombre</label><span class="quien quien--fijo">👀 Público</span></div>
           <input id="f-nombre" type="text" name="nombre" required maxlength="60">
@@ -408,6 +411,65 @@
             <!-- La lista de especies la rellena js/mi-cuenta.js -->
           </select>
         </div>
+        </fieldset>
+
+        <!-- Fotos: la ⭐ foto de perfil (la mascota, opcional) y las imágenes adicionales (su pienso, sus medicinas…),
+             independientes. Tocar una foto la cambia por otra. El máximo sale del panel admin (js/mi-cuenta.js) -->
+        <fieldset class="grupo">
+          <legend>📷 Su foto</legend>
+          <p id="nota-fotos" class="grupo__nota nota-visible">Sale en su ficha, en el cartel de búsqueda y en las alertas. Toca la foto para cambiarla.</p>
+                    <div id="foto-perfil" class="fotos fotos--ficha"></div>
+          <label id="boton-anadir-perfil" class="boton boton--pequeno boton--secundario">
+            + Añadir foto de perfil
+            <input type="file" id="f-foto-perfil" accept="image/*" hidden>
+          </label>
+          <!-- Para «tocar una foto y cambiarla por otra» -->
+          <input type="file" id="f-foto-cambiar" accept="image/*" hidden>
+        </fieldset>
+
+        <!-- 2. Lo que necesita quien la cuide si te pasa algo (siempre a la vista: es el corazón del plan) -->
+        <fieldset class="grupo">
+          <legend>💊 Lo que necesita si te pasa algo</legend>
+          <p class="grupo__nota nota-visible">Es lo que verán tus contactos de confianza. Con esto, cualquiera puede cuidarla unos días.</p>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-dieta">Comida</label><button type="button" class="quien" data-campo="dieta"></button></div>
+          <textarea id="f-dieta" name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-medicacion">Medicación</label><button type="button" class="quien" data-campo="medicacion"></button></div>
+          <textarea id="f-medicacion" name="medicacion" rows="2" maxlength="1000" placeholder="Nombre, dosis y horario"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-alergias">Alergias</label><button type="button" class="quien" data-campo="alergias"></button></div>
+          <textarea id="f-alergias" name="alergias" rows="2" maxlength="500" placeholder="Ej.: alergia al pollo"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-veterinario_nombre">Veterinario (nombre o clínica)</label><button type="button" class="quien" data-campo="veterinario_nombre"></button></div>
+          <input id="f-veterinario_nombre" type="text" name="veterinario_nombre" maxlength="120">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-veterinario_telefono">Teléfono del veterinario</label><button type="button" class="quien" data-campo="veterinario_telefono"></button></div>
+          <input id="f-veterinario_telefono" type="tel" name="veterinario_telefono" maxlength="30">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-cuidados">Cuidados</label><button type="button" class="quien" data-campo="cuidados"></button></div>
+          <textarea id="f-cuidados" name="cuidados" rows="2" maxlength="1000" placeholder="Paseos, manías, miedos…"></textarea>
+        </div>
+        </fieldset>
+
+        <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
+        <fieldset class="grupo" id="ficha-confianza">
+          <legend>🤝 Sus contactos de confianza</legend>
+          <p id="nota-ficha-confianza" class="grupo__nota nota-visible">Verán su ficha completa y les avisaremos si te pasa algo.</p>
+          <div id="ficha-confianza-lista" class="opciones-fila"></div>
+          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Puedes añadirlos en «Quién cuida de tus mascotas».</p>
+        </fieldset>
+
+        <!-- 3. Más detalles (plegado: se abre al tocarlo) -->
+        <details class="mas-detalles" id="mas-detalles">
+          <summary>Añadir más detalles <small>(raza, señas, fecha de nacimiento…)</small></summary>
+          <fieldset class="grupo">
+            <legend>🔎 Para reconocerla</legend>
         <div class="campo">
           <div class="campo__cabecera"><label for="f-sexo">Sexo</label><button type="button" class="quien" data-campo="sexo"></button></div>
           <select id="f-sexo" name="sexo">
@@ -429,31 +491,7 @@
           <div class="campo__cabecera"><label for="f-senas">Color y señas para reconocer a tu mascota</label><button type="button" class="quien" data-campo="senas"></button></div>
           <textarea id="f-senas" name="senas" rows="2" maxlength="500" placeholder="Ej.: marrón con una mancha blanca en el pecho"></textarea>
         </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-alergias">Alergias</label><button type="button" class="quien" data-campo="alergias"></button></div>
-          <textarea id="f-alergias" name="alergias" rows="2" maxlength="500" placeholder="Ej.: alergia al pollo"></textarea>
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-veterinario_nombre">Veterinario (nombre o clínica)</label><button type="button" class="quien" data-campo="veterinario_nombre"></button></div>
-          <input id="f-veterinario_nombre" type="text" name="veterinario_nombre" maxlength="120">
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-veterinario_telefono">Teléfono del veterinario</label><button type="button" class="quien" data-campo="veterinario_telefono"></button></div>
-          <input id="f-veterinario_telefono" type="tel" name="veterinario_telefono" maxlength="30">
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-dieta">Dieta</label><button type="button" class="quien" data-campo="dieta"></button></div>
-          <textarea id="f-dieta" name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea>
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-cuidados">Cuidados</label><button type="button" class="quien" data-campo="cuidados"></button></div>
-          <textarea id="f-cuidados" name="cuidados" rows="2" maxlength="1000" placeholder="Paseos, manías, miedos…"></textarea>
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-medicacion">Medicación</label><button type="button" class="quien" data-campo="medicacion"></button></div>
-          <textarea id="f-medicacion" name="medicacion" rows="2" maxlength="1000" placeholder="Nombre, dosis y horario"></textarea>
-        </div>
-
+          </fieldset>
         <!-- Datos que añade el propio usuario (nº de chip, seguro, etc.) -->
         <fieldset class="grupo">
           <legend>➕ Otros datos</legend>
@@ -461,35 +499,16 @@
           <div id="lista-extra" class="extras"></div>
           <button type="button" id="boton-anadir-extra" class="boton boton--pequeno boton--secundario">+ Añadir otro dato</button>
         </fieldset>
-
-        <!-- Fotos: la ⭐ foto de perfil (la mascota, opcional) y las imágenes adicionales (su pienso, sus medicinas…),
-             independientes. Tocar una foto la cambia por otra. El máximo sale del panel admin (js/mi-cuenta.js) -->
         <fieldset class="grupo">
-          <legend>📷 Fotos <small id="fotos-limite">(hasta 5, opcional)</small></legend>
-          <p id="nota-fotos" class="grupo__nota nota-visible">La ⭐ foto de perfil sale en su ficha, en el cartel de búsqueda y en las alertas. En las imágenes adicionales puedes enseñar cosas útiles (sus medicinas, su pienso, su arnés…) y decir qué son. Toca cualquier foto para cambiarla por otra.</p>
-          <p class="fotos__titulo">⭐ Foto de perfil</p>
-          <div id="foto-perfil" class="fotos fotos--ficha"></div>
-          <label id="boton-anadir-perfil" class="boton boton--pequeno boton--secundario">
-            + Añadir foto de perfil
-            <input type="file" id="f-foto-perfil" accept="image/*" hidden>
-          </label>
-          <p class="fotos__titulo">🖼️ Imágenes adicionales</p>
+          <legend>🖼️ Imágenes adicionales <small id="fotos-limite">(hasta 5, opcional)</small></legend>
+          <p class="grupo__nota nota-visible">Cosas útiles para quien la cuide: sus medicinas, su pienso, su arnés… Di qué es cada una.</p>
           <div id="lista-fotos" class="fotos fotos--ficha"></div>
           <label id="boton-anadir-foto" class="boton boton--pequeno boton--secundario">
             + Añadir imagen adicional
             <input type="file" id="f-foto" accept="image/*" hidden>
           </label>
-          <!-- Para «tocar una foto y cambiarla por otra» -->
-          <input type="file" id="f-foto-cambiar" accept="image/*" hidden>
         </fieldset>
-
-        <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
-        <fieldset class="grupo" id="ficha-confianza">
-          <legend>🤝 Sus contactos de confianza</legend>
-          <p id="nota-ficha-confianza" class="grupo__nota nota-visible">Verán su ficha completa y les avisaremos si te pasa algo.</p>
-          <div id="ficha-confianza-lista" class="opciones-fila"></div>
-          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Puedes añadirlos en «Quién cuida de tus mascotas».</p>
-        </fieldset>
+        </details>
 
         <!-- Lo que ve quien escanea la placa (el QR del collar): el teléfono y una vista previa.
              El modo búsqueda y su mensaje ya no van aquí: se activan con «🔎 Se ha perdido» en la lista. -->
