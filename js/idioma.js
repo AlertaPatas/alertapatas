@@ -72,8 +72,8 @@
     // Color de la barra del navegador en el móvil
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
       m.content = document.documentElement.dataset.tema
-        ? (oscuro ? "#15131c" : "#fdf3e1")
-        : (m.media.includes("dark") ? "#15131c" : "#fdf3e1");
+        ? (oscuro ? "#0f1628" : "#fbf7f0")
+        : (m.media.includes("dark") ? "#0f1628" : "#fbf7f0");
     });
   }
 

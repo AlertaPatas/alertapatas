@@ -150,7 +150,7 @@ async function pintarZona(zona) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
   const circulo = L.circle(centro, { radius: zona.radio_m || 500,
-    color: "#ff5a5f", fillColor: "#ff5a5f", fillOpacity: 0.2, weight: 2 }).addTo(mapa);
+    color: "#e30613", fillColor: "#e30613", fillOpacity: 0.2, weight: 2 }).addTo(mapa);
   mapa.fitBounds(circulo.getBounds(), { padding: [20, 20] });
 }
 

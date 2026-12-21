@@ -127,7 +127,7 @@ function ponerEnElMapa(zona, i) {
   quitarDelMapa(zona);
   const sitio = [zona.latitud, zona.longitud];
   zona._circulo = L.circle(sitio, { radius: zona.radio_km * 1000,
-    color: "#5a3fe0", fillColor: "#ffd23f", fillOpacity: i === zonaElegida ? 0.3 : 0.12,
+    color: "#ff7a1a", fillColor: "#ffc069", fillOpacity: i === zonaElegida ? 0.3 : 0.12,
     weight: i === zonaElegida ? 3 : 1.5 }).addTo(mapaComunidad);
   zona._punto = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin(zona.nombre) }).addTo(mapaComunidad);
   zona._punto.on("dragstart", () => elegirZona(zonas.indexOf(zona), false));
