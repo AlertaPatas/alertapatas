@@ -2,7 +2,7 @@
 <!--
   placa.html: la página que se abre al ESCANEAR LA PLACA del collar.
   Dirección: alertapatas.es/p/CODIGO (la regla está en el archivo _redirects).
-  Solo enseña lo que el propietario ha marcado como "👀 Público".
+  Solo enseña lo que el propietario ha marcado como "Público".
   OJO: aquí los archivos se enlazan con "/" delante (/estilos.css) porque
   la página se abre desde /p/..., no desde la raíz.
 -->
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Modo claro/oscuro elegido con el botón ☀️/🌙 (se pone antes de pintar la página) -->
+  <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
   <link rel="stylesheet" href="/estilos.css">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
@@ -30,7 +30,7 @@
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella">🐾</span></a>
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
     </div>
   </header>
 
@@ -40,7 +40,7 @@
 
       <!-- Si el código no existe -->
       <div id="no-existe" class="centrado" hidden>
-        <p class="emoji-grande">🤔</p>
+        <p class="icono-grande i i-solo i-ayuda" aria-hidden="true"></p>
         <h1>Esta placa no está activa</h1>
         <p class="texto-suave">Puede que el código esté mal o que la placa se haya cambiado por otra.</p>
       </div>
@@ -48,14 +48,14 @@
       <div id="contenido" hidden>
         <!-- Aviso rojo: solo en modo perdida -->
         <section id="banda-perdida" class="banda-perdida" hidden>
-          <p class="banda-perdida__titulo">🏠 ¡Ayúdame a volver a casa!</p>
+          <p class="banda-perdida__titulo">¡Ayúdame a volver a casa!</p>
           <p>Mi familia me está buscando<span id="perdida-desde"></span>.</p>
           <p id="mensaje-perdida" class="banda-perdida__mensaje" hidden></p>
         </section>
 
         <!-- Zona aproximada por la que se perdió (círculo, nunca el sitio exacto) -->
         <section id="zona-busqueda" class="zona-busqueda" hidden>
-          <p><strong>📍 Se perdió por esta zona</strong> <span class="texto-suave">(aproximada)</span></p>
+          <p><strong class="i i-ubicacion">Se perdió por esta zona</strong> <span class="texto-suave">(aproximada)</span></p>
           <div id="zona-mapa" class="mapa-vecinos"></div>
         </section>
 
@@ -67,13 +67,13 @@
 
         <!-- Contactar directamente (solo si el propietario lo permite) -->
         <div id="contacto-directo" class="botones botones--centro" hidden>
-          <a id="boton-llamar" class="boton">📞 Llamar a mi familia</a>
-          <a id="boton-whatsapp" class="boton boton--whatsapp" target="_blank" rel="noopener">💬 WhatsApp</a>
+          <a id="boton-llamar" class="boton i i-telefono">Llamar a mi familia</a>
+          <a id="boton-whatsapp" class="boton boton--whatsapp i i-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
         </div>
 
         <!-- Botón grande de aviso -->
         <div class="botones botones--centro">
-          <button type="button" id="boton-encontrado" class="boton boton--grande">📍 He encontrado a <span class="nombre-mascota"></span></button>
+          <button type="button" id="boton-encontrado" class="boton boton--grande i i-ubicacion">He encontrado a <span class="nombre-mascota"></span></button>
         </div>
 
         <p id="aviso" class="aviso" hidden></p>

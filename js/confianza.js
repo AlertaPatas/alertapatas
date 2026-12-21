@@ -79,7 +79,7 @@ function pintarPersonas() {
     const detalle = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
     if (detalle) texto.append(crear("p", "", detalle));
     const estado = p.estado === "aceptada"
-      ? crear("span", "estado estado--ok", "✅ Aceptada")
+      ? crear("span", "estado estado--ok", "Aceptada")
       : crear("span", "estado", "⏳ Pendiente");
     cabecera.append(texto, estado);
     tarjeta.append(cabecera);
@@ -164,7 +164,7 @@ async function cambiarMascotaDePersona(p, m, casilla) {
     ? [...(p.confianza_mascotas || []), { mascota_id: m.id }]
     : p.confianza_mascotas.filter((c) => c.mascota_id !== m.id);
   mostrarAviso(aviso, casilla.checked
-    ? p.nombre + " ahora también cuida de " + m.nombre + " ✔"
+    ? p.nombre + " ahora también cuida de " + m.nombre + ""
     : p.nombre + " ya no cuida de " + m.nombre + ".");
 }
 
@@ -241,13 +241,13 @@ async function cargarCuidadas() {
     const texto = crear("div");
     texto.append(crear("h3", "", m.nombre));
     texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su familia")));
-    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "🔎 Modo búsqueda"));
+    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "Modo búsqueda"));
     const ver = crear("button", "boton boton--pequeno boton--secundario", "Ver ficha");
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));
     tarjeta.append(icono, texto, ver);
     if (m.modo_perdida) {
-      const compartir = crear("button", "boton boton--pequeno", "📣 Compartir");
+      const compartir = crear("button", "boton boton--pequeno i i-compartir", "Compartir");
       compartir.type = "button";
       compartir.addEventListener("click", () => compartirPerdida(m, true));
       tarjeta.append(compartir);
@@ -347,7 +347,7 @@ async function verFicha(m) {
     const llamar = document.getElementById("boton-llamar-dueno");
     llamar.hidden = !dueno.telefono;
     if (dueno.telefono) {
-      llamar.textContent = "📞 Llamar a " + (dueno.nombre || "su familia");
+      llamar.textContent = "Llamar a " + (dueno.nombre || "su familia");
       llamar.href = "tel:" + dueno.telefono.replace(/[^\d+]/g, "");
     }
     document.getElementById("boton-compartir-ver").onclick = () => compartirPerdida(m, true);
@@ -379,7 +379,7 @@ async function verFicha(m) {
   const fotos = document.getElementById("ver-ficha-fotos");
   fotos.innerHTML = "";
   const enlaces = await enlacesDeFotos((m.fotos || []).map((f) => f.ruta));
-  // Primero la foto de perfil; las imágenes adicionales dicen qué muestran («💊 Medicina · Apoquel 16 mg»)
+  // Primero la foto de perfil; las imágenes adicionales dicen qué muestran («Medicina · Apoquel 16 mg»)
   const perfil = fotoDePerfil(m.fotos);
   const ordenadas = (m.fotos || []).filter((f) => f !== perfil);
   if (perfil) ordenadas.unshift(perfil);
@@ -390,7 +390,7 @@ async function verFicha(m) {
     const img = crear("img");
     img.src = enlaces[f.ruta];
     img.alt = esPerfil ? "Foto de " + m.nombre : f.descripcion || "Foto de " + m.nombre;
-    caja.append(img, crear("figcaption", "", esPerfil ? "⭐ Foto de perfil" : pieDeFoto(f)));
+    caja.append(img, crear("figcaption", "", esPerfil ? "Foto de perfil" : pieDeFoto(f)));
     fotos.append(caja);
   });
 

@@ -4,7 +4,7 @@
   Estas dos claves son PÚBLICAS: es normal que estén aquí.
   La seguridad la ponen las "políticas" de la base de datos
   (ver supabase/01-fase1-cuentas-y-mascotas.sql).
-  ⚠️ NUNCA pongas aquí la clave "service_role" o "secret".
+  NUNCA pongas aquí la clave "service_role" o "secret".
 */
 const SUPABASE_URL = "https://upioadobazfwtvhiyegp.supabase.co";
 const SUPABASE_CLAVE_PUBLICA = "sb_publishable_y5MUb9E-G7GFDnnA2HlaKw_kzDBowGo";

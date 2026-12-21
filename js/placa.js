@@ -10,7 +10,7 @@ let ficha = null;
 
 const NOMBRES_DATOS = {
   sexo: "Sexo", raza: "Raza", fecha_nacimiento: "Fecha de nacimiento", senas: "Cómo reconocerme",
-  alergias: "⚠️ Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
+  alergias: "Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
   dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación",
 };
 const SEXOS = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
@@ -72,7 +72,8 @@ function pintar() {
     if (campo === "veterinario_telefono") {
       const a = document.createElement("a");
       a.href = "tel:" + valor.replace(/[^\d+]/g, "");
-      a.textContent = "📞 " + valor;
+      a.className = "i i-telefono";
+      a.textContent = valor;
       dd.append(a);
     } else {
       dd.textContent = texto;
@@ -109,7 +110,7 @@ async function pintarFotos() {
       document.getElementById("emoji-especie").hidden = true;
       return;
     }
-    // Las imágenes adicionales, debajo, con lo que muestran («💊 Medicina · Apoquel 16 mg»)
+    // Las imágenes adicionales, debajo, con lo que muestran («Medicina · Apoquel 16 mg»)
     const figura = document.createElement("figure");
     figura.className = "foto";
     const img = document.createElement("img");
@@ -181,7 +182,7 @@ form.addEventListener("submit", async (e) => {
   form.hidden = true;
   document.getElementById("boton-encontrado").hidden = true;
   cambiosGuardados(form);   // enviado (js/app.js)
-  mostrarAviso(aviso, "¡Gracias de corazón! 💛 Su familia ya tiene tu mensaje" +
+  mostrarAviso(aviso, "¡Gracias de corazón! Su familia ya tiene tu mensaje" +
     (ubicacion ? " con tu ubicación" : "") + ". Si puedes, quédate con " + ficha.nombre + " hasta que te contacten.");
   aviso.scrollIntoView({ behavior: "smooth" });
 });

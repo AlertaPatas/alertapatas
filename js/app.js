@@ -56,7 +56,7 @@ function cerrarInfo(id) {
 
   Cómo se usa:
   · Todos los <form> se vigilan solos: en cuanto la persona escribe, marca una casilla
-    o pulsa un botón de dentro (p. ej. 🌍/🔒), el formulario queda «con cambios».
+    o pulsa un botón de dentro (p. ej./), el formulario queda «con cambios».
   · En el HTML:
       data-sin-aviso      en un <form>: no vigilarlo (p. ej. el de entrar con tu contraseña).
       data-sin-cambios    en un botón de un formulario: pulsarlo no cuenta como cambio.
@@ -104,7 +104,7 @@ document.addEventListener("input", alCambiarCampo, true);
 document.addEventListener("change", alCambiarCampo, true);
 document.addEventListener("reset", (e) => cambiosGuardados(e.target), true);
 
-// 2. Pulsar un botón de dentro de un formulario que cambia algo (🌍/🔒, quitar foto, añadir dato…)
+// 2. Pulsar un botón de dentro de un formulario que cambia algo (, quitar foto, añadir dato…)
 document.addEventListener("click", (e) => {
   if (!e.isTrusted || !e.target.closest) return;
   const boton = e.target.closest("button");
@@ -124,7 +124,7 @@ function ventanaSinGuardar() {
   ventana.innerHTML =
     '<div class="formulario">' +
       '<button type="button" value="seguir" class="ventana__cerrar" aria-label="Seguir editando" title="Seguir editando">✕</button>' +
-      "<h2>✋ Tienes cambios sin guardar</h2>" +
+      "<h2>Tienes cambios sin guardar</h2>" +
       "<p>Si sales sin guardar, se perderán.</p>" +
       '<div class="botones">' +
         '<button type="button" value="guardar" class="boton boton--pequeno">Guardar y continuar</button>' +

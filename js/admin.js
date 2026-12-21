@@ -361,7 +361,7 @@ function filaAjuste(a) {
     a.valor = redondear(valor);
     general.entrada.value = a.valor.toFixed(a.decimales || 0);
     if (doble) { a.valor_gratis = redondear(valorGratis); gratis.entrada.value = a.valor_gratis.toFixed(a.decimales || 0); }
-    mostrarAviso(aviso, "✅ Guardado: «" + a.nombre + "» ahora es " +
+    mostrarAviso(aviso, "Guardado: «" + a.nombre + "» ahora es " +
       (doble ? conDecimales(a, a.valor_gratis) + " gratis y " + conDecimales(a, a.valor) + " con suscripción."
              : conDecimales(a, a.valor) + "."));
   });
@@ -407,7 +407,7 @@ function pintarCuentas() {
   const fecha = (f) => f ? new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "Nunca";
   const siNo = (b) => (b ? "Sí" : "–");
   const columnas = [
-    ["Email", (c) => c.email + (c.es_admin ? " ⚙️" : "")],
+    ["Email", (c) => c.email + (c.es_admin ? "" : "")],
     ["Nombre", (c) => c.nombre || "–"],
     ["Alta", (c) => fecha(c.alta)],
     ["Último acceso", (c) => fecha(c.ultimo_acceso)],

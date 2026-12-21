@@ -52,7 +52,7 @@ function pasosDelPlan() {
         ponerMarca(CONTACTO_YA_GUARDADO);
         if (movil) { location.href = "/alertapatas.vcf"; actualizarPlan(); return; }
         try { await navigator.clipboard.writeText("alertas@alertapatas.es"); } catch (e) { /* lo dice el mensaje */ }
-        mostrarAviso(aviso, "📋 Copiado. Añade alertas@alertapatas.es a los contactos de tu correo.");
+        mostrarAviso(aviso, "Copiado. Añade alertas@alertapatas.es a los contactos de tu correo.");
         actualizarPlan();
       } },
   ];

@@ -132,5 +132,5 @@ document.getElementById("asistente-tarjeta").addEventListener("click", () => {
 });
 document.getElementById("asistente-terminar").addEventListener("click", () => {
   cerrarAsistente();
-  mostrarAviso(aviso, "¡Bien hecho! 🎉 Tu plan ya está en marcha. Aquí ves lo que falta.");
+  mostrarAviso(aviso, "¡Bien hecho! Tu plan ya está en marcha. Aquí ves lo que falta.");
 });
