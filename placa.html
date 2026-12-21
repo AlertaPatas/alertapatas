@@ -81,13 +81,14 @@
         <!-- Formulario de aviso -->
         <form id="form-encontrado" class="formulario" hidden>
           <h2>Avisa a su familia</h2>
-          <p class="grupo__nota">Todo es opcional. Cuanta más información, antes se reencontrarán.</p>
+          <p id="nota-opcional" class="grupo__nota">Todo es opcional. Cuanta más información, antes se reencontrarán.</p>
           <label>Mensaje
             <textarea name="mensaje" rows="3" maxlength="1000" placeholder="Ej.: Está conmigo en la puerta del supermercado, está bien."></textarea>
           </label>
-          <label>Tu teléfono, para que te puedan llamar
+          <label>Tu móvil, para que su familia te llame o te escriba por WhatsApp
             <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
           </label>
+          <p id="nota-telefono" class="grupo__nota" hidden>Déjalo, por favor: es la forma más rápida de que su familia te encuentre.</p>
           <label class="opcion interruptor">
             <input type="checkbox" name="ubicacion" checked>
             <span><strong>Compartir mi ubicación</strong> para que sepan dónde está. Tu móvil te pedirá permiso.</span>

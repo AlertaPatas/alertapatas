@@ -55,6 +55,14 @@ function pintar() {
     if (ficha.zona) pintarZona(ficha.zona);
   }
 
+  // Sin teléfono de la familia (enlace compartido, o no quiere enseñarlo): el móvil de quien
+  // la encuentra es la forma más rápida de que contacten. Se pide (solo si está en búsqueda).
+  if (!ficha.telefono && ficha.modo_perdida) {
+    form.telefono.required = true;
+    document.getElementById("nota-telefono").hidden = false;
+    document.getElementById("nota-opcional").textContent = "Cuanta más información, antes se reencontrarán.";
+  }
+
   // Teléfono del dueño (solo si lo permite)
   if (ficha.telefono) {
     document.getElementById("contacto-directo").hidden = false;
@@ -165,6 +173,11 @@ document.getElementById("boton-encontrado").addEventListener("click", () => {
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const movil = form.telefono.value.trim();
+  if (movil && !telefonoParaWhatsApp(movil)) {   // js/conexion.js
+    form.telefono.focus();
+    return mostrarAviso(aviso, "Revisa tu móvil: parece que le falta algún número.", "error");
+  }
   const boton = form.querySelector("button[type=submit]");
   boton.disabled = true;
   boton.textContent = form.ubicacion.checked ? "Buscando tu ubicación…" : "Enviando…";

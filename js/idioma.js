@@ -308,6 +308,10 @@
     "Se busca desde hoy": "Missing since today",
     "Se busca desde ayer": "Missing since yesterday",
     "Ahora mismo se busca 1 mascota. Si la reconoces, toca su foto y avisa a su familia.": "1 pet is missing right now. If you recognise them, tap their photo and let their family know.",
+    "Tu móvil, para que su familia te llame o te escriba por WhatsApp": "Your mobile, so their family can call you or message you on WhatsApp",
+    "Déjalo, por favor: es la forma más rápida de que su familia te encuentre.": "Please leave it: it's the fastest way for their family to reach you.",
+    "Revisa tu móvil: parece que le falta algún número.": "Check your mobile number: it seems to be missing a digit.",
+    "Cuanta más información, antes se reencontrarán.": "The more information, the sooner they'll be reunited.",
     // Productos físicos (activar) y placa para puerta con QR
     "Guardar cambios": "Save changes",
     "Aún no tienes teléfono guardado": "You haven't saved a phone number yet",
