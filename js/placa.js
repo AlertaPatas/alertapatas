@@ -19,7 +19,8 @@ async function empezar() {
   const { data, error } = await bd.rpc("ver_placa", { p_codigo: codigo });
   document.getElementById("cargando").hidden = true;
   if (error || !data) {
-    document.getElementById("no-existe").hidden = false;
+    const caja = document.getElementById("no-existe");
+    if (!(await mostrarSinActivar(codigo, caja))) caja.hidden = false;
     return;
   }
   ficha = data;

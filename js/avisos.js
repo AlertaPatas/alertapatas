@@ -11,13 +11,16 @@ let avisos = [];
 // Si el aviso es de una mascota de otra persona (eres de confianza), se dice de quién es
 const deQuien = (a) => a.propietario_id === usuarioId || !a.propietarios ? "" : " (de " + a.propietarios.nombre + ")";
 // Icono de línea de cada tipo de alerta (estilos.css, «ICONOS DE LÍNEA»)
-const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambulancia", confianza_baja: "personas" };
+const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambulancia", confianza_baja: "personas", casa: "casa" };
 const TEXTO_AVISO = {
   encontrada: (a) => "Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   accidente: (a) => a.propietario_id === usuarioId
-    ? "Alguien ha usado tu tarjeta: tus contactos de confianza ya han recibido la alerta"
+    ? "Alguien ha usado tu tarjeta de emergencia: tus contactos de confianza ya han recibido la alerta"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
+  casa: (a) => a.propietario_id === usuarioId
+    ? "Alguien ha escaneado la placa de tu puerta: puede pasar algo en casa"
+    : "Puede pasar algo en casa de " + (a.propietarios ? a.propietarios.nombre : "alguien que confía en ti"),
   // En "mensaje" va el nombre del contacto de confianza
   confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
     (a.mascotas ? a.mascotas.nombre : "tu mascota") + ". Elige a otra persona",
@@ -70,7 +73,7 @@ function pintarAvisos() {
 // La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
 function tarjetaDeAviso(a) {
   const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
-    (a.tipo === "accidente" ? " aviso-item--urgente" : ""));
+    (a.tipo === "accidente" || a.tipo === "casa" ? " aviso-item--urgente" : ""));
   // Cabecera: título del aviso, la etiqueta NUEVO y el icono (borrar) a la derecha
   const cabecera = crear("div", "aviso-item__cabecera");
   cabecera.append(crear("h3", "i i-" + (ICONO_AVISO[a.tipo] || "campana"), TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Alerta"));

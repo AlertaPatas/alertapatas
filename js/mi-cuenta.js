@@ -23,6 +23,7 @@ const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "
   "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "telefono_en_placa"];
 // (El modo búsqueda y su mensaje no están en la ficha: se activan con «Se ha perdido» en la lista)
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
+let codigoCartel = null, cartelQr = "avisar";   // QR de la placa para puerta y qué enseña
 
 // Quién ve cada dato si el usuario no lo cambia.
 // "todos" = cualquiera que escanee la placa · "confianza" = solo contactos de confianza
@@ -99,11 +100,15 @@ async function empezar() {
 
 // ---------- 2. TUS DATOS ----------
 async function cargarPerfil() {
-  const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min").eq("id", usuarioId).single();
+  const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr").eq("id", usuarioId).single();
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   formPerfil.nombre.value = data.nombre || "";
   formPerfil.telefono.value = data.telefono || "";
   codigoTarjeta = data.codigo_tarjeta;
+  codigoCartel = data.codigo_cartel;
+  cartelQr = data.cartel_qr || "avisar";
+  const opcionQr = document.querySelector('#opciones-cartel-qr input[value="' + cartelQr + '"]');
+  if (opcionQr) opcionQr.checked = true;
   if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);   // js/confianza.js
   cambiosGuardados(formPerfil);   // recién cargados de la base de datos: sin cambios (js/app.js)
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + "";
@@ -1036,7 +1041,23 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
 });
 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
-document.getElementById("boton-pdf-puerta").addEventListener("click", () => pdfCartelPuerta(mascotas));
+document.getElementById("boton-pdf-puerta").addEventListener("click", () =>
+  pdfCartelPuerta(mascotas, cartelQr === "ninguno" || !codigoCartel ? null : DOMINIO + "/c/" + codigoCartel));
+
+// ¿La placa para puerta lleva QR y qué enseña? Se guarda al tocar (sin botón Guardar)
+document.querySelectorAll('#opciones-cartel-qr input').forEach((input) => {
+  input.addEventListener("change", async () => {
+    const antes = cartelQr;
+    const { error } = await bd.from("propietarios").update({ cartel_qr: input.value }).eq("id", usuarioId);
+    if (error) {
+      document.querySelector('#opciones-cartel-qr input[value="' + antes + '"]').checked = true;
+      return mostrarAviso(aviso, traducirError(error), "error");
+    }
+    cartelQr = input.value;
+    const reimprimir = (antes === "ninguno") !== (cartelQr === "ninguno");
+    mostrarAviso(aviso, "Guardado." + (reimprimir ? " Descarga la placa para puerta otra vez e imprímela: ahora " + (cartelQr === "ninguno" ? "sale sin QR." : "lleva QR.") : ""));
+  });
+});
 document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjetaYLlavero(codigoTarjeta, formPerfil.nombre.value.trim()));
 
 // ---------- SESIÓN CADUCADA ----------

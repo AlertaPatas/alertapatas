@@ -2,7 +2,7 @@
 // Está aparte de index.ts para poder probarlo sin conexión.
 
 export type Aviso = {
-  tipo: "encontrada" | "accidente" | "escaneo";
+  tipo: "encontrada" | "accidente" | "escaneo" | "casa";
   mensaje: string | null;
   lugar: string | null;
   telefono: string | null;
@@ -39,6 +39,14 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
       ? "Alguien ha escaneado tu tarjeta de AlertaPatas y ha avisado a tus contactos de confianza."
       : "Alguien ha escaneado la tarjeta de AlertaPatas de " + dueno +
         " para avisar de que le ha pasado algo. Sus mascotas pueden necesitar que alguien las cuide.";
+  } else if (aviso.tipo === "casa") {
+    asunto = paraPropietario
+      ? "🚨 Alguien ha escaneado la placa de tu puerta"
+      : "🚨 Alerta urgente: puede haber una emergencia en casa de " + dueno;
+    titulo = paraPropietario ? "Alguien ha escaneado la placa de tu puerta" : "Puede haber una emergencia en casa de " + dueno;
+    intro = paraPropietario
+      ? "Alguien ha escaneado la placa para puerta de tu casa y ha avisado a tu familia. Tus contactos de confianza también tienen la alerta."
+      : "Alguien ha escaneado la placa para puerta de " + dueno + " para avisar de que puede haber una emergencia en su casa. Sus mascotas pueden necesitar ayuda.";
   } else {
     asunto = paraPropietario
       ? "🐾 ¡Alguien ha encontrado a " + nombre + "!"
@@ -62,7 +70,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario }:
   }
   filas.push(fila("🕒", "Cuándo", hora(aviso.creado_en)));
 
-  const urgente = aviso.tipo === "accidente";
+  const urgente = aviso.tipo === "accidente" || aviso.tipo === "casa";
   const html = emailHtml({
     preencabezado: intro,
     pegatina: urgente ? "🚨 Alerta urgente" : "🐾 ¡Buenas noticias!",

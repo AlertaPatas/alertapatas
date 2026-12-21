@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
   const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min())
-    .in("tipo", ["encontrada", "accidente", "confianza_baja"])
+    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa"])
     .select("*").maybeSingle();
   if (error) {
     console.error("No se pudo leer el aviso:", error.message);
@@ -215,6 +215,20 @@ Deno.serve(async (req) => {
     const { data: otros } = await bd.from("mascota_propietarios").select("usuario_id").eq("mascota_id", aviso.mascota_id);
     for (const o of otros ?? []) {
       destinatarios.push({ email: await emailDeUsuario(o.usuario_id), usuarioId: o.usuario_id, paraPropietario: true });
+    }
+  }
+
+  // Alerta de la placa para puerta (SQL 22): urgente, a todos los contactos a la vez
+  if (aviso.tipo === "casa") {
+    const { data: personas } = await bd.from("personas_confianza")
+      .select("email, usuario_id, confianza_mascotas!inner(mascota_id)")
+      .eq("propietario_id", aviso.propietario_id).eq("estado", "aceptada");
+    for (const p of personas ?? []) {
+      const email = (await emailDeUsuario(p.usuario_id)) || p.email;
+      const repetida = destinatarios.some((d) =>
+        (p.usuario_id && d.usuarioId === p.usuario_id) ||
+        (email && d.email && d.email.toLowerCase() === email.toLowerCase()));
+      if (!repetida) destinatarios.push({ email, usuarioId: p.usuario_id ?? null, paraPropietario: false });
     }
   }
 

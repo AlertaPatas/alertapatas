@@ -20,6 +20,9 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     cuerpo = paraPropietario
       ? "Tus contactos de confianza ya tienen la alerta."
       : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";
+  } else if (aviso.tipo === "casa") {
+    titulo = paraPropietario ? "🚨 Han escaneado la placa de tu puerta" : "🚨 Emergencia en casa de " + dueno;
+    cuerpo = aviso.mensaje || "Toca para ver la alerta.";
   } else if (aviso.tipo === "confianza_baja") {
     titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " + nombre;
     cuerpo = "Toca para elegir a otra persona.";

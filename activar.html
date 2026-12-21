@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!--
+  activar.html?c=CODIGO: activar un producto físico de la Colección AlertaPatas
+  (placa para mascota, tarjeta de emergencia o placa para puerta) que ha llegado sin dueño.
+  Hay que entrar en la cuenta. Si es una placa, se elige qué mascota la lleva.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlertaPatas · Activar</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
+  <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <!-- App instalable: icono, colores y archivo de instalación -->
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlertaPatas">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <main class="pagina-simple centrado">
+    <div class="contenedor contenedor--estrecho">
+      <p class="icono-grande i i-solo i-llave" aria-hidden="true"></p>
+      <h1 id="titulo">Cargando…</h1>
+      <p id="texto" class="texto-suave"></p>
+      <p id="aviso" class="aviso" hidden></p>
+
+      <div id="sin-cuenta" class="botones botones--centro" hidden>
+        <a id="enlace-entrar" class="boton boton--grande">Entrar para activarla</a>
+        <a id="enlace-registro" class="boton boton--secundario">Crear mi cuenta gratis</a>
+      </div>
+
+      <form id="form-activar" class="formulario" hidden>
+        <fieldset id="elegir-mascota" class="elegir" hidden>
+          <legend>¿Quién va a llevar esta placa?</legend>
+          <div id="lista-mascotas" class="elegir__lista"></div>
+          <p id="sin-mascotas" class="grupo__nota" hidden>Aún no tienes mascotas en tu cuenta.
+            <a href="mi-cuenta.html">Añade la primera</a> y vuelve a escanear la placa.</p>
+        </fieldset>
+        <button type="submit" id="boton-activar" class="boton boton--grande">Activarla</button>
+      </form>
+
+      <div id="hecho" class="botones botones--centro" hidden>
+        <a href="mi-cuenta.html" class="boton">Ir a mi cuenta</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script src="js/especies.js"></script>
+  <script>
+    const aviso = document.getElementById("aviso");
+    const codigo = (new URLSearchParams(location.search).get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+    const form = document.getElementById("form-activar");
+    const NOMBRES = { placa: "tu placa para mascota", tarjeta: "tu tarjeta de emergencia", cartel: "tu placa para puerta" };
+    const QUE_HACE = {
+      placa: "Quien encuentre a tu mascota podrá avisarte al escanearla.",
+      tarjeta: "Si te pasa algo, quien la escanee podrá avisar a tus contactos de confianza.",
+      cartel: "Si pasa algo en casa, quien la escanee podrá avisar a tu familia y a tus contactos de confianza.",
+    };
+    let tipo = null;
+
+    function poner(titulo, texto) {
+      document.getElementById("titulo").textContent = titulo;
+      document.getElementById("texto").textContent = texto;
+    }
+
+    async function empezar() {
+      const { data } = await bd.rpc("estado_codigo", { p_codigo: codigo });
+      if (!data) return poner("Código no encontrado", "Revisa que has escaneado el QR del producto o escribe a hola@alertapatas.es.");
+      tipo = data.tipo;
+      if (data.activado) return poner("Ya está activada", "Este producto ya funciona. Si es tuyo, lo verás en tu cuenta.");
+      poner("Activa " + NOMBRES[tipo], QUE_HACE[tipo]);
+
+      const { data: sesion } = await bd.auth.getSession();
+      if (!sesion.session) {
+        const volver = encodeURIComponent("activar.html?c=" + codigo);
+        document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
+        document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
+        document.getElementById("sin-cuenta").hidden = false;
+        return;
+      }
+      form.hidden = false;
+      if (tipo === "placa") await pintarMascotas(sesion.session.user.id);
+    }
+
+    async function pintarMascotas(yo) {
+      // Mis mascotas y las que comparto con mi familia (las ve por RLS)
+      const { data: mascotas } = await bd.from("mascotas").select("id, nombre, especie").order("creado_en");
+      document.getElementById("elegir-mascota").hidden = false;
+      const lista = document.getElementById("lista-mascotas");
+      (mascotas || []).forEach((m, i) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio"; input.name = "mascota"; input.value = m.id; input.required = true;
+        if (mascotas.length === 1) input.checked = true;
+        const span = document.createElement("span");
+        span.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
+        label.append(input, span);
+        lista.append(label);
+      });
+      if (!mascotas || !mascotas.length) {
+        document.getElementById("sin-mascotas").hidden = false;
+        document.getElementById("boton-activar").hidden = true;
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boton = document.getElementById("boton-activar");
+      boton.disabled = true;
+      const mascota = form.mascota ? (form.querySelector("input[name=mascota]:checked") || {}).value : null;
+      const { error } = await bd.rpc("activar_codigo", { p_codigo: codigo, p_mascota: mascota || null });
+      boton.disabled = false;
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      cambiosGuardados(form);   // (js/app.js)
+      form.hidden = true;
+      const nombre = mascota ? form.querySelector("input[name=mascota]:checked").nextElementSibling.textContent.replace(/^\S+ /, "") : "";
+      poner("¡Lista!", tipo === "placa" ? "La placa ya es de " + nombre + ". Pruébala: escanéala con el móvil."
+        : "Ya funciona. Pruébala: escanéala con el móvil.");
+      document.getElementById("hecho").hidden = false;
+    });
+
+    empezar();
+  </script>
+  <script src="/js/idioma.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

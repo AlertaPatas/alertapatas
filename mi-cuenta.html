@@ -201,6 +201,23 @@
             <button type="button" id="boton-pdf-plan" class="boton boton--pequeno boton--secundario i i-documento">Plan de emergencia completo (PDF)</button>
           </div>
           <div class="botones" id="botones-placas"></div>
+        </section>
+
+        <!-- ========== PLACA PARA PUERTA: ¿lleva QR y qué enseña? (js/mi-cuenta.js) ========== -->
+        <section class="bloque" id="bloque-puerta">
+          <h2>Placa para puerta</h2>
+          <fieldset class="elegir" id="opciones-cartel-qr">
+            <legend>¿Quieres que lleve un código QR?</legend>
+            <div class="elegir__lista">
+            <label><input type="radio" name="cartel_qr" value="ninguno">
+              <span><strong>No</strong><br><span class="texto-suave">Solo el aviso de que aquí viven mascotas.</span></span></label>
+            <label><input type="radio" name="cartel_qr" value="avisar">
+              <span><strong>Sí, para que puedan avisarme</strong><br><span class="texto-suave">Quien lo escanee solo ve el botón «Avisar a su familia».</span></span></label>
+            <label><input type="radio" name="cartel_qr" value="cuidados">
+              <span><strong>Sí, y que vean cómo cuidarlas</strong><br><span class="texto-suave">Además, ve los cuidados que has marcado como visibles para todos.</span></span></label>
+            </div>
+          </fieldset>
+          <p class="grupo__nota nota-visible">Entre las dos opciones con QR puedes cambiar cuando quieras sin volver a imprimir. Nunca se enseña tu dirección ni tu nombre.</p>
           <div class="botones">
             <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario i i-casa">Placa para puerta (PDF)</button>
           </div>

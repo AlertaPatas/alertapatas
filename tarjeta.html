@@ -105,7 +105,8 @@
       const { data, error } = await bd.rpc("ver_tarjeta", { p_codigo: codigo });
       document.getElementById("cargando").hidden = true;
       if (error || !data) {
-        document.getElementById("no-existe").hidden = false;
+        const caja = document.getElementById("no-existe");
+        if (!(await mostrarSinActivar(codigo, caja))) caja.hidden = false;
         return;
       }
       document.getElementById("contenido").hidden = false;

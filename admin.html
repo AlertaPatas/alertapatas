@@ -69,6 +69,28 @@
         <input type="search" id="cuentas-buscar" class="admin-buscar" placeholder="Buscar por email o nombre" aria-label="Buscar cuentas" hidden>
         <div class="admin-tabla__scroll admin-cuentas" id="cuentas"></div>
 
+        <!-- ===== CÓDIGOS PARA FABRICAR (Colección AlertaPatas) ===== -->
+        <h2 class="admin-titulo">Códigos para fabricar</h2>
+        <p class="grupo__nota">Cada producto físico lleva un código que aún no es de nadie. Su dueño lo activa
+          al escanearlo por primera vez. Genera los que vayas a fabricar y descarga la lista con las direcciones de los QR.</p>
+        <form id="form-codigos" class="formulario formulario--compacto" data-sin-aviso>
+          <label>Producto
+            <select name="tipo">
+              <option value="placa">Placa para mascota</option>
+              <option value="tarjeta">Tarjeta y llavero de emergencia</option>
+              <option value="cartel">Placa para puerta</option>
+            </select>
+          </label>
+          <label>Cuántos
+            <input type="number" name="cantidad" min="1" max="1000" value="10" required>
+          </label>
+          <label>Nombre del lote (opcional)
+            <input type="text" name="lote" maxlength="60" placeholder="Ej.: Pedido enero 2027">
+          </label>
+          <button type="submit" class="boton">Generar y descargar (CSV)</button>
+        </form>
+        <p id="aviso-codigos" class="aviso" hidden></p>
+
         <!-- ===== AJUSTES ===== -->
         <h2 class="admin-titulo">Ajustes</h2>
         <p class="grupo__nota">Los cambios valen al momento para toda la web, sin publicar nada.

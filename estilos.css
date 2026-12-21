@@ -1218,6 +1218,17 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .alerta-mascota h3 { margin-top: 0; }
 #cuidados > h2 { margin-top: 28px; }
 
+/* ========== ELEGIR UNA OPCIÓN (activar.html, placa para puerta en Ajustes) ========== */
+.elegir { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; text-align: left; }
+.elegir legend { font-weight: 700; font-size: 1.05rem; padding: 0; margin-bottom: 10px; }
+.elegir__lista { display: grid; gap: 8px; width: 100%; }
+.elegir__lista label, .formulario .elegir__lista label { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; min-height: 48px;
+  background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: 14px; cursor: pointer; font-weight: 400; }
+.elegir__lista label:has(input:checked) { border-color: var(--principal); box-shadow: 0 0 0 1px var(--principal); }
+.elegir__lista input, .formulario .elegir__lista label > input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--principal); }
+.elegir__lista .texto-suave { font-size: 0.95rem; }
+#lista-cuidados dl + h3 { margin-top: 24px; }
+
 /* =====================================================================
    ESTILO 2026 (inspirado en Apple) · elegido por Jon el 21-dic
    Va al final para mandar sobre el estilo "Pegatina" de arriba:

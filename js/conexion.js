@@ -62,7 +62,9 @@ function traducirError(error) {
   if (m.includes("ALERTA_CADUCADA")) return "Esta alerta tiene más de 3 días y ya no se puede responder.";
   if (m.includes("ALERTA_RESUELTA")) return "Esta alerta ya está resuelta. ¡Gracias!";
   if (m.includes("YA_HAS_RESPONDIDO")) return "Ya habías respondido a esta alerta.";
-  if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
+  if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA") || m.includes("CARTEL_NO_VALIDO") || m.includes("CODIGO_NO_VALIDO")) return "Este código no existe o ya no está activo.";
+  if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
+  if (m.includes("ELIGE_MASCOTA")) return "Elige qué mascota va a llevar esta placa.";
   if (m.includes("JWT expired") || m.includes("permission denied for table"))
     return "Tu sesión se ha cerrado. Vuelve a entrar y prueba otra vez (lo que ya tenías guardado sigue ahí).";
   if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
@@ -131,4 +133,34 @@ function desdeCuando(fecha) {
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;
   return "desde hace " + horas + " h" + (resto ? " y " + resto + " min" : "");
+}
+
+// Productos físicos (placa, tarjeta o placa para puerta) que salen de fábrica sin dueño:
+// si el código existe pero aún no está activado, cambia el recuadro «no existe» por
+// «aún no está activada» con el botón para activarla. Devuelve true si era el caso.
+async function mostrarSinActivar(codigo, cajaNoExiste) {
+  const { data } = await bd.rpc("estado_codigo", { p_codigo: codigo });
+  if (!data || data.activado) return false;
+  const nombres = { placa: "Esta placa", tarjeta: "Esta tarjeta de emergencia", cartel: "Esta placa para puerta" };
+  const emergencia = cajaNoExiste.querySelector(".emergencia");   // el «Llamar al 112» se queda
+  cajaNoExiste.innerHTML = "";
+  const icono = document.createElement("p");
+  icono.className = "icono-grande i i-solo i-llave";
+  icono.setAttribute("aria-hidden", "true");
+  const h1 = document.createElement("h1");
+  h1.textContent = (nombres[data.tipo] || "Este producto") + " aún no está activada";
+  const p = document.createElement("p");
+  p.className = "texto-suave";
+  p.textContent = "Si es tuya, actívala en un minuto: entra en tu cuenta y listo.";
+  const botones = document.createElement("div");
+  botones.className = "botones botones--centro";
+  const a = document.createElement("a");
+  a.className = "boton boton--grande";
+  a.href = "/activar.html?c=" + encodeURIComponent(codigo);
+  a.textContent = "Activarla";
+  botones.append(a);
+  cajaNoExiste.append(icono, h1, p, botones);
+  if (emergencia) cajaNoExiste.append(emergencia);
+  cajaNoExiste.hidden = false;
+  return true;
 }

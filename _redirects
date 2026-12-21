@@ -1,7 +1,9 @@
 # Reglas de Cloudflare Pages: qué página se abre para cada dirección
 # alertapatas.es/p/CODIGO → la página de la placa de una mascota
 # alertapatas.es/t/CODIGO → la página de la tarjeta de un propietario
+# alertapatas.es/c/CODIGO → la página de la placa para puerta (la de casa)
 # (Se pone /placa sin ".html" porque Cloudflare quita el ".html" de las direcciones;
 #  si lo pusiéramos, la dirección cambiaría y se perdería el CÓDIGO.)
 /p/*   /placa     200
 /t/*   /tarjeta   200
+/c/*   /cartel    200
