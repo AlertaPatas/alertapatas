@@ -147,7 +147,7 @@
     // Giro a «plan de emergencia» (portada y preguntas frecuentes)
     "Así funciona": "How it works",
     "Elige una situación:": "Choose a situation:",
-    "Prepara gratis su plan de emergencia en 5 minutos: quién la cuidaría y qué necesita. Si te pasa algo, tu tarjeta de emergencia avisa a quien tú elijas.": "Set up their emergency plan for free in 5 minutes: who would look after them and what they need. If something happens to you, your emergency card alerts the people you choose.",
+    "Prepara gratis su plan de emergencia en 5 minutos: quién la cuidaría y qué necesita. Tu tarjeta de emergencia avisa a quien tú elijas.": "Set up their emergency plan for free in 5 minutes: who would look after them and what they need. Your emergency card alerts the people you choose.",
     "Lua está sola en casa. Toca para ver qué necesita.": "Lua is home alone. Tap to see what Lua needs.",
     "Han escaneado su tarjeta de emergencia. Lua está sola en casa.": "Someone scanned their emergency card. Lua is home alone.",
     "Empieza hoy: en 5 minutos lo tienes listo": "Start today: it's ready in 5 minutes",
