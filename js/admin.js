@@ -361,7 +361,7 @@ function filaAjuste(a) {
     a.valor = redondear(valor);
     general.entrada.value = a.valor.toFixed(a.decimales || 0);
     if (doble) { a.valor_gratis = redondear(valorGratis); gratis.entrada.value = a.valor_gratis.toFixed(a.decimales || 0); }
-    mostrarAviso(aviso, "✅ Guardado: «" + a.nombre + "» ahora es " +
+    mostrarAviso(aviso, "Guardado: «" + a.nombre + "» ahora es " +
       (doble ? conDecimales(a, a.valor_gratis) + " gratis y " + conDecimales(a, a.valor) + " con suscripción."
              : conDecimales(a, a.valor) + "."));
   });
@@ -407,7 +407,7 @@ function pintarCuentas() {
   const fecha = (f) => f ? new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "Nunca";
   const siNo = (b) => (b ? "Sí" : "–");
   const columnas = [
-    ["Email", (c) => c.email + (c.es_admin ? " ⚙️" : "")],
+    ["Email", (c) => c.email + (c.es_admin ? "" : "")],
     ["Nombre", (c) => c.nombre || "–"],
     ["Alta", (c) => fecha(c.alta)],
     ["Último acceso", (c) => fecha(c.ultimo_acceso)],
@@ -429,3 +429,25 @@ function pintarCuentas() {
   });
   document.getElementById("cuentas").replaceChildren(lista.length ? tabla : "");
 }
+
+// ---------- CÓDIGOS PARA FABRICAR ----------
+// Crea códigos sin dueño y descarga un CSV (se abre con Excel o Numbers) con la dirección de cada QR.
+const RUTA_QR = { placa: "p", tarjeta: "t", cartel: "c" };
+document.getElementById("form-codigos").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget, boton = f.querySelector("button");
+  const avisoCodigos = document.getElementById("aviso-codigos");
+  const tipo = f.tipo.value, cantidad = Number(f.cantidad.value), lote = f.lote.value.trim();
+  boton.disabled = true;
+  const { data, error } = await bd.rpc("admin_generar_codigos", { p_tipo: tipo, p_cantidad: cantidad, p_lote: lote });
+  boton.disabled = false;
+  if (error) return mostrarAviso(avisoCodigos, traducirError(error), "error");
+  const filas = [["codigo", "producto", "lote", "direccion_qr"]].concat(
+    data.map((c) => [c, tipo, lote, "https://alertapatas.es/" + RUTA_QR[tipo] + "/" + c]));
+  const csv = filas.map((fila) => fila.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  enlace.download = "codigos-" + tipo + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+  enlace.click();
+  mostrarAviso(avisoCodigos, data.length + " códigos creados y descargados.");
+});

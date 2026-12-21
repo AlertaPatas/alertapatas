@@ -1,7 +1,7 @@
 /*
   portada.js: la demo «Míralo funcionar» de la página de inicio.
 
-  · Al tocar una pestaña (Se pierde, Te pasa algo, Emergencia en casa)
+  · Al tocar una pestaña (Te pasa algo, Se pierde, Emergencia en casa)
     se enseña su móvil y sus pasos.
   · Si la persona no toca nada, las pestañas van pasando solas cada 3,5 s,
     pero solo mientras la demo se ve en la pantalla.
@@ -48,7 +48,7 @@
     });
   });
 
-  // Solo pasan solas mientras se ven (así la persona empieza siempre por «Se pierde»)
+  // Solo pasan solas mientras se ven (así la persona empieza siempre por «Te pasa algo a ti»)
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entradas) => {
       visible = entradas[0].isIntersecting;

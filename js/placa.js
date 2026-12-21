@@ -10,7 +10,7 @@ let ficha = null;
 
 const NOMBRES_DATOS = {
   sexo: "Sexo", raza: "Raza", fecha_nacimiento: "Fecha de nacimiento", senas: "Cómo reconocerme",
-  alergias: "⚠️ Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
+  alergias: "Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
   dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación",
 };
 const SEXOS = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
@@ -19,7 +19,8 @@ async function empezar() {
   const { data, error } = await bd.rpc("ver_placa", { p_codigo: codigo });
   document.getElementById("cargando").hidden = true;
   if (error || !data) {
-    document.getElementById("no-existe").hidden = false;
+    const caja = document.getElementById("no-existe");
+    if (!(await mostrarSinActivar(codigo, caja))) caja.hidden = false;
     return;
   }
   ficha = data;
@@ -54,6 +55,14 @@ function pintar() {
     if (ficha.zona) pintarZona(ficha.zona);
   }
 
+  // Sin teléfono de la familia (enlace compartido, o no quiere enseñarlo): el móvil de quien
+  // la encuentra es la forma más rápida de que contacten. Se pide (solo si está en búsqueda).
+  if (!ficha.telefono && ficha.modo_perdida) {
+    form.telefono.required = true;
+    document.getElementById("nota-telefono").hidden = false;
+    document.getElementById("nota-opcional").textContent = "Cuanta más información, antes se reencontrarán.";
+  }
+
   // Teléfono del dueño (solo si lo permite)
   if (ficha.telefono) {
     document.getElementById("contacto-directo").hidden = false;
@@ -72,7 +81,8 @@ function pintar() {
     if (campo === "veterinario_telefono") {
       const a = document.createElement("a");
       a.href = "tel:" + valor.replace(/[^\d+]/g, "");
-      a.textContent = "📞 " + valor;
+      a.className = "i i-telefono";
+      a.textContent = valor;
       dd.append(a);
     } else {
       dd.textContent = texto;
@@ -109,7 +119,7 @@ async function pintarFotos() {
       document.getElementById("emoji-especie").hidden = true;
       return;
     }
-    // Las imágenes adicionales, debajo, con lo que muestran («💊 Medicina · Apoquel 16 mg»)
+    // Las imágenes adicionales, debajo, con lo que muestran («Medicina · Apoquel 16 mg»)
     const figura = document.createElement("figure");
     figura.className = "foto";
     const img = document.createElement("img");
@@ -150,7 +160,7 @@ async function pintarZona(zona) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
   const circulo = L.circle(centro, { radius: zona.radio_m || 500,
-    color: "#ff5a5f", fillColor: "#ff5a5f", fillOpacity: 0.2, weight: 2 }).addTo(mapa);
+    color: "#e30613", fillColor: "#e30613", fillOpacity: 0.2, weight: 2 }).addTo(mapa);
   mapa.fitBounds(circulo.getBounds(), { padding: [20, 20] });
 }
 
@@ -163,6 +173,11 @@ document.getElementById("boton-encontrado").addEventListener("click", () => {
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const movil = form.telefono.value.trim();
+  if (movil && !telefonoParaWhatsApp(movil)) {   // js/conexion.js
+    form.telefono.focus();
+    return mostrarAviso(aviso, "Revisa tu móvil: parece que le falta algún número.", "error");
+  }
   const boton = form.querySelector("button[type=submit]");
   boton.disabled = true;
   boton.textContent = form.ubicacion.checked ? "Buscando tu ubicación…" : "Enviando…";
@@ -181,7 +196,7 @@ form.addEventListener("submit", async (e) => {
   form.hidden = true;
   document.getElementById("boton-encontrado").hidden = true;
   cambiosGuardados(form);   // enviado (js/app.js)
-  mostrarAviso(aviso, "¡Gracias de corazón! 💛 Su familia ya tiene tu mensaje" +
+  mostrarAviso(aviso, "¡Gracias de corazón! Su familia ya tiene tu mensaje" +
     (ubicacion ? " con tu ubicación" : "") + ". Si puedes, quédate con " + ficha.nombre + " hasta que te contacten.");
   aviso.scrollIntoView({ behavior: "smooth" });
 });

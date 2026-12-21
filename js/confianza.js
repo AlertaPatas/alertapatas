@@ -58,9 +58,9 @@ function crear(etiqueta, clase, texto) {
 // ---------- 1. TUS PERSONAS DE CONFIANZA ----------
 async function cargarPersonas() {
   const { data, error } = await bd.from("personas_confianza")
-    .select("id, nombre, relacion, email, telefono, codigo, estado, confianza_mascotas(mascota_id)")
+    .select("id, nombre, relacion, email, telefono, codigo, estado, orden, confianza_mascotas(mascota_id)")
     .eq("propietario_id", usuarioId)
-    .order("creado_en");
+    .order("orden").order("creado_en");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   personas = data;
   pintarPersonas();
@@ -75,11 +75,14 @@ function pintarPersonas() {
     const tarjeta = crear("article", "persona");
     const cabecera = crear("div", "persona__cabecera");
     const texto = crear("div");
-    texto.append(crear("h3", "", p.nombre));
+    const titulo = crear("h3", "");
+    if (personas.length > 1) titulo.append(crear("span", "persona__orden", String(personas.indexOf(p) + 1)));
+    titulo.append(p.nombre);
+    texto.append(titulo);
     const detalle = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
     if (detalle) texto.append(crear("p", "", detalle));
     const estado = p.estado === "aceptada"
-      ? crear("span", "estado estado--ok", "✅ Aceptada")
+      ? crear("span", "estado estado--ok", "Aceptada")
       : crear("span", "estado", "⏳ Pendiente");
     cabecera.append(texto, estado);
     tarjeta.append(cabecera);
@@ -126,6 +129,28 @@ function pintarPersonas() {
       acciones.append(copiar);
     }
 
+    // Orden del aviso en cadena: subir o bajar en la lista
+    if (personas.length > 1) {
+      const i = personas.indexOf(p);
+      const mover = crear("div", "persona__mover");
+      [["↑", "Avisar antes a " + p.nombre, -1], ["↓", "Avisar después a " + p.nombre, 1]].forEach(([icono, ayuda, paso]) => {
+        const b = crear("button", "boton boton--pequeno boton--secundario", icono);
+        b.type = "button";
+        b.setAttribute("aria-label", ayuda);
+        b.title = ayuda;
+        b.disabled = (paso < 0 && i === 0) || (paso > 0 && i === personas.length - 1);
+        b.addEventListener("click", () => moverPersona(i, i + paso));
+        mover.append(b);
+      });
+      acciones.append(mover);
+    }
+
+    // Cambiar sus datos (nombre, relación, email, teléfono) sin tener que quitarla y volver a invitarla
+    const editar = crear("button", "boton boton--pequeno boton--secundario", "Editar");
+    editar.type = "button";
+    editar.addEventListener("click", () => editarPersona(p, tarjeta));
+    acciones.append(editar);
+
     const quitar = crear("button", "enlace enlace--peligro", "Quitar");
     quitar.type = "button";
     quitar.addEventListener("click", async () => {
@@ -140,6 +165,7 @@ function pintarPersonas() {
     tarjeta.append(acciones);
     lista.append(tarjeta);
   });
+  if (typeof actualizarPlan === "function") actualizarPlan();   // js/plan.js
 }
 
 // Marcar o desmarcar una mascota en la tarjeta de una persona
@@ -163,7 +189,7 @@ async function cambiarMascotaDePersona(p, m, casilla) {
     ? [...(p.confianza_mascotas || []), { mascota_id: m.id }]
     : p.confianza_mascotas.filter((c) => c.mascota_id !== m.id);
   mostrarAviso(aviso, casilla.checked
-    ? p.nombre + " ahora también cuida de " + m.nombre + " ✔"
+    ? p.nombre + " ahora también cuida de " + m.nombre + ""
     : p.nombre + " ya no cuida de " + m.nombre + ".");
 }
 
@@ -217,7 +243,9 @@ async function cargarCuidadas() {
     .neq("propietario_id", usuarioId)
     .order("nombre");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  cuidadas = data;
+  // Las que compartes como propietario no van aquí: están en «Tus mascotas» (SQL 21)
+  const compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : [];
+  cuidadas = data.filter((m) => !compartidas.includes(m.id));
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
   const lista = document.getElementById("lista-cuidadas");
@@ -240,13 +268,13 @@ async function cargarCuidadas() {
     const texto = crear("div");
     texto.append(crear("h3", "", m.nombre));
     texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su familia")));
-    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "🔎 Modo búsqueda"));
+    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "Modo búsqueda"));
     const ver = crear("button", "boton boton--pequeno boton--secundario", "Ver ficha");
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));
     tarjeta.append(icono, texto, ver);
     if (m.modo_perdida) {
-      const compartir = crear("button", "boton boton--pequeno", "📣 Compartir");
+      const compartir = crear("button", "boton boton--pequeno i i-compartir", "Compartir");
       compartir.type = "button";
       compartir.addEventListener("click", () => compartirPerdida(m, true));
       tarjeta.append(compartir);
@@ -346,7 +374,7 @@ async function verFicha(m) {
     const llamar = document.getElementById("boton-llamar-dueno");
     llamar.hidden = !dueno.telefono;
     if (dueno.telefono) {
-      llamar.textContent = "📞 Llamar a " + (dueno.nombre || "su familia");
+      llamar.textContent = "Llamar a " + (dueno.nombre || "su familia");
       llamar.href = "tel:" + dueno.telefono.replace(/[^\d+]/g, "");
     }
     document.getElementById("boton-compartir-ver").onclick = () => compartirPerdida(m, true);
@@ -378,7 +406,7 @@ async function verFicha(m) {
   const fotos = document.getElementById("ver-ficha-fotos");
   fotos.innerHTML = "";
   const enlaces = await enlacesDeFotos((m.fotos || []).map((f) => f.ruta));
-  // Primero la foto de perfil; las imágenes adicionales dicen qué muestran («💊 Medicina · Apoquel 16 mg»)
+  // Primero la foto de perfil; las imágenes adicionales dicen qué muestran («Medicina · Apoquel 16 mg»)
   const perfil = fotoDePerfil(m.fotos);
   const ordenadas = (m.fotos || []).filter((f) => f !== perfil);
   if (perfil) ordenadas.unshift(perfil);
@@ -389,7 +417,7 @@ async function verFicha(m) {
     const img = crear("img");
     img.src = enlaces[f.ruta];
     img.alt = esPerfil ? "Foto de " + m.nombre : f.descripcion || "Foto de " + m.nombre;
-    caja.append(img, crear("figcaption", "", esPerfil ? "⭐ Foto de perfil" : pieDeFoto(f)));
+    caja.append(img, crear("figcaption", "", esPerfil ? "Foto de perfil" : pieDeFoto(f)));
     fotos.append(caja);
   });
 
@@ -398,3 +426,72 @@ async function verFicha(m) {
   document.getElementById("ver-ficha").scrollIntoView({ behavior: "smooth" });
 }
 document.getElementById("boton-cerrar-ver").addEventListener("click", () => mostrarTodo());
+
+// ---------- AVISO EN CADENA (SQL 19): orden de los contactos y tiempo de espera ----------
+// Cambia de sitio dos contactos y guarda el orden nuevo de todos (1, 2, 3…)
+async function moverPersona(desde, hasta) {
+  const [movida] = personas.splice(desde, 1);
+  personas.splice(hasta, 0, movida);
+  pintarPersonas();
+  const cambios = personas.map((p, i) => ({ p, orden: i + 1 })).filter(({ p, orden }) => p.orden !== orden);
+  const resultados = await Promise.all(cambios.map(({ p, orden }) =>
+    bd.from("personas_confianza").update({ orden }).eq("id", p.id)));
+  const fallo = resultados.find((r) => r.error);
+  if (fallo) return mostrarAviso(aviso, traducirError(fallo.error), "error");
+  cambios.forEach(({ p, orden }) => (p.orden = orden));
+}
+
+function mostrarEspera(minutos) {
+  const m = minutos || 15;
+  document.getElementById("espera-cadena").value = String(m);
+  document.querySelectorAll(".espera-minutos").forEach((el) => (el.textContent = m));
+}
+
+document.getElementById("espera-cadena").addEventListener("change", async (e) => {
+  const minutos = Number(e.target.value);
+  const { error } = await bd.from("propietarios").update({ espera_cadena_min: minutos }).eq("id", usuarioId);
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarEspera(minutos);
+  mostrarAviso(aviso, "Guardado. Si un contacto no responde en " + (minutos === 60 ? "1 hora" : minutos + " minutos") + ", avisaremos al siguiente.");
+});
+
+// Formulario dentro de la tarjeta del contacto para cambiar sus datos
+function editarPersona(p, tarjeta) {
+  if (tarjeta.querySelector(".persona__editar")) return;
+  const form = crear("form", "formulario formulario--compacto persona__editar");
+  const campo = (texto, nombre, tipo, max) => {
+    const label = crear("label", "", texto + " ");
+    const input = document.createElement("input");
+    input.type = tipo; input.name = nombre; input.maxLength = max; input.value = p[nombre] || "";
+    if (nombre === "nombre") input.required = true;
+    label.append(input);
+    return label;
+  };
+  form.append(campo("Nombre", "nombre", "text", 80), campo("Relación", "relacion", "text", 60),
+    campo("Email", "email", "email", 120), campo("Teléfono", "telefono", "tel", 30));
+  const botones = crear("div", "botones");
+  const guardar = crear("button", "boton boton--pequeno", "Guardar cambios");
+  guardar.type = "submit";
+  const cancelar = crear("button", "boton boton--pequeno boton--secundario", "Cancelar");
+  cancelar.type = "button";
+  cancelar.dataset.descarta = "";
+  cancelar.addEventListener("click", () => { cambiosGuardados(form); form.remove(); });
+  botones.append(guardar, cancelar);
+  form.append(botones);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    guardar.disabled = true;
+    const datos = {
+      nombre: form.nombre.value.trim(), relacion: form.relacion.value.trim() || null,
+      email: form.email.value.trim() || null, telefono: form.telefono.value.trim() || null,
+    };
+    const { error } = await bd.from("personas_confianza").update(datos).eq("id", p.id);
+    guardar.disabled = false;
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    cambiosGuardados(form);   // js/app.js
+    mostrarAviso(aviso, "Datos de " + datos.nombre + " guardados.");
+    cargarPersonas();
+  });
+  tarjeta.querySelector(".persona__acciones").before(form);
+  form.nombre.focus();
+}

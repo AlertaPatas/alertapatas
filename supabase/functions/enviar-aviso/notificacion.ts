@@ -2,7 +2,7 @@
 // La enseña sw.js. Tocarla abre las Alertas de «Mi cuenta».
 
 type Datos = {
-  aviso: { id: string; tipo: string; mensaje: string | null; lugar: string | null };
+  aviso: { id: string; tipo: string; mensaje: string | null; lugar: string | null; telefono?: string | null };
   mascota: string | null;        // nombre de la mascota
   propietario: string | null;    // nombre del propietario
   paraPropietario: boolean;      // true = para el dueño; false = contacto de confianza
@@ -20,6 +20,12 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     cuerpo = paraPropietario
       ? "Tus contactos de confianza ya tienen la alerta."
       : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";
+  } else if (aviso.tipo === "casa") {
+    titulo = paraPropietario ? "🚨 Han escaneado la placa de tu puerta" : "🚨 Emergencia en casa de " + dueno;
+    cuerpo = aviso.mensaje || "Toca para ver la alerta.";
+  } else if (aviso.tipo === "perdida") {
+    titulo = "🔎 " + nombre + " se ha perdido";
+    cuerpo = paraPropietario ? "Sus contactos de confianza ya lo saben." : dueno + " está buscando a " + nombre + ". Toca para ver la alerta.";
   } else if (aviso.tipo === "confianza_baja") {
     titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " + nombre;
     cuerpo = "Toca para elegir a otra persona.";
@@ -28,6 +34,8 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
       ? "📍 ¡Alguien ha encontrado a " + nombre + "!"
       : "📍 Han encontrado a " + nombre + ", la mascota de " + dueno;
     cuerpo = aviso.mensaje || (aviso.lugar ? "Dónde: " + aviso.lugar : "Toca para ver la alerta.");
+    // Su móvil, delante: al tocar, en Alertas están los botones de llamar y WhatsApp
+    if (aviso.telefono) cuerpo = "Te ha dejado su móvil: " + aviso.telefono + ". " + (aviso.mensaje || "Toca para llamar o escribir.");
   }
 
   return {

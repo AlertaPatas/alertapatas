@@ -30,6 +30,33 @@ async function instalarApp() {
   return outcome === "accepted";
 }
 
+// ---------- Invitaciones: alertapatas.es/?r=CODIGO (js/invitar.js, SQL 23) ----------
+// Se guarda en el aparato para apuntarlo cuando la persona cree su cuenta y entre.
+(function () {
+  const r = new URLSearchParams(location.search).get("r");
+  if (r && /^[A-Za-z0-9]{4,16}$/.test(r)) {
+    try { localStorage.setItem("alertapatas-invitado-por", r.toUpperCase()); } catch (e) { /* sin guardar */ }
+  }
+})();
+
+// ---------- Textos de ejemplo (placeholder) siempre enteros ----------
+// En el móvil, una caja de texto estrecha cortaba el ejemplo. Cada caja grande crece
+// lo justo para que se lea entero (se recalcula al girar el móvil o abrir una ventana).
+function ajustarEjemplos() {
+  document.querySelectorAll("textarea[placeholder]").forEach((caja) => {
+    if (!caja.offsetParent || caja.value) return;   // oculta o ya escrita: nada que hacer
+    caja.style.minHeight = "";
+    caja.value = caja.placeholder;
+    const alto = caja.scrollHeight + (caja.offsetHeight - caja.clientHeight);
+    caja.value = "";
+    if (alto > caja.offsetHeight) caja.style.minHeight = alto + "px";
+  });
+}
+window.addEventListener("load", ajustarEjemplos);
+window.addEventListener("resize", ajustarEjemplos);
+document.addEventListener("toggle", ajustarEjemplos, true);   // desplegables y ventanas que se abren
+document.addEventListener("click", () => setTimeout(ajustarEjemplos, 50));   // apartados que aparecen al tocar
+
 // ---------- Botones ⓘ: enseñan u ocultan una explicación al tocarlos ----------
 // En el HTML: <button class="info" aria-controls="nota-x"> y <p id="nota-x" class="nota-info" hidden>
 document.addEventListener("click", (e) => {
@@ -56,7 +83,7 @@ function cerrarInfo(id) {
 
   Cómo se usa:
   · Todos los <form> se vigilan solos: en cuanto la persona escribe, marca una casilla
-    o pulsa un botón de dentro (p. ej. 🌍/🔒), el formulario queda «con cambios».
+    o pulsa un botón de dentro (p. ej./), el formulario queda «con cambios».
   · En el HTML:
       data-sin-aviso      en un <form>: no vigilarlo (p. ej. el de entrar con tu contraseña).
       data-sin-cambios    en un botón de un formulario: pulsarlo no cuenta como cambio.
@@ -104,7 +131,7 @@ document.addEventListener("input", alCambiarCampo, true);
 document.addEventListener("change", alCambiarCampo, true);
 document.addEventListener("reset", (e) => cambiosGuardados(e.target), true);
 
-// 2. Pulsar un botón de dentro de un formulario que cambia algo (🌍/🔒, quitar foto, añadir dato…)
+// 2. Pulsar un botón de dentro de un formulario que cambia algo (, quitar foto, añadir dato…)
 document.addEventListener("click", (e) => {
   if (!e.isTrusted || !e.target.closest) return;
   const boton = e.target.closest("button");
@@ -124,7 +151,7 @@ function ventanaSinGuardar() {
   ventana.innerHTML =
     '<div class="formulario">' +
       '<button type="button" value="seguir" class="ventana__cerrar" aria-label="Seguir editando" title="Seguir editando">✕</button>' +
-      "<h2>✋ Tienes cambios sin guardar</h2>" +
+      "<h2>Tienes cambios sin guardar</h2>" +
       "<p>Si sales sin guardar, se perderán.</p>" +
       '<div class="botones">' +
         '<button type="button" value="guardar" class="boton boton--pequeno">Guardar y continuar</button>' +

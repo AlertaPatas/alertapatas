@@ -11,15 +11,15 @@
   <title>Invitación · AlertaPatas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
-  <!-- Modo claro/oscuro elegido con el botón ☀️/🌙 (se pone antes de pintar la página) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
   <link rel="stylesheet" href="estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=3">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
   <!-- App instalable: icono, colores y archivo de instalación -->
   <link rel="manifest" href="/manifest.webmanifest?v=3">
-  <meta name="theme-color" content="#fdf3e1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#15131c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
@@ -27,26 +27,43 @@
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella">🐾</span></a>
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
     </div>
   </header>
 
   <main class="pagina-simple centrado">
     <div class="contenedor contenedor--estrecho">
-      <p class="emoji-grande">🤝</p>
+      <p class="icono-grande i i-solo i-comunidad" aria-hidden="true"></p>
       <h1 id="titulo">Cargando invitación…</h1>
       <p id="texto" class="texto-suave"></p>
       <p id="aviso" class="aviso" hidden></p>
 
-      <!-- Si NO ha entrado en su cuenta -->
-      <div id="sin-cuenta" class="botones botones--centro" hidden>
-        <a id="enlace-registro" class="boton">Crear mi cuenta y aceptar</a>
-        <a id="enlace-entrar" class="boton boton--secundario">Ya tengo cuenta</a>
+      <!-- Si NO ha entrado en su cuenta: puede aceptar solo con su email (SQL 20) -->
+      <div id="sin-cuenta" hidden>
+        <form id="form-sin-cuenta" class="formulario">
+          <label for="email-invitado">Tu email, para avisarte si pasa algo</label>
+          <input type="email" id="email-invitado" name="email" required maxlength="120" autocomplete="email">
+          <button type="submit" class="boton">Aceptar</button>
+          <p class="grupo__nota nota-visible">No hace falta crear cuenta. Solo te escribiremos si alguien usa su tarjeta de emergencia.</p>
+        </form>
+        <p class="texto-suave">¿Prefieres tener cuenta? Verás la ficha de sus mascotas siempre y recibirás las alertas en el móvil.</p>
+        <div class="botones botones--centro">
+          <a id="enlace-registro" class="boton boton--secundario">Crear cuenta y aceptar</a>
+          <a id="enlace-entrar" class="enlace">Ya tengo cuenta</a>
+        </div>
       </div>
 
       <!-- Si YA ha entrado -->
       <div id="con-cuenta" class="botones botones--centro" hidden>
         <button id="boton-aceptar" class="boton">Aceptar invitación</button>
+      </div>
+
+      <!-- Aceptada sin cuenta: invitación suave a crearla -->
+      <div id="hecho-sin-cuenta" hidden>
+        <p class="texto-suave">Cuando quieras, crea tu cuenta gratis con este mismo email: verás la ficha de sus mascotas siempre y recibirás las alertas en el móvil.</p>
+        <div class="botones botones--centro">
+          <a href="entrar.html#registro" class="boton boton--secundario">Crear mi cuenta gratis</a>
+        </div>
       </div>
     </div>
   </main>
@@ -68,6 +85,19 @@
       }
       const inv = data[0];
       if (inv.estado !== "pendiente") localStorage.removeItem("invitacion_pendiente");
+      if (inv.estado !== "pendiente" && !inv.con_cuenta) {
+        // La aceptó sin cuenta: si ahora ha entrado, puede unirla a su cuenta
+        const { data: s } = await bd.auth.getSession();
+        document.getElementById("titulo").textContent = "Ya has aceptado esta invitación";
+        document.getElementById("texto").textContent = s.session
+          ? "Únela a tu cuenta para ver siempre la ficha de sus mascotas."
+          : "Si alguien usa la tarjeta de emergencia de " + inv.propietario_nombre + ", te avisaremos por email.";
+        if (s.session) {
+          document.getElementById("boton-aceptar").textContent = "Unir a mi cuenta";
+          document.getElementById("con-cuenta").hidden = false;
+        } else document.getElementById("hecho-sin-cuenta").hidden = false;
+        return;
+      }
       if (inv.estado !== "pendiente") {
         document.getElementById("titulo").textContent = "Esta invitación ya se ha aceptado";
         document.getElementById("texto").textContent = "Si eras tú, ya puedes ver sus mascotas en tu cuenta.";
@@ -84,8 +114,8 @@
       document.getElementById("texto").textContent =
         inv.propietario_nombre + " te ha elegido como contacto de confianza para " +
         (cuales ? "cuidar de " + cuales : "sus mascotas") + ". " +
-        "Si aceptas, podrás ver su ficha completa (dieta, cuidados, medicación…) y te avisaremos si a " +
-        inv.propietario_nombre + " le pasa algo y necesita tu ayuda.";
+        "Si aceptas, te avisaremos si a " + inv.propietario_nombre +
+        " le pasa algo y verás todo lo que necesitan sus mascotas: comida, medicación, cuidados…";
 
       // 2. ¿Ha entrado ya en su cuenta?
       const { data: sesion } = await bd.auth.getSession();
@@ -98,9 +128,27 @@
         const volver = encodeURIComponent("invitacion.html?codigo=" + codigo);
         document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
         document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
+        document.getElementById("email-invitado").value = inv.email || "";
         document.getElementById("sin-cuenta").hidden = false;
       }
     }
+
+    // Aceptar solo con el email, sin crear cuenta (SQL 20)
+    document.getElementById("form-sin-cuenta").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boton = e.target.querySelector("button");
+      boton.disabled = true;
+      const email = document.getElementById("email-invitado").value.trim();
+      const { error } = await bd.rpc("aceptar_invitacion_sin_cuenta", { p_codigo: codigo, p_email: email });
+      boton.disabled = false;
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      localStorage.removeItem("invitacion_pendiente");
+      cambiosGuardados(e.target);   // js/app.js
+      document.getElementById("sin-cuenta").hidden = true;
+      document.getElementById("titulo").textContent = "¡Hecho! Gracias";
+      document.getElementById("texto").textContent = "Si pasa algo, te avisaremos a " + email + ".";
+      document.getElementById("hecho-sin-cuenta").hidden = false;
+    });
 
     document.getElementById("boton-aceptar").addEventListener("click", async () => {
       const { error } = await bd.rpc("aceptar_invitacion", { p_codigo: codigo });

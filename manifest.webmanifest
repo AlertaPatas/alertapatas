@@ -7,8 +7,8 @@
   "start_url": "/mi-cuenta.html",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fdf3e1",
-  "theme_color": "#fdf3e1",
+  "background_color": "#fbf7f0",
+  "theme_color": "#fbf7f0",
   "icons": [
     {
       "src": "/iconos/icono-180.png",

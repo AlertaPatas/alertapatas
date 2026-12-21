@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!--
+  perdida.html: «He perdido a mi mascota». Para quien NO tiene cuenta y la acaba de perder.
+  Una sola pantalla: nombre, foto, dónde, email y teléfono. Al pulsar el botón se abre una
+  cuenta provisional (sesión anónima de Supabase), se crea la ficha con el modo búsqueda ya
+  activado y se manda un email para confirmar la dirección (SQL 26). Código en js/perdida.js.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>He perdido a mi mascota · AlertaPatas</title>
+  <meta name="description" content="Si se ha perdido tu mascota, pide ayuda en un minuto y sin crear cuenta: ficha de búsqueda para compartir, cartel en PDF y aviso a la Comunidad AlertaPatas de la zona.">
+  <link rel="canonical" href="https://alertapatas.es/perdida.html">
+  <meta property="og:title" content="He perdido a mi mascota · AlertaPatas">
+  <meta property="og:description" content="Pide ayuda en un minuto, sin crear cuenta.">
+  <meta property="og:url" content="https://alertapatas.es/perdida.html">
+  <meta property="og:image" content="https://alertapatas.es/img/og-portada.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlertaPatas">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <main class="pagina-simple">
+    <div class="contenedor contenedor--estrecho">
+
+      <!-- ===== 1. EL FORMULARIO ===== -->
+      <section id="paso-pedir">
+        <h1>¿Se ha perdido tu mascota?</h1>
+        <p class="texto-suave">Rellena esto y pulsa el botón. En un minuto tendrás su ficha de búsqueda para compartir
+          y avisaremos a la Comunidad AlertaPatas de la zona. No hace falta crear una cuenta antes.</p>
+
+        <form id="form-perdida" class="formulario perdida">
+          <div class="perdida__fila">
+            <label>¿Cómo se llama? <input type="text" name="nombre" required maxlength="60" autocomplete="off"></label>
+            <label>¿Qué es? <select name="especie" required></select></label>
+          </div>
+
+          <div class="perdida__foto">
+            <img id="foto-vista" alt="" hidden>
+            <label class="boton boton--secundario i i-camara">
+              <span id="foto-texto">Añadir una foto</span>
+              <input type="file" name="foto" accept="image/*" hidden>
+            </label>
+            <p class="grupo__nota">Una foto clara es lo que más ayuda a reconocer a tu mascota.</p>
+          </div>
+
+          <fieldset class="grupo">
+            <legend>¿Dónde viste a tu mascota por última vez?</legend>
+            <div id="perdida-donde">
+              <p class="grupo__nota">Toca el mapa o arrastra el punto hasta ese sitio.</p>
+              <div id="perdida-mapa" class="mapa-vecinos"></div>
+              <button type="button" id="perdida-ubicacion" class="enlace i i-ubicacion">Estoy ahí ahora</button>
+            </div>
+            <label class="opcion interruptor">
+              <input type="checkbox" name="sin_lugar">
+              <span>No sé por dónde se ha perdido</span>
+            </label>
+          </fieldset>
+
+          <label>Mensaje para quien encuentre a tu mascota <small>(opcional)</small>
+            <textarea name="mensaje" rows="2" maxlength="500"
+              placeholder="Ej.: Se asusta con facilidad: mejor no correr detrás."></textarea>
+          </label>
+
+          <fieldset class="grupo">
+            <legend>¿Cómo te avisamos?</legend>
+            <label>Tu email <input type="email" name="email" required maxlength="120" autocomplete="email"></label>
+            <label>Tu móvil <small>(recomendado)</small> <input type="tel" name="telefono" maxlength="30" autocomplete="tel"></label>
+            <label class="opcion interruptor">
+              <input type="checkbox" name="ensenar_telefono" checked>
+              <span>Ponerlo en el cartel para imprimir, para que te llamen o te escriban por WhatsApp</span>
+            </label>
+          </fieldset>
+
+          <label class="opcion interruptor">
+            <input type="checkbox" name="avisar_comunidad" checked>
+            <span><strong>Avisar a la Comunidad AlertaPatas de la zona</strong><br>
+              Solo verán una zona aproximada, nunca el sitio exacto.</span>
+          </label>
+
+          <label class="opcion opcion--privacidad">
+            <input type="checkbox" name="acepta_privacidad" required>
+            He leído y acepto la <a href="privacidad.html" target="_blank">política de privacidad</a>.
+          </label>
+
+          <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+          <button type="submit" class="boton boton--grande boton--alerta i i-buscar">Empezar la búsqueda</button>
+          <p class="grupo__nota centrado">¿Ya tienes cuenta? <a href="entrar.html?volver=mi-cuenta.html">Entra</a> y pulsa «Se ha perdido» en su ficha.</p>
+        </form>
+      </section>
+
+      <!-- ===== 2. HECHO ===== -->
+      <section id="paso-hecho" class="centrado" hidden>
+        <p class="icono-grande i i-solo i-buscar" aria-hidden="true"></p>
+        <h1>Ya estamos buscando a <span class="perdida-nombre"></span></h1>
+        <p id="hecho-texto" class="texto-suave"></p>
+        <div class="botones botones--centro perdida__acciones">
+          <button type="button" id="boton-compartir" class="boton boton--grande i i-compartir">Compartir su ficha</button>
+          <button type="button" id="boton-cartel" class="boton boton--secundario i i-imprimir">Descargar el cartel (PDF)</button>
+          <a href="mi-cuenta.html" class="boton boton--secundario">Ver su ficha en tu cuenta</a>
+        </div>
+        <p class="aviso aviso--nota"><strong>Confirma tu email.</strong> Te hemos enviado un enlace a
+          <strong id="hecho-email"></strong>. Así no pierdes tu cuenta y podrás entrar desde cualquier móvil u ordenador.
+          Mientras tanto, solo puedes entrar desde este aparato.</p>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script src="js/especies.js"></script>
+  <script src="js/pdfs.js"></script>
+  <script src="js/perdida.js"></script>
+  <script src="/js/idioma.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

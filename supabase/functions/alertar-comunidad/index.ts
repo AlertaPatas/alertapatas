@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
   if (tipo !== "busqueda" && tipo !== "en_casa") return new Response("Tipo no válido", { status: 400 });
 
   const { data: mascota } = await bd.from("mascotas")
-    .select("nombre, especie, codigo_placa, fotos").eq("id", mascota_id).maybeSingle();
+    .select("nombre, especie, codigo_placa, codigo_compartir, fotos").eq("id", mascota_id).maybeSingle();
   if (!mascota) return new Response("Mascota no encontrada", { status: 200 });
 
   // A quién avisar (la base de datos decide y lo apunta)
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
   }
   if (!miembros || miembros.length === 0) return new Response("Nadie a quien avisar", { status: 200 });
 
-  const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_placa };
+  const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_compartir || mascota.codigo_placa };   // enlace sin teléfono (SQL 28)
   const foto = tipo === "busqueda" ? await fotoPublica(mascota.fotos) : null;
   const [emails, moviles] = await Promise.all([
     enviarEmails(miembros, datosMascota, tipo, foto),

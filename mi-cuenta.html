@@ -11,15 +11,15 @@
   <title>Mi cuenta · AlertaPatas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
-  <!-- Modo claro/oscuro elegido con el botón ☀️/🌙 (se pone antes de pintar la página) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
   <link rel="stylesheet" href="estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=3">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
   <!-- App instalable: icono, colores y archivo de instalación -->
   <link rel="manifest" href="/manifest.webmanifest?v=3">
-  <meta name="theme-color" content="#fdf3e1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#15131c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
@@ -27,7 +27,7 @@
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella">🐾</span></a>
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
       <button id="boton-salir" data-descarta class="boton boton--pequeno boton--secundario">Cerrar sesión</button>
     </div>
   </header>
@@ -36,147 +36,90 @@
   <main class="pagina-simple pagina-con-pestanas" id="panel" hidden>
     <div class="contenedor contenedor--estrecho">
 
-      <h1>Hola, <span id="saludo-nombre">👋</span></h1>
-      <!-- Mensajes («Ficha guardada ✔», «Alerta nueva»…): flotan encima de la barra de abajo,
+      <h1 id="saludo">Hola, <span id="saludo-nombre"></span></h1>
+      <!-- Mensajes («Ficha guardada», «Alerta nueva»…): flotan encima de la barra de abajo,
            así se ven estés donde estés de la página. Se cierran solos o al tocarlos. -->
       <div class="aviso-flotante">
         <p id="aviso" class="aviso" role="status" aria-live="polite" title="Toca para cerrar" hidden></p>
       </div>
 
+      <!-- Cuenta provisional (empezó con «He perdido a mi mascota», perdida.html): falta confirmar el email -->
+      <form id="cuenta-provisional" class="aviso aviso--nota formulario provisional" data-sin-aviso hidden>
+        <p><strong>Confirma tu email para no perder tu cuenta.</strong>
+          Te hemos enviado un enlace. Mientras no lo confirmes, solo puedes entrar desde este aparato.</p>
+        <label>Tu email <input type="email" name="email" required maxlength="120" autocomplete="email"></label>
+        <button type="submit" class="boton boton--secundario boton--pequeno">Enviar el enlace otra vez</button>
+      </form>
+
       <!-- Franja amarilla: se ve en cualquier apartado si hay alertas sin leer (js/mi-cuenta.js) -->
       <button type="button" id="franja-alertas" class="franja-alertas" hidden>
-        <span>🔔 <span id="franja-alertas-texto"></span></span><span>Ver ›</span>
+        <span><span id="franja-alertas-texto"></span></span><span>Ver ›</span>
       </button>
+
+      <!--
+        La página se divide en 3 APARTADOS (pestañas): Tu plan, Alertas y Ajustes. Se cambia de uno a otro con la
+        barra de abajo (<nav class="barra-pestanas">). Solo se ve uno cada vez.
+      -->
+      <!-- ===== APARTADO 1: TU PLAN =====
+        Lo primero: cómo está tu plan de emergencia y un solo botón con lo siguiente que hay que hacer
+        (lo pinta js/plan.js). Debajo, quién cuida de tus mascotas y tus mascotas. -->
+      <div class="apartado" id="apartado-plan">
+        <!-- Alerta activa de tu tarjeta de emergencia: cómo va el aviso en cadena y «Estoy bien» (js/estoy-bien.js) -->
+        <section class="alerta-activa" id="alerta-activa" hidden>
+          <p class="alerta-cabecera__etiqueta">Alerta activa</p>
+          <h2>Se ha usado tu tarjeta de emergencia</h2>
+          <p id="alerta-activa-cuando"></p>
+          <ol id="alerta-activa-cadena" class="alerta-activa__cadena"></ol>
+          <button type="button" id="boton-estoy-bien" class="boton">Estoy bien</button>
+          <p class="alerta-activa__nota">Avisaremos a quien haya recibido la alerta de que ya no hace falta que haga nada.</p>
+        </section>
+
+        <section class="bloque estado-plan" id="estado-plan" hidden>
+          <div class="estado-plan__cabeza">
+            <svg class="estado-plan__anillo" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--linea)" stroke-width="4"/><circle id="estado-plan-arco" cx="18" cy="18" r="15" fill="none" stroke="var(--verde)" stroke-width="4" stroke-dasharray="0 95" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg>
+            <div>
+              <h2 id="estado-plan-titulo"></h2>
+              <p id="estado-plan-sub" class="grupo__nota"></p>
+            </div>
+          </div>
+          <button type="button" id="estado-plan-boton" class="boton" hidden></button>
+          <button type="button" id="estado-plan-pdf" class="boton boton--secundario" hidden>Descargar el plan en PDF</button>
+          <details class="estado-plan__lista">
+            <summary>Ver todos los pasos</summary>
+            <ol id="estado-plan-pasos"></ol>
+          </details>
+        </section>
 
       <!-- Recuadro «Únete a la Comunidad»: se ve en cualquier apartado (menos en Comunidad) mientras la persona
            no sea miembro (también si lo fue y lo dejó). Solo se quita al unirse o al tocar «No deseo unirme aún» (js/comunidad.js). -->
       <div id="invitar-comunidad" class="caja-comunidad invitar-comunidad" hidden>
-        <p><strong>🤝 Únete a la Comunidad AlertaPatas</strong><br>
+        <p><strong>Únete a la Comunidad AlertaPatas</strong><br>
           Hoy por ti, mañana por mí: si se pierde una mascota cerca de ti, te avisamos para que eches un ojo. Es gratis.</p>
         <div class="botones">
-          <button type="button" id="invitar-comunidad-si" data-descarta="form-mascota form-perfil form-persona" class="boton boton--pequeno">Unirme a la Comunidad</button>
+          <button type="button" id="invitar-comunidad-si" data-descarta="form-mascota form-perfil form-persona" class="boton boton--pequeno boton--secundario">Unirme a la Comunidad</button>
           <button type="button" id="invitar-comunidad-no" class="enlace">No deseo unirme aún</button>
         </div>
       </div>
 
-      <!--
-        La página se divide en 5 APARTADOS (pestañas). Se cambia de uno a otro con la
-        barra de abajo (<nav class="barra-pestanas">). Solo se ve uno cada vez.
-      -->
-      <!-- ===== APARTADO 1: 🐾 MASCOTAS ===== -->
-      <div class="apartado" id="apartado-mascotas">
-        <!-- Barra del primer acceso: guardar AlertaPatas en los contactos para que las alertas no vayan a spam.
-             Se esconde para siempre al tocar «Guardar» o «Ya lo he hecho» (js/avisos.js). -->
-        <div id="barra-contacto" class="barra-notificaciones" hidden>
-          <!-- Móvil: un toque abre la ficha de contacto. Ordenador: hay que copiar la dirección y añadirla a mano.
-               js/avisos.js enseña solo la versión que toca (data-solo-movil / data-solo-ordenador). -->
-          <span data-solo-movil>📧 Guarda AlertaPatas en tus contactos para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto" aria-expanded="false" aria-label="Más información">i</button></span>
-          <p id="nota-barra-contacto" class="nota-info" data-solo-movil hidden>Al pulsar el botón se abre una ficha de contacto con nuestras dos direcciones: alertas@alertapatas.es (de ahí salen las alertas) y hola@alertapatas.es (para escribirnos). Guárdala y tu correo no mandará nuestras alertas a spam.</p>
-          <span data-solo-ordenador hidden>📧 Añade alertas@alertapatas.es a los contactos de tu correo para que nuestras alertas no acaben en spam. <button type="button" class="info" aria-controls="nota-barra-contacto-pc" aria-expanded="false" aria-label="Más información">i</button></span>
-          <p id="nota-barra-contacto-pc" class="nota-info" data-solo-ordenador hidden>Pulsa «Copiar» y, en tu correo (Gmail, Outlook…), abre Contactos, crea uno nuevo y pega la dirección. Así tu correo no mandará nuestras alertas a spam.</p>
-          <div class="botones">
-            <!-- En el móvil: ficha de contacto (.vcf). En el ordenador: copiar la dirección para añadirla en el correo. -->
-            <a href="/alertapatas.vcf" class="boton boton--pequeno" data-guardar-contacto data-solo-movil>📇 Guardar en mis contactos</a>
-            <button type="button" class="boton boton--pequeno" data-copiar-contacto data-solo-ordenador hidden>📋 Copiar alertas@alertapatas.es</button>
-            <button type="button" id="contacto-ya-hecho" class="enlace">Ya lo he hecho</button>
-          </div>
-        </div>
-
-        <!-- Recuadros «X aún no tiene foto de perfil»: uno por cada mascota sin foto de perfil (js/mi-cuenta.js).
-             Cada uno se quita al añadirle foto o al tocar «No quiero añadir foto aún» (se recuerda en este aparato). -->
-        <div id="avisos-sin-foto"></div>
-
-        <!-- ========== 1. TUS MASCOTAS ========== -->
-        <section class="bloque" id="bloque-mascotas">
-          <div class="bloque__titulo">
-            <h2>Tus mascotas</h2>
-            <button id="boton-anadir" class="boton boton--pequeno">+ Añadir mascota</button>
-          </div>
-          <p id="sin-mascotas" class="texto-suave" hidden>
-            Todavía no has añadido ninguna mascota. ¡Empieza por la primera!
-          </p>
-          <!-- Aquí js/mi-cuenta.js pinta una tarjeta por cada mascota -->
-          <div id="lista-mascotas" class="mascotas"></div>
-        </section>
-
-        <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
-        <section class="bloque" id="bloque-cuidadas" hidden>
-          <h2>Mascotas que te confían <button type="button" class="info" aria-controls="nota-cuidadas" aria-expanded="false" aria-label="Más información">i</button></h2>
-          <p id="nota-cuidadas" class="nota-info" hidden>Te han elegido como contacto de confianza. Puedes ver toda su información.
-            Si un día no puedes seguir cuidando de alguna, pulsa «Dejar de cuidar» y avisaremos a su familia.</p>
-          <div id="lista-cuidadas" class="mascotas"></div>
-        </section>
-
-        <!-- ========== 1a2. PARA IMPRIMIR ========== -->
-        <section class="bloque" id="bloque-imprimir">
-          <h2>🖨️ Para imprimir</h2>
-          <!-- Un botón "Placa de…" por cada mascota (lo rellena js/mi-cuenta.js) -->
-          <div class="botones" id="botones-placas"></div>
-          <div class="botones">
-            <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario">🏠 Placa para puerta (PDF)</button>
-            <button type="button" id="boton-pdf-tarjeta" class="boton boton--pequeno boton--secundario">🔑 Tu tarjeta y llavero (PDF)</button>
-          </div>
-        </section>
-
-      </div>
-
-      <!-- ===== APARTADO 2: 🔔 ALERTAS ===== -->
-      <div class="apartado" id="apartado-alertas" hidden>
-        <!-- ========== 1a. AVISOS (alguien ha encontrado a tu mascota, etc.) ========== -->
-        <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
-             (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
-             los 3 pasos. Se esconde al activarlas o al tocar «Ahora no». -->
-        <div id="barra-notificaciones" class="barra-notificaciones" hidden>
-          <span id="notificaciones-pregunta">🔔 ¿Te avisamos con una notificación, aunque AlertaPatas esté cerrada?</span>
-          <details id="notificaciones-iphone" class="pasos-iphone" hidden>
-            <summary>🔔 ¿Quieres las alertas como notificación en este iPhone?</summary>
-            <ol>
-              <li><span class="pasos-iphone__icono pasos-iphone__icono--azul"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>
-                <span>En Safari, pulsa Compartir</span></li>
-              <li><span class="pasos-iphone__icono"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
-                <span>Elige «Añadir a pantalla de inicio»</span></li>
-              <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=3" alt="" width="40" height="40"></span>
-                <span>Abre AlertaPatas desde su icono y activa aquí las notificaciones</span></li>
-            </ol>
-          </details>
-          <div class="botones">
-            <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
-            <button type="button" id="notificaciones-ahora-no" class="enlace">Ahora no</button>
-          </div>
-        </div>
-
-        <section class="bloque" id="bloque-avisos">
-          <div class="bloque__titulo">
-            <h2>🔔 Alertas</h2>
-            <button type="button" id="boton-borrar-avisos" class="boton boton--pequeno boton--secundario">🗑️ Borrar todas</button>
-          </div>
-          <p id="sin-avisos" class="texto-suave" hidden>No tienes alertas. Cuando alguien encuentre o escanee la placa de tu mascota, te lo contaremos aquí 🐾</p>
-          <div id="lista-avisos" class="avisos"></div>
-        </section>
-
-      </div>
-
-      <!-- ===== APARTADO 3: 🤝 CONTACTOS (contactos de confianza) ===== -->
-      <div class="apartado" id="apartado-confianza" hidden>
         <!-- ========== 1b. TUS PERSONAS DE CONFIANZA ========== -->
         <section class="bloque" id="bloque-confianza">
           <div class="bloque__titulo">
-            <h2>Tus contactos de confianza <button type="button" class="info" aria-controls="nota-contactos" aria-expanded="false" aria-label="Más información">i</button></h2>
-            <button id="boton-anadir-persona" data-descarta="form-persona" class="boton boton--pequeno">+ Añadir contacto</button>
+            <h2>Quién cuida de tus mascotas</h2>
+            <button id="boton-anadir-persona" data-descarta="form-persona" class="boton boton--pequeno boton--secundario">+ Añadir contacto</button>
           </div>
-          <p id="nota-contactos" class="nota-info" hidden>Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
-            como 🔒 Confianza) y será a quien avisemos si te pasa algo.</p>
+          <p id="nota-contactos" class="grupo__nota nota-visible">Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
+            como Confianza). Si te pasa algo, avisamos primero al número 1. Si no responde en <span class="espera-minutos">15</span> minutos, al siguiente.</p>
           <p id="sin-personas" class="texto-suave" hidden>Todavía no has añadido a nadie.</p>
           <!-- Aquí js/confianza.js pinta una tarjeta por cada persona -->
           <div id="lista-personas" class="personas"></div>
 
           <!-- Formulario para añadir a una persona -->
           <form id="form-persona" class="formulario formulario--compacto" hidden>
-            <h3>Nuevo contacto de confianza <button type="button" class="info" aria-controls="nota-nuevo-contacto" aria-expanded="false" aria-label="Más información">i</button></h3>
-            <p id="nota-nuevo-contacto" class="nota-info" hidden>Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada.
+            <h3>Nuevo contacto de confianza</h3>
+            <p id="nota-nuevo-contacto" class="grupo__nota nota-visible">Le crearemos un enlace de invitación para que se lo mandes. Hasta que no lo acepte, no verá nada.
               Asegúrate de que está de acuerdo en que guardes sus datos.</p>
             <label>Nombre <input type="text" name="nombre" required maxlength="80"></label>
-            <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: familia, vecindario, amistad"></label>
+            <label>Relación <input type="text" name="relacion" maxlength="60" placeholder="Ej.: familia, vecindad"></label>
             <label>Email <input type="email" name="email" maxlength="120"></label>
             <label>Teléfono <small>(para mandarle la invitación por WhatsApp)</small> <input type="tel" name="telefono" maxlength="30"></label>
             <fieldset class="grupo" id="persona-mascotas">
@@ -190,16 +133,141 @@
           </form>
         </section>
 
+        <!-- ========== 1. TUS MASCOTAS ========== -->
+        <section class="bloque" id="bloque-mascotas">
+          <div class="bloque__titulo">
+            <h2>Tus mascotas</h2>
+            <button id="boton-anadir" class="boton boton--pequeno boton--secundario">+ Añadir mascota</button>
+          </div>
+          <p id="sin-mascotas" class="texto-suave" hidden>
+            Todavía no has añadido ninguna mascota. ¡Empieza por la primera!
+          </p>
+          <!-- Aquí js/mi-cuenta.js pinta una tarjeta por cada mascota -->
+          <div id="lista-mascotas" class="mascotas"></div>
+        </section>
+
+        <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
+        <section class="bloque" id="bloque-cuidadas" hidden>
+          <h2>Mascotas que te confían</h2>
+          <p id="nota-cuidadas" class="grupo__nota nota-visible">Te han elegido como contacto de confianza. Puedes ver toda su información.
+            Si un día no puedes seguir cuidando de alguna, pulsa «Dejar de cuidar» y avisaremos a su familia.</p>
+          <div id="lista-cuidadas" class="mascotas"></div>
+        </section>
+
+        <div id="avisos-sin-foto" hidden></div>
+      </div>
+
+      <!-- ===== APARTADO 2: ALERTAS ===== -->
+      <div class="apartado" id="apartado-alertas" hidden>
+        <!-- ========== 1a. AVISOS (alguien ha encontrado a tu mascota, etc.) ========== -->
+        <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
+             (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
+             los 3 pasos. Se esconde al activarlas o al tocar «Ahora no». -->
+        <div id="barra-notificaciones" class="barra-notificaciones" hidden>
+          <span id="notificaciones-pregunta">¿Te avisamos con una notificación, aunque AlertaPatas esté cerrada?</span>
+          <details id="notificaciones-iphone" class="pasos-iphone" hidden>
+            <summary>¿Quieres las alertas como notificación en este iPhone?</summary>
+            <ol>
+              <li><span class="pasos-iphone__icono pasos-iphone__icono--azul"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>
+                <span>En Safari, pulsa Compartir</span></li>
+              <li><span class="pasos-iphone__icono"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
+                <span>Elige «Añadir a pantalla de inicio»</span></li>
+              <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=4" alt="" width="40" height="40"></span>
+                <span>Abre AlertaPatas desde su icono y activa aquí las notificaciones</span></li>
+            </ol>
+          </details>
+          <div class="botones">
+            <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
+            <button type="button" id="notificaciones-ahora-no" class="enlace">Ahora no</button>
+          </div>
+        </div>
+
+        <section class="bloque" id="bloque-avisos">
+          <div class="bloque__titulo">
+            <h2>Alertas</h2>
+            <button type="button" id="boton-borrar-avisos" class="boton boton--pequeno boton--secundario i i-papelera">Borrar todas</button>
+          </div>
+          <p id="sin-avisos" class="texto-suave" hidden>No tienes alertas. Cuando alguien encuentre o escanee la placa de tu mascota, te lo contaremos aquí</p>
+          <div id="lista-avisos" class="avisos"></div>
+        </section>
 
       </div>
 
-      <!-- ===== APARTADO 4: 🏘️ COMUNIDAD ===== -->
-      <div class="apartado" id="apartado-comunidad" hidden>
+
+
+      <!-- ===== APARTADO 3: AJUSTES ===== -->
+      <div class="apartado" id="apartado-ajustes" hidden>
+        <h1>Ajustes</h1>
+        <!-- ========== TU TARJETA DE EMERGENCIA Y PLACAS (para imprimir) ========== -->
+        <section class="bloque" id="bloque-imprimir">
+          <h2>Tu tarjeta de emergencia y placas</h2>
+          <p class="grupo__nota">Descárgalas en PDF e imprímelas en casa. Lleva la tarjeta en la cartera y el llavero con tus llaves.</p>
+          <!-- Un botón "Placa de…" por cada mascota (lo rellena js/mi-cuenta.js) -->
+          <div class="botones">
+            <button type="button" id="boton-movil" class="boton boton--pequeno boton--secundario i i-movil">Tu tarjeta de emergencia en el móvil</button>
+            <button type="button" id="boton-pdf-tarjeta" class="boton boton--pequeno boton--secundario i i-llave">Tu tarjeta y llavero (PDF)</button>
+            <button type="button" id="boton-pdf-plan" class="boton boton--pequeno boton--secundario i i-documento">Plan de emergencia completo (PDF)</button>
+          </div>
+          <div class="botones" id="botones-placas"></div>
+        </section>
+
+        <!-- ========== PLACA PARA PUERTA: ¿lleva QR y qué enseña? (js/mi-cuenta.js) ========== -->
+        <section class="bloque" id="bloque-puerta">
+          <h2>Placa para puerta</h2>
+          <fieldset class="elegir" id="opciones-cartel-qr">
+            <legend>¿Quieres que lleve un código QR?</legend>
+            <div class="elegir__lista">
+            <label><input type="radio" name="cartel_qr" value="ninguno">
+              <span><strong>No</strong><br><span class="texto-suave">Solo el aviso de que aquí viven mascotas.</span></span></label>
+            <label><input type="radio" name="cartel_qr" value="avisar">
+              <span><strong>Sí, para que puedan avisarme</strong><br><span class="texto-suave">Quien lo escanee solo ve el botón «Avisar a su familia».</span></span></label>
+            <label><input type="radio" name="cartel_qr" value="cuidados">
+              <span><strong>Sí, y que vean cómo cuidarlas</strong><br><span class="texto-suave">Además, ve los cuidados que has marcado como visibles para todos.</span></span></label>
+            </div>
+          </fieldset>
+          <p class="grupo__nota nota-visible">Entre las dos opciones con QR puedes cambiar cuando quieras sin volver a imprimir. Nunca se enseña tu dirección ni tu nombre.</p>
+          <div class="botones">
+            <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario i i-casa">Placa para puerta (PDF)</button>
+          </div>
+        </section>
+
+        <!-- ========== INVITA A ALGUIEN Y RESEÑAS (js/invitar.js) ========== -->
+        <section class="bloque" id="bloque-invitar">
+          <h2>Invita a alguien</h2>
+          <p id="nota-invitar" class="grupo__nota nota-visible">Comparte AlertaPatas con quien tenga mascotas.</p>
+          <p class="enlace-invitar"><span id="enlace-invitar">…</span></p>
+          <div class="botones">
+            <button type="button" id="boton-invitar" class="boton boton--pequeno i i-compartir">Compartir mi enlace</button>
+          </div>
+          <p id="resumen-invitar" class="grupo__nota" hidden></p>
+        </section>
+        <section class="bloque" id="bloque-resenas" hidden>
+          <h2>¿Te está sirviendo AlertaPatas?</h2>
+          <p class="grupo__nota nota-visible">Tu opinión ayuda a que otras familias se animen a preparar su plan. Son dos minutos.</p>
+          <div class="botones">
+            <a id="boton-resena" class="boton boton--pequeno boton--secundario" target="_blank" rel="noopener">Escribir una reseña</a>
+          </div>
+        </section>
+
+        <!-- ========== AVISO EN CADENA (js/confianza.js) ========== -->
+        <section class="bloque" id="bloque-cadena">
+          <h2>Si te pasa algo</h2>
+          <label for="espera-cadena">Si un contacto no responde, avisar al siguiente a los</label>
+          <select id="espera-cadena">
+            <option value="5">5 minutos</option>
+            <option value="10">10 minutos</option>
+            <option value="15">15 minutos</option>
+            <option value="30">30 minutos</option>
+            <option value="60">1 hora</option>
+          </select>
+          <p class="grupo__nota nota-visible">Avisamos a tus contactos de uno en uno, en el orden de «Quién cuida de tus mascotas». En cuanto uno dice «Me encargo yo», dejamos de avisar. Si nadie responde, avisamos a todos a la vez.</p>
+        </section>
+
         <!-- ========== 1c2. COMUNIDAD ALERTAPATAS (js/comunidad.js) ========== -->
         <section class="bloque" id="bloque-comunidad">
-          <h2>🤝 Comunidad AlertaPatas <button type="button" class="info" aria-controls="nota-comunidad" aria-expanded="false" aria-label="Más información">i</button></h2>
-          <p class="lema-comunidad">Hoy por ti, mañana por mí 🐾</p>
-          <p id="nota-comunidad" class="nota-info" hidden>Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo.
+          <h2>Comunidad AlertaPatas</h2>
+          <p class="lema-comunidad">Hoy por ti, mañana por mí</p>
+          <p id="nota-comunidad" class="grupo__nota nota-visible">Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo.
             No hace falta tener mascota para ser miembro. Nunca enseñamos la dirección exacta de nadie: solo una zona aproximada.</p>
           <form id="form-comunidad" class="formulario formulario--compacto">
             <label class="opcion interruptor">
@@ -208,41 +276,41 @@
             </label>
             <p id="comunidad-estado" class="grupo__nota"></p>
             <div id="comunidad-opciones" hidden>
-              <h3>Tus zonas <button type="button" class="info" aria-controls="nota-zonas" aria-expanded="false" aria-label="Más información">i</button></h3>
-              <p id="nota-zonas" class="nota-info" hidden>Por ejemplo: casa, el parque donde paseas o el monte del finde (hasta 5).
+              <h3>Tus zonas</h3>
+              <p id="nota-zonas" class="grupo__nota nota-visible">Por ejemplo: casa, el parque donde paseas o el monte del finde (hasta 5).
                 Toca una zona de la lista y después toca el mapa o arrastra su punto. Con el barrio basta, no hace falta tu portal.</p>
               <div id="comunidad-mapa" class="mapa-vecinos"></div>
               <div id="lista-zonas" class="zonas"></div>
               <div class="botones">
                 <button type="button" id="boton-anadir-zona" class="boton boton--pequeno boton--secundario">+ Añadir zona</button>
-                <button type="button" id="comunidad-ubicacion" class="enlace">📍 Poner la zona elegida donde estoy</button>
+                <button type="button" id="comunidad-ubicacion" class="enlace i i-ubicacion">Poner la zona elegida donde estoy</button>
               </div>
               <p class="grupo__nota">¿Cómo quieres enterarte?</p>
               <label class="opcion interruptor">
                 <input type="checkbox" name="por_email" checked>
-                <span>📧 Por email</span>
+                <span>Por email</span>
               </label>
               <label class="opcion interruptor">
                 <input type="checkbox" name="por_movil">
-                <span>📱 Con una notificación en este móvil</span>
+                <span>Con una notificación en este móvil</span>
               </label>
               <!-- Si este navegador no puede recibir notificaciones, js/comunidad.js esconde la casilla de arriba.
                    En iPhone (sin añadir a la pantalla de inicio) enseña este desplegable con los pasos;
                    en otros navegadores, la nota de debajo. -->
               <details id="comunidad-movil-iphone" class="pasos-iphone" hidden>
-                <summary>📱 ¿Quieres las alertas también en este iPhone?</summary>
+                <summary>¿Quieres las alertas también en este iPhone?</summary>
                 <ol>
                   <li><span class="pasos-iphone__icono pasos-iphone__icono--azul"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>
                     <span>En Safari, pulsa Compartir</span></li>
                   <li><span class="pasos-iphone__icono"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
                     <span>Elige «Añadir a pantalla de inicio»</span></li>
-                  <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=3" alt="" width="40" height="40"></span>
+                  <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=4" alt="" width="40" height="40"></span>
                     <span>Abre AlertaPatas desde su icono y activa aquí las notificaciones</span></li>
                 </ol>
               </details>
               <p id="comunidad-movil-nota" class="grupo__nota" hidden>Este navegador no permite notificaciones. Te avisaremos por email.</p>
               <!-- Solo en Android, si Chrome deja instalarla con un toque (js/comunidad.js) -->
-              <button type="button" id="comunidad-instalar" data-sin-cambios class="boton boton--pequeno boton--secundario" hidden>📲 Instalar AlertaPatas</button>
+              <button type="button" id="comunidad-instalar" data-sin-cambios class="boton boton--pequeno boton--secundario i i-instalar" hidden>Instalar AlertaPatas</button>
               <label>Como mucho, ¿cuántas alertas al día?
                 <select name="max_al_dia">
                   <option value="1">1</option>
@@ -256,10 +324,6 @@
           </form>
         </section>
 
-      </div>
-
-      <!-- ===== APARTADO 5: 👤 MI CUENTA ===== -->
-      <div class="apartado" id="apartado-cuenta" hidden>
         <!-- ========== 3. TUS DATOS ========== -->
         <form id="form-perfil" class="formulario bloque">
           <h2>Tus datos</h2>
@@ -271,8 +335,8 @@
 
         <!-- ========== 1a3. INSTALAR LA APP (se oculta si ya está instalada) ========== -->
         <section class="bloque" id="bloque-app" hidden>
-          <h2>📱 Lleva AlertaPatas en tu móvil <button type="button" class="info" aria-controls="nota-app" aria-expanded="false" aria-label="Más información">i</button></h2>
-          <p id="nota-app" class="nota-info" hidden>Instálala como una app: tendrás su icono en tu pantalla de inicio y la abrirás con un toque, como cualquier otra app.</p>
+          <h2>Lleva AlertaPatas en tu móvil</h2>
+          <p id="nota-app" class="grupo__nota nota-visible">Instálala como una app: tendrás su icono en tu pantalla de inicio y la abrirás con un toque, como cualquier otra app.</p>
           <button type="button" id="boton-instalar" class="boton boton--pequeno" hidden>Instalar la app</button>
           <!-- En iPhone no hay botón de instalar: los pasos se abren al tocar -->
           <details id="instrucciones-iphone" class="pasos-iphone" hidden>
@@ -282,7 +346,7 @@
                     <span>En Safari, pulsa Compartir</span></li>
                   <li><span class="pasos-iphone__icono"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
                     <span>Elige «Añadir a pantalla de inicio»</span></li>
-                  <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=3" alt="" width="40" height="40"></span>
+                  <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=4" alt="" width="40" height="40"></span>
                     <span>Abre AlertaPatas desde su icono</span></li>
                 </ol>
           </details>
@@ -295,17 +359,17 @@
 
         <!-- ========== EMAILS DE ALERTA: guardar AlertaPatas en contactos (siempre a mano) ========== -->
         <section class="bloque" id="bloque-contacto">
-          <h2>📧 Emails de alerta <button type="button" class="info" aria-controls="nota-contacto" aria-expanded="false" aria-label="Más información" data-solo-movil>i</button><button type="button" class="info" aria-controls="nota-contacto-pc" aria-expanded="false" aria-label="Más información" data-solo-ordenador hidden>i</button></h2>
-          <p id="nota-contacto" class="nota-info" data-solo-movil hidden>Guarda AlertaPatas en tus contactos y tu correo nunca mandará a spam una alerta de AlertaPatas. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
-          <p id="nota-contacto-pc" class="nota-info" data-solo-ordenador hidden>Pulsa «Copiar» y, en tu correo (Gmail, Outlook…), abre Contactos, crea uno nuevo y pega la dirección. Así tu correo nunca mandará a spam una alerta de AlertaPatas. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
-          <a href="/alertapatas.vcf" class="boton boton--pequeno boton--secundario" data-guardar-contacto data-solo-movil>📇 Guardar AlertaPatas en mis contactos</a>
-          <button type="button" class="boton boton--pequeno boton--secundario" data-copiar-contacto data-solo-ordenador hidden>📋 Copiar alertas@alertapatas.es</button>
+          <h2>Emails de alerta</h2>
+          <p id="nota-contacto" class="grupo__nota nota-visible" data-solo-movil>Guarda AlertaPatas en tus contactos y tu correo nunca mandará a spam una alerta de AlertaPatas. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
+          <p id="nota-contacto-pc" class="grupo__nota nota-visible" data-solo-ordenador>Pulsa «Copiar» y, en tu correo (Gmail, Outlook…), abre Contactos, crea uno nuevo y pega la dirección. Así tu correo nunca mandará a spam una alerta de AlertaPatas. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».</p>
+          <a href="/alertapatas.vcf" class="boton boton--pequeno boton--secundario i i-contacto" data-guardar-contacto data-solo-movil>Guardar AlertaPatas en mis contactos</a>
+          <button type="button" class="boton boton--pequeno boton--secundario i i-copiar" data-copiar-contacto data-solo-ordenador hidden>Copiar alertas@alertapatas.es</button>
         </section>
 
         <!-- ========== NOTIFICACIONES EN ESTE DISPOSITIVO (solo si puede recibirlas; js/avisos.js) ========== -->
         <section class="bloque" id="bloque-notificaciones" hidden>
-          <h2>🔔 Notificaciones <button type="button" class="info" aria-controls="nota-notificaciones" aria-expanded="false" aria-label="Más información">i</button></h2>
-          <p id="nota-notificaciones" class="nota-info" hidden>Te avisamos aunque AlertaPatas esté cerrada: alertas de tus mascotas,
+          <h2>Notificaciones</h2>
+          <p id="nota-notificaciones" class="grupo__nota nota-visible">Te avisamos aunque AlertaPatas esté cerrada: alertas de tus mascotas,
             de las que te confían y de la Comunidad (si lo eliges allí). Se activan en cada móvil u ordenador por separado.</p>
           <div class="formulario formulario--compacto">
             <label class="opcion interruptor">
@@ -324,6 +388,50 @@
 
       </div>
 
+      <!-- ========== ASISTENTE «TU PLAN EN 3 PASOS» (js/asistente.js) ==========
+        Sale solo la primera vez (sin mascotas ni contactos). Una pregunta por pantalla, un botón grande
+        y «Ahora no» para salir. Tapa los apartados y la barra de abajo mientras está abierto. -->
+      <section class="asistente" id="asistente" hidden>
+        <button type="button" class="enlace asistente__atras" id="asistente-atras" hidden>‹ Atrás</button>
+        <p class="asistente__paso" id="asistente-paso"></p>
+        <div class="asistente__progreso" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        <form class="asistente__pantalla formulario" data-paso="1" data-sin-aviso>
+          <h2>¿Cómo se llama tu mascota?</h2>
+          <p class="grupo__nota">Empezamos por lo básico. Su foto, sus cuidados y lo demás, después.</p>
+          <label>Nombre <input type="text" name="nombre" required maxlength="40" autocomplete="off"></label>
+          <label>¿Qué es? <select name="especie" required></select></label>
+          <button type="submit" class="boton">Siguiente</button>
+        </form>
+
+        <form class="asistente__pantalla formulario" data-paso="2" data-sin-aviso hidden>
+          <h2 id="asistente-pregunta-contacto">¿Quién cuidaría de tu mascota si te pasa algo?</h2>
+          <p class="grupo__nota">Le avisaremos al momento y verá lo que necesita. Puedes añadir más personas después.</p>
+          <label>Su nombre <input type="text" name="nombre" required maxlength="80" autocomplete="off"></label>
+          <label>Su móvil <input type="tel" name="telefono" maxlength="30" autocomplete="off"></label>
+          <label>O su email <input type="email" name="email" maxlength="120" autocomplete="off"></label>
+          <button type="submit" class="boton">Siguiente</button>
+        </form>
+
+        <div class="asistente__pantalla" data-paso="2b" hidden>
+          <h2 id="asistente-invitar-titulo"></h2>
+          <p class="grupo__nota">Le llegará un enlace para aceptar. Hasta que no acepte, no verá nada.</p>
+          <div class="botones botones--columna" id="asistente-invitar-botones"></div>
+        </div>
+
+        <div class="asistente__pantalla" data-paso="3" hidden>
+          <h2>Lleva encima tu tarjeta de emergencia</h2>
+          <p class="grupo__nota">Si te pasa algo, quien te atienda la escanea y avisamos a tus contactos de confianza.
+            Imprímela, recórtala y guárdala en la cartera. El PDF trae también dos llaveros.</p>
+          <div class="botones botones--columna">
+            <button type="button" class="boton" id="asistente-tarjeta">Descargar mi tarjeta de emergencia</button>
+            <button type="button" class="boton boton--secundario" id="asistente-terminar">Terminar</button>
+          </div>
+        </div>
+
+        <button type="button" class="enlace asistente__ahora-no" id="asistente-ahora-no">Ahora no</button>
+      </section>
+
       <!-- Fichas que se abren a pantalla completa (tapan el apartado mientras están abiertas) -->
       <!-- ========== 1d. FICHA PARA LEER (contacto de confianza) ========== -->
       <section class="bloque formulario" id="ver-ficha" hidden>
@@ -331,17 +439,17 @@
         <p id="ver-ficha-dueno" class="texto-suave"></p>
         <!-- Solo si la mascota está en modo perdida -->
         <div id="ver-ficha-perdida" class="ficha-perdida" hidden>
-          <p class="ficha-perdida__titulo">🔎 En búsqueda: ayuda a encontrar a <span id="ver-ficha-nombre-busqueda"></span><br><small id="ver-ficha-desde"></small></p>
+          <p class="ficha-perdida__titulo">En búsqueda: ayuda a encontrar a <span id="ver-ficha-nombre-busqueda"></span><br><small id="ver-ficha-desde"></small></p>
           <p id="ver-ficha-mensaje" class="ficha-perdida__mensaje" hidden></p>
           <div class="botones">
-            <a id="boton-llamar-dueno" class="boton boton--pequeno" hidden></a>
-            <button type="button" id="boton-compartir-ver" class="boton boton--pequeno boton--secundario">📣 Compartir para ayudar en la búsqueda</button>
+            <a id="boton-llamar-dueno" class="boton boton--pequeno i i-telefono" hidden></a>
+            <button type="button" id="boton-compartir-ver" class="boton boton--pequeno boton--secundario i i-compartir">Compartir para ayudar en la búsqueda</button>
           </div>
         </div>
         <div id="ver-ficha-fotos" class="fotos"></div>
         <dl id="ver-ficha-datos" class="datos"></dl>
         <div id="ver-ficha-avisos" hidden>
-          <h3>🔔 Alertas de esta mascota</h3>
+          <h3>Alertas de esta mascota</h3>
           <div id="ver-ficha-lista-avisos" class="avisos"></div>
         </div>
         <div class="botones">
@@ -351,25 +459,99 @@
 
       <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
         Al lado de cada dato hay un botón que dice QUIÉN puede verlo:
-          👀 Público    → cualquiera que escanee la placa
-          🔒 Confianza  → solo tus contactos de confianza
+          Público    → cualquiera que escanee la placa
+          Confianza  → solo tus contactos de confianza
         Al pulsarlo cambia de uno a otro. -->
       <form id="form-mascota" class="formulario" hidden>
-        <h2><span id="titulo-ficha">Nueva mascota</span> <button type="button" class="info" aria-controls="nota-ficha" aria-expanded="false" aria-label="Más información">i</button></h2>
-        <p id="nota-ficha" class="nota-info" hidden>Pulsa <span class="quien quien--ejemplo">👀 Público</span> o
-          <span class="quien quien--ejemplo quien--confianza">🔒 Confianza</span> para elegir quién puede ver cada dato.
+        <h2><span id="titulo-ficha">Nueva mascota</span></h2>
+        <p id="nota-ficha" class="grupo__nota nota-visible">Pulsa <span class="quien quien--ejemplo">Público</span> o
+          <span class="quien quien--ejemplo quien--confianza">Confianza</span> para elegir quién puede ver cada dato.
           No pongas nunca tu dirección en un dato visible para cualquiera.</p>
 
+        <!-- 1. Lo básico (siempre a la vista) -->
+        <fieldset class="grupo">
+          <legend>Lo básico</legend>
         <div class="campo">
-          <div class="campo__cabecera"><label for="f-nombre">Nombre</label><span class="quien quien--fijo">👀 Público</span></div>
+          <div class="campo__cabecera"><label for="f-nombre">Nombre</label><span class="quien quien--fijo">Público</span></div>
           <input id="f-nombre" type="text" name="nombre" required maxlength="60">
         </div>
         <div class="campo">
-          <div class="campo__cabecera"><label for="f-especie">Especie</label><span class="quien quien--fijo">👀 Público</span></div>
+          <div class="campo__cabecera"><label for="f-especie">Especie</label><span class="quien quien--fijo">Público</span></div>
           <select id="f-especie" name="especie">
             <!-- La lista de especies la rellena js/mi-cuenta.js -->
           </select>
         </div>
+        </fieldset>
+
+        <!-- Fotos: la foto de perfil (la mascota, opcional) y las imágenes adicionales (su pienso, sus medicinas…),
+             independientes. Tocar una foto la cambia por otra. El máximo sale del panel admin (js/mi-cuenta.js) -->
+        <fieldset class="grupo">
+          <legend>Su foto</legend>
+          <p id="nota-fotos" class="grupo__nota nota-visible">Sale en su ficha, en el cartel de búsqueda y en las alertas. Toca la foto para cambiarla.</p>
+                    <div id="foto-perfil" class="fotos fotos--ficha"></div>
+          <label id="boton-anadir-perfil" class="boton boton--pequeno boton--secundario">
+            + Añadir foto de perfil
+            <input type="file" id="f-foto-perfil" accept="image/*" hidden>
+          </label>
+          <!-- Para «tocar una foto y cambiarla por otra» -->
+          <input type="file" id="f-foto-cambiar" accept="image/*" hidden>
+        </fieldset>
+
+        <!-- 2. Lo que necesita quien la cuide si te pasa algo (siempre a la vista: es el corazón del plan) -->
+        <fieldset class="grupo">
+          <legend>Lo que necesita si te pasa algo</legend>
+          <p class="grupo__nota nota-visible">Es lo que verán tus contactos de confianza. Con esto, cualquiera puede cuidarla unos días.</p>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-dieta">Comida</label><button type="button" class="quien" data-campo="dieta"></button></div>
+          <textarea id="f-dieta" name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-medicacion">Medicación</label><button type="button" class="quien" data-campo="medicacion"></button></div>
+          <textarea id="f-medicacion" name="medicacion" rows="2" maxlength="1000" placeholder="Nombre, dosis y horario"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-alergias">Alergias</label><button type="button" class="quien" data-campo="alergias"></button></div>
+          <textarea id="f-alergias" name="alergias" rows="2" maxlength="500" placeholder="Ej.: alergia al pollo"></textarea>
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-veterinario_nombre">Veterinario (nombre o clínica)</label><button type="button" class="quien" data-campo="veterinario_nombre"></button></div>
+          <input id="f-veterinario_nombre" type="text" name="veterinario_nombre" maxlength="120">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-veterinario_telefono">Teléfono del veterinario</label><button type="button" class="quien" data-campo="veterinario_telefono"></button></div>
+          <input id="f-veterinario_telefono" type="tel" name="veterinario_telefono" maxlength="30">
+        </div>
+        <div class="campo">
+          <div class="campo__cabecera"><label for="f-cuidados">Cuidados</label><button type="button" class="quien" data-campo="cuidados"></button></div>
+          <textarea id="f-cuidados" name="cuidados" rows="2" maxlength="1000" placeholder="Paseos, manías, miedos…"></textarea>
+        </div>
+        </fieldset>
+
+        <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
+        <fieldset class="grupo" id="ficha-confianza">
+          <legend>Sus contactos de confianza</legend>
+          <p id="nota-ficha-confianza" class="grupo__nota nota-visible">Verán su ficha completa y les avisaremos si te pasa algo.</p>
+          <div id="ficha-confianza-lista" class="opciones-fila"></div>
+          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Puedes añadirlos en «Quién cuida de tus mascotas».</p>
+        </fieldset>
+
+        <!-- Propietarios: más de una persona con el mismo acceso a esta mascota (js/propietarios.js, SQL 21) -->
+        <fieldset class="grupo" id="ficha-propietarios" hidden>
+          <legend>Compartir con tu familia</legend>
+          <p class="grupo__nota nota-visible">Si la compartes con alguien (tu pareja, tu familia…), invita a esa persona: podrá ver y cambiar su ficha igual que tú, y elegir sus propios contactos de confianza.</p>
+          <ul id="lista-propietarios" class="lista-propietarios"></ul>
+          <div class="botones">
+            <button type="button" id="boton-invitar-propietario" class="boton boton--pequeno boton--secundario i i-personas">Invitar a alguien más</button>
+          </div>
+          <div id="invitar-propietario-botones" class="botones" hidden></div>
+          <button type="button" id="boton-dejar-mascota" class="enlace enlace--peligro" hidden>Quitarla de mi cuenta</button>
+        </fieldset>
+
+        <!-- 3. Más detalles (plegado: se abre al tocarlo) -->
+        <details class="mas-detalles" id="mas-detalles">
+          <summary>Añadir más detalles <small>(raza, señas, fecha de nacimiento…)</small></summary>
+          <fieldset class="grupo">
+            <legend>Para reconocerla</legend>
         <div class="campo">
           <div class="campo__cabecera"><label for="f-sexo">Sexo</label><button type="button" class="quien" data-campo="sexo"></button></div>
           <select id="f-sexo" name="sexo">
@@ -391,85 +573,50 @@
           <div class="campo__cabecera"><label for="f-senas">Color y señas para reconocer a tu mascota</label><button type="button" class="quien" data-campo="senas"></button></div>
           <textarea id="f-senas" name="senas" rows="2" maxlength="500" placeholder="Ej.: marrón con una mancha blanca en el pecho"></textarea>
         </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-alergias">Alergias</label><button type="button" class="quien" data-campo="alergias"></button></div>
-          <textarea id="f-alergias" name="alergias" rows="2" maxlength="500" placeholder="Ej.: alergia al pollo"></textarea>
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-veterinario_nombre">Veterinario (nombre o clínica)</label><button type="button" class="quien" data-campo="veterinario_nombre"></button></div>
-          <input id="f-veterinario_nombre" type="text" name="veterinario_nombre" maxlength="120">
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-veterinario_telefono">Teléfono del veterinario</label><button type="button" class="quien" data-campo="veterinario_telefono"></button></div>
-          <input id="f-veterinario_telefono" type="tel" name="veterinario_telefono" maxlength="30">
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-dieta">Dieta</label><button type="button" class="quien" data-campo="dieta"></button></div>
-          <textarea id="f-dieta" name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea>
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-cuidados">Cuidados</label><button type="button" class="quien" data-campo="cuidados"></button></div>
-          <textarea id="f-cuidados" name="cuidados" rows="2" maxlength="1000" placeholder="Paseos, manías, miedos…"></textarea>
-        </div>
-        <div class="campo">
-          <div class="campo__cabecera"><label for="f-medicacion">Medicación</label><button type="button" class="quien" data-campo="medicacion"></button></div>
-          <textarea id="f-medicacion" name="medicacion" rows="2" maxlength="1000" placeholder="Nombre, dosis y horario"></textarea>
-        </div>
-
+          </fieldset>
         <!-- Datos que añade el propio usuario (nº de chip, seguro, etc.) -->
         <fieldset class="grupo">
-          <legend>➕ Otros datos <button type="button" class="info" aria-controls="nota-extra" aria-expanded="false" aria-label="Más información">i</button></legend>
-          <p id="nota-extra" class="nota-info" hidden>Añade lo que quieras: nº de chip, seguro, comportamiento con otros animales…</p>
+          <legend>Otros datos</legend>
+          <p id="nota-extra" class="grupo__nota nota-visible">Añade lo que quieras: nº de chip, seguro, comportamiento con otros animales…</p>
           <div id="lista-extra" class="extras"></div>
           <button type="button" id="boton-anadir-extra" class="boton boton--pequeno boton--secundario">+ Añadir otro dato</button>
         </fieldset>
-
-        <!-- Fotos: la ⭐ foto de perfil (la mascota, opcional) y las imágenes adicionales (su pienso, sus medicinas…),
-             independientes. Tocar una foto la cambia por otra. El máximo sale del panel admin (js/mi-cuenta.js) -->
         <fieldset class="grupo">
-          <legend>📷 Fotos <small id="fotos-limite">(hasta 5, opcional)</small> <button type="button" class="info" aria-controls="nota-fotos" aria-expanded="false" aria-label="Más información">i</button></legend>
-          <p id="nota-fotos" class="nota-info" hidden>La ⭐ foto de perfil sale en su ficha, en el cartel de búsqueda y en las alertas. En las imágenes adicionales puedes enseñar cosas útiles (sus medicinas, su pienso, su arnés…) y decir qué son. Toca cualquier foto para cambiarla por otra.</p>
-          <p class="fotos__titulo">⭐ Foto de perfil</p>
-          <div id="foto-perfil" class="fotos fotos--ficha"></div>
-          <label id="boton-anadir-perfil" class="boton boton--pequeno boton--secundario">
-            + Añadir foto de perfil
-            <input type="file" id="f-foto-perfil" accept="image/*" hidden>
-          </label>
-          <p class="fotos__titulo">🖼️ Imágenes adicionales</p>
+          <legend>Imágenes adicionales <small id="fotos-limite">(hasta 5, opcional)</small></legend>
+          <p class="grupo__nota nota-visible">Cosas útiles para quien la cuide: sus medicinas, su pienso, su arnés… Di qué es cada una.</p>
           <div id="lista-fotos" class="fotos fotos--ficha"></div>
           <label id="boton-anadir-foto" class="boton boton--pequeno boton--secundario">
             + Añadir imagen adicional
             <input type="file" id="f-foto" accept="image/*" hidden>
           </label>
-          <!-- Para «tocar una foto y cambiarla por otra» -->
-          <input type="file" id="f-foto-cambiar" accept="image/*" hidden>
         </fieldset>
-
-        <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
-        <fieldset class="grupo" id="ficha-confianza">
-          <legend>🤝 Sus contactos de confianza <button type="button" class="info" aria-controls="nota-ficha-confianza" aria-expanded="false" aria-label="Más información">i</button></legend>
-          <p id="nota-ficha-confianza" class="nota-info" hidden>Verán su ficha completa y les avisaremos si te pasa algo.</p>
-          <div id="ficha-confianza-lista" class="opciones-fila"></div>
-          <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Puedes añadirlos en «Tus contactos de confianza».</p>
-        </fieldset>
+        </details>
 
         <!-- Lo que ve quien escanea la placa (el QR del collar): el teléfono y una vista previa.
-             El modo búsqueda y su mensaje ya no van aquí: se activan con «🔎 Se ha perdido» en la lista. -->
+             El modo búsqueda y su mensaje ya no van aquí: se activan con «Se ha perdido» en la lista. -->
         <fieldset class="grupo" id="vista-placa">
-          <legend>👀 Lo que se ve al escanear su placa <button type="button" class="info" aria-controls="nota-vista-placa" aria-expanded="false" aria-label="Más información">i</button></legend>
-          <p id="nota-vista-placa" class="nota-info" hidden>Es lo que verá quien escanee su placa: la foto de perfil, su nombre y los datos e imágenes marcados <span class="quien quien--ejemplo">👀 Público</span>. Cambia en cuanto tocas algo de la ficha. En modo búsqueda se añaden el aviso, tu mensaje y la zona aproximada.</p>
+          <legend>Lo que se ve al escanear su placa</legend>
+          <p id="nota-vista-placa" class="grupo__nota nota-visible">Es lo que verá quien escanee su placa: la foto de perfil, su nombre y los datos e imágenes marcados <span class="quien quien--ejemplo">Público</span>. Cambia en cuanto tocas algo de la ficha. En modo búsqueda se añaden el aviso, tu mensaje y la zona aproximada.</p>
           <div class="campo">
-            <div class="etiqueta-con-info"><label for="f-telefono_en_placa">¿Cuándo se ve tu teléfono?</label> <button type="button" class="info" aria-controls="nota-telefono-placa" aria-expanded="false" aria-label="Más información">i</button></div>
+            <div class="etiqueta-con-info"><label for="f-telefono_en_placa">¿Cuándo se ve tu teléfono?</label></div>
             <select id="f-telefono_en_placa" name="telefono_en_placa">
               <option value="perdida">Solo en modo búsqueda</option>
               <option value="siempre">Siempre</option>
               <option value="nunca">Nunca (solo el botón de aviso)</option>
             </select>
-            <p id="nota-telefono-placa" class="nota-info" hidden>Es el teléfono de "Tus datos". Si no hay ninguno, solo saldrá el botón de aviso.</p>
+            <p id="nota-telefono-placa" class="grupo__nota nota-visible">Es el teléfono de «Tus datos». Si no hay ninguno, solo saldrá el botón de aviso.</p>
+            <!-- Sale si has elegido enseñar el teléfono pero no tienes ninguno guardado (js/mi-cuenta.js) -->
+            <div id="falta-telefono" class="aviso aviso--nota" data-sin-aviso hidden>
+              <p><strong>Aún no tienes teléfono guardado</strong>, así que no se verá. Escríbelo y quien encuentre a tu mascota podrá llamarte o escribirte por WhatsApp.</p>
+              <div class="fila-telefono">
+                <input type="tel" id="telefono-rapido" maxlength="30" autocomplete="tel" placeholder="Ej.: 600 123 456" aria-label="Tu teléfono">
+                <button type="button" id="guardar-telefono-rapido" class="boton boton--pequeno">Guardar teléfono</button>
+              </div>
+            </div>
           </div>
           <div class="vista-placa__pestanas" role="tablist">
-            <button type="button" role="tab" data-vista="normal" aria-selected="true">🏠 Por defecto</button>
-            <button type="button" role="tab" data-vista="busqueda" aria-selected="false">🔎 Modo búsqueda</button>
+            <button type="button" role="tab" data-vista="normal" aria-selected="true">Por defecto</button>
+            <button type="button" role="tab" data-vista="busqueda" aria-selected="false">Modo búsqueda</button>
           </div>
           <!-- js/mi-cuenta.js pinta aquí la vista previa -->
           <div id="vista-placa-movil" class="vista-placa" aria-live="polite"></div>
@@ -488,19 +635,17 @@
          Iconos dibujados con el mismo trazo que el sol/luna de arriba; el apartado abierto
          va en un círculo amarillo con borde y sombra (estilo Pegatina, elegido por Jon). -->
     <nav class="barra-pestanas" id="barra-pestanas" aria-label="Apartados de tu cuenta">
-      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="mascotas" aria-current="page"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="5.2" cy="10.3" rx="1.7" ry="2.1"/><ellipse cx="9.2" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="14.8" cy="5.8" rx="1.8" ry="2.3"/><ellipse cx="18.8" cy="10.3" rx="1.7" ry="2.1"/><path d="M12 11.8c-2.6 0-5.2 3.4-5.2 5.8 0 1.5 1.2 2.4 2.6 2.4 1.1 0 1.6-.5 2.6-.5s1.5.5 2.6.5c1.4 0 2.6-.9 2.6-2.4 0-2.4-2.6-5.8-5.2-5.8z"/></svg></span>Mascotas</button>
+      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="plan" aria-current="page"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg></span>Tu plan</button>
       <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="alertas"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Alertas<span id="contador-alertas" class="barra-pestanas__numero" hidden></span></button>
-      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="confianza"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c1.6.6 2.7 2.2 3 4.7"/></svg></span>Contactos</button>
-      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="comunidad"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20V11l5-4 5 4v9z"/><path d="M13.5 13.5l3.5-3 3.5 3V20h-7"/><path d="M7 20v-4h3v4"/></svg></span>Comunidad</button>
-      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="cuenta"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-4 3.9-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg></span>Mi cuenta</button>
+      <button type="button" data-descarta="form-mascota form-perfil form-comunidad form-persona" data-pestana="ajustes"><span class="barra-pestanas__icono"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></span>Ajustes</button>
     </nav>
 
     <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/comunidad.js) ========== -->
     <dialog id="ventana-busqueda" class="ventana">
       <form id="form-busqueda" class="formulario" data-sin-aviso>
-        <h2 id="busqueda-titulo-activar">🔎 Activar modo búsqueda de <span class="busqueda-nombre"></span> <button type="button" class="info" aria-controls="busqueda-intro" aria-expanded="false" aria-label="Más información">i</button></h2>
-        <h2 id="busqueda-titulo-mover" hidden>📍 Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
-        <p id="busqueda-intro" class="nota-info" hidden>Quien escanee su placa verá que está en búsqueda, y tus contactos de confianza también.</p>
+        <h2 id="busqueda-titulo-activar">Activar modo búsqueda de <span class="busqueda-nombre"></span></h2>
+        <h2 id="busqueda-titulo-mover" hidden>Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
+        <p id="busqueda-intro" class="grupo__nota nota-visible">Quien escanee su placa verá que está en búsqueda, y tus contactos de confianza también.</p>
         <label class="opcion interruptor" id="busqueda-sin-lugar">
           <input type="checkbox" name="sin_lugar">
           <span>No sé por dónde se ha perdido</span>
@@ -510,13 +655,13 @@
           <p><strong>¿Dónde viste a <span class="busqueda-nombre"></span> por última vez?</strong>
             Toca el mapa o arrastra el punto hasta ese sitio.</p>
           <div id="busqueda-mapa" class="mapa-vecinos"></div>
-          <button type="button" id="busqueda-ubicacion" class="enlace">📍 Estoy ahí ahora</button>
+          <button type="button" id="busqueda-ubicacion" class="enlace i i-ubicacion">Estoy ahí ahora</button>
         </div>
         <label class="opcion interruptor">
           <input type="checkbox" name="avisar_comunidad" checked>
-          <span><strong>Avisar a la Comunidad AlertaPatas de la zona</strong> <button type="button" class="info" aria-controls="nota-avisar-comunidad" aria-expanded="false" aria-label="Más información">i</button></span>
+          <span><strong>Avisar a la Comunidad AlertaPatas de la zona</strong></span>
         </label>
-        <p id="nota-avisar-comunidad" class="nota-info" hidden>Los miembros solo verán una zona aproximada, nunca el sitio exacto.</p>
+        <p id="nota-avisar-comunidad" class="grupo__nota nota-visible">Los miembros solo verán una zona aproximada, nunca el sitio exacto.</p>
         <label id="busqueda-mensaje">Mensaje para quien encuentre a <span class="busqueda-nombre"></span> <small>(opcional)</small>
           <textarea name="mensaje" rows="2" maxlength="500"
             placeholder="Ej.: Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!"></textarea>
@@ -527,7 +672,7 @@
             Hoy por ti, mañana por mí: te avisaremos si se pierde una mascota cerca de esta zona.</span>
         </label>
         <div class="botones">
-          <button type="submit" class="boton">🔎 Activar modo búsqueda</button>
+          <button type="submit" class="boton i i-buscar">Activar modo búsqueda</button>
           <button type="button" id="busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
         </div>
       </form>
@@ -537,7 +682,7 @@
     <!-- ========== VENTANA: ¿SEGURO QUE QUIERES DEJAR LA COMUNIDAD? (js/comunidad.js) ========== -->
     <dialog id="ventana-dejar-comunidad" class="ventana">
       <form method="dialog" class="formulario">
-        <h2>🤝 ¿Dejar la Comunidad AlertaPatas?</h2>
+        <h2>¿Dejar la Comunidad AlertaPatas?</h2>
         <div class="texto-dejar">
         <p>Si lo dejas:</p>
         <ul>
@@ -549,7 +694,7 @@
         </div>
         <label class="opcion interruptor">
           <input type="checkbox" name="borrar_zonas">
-          <span>🗑️ Borrar también mis zonas</span>
+          <span>Borrar también mis zonas</span>
         </label>
         <div class="botones">
           <button type="submit" value="seguir" class="boton">Seguir en la Comunidad</button>
@@ -558,10 +703,41 @@
       </form>
     </dialog>
 
+    <!-- ========== VENTANA: TU TARJETA DE EMERGENCIA EN EL MÓVIL (js/movil.js) ========== -->
+    <dialog id="ventana-movil" class="ventana">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2>Tu tarjeta de emergencia en el móvil</h2>
+        <p class="grupo__nota">Casi siempre llevas el móvil encima. Pon este fondo en la pantalla de bloqueo: quien te ayude lo verá sin desbloquearlo. No lleva tu nombre ni ningún dato tuyo.</p>
+        <img id="movil-vista" class="movil-vista" alt="Fondo de pantalla con el QR de tu tarjeta de emergencia">
+        <button type="button" id="movil-guardar" class="boton">Guardar fondo de pantalla</button>
+        <p class="grupo__nota" data-movil="iphone"><strong>En iPhone:</strong> pulsa «Guardar imagen». Después, en Fotos, ábrela, toca Compartir y «Usar como fondo de pantalla».</p>
+        <p class="grupo__nota" data-movil="android"><strong>En Android:</strong> ábrela en la galería, toca ⋮ y «Usar como fondo de pantalla» › «Pantalla de bloqueo». El nombre cambia según la marca.</p>
+
+        <!-- Google Wallet (Android): la tarjeta de emergencia junto a las demás tarjetas del móvil -->
+        <div data-movil="android" class="bloque-wallet">
+          <h3>O guárdala en Google Wallet</h3>
+          <p class="grupo__nota">Queda junto a tus otras tarjetas y se abre con un toque.</p>
+          <button type="button" id="movil-wallet" class="boton-wallet">Añadir a Google Wallet</button>
+        </div>
+
+        <h3>Y en la ficha médica de tu móvil</h3>
+        <p class="grupo__nota">Los sanitarios pueden verla con el móvil bloqueado. Copia este texto y pégalo en ella:</p>
+        <p class="movil-texto" id="movil-texto"></p>
+        <button type="button" id="movil-copiar" class="boton boton--secundario">Copiar texto</button>
+        <p class="grupo__nota" data-movil="iphone"><strong>En iPhone:</strong> app Salud › tu foto (arriba a la derecha) › Ficha médica › Editar. Pégalo en «Notas médicas» y activa que se vea con el iPhone bloqueado.</p>
+        <p class="grupo__nota" data-movil="android"><strong>En Android:</strong> Ajustes › Seguridad y emergencias › Información médica. El nombre cambia según la marca.</p>
+
+        <p class="grupo__nota">¿Prefieres llevarla en papel? <button type="button" id="movil-pdf" class="enlace">Descarga la tarjeta y el llavero en PDF</button></p>
+        <div class="botones">
+          <button type="submit" value="cerrar" class="boton boton--secundario">Cerrar</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- ========== VENTANA: CAMBIAR EL MENSAJE DE BÚSQUEDA (js/mi-cuenta.js) ========== -->
     <dialog id="ventana-mensaje" class="ventana">
       <form method="dialog" class="formulario" data-sin-aviso>
-        <h2>✏️ Mensaje para quien encuentre a <span id="mensaje-nombre"></span></h2>
+        <h2>Mensaje para quien encuentre a <span id="mensaje-nombre"></span></h2>
         <p class="grupo__nota">Sale en su ficha al escanear la placa y en el cartel de búsqueda.</p>
         <textarea name="mensaje" rows="3" maxlength="500"
           placeholder="Ej.: Se ha visto por el polideportivo. Se asusta con facilidad: por favor, no corras detrás."></textarea>
@@ -575,7 +751,7 @@
     <!-- ========== VENTANA: ¿BORRAR ESTA FOTO? (js/mi-cuenta.js) ========== -->
     <dialog id="ventana-borrar-foto" class="ventana">
       <form method="dialog" class="formulario">
-        <h2>🗑️ ¿Borrar esta foto?</h2>
+        <h2>¿Borrar esta foto?</h2>
         <img id="borrar-foto-vista" class="borrar-foto__vista" alt="">
         <p id="borrar-foto-texto"></p>
         <div class="botones">
@@ -587,10 +763,10 @@
 
     <dialog id="ventana-vuelta" class="ventana">
       <form method="dialog" class="formulario">
-        <h2><span id="vuelta-titulo">🏠 ¿Ha vuelto a casa?</span> <button type="button" class="info" aria-controls="nota-vuelta" aria-expanded="false" aria-label="Más información">i</button></h2>
-        <p id="nota-vuelta" class="nota-info" hidden>Nos ayuda a saber cuántas mascotas vuelven gracias a AlertaPatas. Solo guardamos el número, nunca de quién es.</p>
+        <h2><span id="vuelta-titulo">¿Ha vuelto a casa?</span></h2>
+        <p id="nota-vuelta" class="grupo__nota nota-visible">Nos ayuda a saber cuántas mascotas vuelven gracias a AlertaPatas. Solo guardamos el número, nunca de quién es.</p>
         <div class="botones">
-          <button type="submit" value="volvio" class="boton boton--verde">🎉 ¡Sí, ya está en casa!</button>
+          <button type="submit" value="volvio" class="boton boton--verde i i-casa">¡Sí, ya está en casa!</button>
           <button type="submit" value="otro" class="boton boton--secundario">Quitar el modo búsqueda por otro motivo</button>
           <button type="submit" value="cancelar" class="enlace">Cancelar</button>
         </div>
@@ -608,5 +784,12 @@
   <script src="/js/idioma.js"></script>
   <script src="/js/app.js"></script>
   <script src="js/mi-cuenta.js"></script>
+  <script src="js/plan.js"></script>
+  <script src="js/asistente.js"></script>
+  <script src="js/movil.js"></script>
+  <script src="js/pdf-plan.js"></script>
+  <script src="js/estoy-bien.js"></script>
+  <script src="js/propietarios.js"></script>
+  <script src="js/invitar.js"></script>
 </body>
 </html>

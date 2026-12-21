@@ -108,7 +108,8 @@ function dibujoDeEspecie(valor) {
   return emojiDeEspecie(valor).codePointAt(0).toString(16);
 }
 
-async function pdfCartelPuerta(mascotas) {
+// enlace: dirección de su QR (alertapatas.es/c/CODIGO) o null si la familia eligió «sin QR»
+async function pdfCartelPuerta(mascotas, enlace = null) {
   if (mascotas.length === 0) return alert("Añade primero tus mascotas para poder crear la placa para puerta.");
   await cargarLibrerias();
   const doc = nuevoPDF();
@@ -176,15 +177,17 @@ async function pdfCartelPuerta(mascotas) {
   color(doc, "relleno", COLOR.blanco);
   doc.roundedRect(12.5, 250, 185, 34.5, 7, 7, "F");
   doc.rect(12.5, 250, 185, 10, "F");
-  dibujarQR(doc, DOMINIO, 19, 253.5, 27, NEGRO);
+  // Con QR: lleva a la página de esta casa («Avisar a su familia»). Sin QR: el texto se corre a la izquierda.
+  const xTexto = enlace ? 52 : 22;
+  if (enlace) dibujarQR(doc, enlace, 19, 253.5, 27, NEGRO);
   doc.setFont("helvetica", "bold"); doc.setFontSize(24);
   color(doc, "texto", NEGRO);
-  doc.text("AlertaPatas", 52, 264, { baseline: "middle" });
+  doc.text("AlertaPatas", xTexto, 264, { baseline: "middle" });
   const anchoNombre = doc.getTextWidth("AlertaPatas");
   color(doc, "texto", ROJO);
-  doc.text(".es", 52 + anchoNombre, 264, { baseline: "middle" });
+  doc.text(".es", xTexto + anchoNombre, 264, { baseline: "middle" });
   doc.setFont("helvetica", "normal"); doc.setFontSize(12); color(doc, "texto", COLOR.gris);
-  doc.text("Protege a tus mascotas", 52, 274, { baseline: "middle" });
+  doc.text(enlace ? "Escanea para avisar a su familia" : "Protege a tus mascotas", xTexto, 274, { baseline: "middle" });
 
   color(doc, "relleno", ROJO); color(doc, "linea", NEGRO); doc.setLineWidth(1);
   doc.roundedRect(145, 257, 46, 20, 4, 4, "FD");
@@ -395,7 +398,9 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
   await cargarLibrerias();
   const doc = nuevoPDF();
   const publico = (campo) => ((m.visibilidad || {})[campo] || "todos") === "todos";
-  const enlace = DOMINIO + "/p/" + m.codigo_placa;
+  // El QR del cartel lleva a su ficha SIN teléfono (SQL 28): el teléfono solo se ve al escanear la placa
+  const codigo = m.codigo_compartir || m.codigo_placa;
+  const enlace = DOMINIO + "/p/" + codigo;
 
   // Fondo y marco
   color(doc, "relleno", COLOR.crema); doc.rect(0, 0, 210, 297, "F");
@@ -469,7 +474,7 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
     doc.text("o llama al " + telefono, tx, cy + 30);
   } else {
     doc.setFontSize(9.5); color(doc, "texto", COLOR.gris);
-    doc.text(DOMINIO.replace("https://", "") + "/p/" + m.codigo_placa, tx, cy + 29);
+    doc.text(DOMINIO.replace("https://", "") + "/p/" + codigo, tx, cy + 29);
   }
 
   // Pie
