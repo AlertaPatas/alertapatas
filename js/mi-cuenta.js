@@ -92,6 +92,7 @@ async function empezar() {
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   elegirPestana(pestanaDeLaDireccion(), { subir: false });
+  if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 

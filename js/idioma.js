@@ -145,6 +145,22 @@
     // Títulos de las pestañas del navegador
     "AlertaPatas · Tu mascota, protegida pase lo que pase": "AlertaPatas · Your pet, protected whatever happens",
     // Giro a «plan de emergencia» (portada y preguntas frecuentes)
+    "¿Cómo se llama tu mascota?": "What's your pet's name?",
+    "Empezamos por lo básico. Su foto, sus cuidados y lo demás, después.": "Let's start with the basics. Their photo, care and the rest come later.",
+    "¿Qué es?": "What kind of pet?",
+    "Siguiente": "Next",
+    "¿Quién cuidaría de tu mascota si te pasa algo?": "Who would look after your pet if something happens to you?",
+    "Le avisaremos al momento y verá lo que necesita. Puedes añadir más personas después.": "We'll let them know straight away and they'll see what your pet needs. You can add more people later.",
+    "Su nombre": "Their name",
+    "Su móvil": "Their mobile",
+    "O su email": "Or their email",
+    "Le llegará un enlace para aceptar. Hasta que no acepte, no verá nada.": "They'll get a link to accept. Until they accept, they won't see anything.",
+    "Lleva encima tu tarjeta de emergencia": "Carry your emergency card with you",
+    "Si te pasa algo, quien te atienda la escanea y avisamos a tus contactos de confianza. Imprímela, recórtala y guárdala en la cartera. El PDF trae también dos llaveros.": "If something happens to you, whoever helps you scans it and we alert your trusted contacts. Print it, cut it out and keep it in your wallet. The PDF also includes two keyrings.",
+    "Terminar": "Finish",
+    "‹ Atrás": "‹ Back",
+    "Pon su móvil o su email, para poder mandarle la invitación.": "Add their mobile or email so you can send them the invitation.",
+    "¡Bien hecho! 🎉 Tu plan ya está en marcha. Aquí ves lo que falta.": "Well done! 🎉 Your plan is under way. Here's what's left.",
     "Ver todos los pasos": "See all steps",
     "Quién cuida de tus mascotas": "Who looks after your pets",
     "Ajustes": "Settings",
@@ -975,6 +991,11 @@
   const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone", "Alguien": "Someone" }[x] || x);
 
   const FRASES = [
+    [/^Paso (\d) de 3$/, (m, n) => "Step " + n + " of 3"],
+    [/^¿Quién cuidaría de (.+) si te pasa algo\?$/, (m, n) => "Who would look after " + n + " if something happens to you?"],
+    [/^Manda la invitación a (.+)$/, (m, n) => "Send the invitation to " + n],
+    [/^Invitar a (.+) por WhatsApp$/, (m, n) => "Invite " + n + " by WhatsApp"],
+    [/^Invitar a (.+) por email$/, (m, n) => "Invite " + n + " by email"],
     [/^Faltan? (\d+) pasos? de (\d+)\.$/, (m, a, b) => (a === "1" ? "1 step" : a + " steps") + " left out of " + b + "."],
     [/^(✓ )?Completa la ficha de (.+): foto, cuidados y veterinario$/, (m, v, n) => (v || "") + "Complete " + n + "'s profile: photo, care and vet"],
     [/^Completar la ficha de (.+)$/, (m, n) => "Complete " + n + "'s profile"],

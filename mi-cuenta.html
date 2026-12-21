@@ -318,6 +318,50 @@
 
       </div>
 
+      <!-- ========== ASISTENTE «TU PLAN EN 3 PASOS» (js/asistente.js) ==========
+        Sale solo la primera vez (sin mascotas ni contactos). Una pregunta por pantalla, un botón grande
+        y «Ahora no» para salir. Tapa los apartados y la barra de abajo mientras está abierto. -->
+      <section class="asistente" id="asistente" hidden>
+        <button type="button" class="enlace asistente__atras" id="asistente-atras" hidden>‹ Atrás</button>
+        <p class="asistente__paso" id="asistente-paso"></p>
+        <div class="asistente__progreso" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        <form class="asistente__pantalla formulario" data-paso="1" data-sin-aviso>
+          <h2>¿Cómo se llama tu mascota?</h2>
+          <p class="grupo__nota">Empezamos por lo básico. Su foto, sus cuidados y lo demás, después.</p>
+          <label>Nombre <input type="text" name="nombre" required maxlength="40" autocomplete="off"></label>
+          <label>¿Qué es? <select name="especie" required></select></label>
+          <button type="submit" class="boton">Siguiente</button>
+        </form>
+
+        <form class="asistente__pantalla formulario" data-paso="2" data-sin-aviso hidden>
+          <h2 id="asistente-pregunta-contacto">¿Quién cuidaría de tu mascota si te pasa algo?</h2>
+          <p class="grupo__nota">Le avisaremos al momento y verá lo que necesita. Puedes añadir más personas después.</p>
+          <label>Su nombre <input type="text" name="nombre" required maxlength="80" autocomplete="off"></label>
+          <label>Su móvil <input type="tel" name="telefono" maxlength="30" autocomplete="off"></label>
+          <label>O su email <input type="email" name="email" maxlength="120" autocomplete="off"></label>
+          <button type="submit" class="boton">Siguiente</button>
+        </form>
+
+        <div class="asistente__pantalla" data-paso="2b" hidden>
+          <h2 id="asistente-invitar-titulo"></h2>
+          <p class="grupo__nota">Le llegará un enlace para aceptar. Hasta que no acepte, no verá nada.</p>
+          <div class="botones botones--columna" id="asistente-invitar-botones"></div>
+        </div>
+
+        <div class="asistente__pantalla" data-paso="3" hidden>
+          <h2>Lleva encima tu tarjeta de emergencia</h2>
+          <p class="grupo__nota">Si te pasa algo, quien te atienda la escanea y avisamos a tus contactos de confianza.
+            Imprímela, recórtala y guárdala en la cartera. El PDF trae también dos llaveros.</p>
+          <div class="botones botones--columna">
+            <button type="button" class="boton" id="asistente-tarjeta">Descargar mi tarjeta de emergencia</button>
+            <button type="button" class="boton boton--secundario" id="asistente-terminar">Terminar</button>
+          </div>
+        </div>
+
+        <button type="button" class="enlace asistente__ahora-no" id="asistente-ahora-no">Ahora no</button>
+      </section>
+
       <!-- Fichas que se abren a pantalla completa (tapan el apartado mientras están abiertas) -->
       <!-- ========== 1d. FICHA PARA LEER (contacto de confianza) ========== -->
       <section class="bloque formulario" id="ver-ficha" hidden>
@@ -601,5 +645,6 @@
   <script src="/js/app.js"></script>
   <script src="js/mi-cuenta.js"></script>
   <script src="js/plan.js"></script>
+  <script src="js/asistente.js"></script>
 </body>
 </html>

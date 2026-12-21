@@ -1159,3 +1159,16 @@ section[id] { scroll-margin-top: 76px; }
 .nota-visible { margin-top: 4px; }
 .estado-plan { margin-top: 16px; padding: 18px; background: var(--superficie); border: var(--grosor) solid var(--borde);
   border-radius: var(--radio); box-shadow: var(--sombra); }
+
+/* ===== Asistente «Tu plan en 3 pasos» (Mi cuenta, js/asistente.js): una pregunta por pantalla ===== */
+.asistente { padding-top: 8px; }
+.asistente__paso { margin: 8px 0 6px; color: var(--gris); font-weight: 700; font-size: 0.95rem; }
+.asistente__progreso { display: flex; gap: 6px; margin-bottom: 24px; }
+.asistente__progreso i { flex: 1; height: 6px; border-radius: 9px; background: var(--linea); }
+.asistente__progreso i.hecho { background: var(--principal); }
+.asistente h2 { font-size: 1.8rem; line-height: 1.15; margin: 0 0 8px; }
+.asistente .boton { width: 100%; text-align: center; margin-top: 8px; }
+.asistente .botones--columna { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.asistente__ahora-no { display: block; margin: 20px auto 0; }
+.asistente__atras { margin-bottom: 4px; }
+body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; }
