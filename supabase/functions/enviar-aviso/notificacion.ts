@@ -16,7 +16,7 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
   let titulo: string, cuerpo: string;
 
   if (aviso.tipo === "accidente") {
-    titulo = paraPropietario ? "🚑 Alguien ha usado tu tarjeta" : "🚑 " + dueno + " necesita tu ayuda";
+    titulo = paraPropietario ? "🚑 Alguien ha usado tu tarjeta de emergencia" : "🚑 " + dueno + " necesita tu ayuda";
     cuerpo = paraPropietario
       ? "Tus contactos de confianza ya tienen la alerta."
       : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";

@@ -33,12 +33,12 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
 
   if (aviso.tipo === "accidente") {
     asunto = paraPropietario
-      ? "🚨 Se ha usado tu tarjeta de AlertaPatas"
+      ? "🚨 Se ha usado tu tarjeta de emergencia"
       : "🚨 Alerta urgente: " + dueno + " necesita tu ayuda";
-    titulo = paraPropietario ? "Alguien ha usado tu tarjeta" : dueno + " necesita tu ayuda";
+    titulo = paraPropietario ? "Alguien ha usado tu tarjeta de emergencia" : dueno + " necesita tu ayuda";
     intro = paraPropietario
-      ? "Alguien ha escaneado tu tarjeta de AlertaPatas y ha avisado a tus contactos de confianza."
-      : "Alguien ha escaneado la tarjeta de AlertaPatas de " + dueno +
+      ? "Alguien ha escaneado tu tarjeta de emergencia y ha avisado a tus contactos de confianza."
+      : "Alguien ha escaneado la tarjeta de emergencia de " + dueno +
         " para avisar de que le ha pasado algo. Sus mascotas pueden necesitar que alguien las cuide.";
   } else if (aviso.tipo === "perdida") {
     asunto = "🔎 " + nombre + " se ha perdido";
