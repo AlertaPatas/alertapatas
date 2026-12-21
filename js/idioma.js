@@ -145,6 +145,14 @@
     // Títulos de las pestañas del navegador
     "AlertaPatas · Tu mascota, protegida pase lo que pase": "AlertaPatas · Your pet, protected whatever happens",
     // Giro a «plan de emergencia» (portada y preguntas frecuentes)
+    "Así funciona": "How it works",
+    "Elige una situación:": "Choose a situation:",
+    "Prepara gratis su plan de emergencia en 5 minutos: quién la cuidaría y qué necesita. Si te pasa algo, tu tarjeta de emergencia avisa a quien tú elijas.": "Set up their emergency plan for free in 5 minutes: who would look after them and what they need. If something happens to you, your emergency card alerts the people you choose.",
+    "Lua está sola en casa. Toca para ver qué necesita.": "Lua is home alone. Tap to see what Lua needs.",
+    "Han escaneado su tarjeta de emergencia. Lua está sola en casa.": "Someone scanned their emergency card. Lua is home alone.",
+    "Empieza hoy: en 5 minutos lo tienes listo": "Start today: it's ready in 5 minutes",
+    "Lo que más nos preguntan": "What people ask us most",
+    "Avísame": "Let me know",
     "Plan de emergencia para tu mascota, listo en 5 minutos": "Your pet's emergency plan, ready in 5 minutes",
     "Plan de emergencia · Gratis": "Emergency plan · Free",
     "Si te pasa algo,": "If something happens to you,",
@@ -301,7 +309,7 @@
     "Tu mascota, protegida": "Your pet, protected",
     // Portada nueva (17-dic): situaciones, demo, kit y cierre
     "Gratis · Sin tarjeta · Sin apps · Tus datos, a salvo": "Free · No credit card · No apps · Your data, kept safe",
-    "Quien la encuentre escanea su placa con el móvil y te llega una alerta con el sitio en el mapa. Y la Comunidad AlertaPatas de tu zona ayuda a buscar.": "Whoever finds your pet scans their tag with a phone and you get an alert with the spot on the map. And the AlertaPatas Community in your area helps search.",
+    "Quien la encuentre escanea su placa con el móvil y te llega una alerta con el lugar en el mapa. Y la Comunidad AlertaPatas de tu zona ayuda a buscar.": "Whoever finds your pet scans their tag with a phone and you get an alert with the spot on the map. And the AlertaPatas Community in your area helps search.",
     "Toca cada situación:": "Tap each situation:",
     "Se pierde tu mascota": "Your pet gets lost",
     "Te pasa algo a ti": "Something happens to you",
