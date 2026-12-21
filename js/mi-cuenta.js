@@ -772,6 +772,7 @@ function pintarVistaPrevia() {
   // Teléfono de «Tus datos», según el desplegable
   const cuando = formMascota.telefono_en_placa.value;
   const telefono = formPerfil.telefono.value.trim();
+  document.getElementById("falta-telefono").hidden = !!telefono || cuando === "nunca";
   const botones = crearEn(caja, "div", "vista-placa__botones");
   if (telefono && (cuando === "siempre" || (cuando === "perdida" && busqueda))) {
     crearEn(botones, "span", "vista-placa__boton", "Llamar a mi familia");
@@ -1042,6 +1043,25 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
 });
 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
+// «Aún no tienes teléfono guardado» (en la ficha): se guarda en «Tus datos» sin salir de la ficha
+document.getElementById("guardar-telefono-rapido").addEventListener("click", async (e) => {
+  const campo = document.getElementById("telefono-rapido");
+  const telefono = campo.value.trim();
+  if (telefonoParaWhatsApp(telefono) === "" && telefono.replace(/\D/g, "").length < 9) {   // js/conexion.js
+    campo.focus();
+    return mostrarAviso(aviso, "Escribe un teléfono completo, por ejemplo 600 123 456.", "error");
+  }
+  e.currentTarget.disabled = true;
+  const { error } = await bd.from("propietarios").update({ telefono }).eq("id", usuarioId);
+  e.currentTarget.disabled = false;
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  formPerfil.telefono.value = telefono;
+  cambiosGuardados(formPerfil);
+  campo.value = "";
+  pintarVistaPrevia();
+  mostrarAviso(aviso, "Teléfono guardado. Ya sale en la placa cuando toca.");
+});
+
 document.getElementById("boton-pdf-puerta").addEventListener("click", () =>
   pdfCartelPuerta(mascotas, cartelQr === "ninguno" || !codigoCartel ? null : DOMINIO + "/c/" + codigoCartel));
 

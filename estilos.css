@@ -1244,6 +1244,9 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .boton-wallet { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px;
   border-radius: 24px; border: 1px solid #747775; background: #000; color: #fff; font: 600 1rem var(--letra-texto); cursor: pointer; }
 .boton-wallet:disabled { opacity: 0.6; cursor: wait; }
+#falta-telefono p { margin: 0 0 10px; }
+.fila-telefono { display: flex; gap: 8px; flex-wrap: wrap; }
+.fila-telefono input { flex: 1 1 160px; min-width: 0; }
 .enlace-invitar { margin: 8px 0 12px; padding: 12px 16px; border-radius: 12px; background: var(--suave);
   font-weight: 600; overflow-wrap: anywhere; }
 

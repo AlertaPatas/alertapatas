@@ -596,7 +596,15 @@
               <option value="siempre">Siempre</option>
               <option value="nunca">Nunca (solo el botón de aviso)</option>
             </select>
-            <p id="nota-telefono-placa" class="grupo__nota nota-visible">Es el teléfono de "Tus datos". Si no hay ninguno, solo saldrá el botón de aviso.</p>
+            <p id="nota-telefono-placa" class="grupo__nota nota-visible">Es el teléfono de «Tus datos». Si no hay ninguno, solo saldrá el botón de aviso.</p>
+            <!-- Sale si has elegido enseñar el teléfono pero no tienes ninguno guardado (js/mi-cuenta.js) -->
+            <div id="falta-telefono" class="aviso aviso--nota" data-sin-aviso hidden>
+              <p><strong>Aún no tienes teléfono guardado</strong>, así que no se verá. Escríbelo y quien encuentre a tu mascota podrá llamarte o escribirte por WhatsApp.</p>
+              <div class="fila-telefono">
+                <input type="tel" id="telefono-rapido" maxlength="30" autocomplete="tel" placeholder="Ej.: 600 123 456" aria-label="Tu teléfono">
+                <button type="button" id="guardar-telefono-rapido" class="boton boton--pequeno">Guardar teléfono</button>
+              </div>
+            </div>
           </div>
           <div class="vista-placa__pestanas" role="tablist">
             <button type="button" role="tab" data-vista="normal" aria-selected="true">Por defecto</button>
