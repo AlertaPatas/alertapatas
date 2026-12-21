@@ -145,6 +145,12 @@ function pintarPersonas() {
       acciones.append(mover);
     }
 
+    // Cambiar sus datos (nombre, relación, email, teléfono) sin tener que quitarla y volver a invitarla
+    const editar = crear("button", "boton boton--pequeno boton--secundario", "Editar");
+    editar.type = "button";
+    editar.addEventListener("click", () => editarPersona(p, tarjeta));
+    acciones.append(editar);
+
     const quitar = crear("button", "enlace enlace--peligro", "Quitar");
     quitar.type = "button";
     quitar.addEventListener("click", async () => {
@@ -448,3 +454,44 @@ document.getElementById("espera-cadena").addEventListener("change", async (e) =>
   mostrarEspera(minutos);
   mostrarAviso(aviso, "Guardado. Si un contacto no responde en " + (minutos === 60 ? "1 hora" : minutos + " minutos") + ", avisaremos al siguiente.");
 });
+
+// Formulario dentro de la tarjeta del contacto para cambiar sus datos
+function editarPersona(p, tarjeta) {
+  if (tarjeta.querySelector(".persona__editar")) return;
+  const form = crear("form", "formulario formulario--compacto persona__editar");
+  const campo = (texto, nombre, tipo, max) => {
+    const label = crear("label", "", texto + " ");
+    const input = document.createElement("input");
+    input.type = tipo; input.name = nombre; input.maxLength = max; input.value = p[nombre] || "";
+    if (nombre === "nombre") input.required = true;
+    label.append(input);
+    return label;
+  };
+  form.append(campo("Nombre", "nombre", "text", 80), campo("Relación", "relacion", "text", 60),
+    campo("Email", "email", "email", 120), campo("Teléfono", "telefono", "tel", 30));
+  const botones = crear("div", "botones");
+  const guardar = crear("button", "boton boton--pequeno", "Guardar cambios");
+  guardar.type = "submit";
+  const cancelar = crear("button", "boton boton--pequeno boton--secundario", "Cancelar");
+  cancelar.type = "button";
+  cancelar.dataset.descarta = "";
+  cancelar.addEventListener("click", () => { cambiosGuardados(form); form.remove(); });
+  botones.append(guardar, cancelar);
+  form.append(botones);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    guardar.disabled = true;
+    const datos = {
+      nombre: form.nombre.value.trim(), relacion: form.relacion.value.trim() || null,
+      email: form.email.value.trim() || null, telefono: form.telefono.value.trim() || null,
+    };
+    const { error } = await bd.from("personas_confianza").update(datos).eq("id", p.id);
+    guardar.disabled = false;
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    cambiosGuardados(form);   // js/app.js
+    mostrarAviso(aviso, "Datos de " + datos.nombre + " guardados.");
+    cargarPersonas();
+  });
+  tarjeta.querySelector(".persona__acciones").before(form);
+  form.nombre.focus();
+}

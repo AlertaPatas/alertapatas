@@ -445,7 +445,7 @@ function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza
   const quitar = document.createElement("button");
   quitar.type = "button";
   quitar.className = "enlace enlace--peligro";
-  quitar.textContent = "Quitar este dato";
+  quitar.textContent = "Borrar este dato";
   quitar.addEventListener("click", () => { fila.remove(); actualizarBotonExtra(); });
 
   fila.append(cabecera, valor, quitar);

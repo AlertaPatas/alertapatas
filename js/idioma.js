@@ -259,9 +259,10 @@
     "Ya tengo cuenta": "I already have an account",
     "¡Hecho! Te llevamos a tu cuenta…": "Done! Taking you to your account…",
     "Esta mascota ya está en tu cuenta.": "This pet is already in your account.",
-    "Solo está en tu cuenta. Si quieres quitarla, usa «Borrar esta mascota».": "You're their only owner. To remove them, use “Delete this pet”.",
+    "Solo está en tu cuenta. Si quieres borrarla, usa «Borrar esta mascota».": "You're their only owner. To remove them, use “Delete this pet”.",
     "Entra en tu cuenta para aceptar.": "Sign in to accept.",
     // Productos físicos (activar) y placa para puerta con QR
+    "Guardar cambios": "Save changes",
     "Aún no tienes teléfono guardado": "You haven't saved a phone number yet",
     ", así que no se verá. Escríbelo y quien encuentre a tu mascota podrá llamarte o escribirte por WhatsApp.": ", so it won't be shown. Add it so whoever finds your pet can call you or message you on WhatsApp.",
     "Ej.: 600 123 456": "E.g.: 600 123 456",
@@ -870,7 +871,7 @@
     "+ Añadir otro dato": "+ Add another detail",
     "Nombre del dato (ej.: Nº de chip)": "Detail name (e.g. Microchip no.)",
     "Escribe aquí la información": "Write the information here",
-    "Quitar este dato": "Remove this detail",
+    "Borrar este dato": "Delete this detail",
     "Fotos": "Photos",
     "+ Añadir foto": "+ Add photo",
     "Foto principal": "Main photo",
@@ -1184,6 +1185,7 @@
     // Alerta «se ha perdido» a los contactos (js/avisos.js, SQL 25)
     [/^Has activado el modo búsqueda de (.+): sus contactos de confianza ya lo saben$/, (m, n) => "You turned on search mode for " + n + ": their trusted contacts now know"],
     [/^(.+) se ha perdido( \(de (.+)\))?$/, (m, n, x, d) => n + " is lost" + (d ? " (" + d + "'s)" : "")],
+    [/^Datos de (.+) guardados\.$/, (m, n) => n + "'s details saved."],
     // Invitar a alguien (js/invitar.js)
     [/^Cuando la persona que invites tenga su plan listo, las dos ganáis (\d+) mes(es)? gratis de suscripción\.$/, (m, n) => "When the person you invite has their plan ready, you both get " + n + (n === "1" ? " month" : " months") + " of free subscription."],
     [/^(\d+) personas? ha(n)? llegado con tu enlace(?:\. Llevas (\d+) mes(?:es)? ganados?)?\.$/, (m, n, x, y, g) => n + (n === "1" ? " person has" : " people have") + " joined with your link" + (g ? ". You have earned " + g + (g === "1" ? " month" : " months") : "") + "."],
