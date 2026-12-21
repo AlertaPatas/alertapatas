@@ -6,7 +6,7 @@
     1. Añadir a tu mascota
     2. Completar su ficha: foto de perfil, cuidados (comida, medicinas o cuidados) y veterinario
     3. Tener al menos un contacto de confianza que haya aceptado
-    4. Descargar tu tarjeta de emergencia (lo recordamos en este aparato)
+    4. Llevar tu tarjeta de emergencia: en el móvil (js/movil.js, fondo de pantalla) o en PDF (lo recordamos en este aparato)
     5. Guardar AlertaPatas en tus contactos, para que los emails no acaben en spam
   Se recalcula cada vez que cambian tus mascotas o tus contactos (pintarMascotas y pintarPersonas
   llaman a actualizarPlan). Cuando todo está hecho, planListo pasa a true y aparece la invitación
@@ -43,9 +43,9 @@ function pasosDelPlan() {
         if (pendiente) document.getElementById("bloque-confianza").scrollIntoView({ behavior: "smooth", block: "start" });
         else document.getElementById("boton-anadir-persona").click();
       } },
-    { hecho: leerMarca(claveTarjetaLista()), texto: "Descarga tu tarjeta de emergencia y llévala encima",
-      boton: "Descargar mi tarjeta de emergencia",
-      accion: () => document.getElementById("boton-pdf-tarjeta").click() },
+    { hecho: leerMarca(claveTarjetaLista()), texto: movil ? "Lleva tu tarjeta de emergencia en el móvil o en papel" : "Descarga tu tarjeta de emergencia y llévala encima",
+      boton: movil ? "Poner mi tarjeta de emergencia en el móvil" : "Descargar mi tarjeta de emergencia",
+      accion: () => document.getElementById(movil ? "boton-movil" : "boton-pdf-tarjeta").click() },
     { hecho: leerMarca(CONTACTO_YA_GUARDADO), texto: "Guarda AlertaPatas en tus contactos, para que los avisos no acaben en spam",
       boton: movil ? "Guardar AlertaPatas en mis contactos" : "Copiar alertas@alertapatas.es",
       accion: async () => {

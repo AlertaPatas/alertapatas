@@ -185,6 +185,7 @@
           <p class="grupo__nota">Descárgalas en PDF e imprímelas en casa. Lleva la tarjeta en la cartera y el llavero con tus llaves.</p>
           <!-- Un botón "Placa de…" por cada mascota (lo rellena js/mi-cuenta.js) -->
           <div class="botones">
+            <button type="button" id="boton-movil" class="boton boton--pequeno boton--secundario">📱 Tu tarjeta de emergencia en el móvil</button>
             <button type="button" id="boton-pdf-tarjeta" class="boton boton--pequeno boton--secundario">🔑 Tu tarjeta y llavero (PDF)</button>
           </div>
           <div class="botones" id="botones-placas"></div>
@@ -613,6 +614,30 @@
       </form>
     </dialog>
 
+    <!-- ========== VENTANA: TU TARJETA DE EMERGENCIA EN EL MÓVIL (js/movil.js) ========== -->
+    <dialog id="ventana-movil" class="ventana">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2>Tu tarjeta de emergencia en el móvil</h2>
+        <p class="grupo__nota">Casi siempre llevas el móvil encima. Pon este fondo en la pantalla de bloqueo: quien te ayude lo verá sin desbloquearlo. No lleva tu nombre ni ningún dato tuyo.</p>
+        <img id="movil-vista" class="movil-vista" alt="Fondo de pantalla con el QR de tu tarjeta de emergencia">
+        <button type="button" id="movil-guardar" class="boton">Guardar fondo de pantalla</button>
+        <p class="grupo__nota" data-movil="iphone"><strong>En iPhone:</strong> pulsa «Guardar imagen». Después, en Fotos, ábrela, toca Compartir y «Usar como fondo de pantalla».</p>
+        <p class="grupo__nota" data-movil="android"><strong>En Android:</strong> ábrela en la galería, toca ⋮ y «Usar como fondo de pantalla» › «Pantalla de bloqueo». El nombre cambia según la marca.</p>
+
+        <h3>Y en la ficha médica de tu móvil</h3>
+        <p class="grupo__nota">Los sanitarios pueden verla con el móvil bloqueado. Copia este texto y pégalo en ella:</p>
+        <p class="movil-texto" id="movil-texto"></p>
+        <button type="button" id="movil-copiar" class="boton boton--secundario">Copiar texto</button>
+        <p class="grupo__nota" data-movil="iphone"><strong>En iPhone:</strong> app Salud › tu foto (arriba a la derecha) › Ficha médica › Editar. Pégalo en «Notas médicas» y activa que se vea con el iPhone bloqueado.</p>
+        <p class="grupo__nota" data-movil="android"><strong>En Android:</strong> Ajustes › Seguridad y emergencias › Información médica. El nombre cambia según la marca.</p>
+
+        <p class="grupo__nota">¿Prefieres llevarla en papel? <button type="button" id="movil-pdf" class="enlace">Descarga la tarjeta y el llavero en PDF</button></p>
+        <div class="botones">
+          <button type="submit" value="cerrar" class="boton boton--secundario">Cerrar</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- ========== VENTANA: CAMBIAR EL MENSAJE DE BÚSQUEDA (js/mi-cuenta.js) ========== -->
     <dialog id="ventana-mensaje" class="ventana">
       <form method="dialog" class="formulario" data-sin-aviso>
@@ -665,5 +690,6 @@
   <script src="js/mi-cuenta.js"></script>
   <script src="js/plan.js"></script>
   <script src="js/asistente.js"></script>
+  <script src="js/movil.js"></script>
 </body>
 </html>

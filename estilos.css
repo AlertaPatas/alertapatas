@@ -1180,3 +1180,9 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .mas-detalles > summary small { font-weight: 400; color: var(--gris); }
 .mas-detalles[open] { display: grid; gap: 24px; }
 .mas-detalles[open] > summary { margin-bottom: -12px; }
+
+/* ===== Tu tarjeta de emergencia en el móvil (js/movil.js) ===== */
+.movil-vista { display: block; width: min(220px, 60%); aspect-ratio: 1170 / 2532; margin: 8px auto; border-radius: 22px; background: #0f1628; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); }
+.movil-texto { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--linea); font-size: 0.95rem; user-select: all; }
+#ventana-movil h3 { margin: 12px 0 0; }
+#ventana-movil [hidden] { display: none; }
