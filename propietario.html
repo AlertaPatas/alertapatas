@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--
+  propietario.html: aquí llega quien recibe la invitación para ser propietario de una mascota
+  (varios propietarios por mascota, SQL 21). Hace falta tener cuenta: al aceptar, la mascota
+  aparece en su «Mi cuenta» con el mismo acceso que quien la invitó.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invitación para compartir · AlertaPatas</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
+  <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <!-- App instalable: icono, colores y archivo de instalación -->
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlertaPatas">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <main class="pagina-simple centrado">
+    <div class="contenedor contenedor--estrecho">
+      <h1 id="titulo">Cargando invitación…</h1>
+      <p id="texto" class="texto-suave"></p>
+      <p id="aviso" class="aviso" hidden></p>
+
+      <div id="sin-cuenta" class="botones botones--centro" hidden>
+        <a id="enlace-registro" class="boton">Crear mi cuenta y aceptar</a>
+        <a id="enlace-entrar" class="boton boton--secundario">Ya tengo cuenta</a>
+      </div>
+      <div id="con-cuenta" class="botones botones--centro" hidden>
+        <button type="button" id="boton-aceptar" class="boton">Aceptar</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/conexion.js"></script>
+  <script>
+    const aviso = document.getElementById("aviso");
+    const codigo = new URLSearchParams(location.search).get("c") || "";
+
+    async function empezar() {
+      const { data, error } = await bd.rpc("ver_invitacion_propietario", { p_codigo: codigo });
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      if (!data) {
+        document.getElementById("titulo").textContent = "Invitación no encontrada";
+        document.getElementById("texto").textContent = "Puede que el enlace esté incompleto. Pide a quien te lo mandó que te lo vuelva a enviar.";
+        return;
+      }
+      if (data.aceptada) {
+        document.getElementById("titulo").textContent = "Esta invitación ya se ha usado";
+        document.getElementById("texto").textContent = "Si eras tú, ya tienes a " + data.mascota + " en tu cuenta.";
+        return;
+      }
+      document.getElementById("titulo").textContent = data.invita + " te invita a compartir a " + data.mascota;
+      document.getElementById("texto").textContent = "Tendréis el mismo acceso: podréis cambiar su ficha y sus fotos, recibir sus alertas y elegir cada cual sus contactos de confianza.";
+      const { data: sesion } = await bd.auth.getSession();
+      if (sesion.session) {
+        document.getElementById("con-cuenta").hidden = false;
+      } else {
+        const volver = encodeURIComponent("propietario.html?c=" + codigo);
+        document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
+        document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
+        document.getElementById("sin-cuenta").hidden = false;
+      }
+    }
+
+    document.getElementById("boton-aceptar").addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      const { error } = await bd.rpc("aceptar_invitacion_propietario", { p_codigo: codigo });
+      e.currentTarget.disabled = false;
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      mostrarAviso(aviso, "¡Hecho! Te llevamos a tu cuenta…");
+      setTimeout(() => (location.href = "mi-cuenta.html"), 1200);
+    });
+
+    empezar();
+  </script>
+  <script src="/js/idioma.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

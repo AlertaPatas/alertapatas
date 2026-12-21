@@ -210,6 +210,13 @@ Deno.serve(async (req) => {
   const destinatarios: Destinatario[] = [
     { email: await emailDeUsuario(aviso.propietario_id), usuarioId: aviso.propietario_id, paraPropietario: true },
   ];
+  // Los demás propietarios de la mascota (SQL 21) reciben lo mismo que el titular
+  if (aviso.mascota_id) {
+    const { data: otros } = await bd.from("mascota_propietarios").select("usuario_id").eq("mascota_id", aviso.mascota_id);
+    for (const o of otros ?? []) {
+      destinatarios.push({ email: await emailDeUsuario(o.usuario_id), usuarioId: o.usuario_id, paraPropietario: true });
+    }
+  }
 
   if (aviso.tipo === "encontrada" && mascota?.modo_perdida) {
     let consulta = bd.from("personas_confianza")

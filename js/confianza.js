@@ -237,7 +237,9 @@ async function cargarCuidadas() {
     .neq("propietario_id", usuarioId)
     .order("nombre");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  cuidadas = data;
+  // Las que compartes como propietario no van aquí: están en «Tus mascotas» (SQL 21)
+  const compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : [];
+  cuidadas = data.filter((m) => !compartidas.includes(m.id));
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
   const lista = document.getElementById("lista-cuidadas");

@@ -123,7 +123,10 @@ formPerfil.addEventListener("submit", async (e) => {
 
 // ---------- 3. LISTA DE MASCOTAS ----------
 async function cargarMascotas() {
-  const { data, error } = await bd.from("mascotas").select("*").eq("propietario_id", usuarioId).order("creado_en");
+  // Tus mascotas: las que creaste y las que compartes como propietario (SQL 21, js/propietarios.js)
+  const compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : [];
+  const filtro = "propietario_id.eq." + usuarioId + (compartidas.length ? ",id.in.(" + compartidas.join(",") + ")" : "");
+  const { data, error } = await bd.from("mascotas").select("*").or(filtro).order("creado_en");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mascotas = data;
   pintarMascotas();
@@ -824,6 +827,7 @@ async function abrirFicha(mascota) {
   editandoId = mascota ? mascota.id : null;
   document.getElementById("titulo-ficha").textContent = mascota ? "Ficha de " + mascota.nombre : "Nueva mascota";
   document.getElementById("boton-borrar-mascota").hidden = !mascota;
+  if (typeof pintarPropietarios === "function") pintarPropietarios(mascota);   // js/propietarios.js
 
   // Datos normales y su "quién lo ve"
   const visibilidad = { ...VISIBILIDAD_POR_DEFECTO, ...(mascota ? mascota.visibilidad : {}) };

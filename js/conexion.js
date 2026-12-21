@@ -54,6 +54,9 @@ function traducirError(error) {
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
+  if (m.includes("YA_ES_TU_MASCOTA")) return "Esta mascota ya está en tu cuenta.";
+  if (m.includes("ERES_EL_UNICO_PROPIETARIO")) return "Solo está en tu cuenta. Si quieres quitarla, usa «Borrar esta mascota».";
+  if (m.includes("HAY_QUE_ENTRAR")) return "Entra en tu cuenta para aceptar.";
   if (m.includes("EMAIL_NO_VALIDO")) return "Revisa el email: parece que le falta algo.";
   if (m.includes("ALERTA_NO_VALIDA")) return "Esta alerta no existe o el enlace está incompleto.";
   if (m.includes("ALERTA_CADUCADA")) return "Esta alerta tiene más de 3 días y ya no se puede responder.";

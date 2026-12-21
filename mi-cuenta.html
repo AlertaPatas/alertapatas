@@ -492,6 +492,18 @@
           <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Puedes añadirlos en «Quién cuida de tus mascotas».</p>
         </fieldset>
 
+        <!-- Propietarios: más de una persona con el mismo acceso a esta mascota (js/propietarios.js, SQL 21) -->
+        <fieldset class="grupo" id="ficha-propietarios" hidden>
+          <legend>Compartir con tu familia</legend>
+          <p class="grupo__nota nota-visible">Si la compartes con alguien (tu pareja, tu familia…), invita a esa persona: podrá ver y cambiar su ficha igual que tú, y elegir sus propios contactos de confianza.</p>
+          <ul id="lista-propietarios" class="lista-propietarios"></ul>
+          <div class="botones">
+            <button type="button" id="boton-invitar-propietario" class="boton boton--pequeno boton--secundario i i-personas">Invitar a alguien más</button>
+          </div>
+          <div id="invitar-propietario-botones" class="botones" hidden></div>
+          <button type="button" id="boton-dejar-mascota" class="enlace enlace--peligro" hidden>Quitarla de mi cuenta</button>
+        </fieldset>
+
         <!-- 3. Más detalles (plegado: se abre al tocarlo) -->
         <details class="mas-detalles" id="mas-detalles">
           <summary>Añadir más detalles <small>(raza, señas, fecha de nacimiento…)</small></summary>
@@ -719,5 +731,6 @@
   <script src="js/movil.js"></script>
   <script src="js/pdf-plan.js"></script>
   <script src="js/estoy-bien.js"></script>
+  <script src="js/propietarios.js"></script>
 </body>
 </html>
