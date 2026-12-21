@@ -87,7 +87,9 @@ async function empezar() {
   }
   usuarioId = data.session.user.id;
   document.getElementById("panel").hidden = false;
-  formPerfil.email.value = data.session.user.email;
+  const usuario = data.session.user;
+  formPerfil.email.value = usuario.email || usuario.new_email || "";
+  if (usuario.is_anonymous) mostrarCuentaProvisional(usuario);
   // cargarPersonas y cargarCuidadas están en js/confianza.js
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
@@ -97,6 +99,23 @@ async function empezar() {
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
+}
+
+// Cuenta provisional (empezó con «He perdido a mi mascota»): recordar confirmar el email
+function mostrarCuentaProvisional(usuario) {
+  const form = document.getElementById("cuenta-provisional");
+  form.hidden = false;
+  form.email.value = usuario.new_email || "";
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const boton = form.querySelector("button");
+    boton.disabled = true;
+    const { error } = await bd.auth.updateUser({ email: form.email.value.trim() },
+      { emailRedirectTo: location.origin + "/mi-cuenta.html" });
+    boton.disabled = false;
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    mostrarAviso(aviso, "Enviado. Mira tu correo (y la carpeta de spam).");
+  });
 }
 
 // ---------- 2. TUS DATOS ----------

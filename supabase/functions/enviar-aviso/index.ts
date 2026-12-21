@@ -78,7 +78,8 @@ async function emailDeUsuario(id: string | null): Promise<string | null> {
   if (!id) return null;
   try {
     const { data } = await bd.auth.admin.getUserById(id);
-    return data?.user?.email ?? null;
+    // Cuenta provisional («He perdido a mi mascota», SQL 26): aún sin confirmar, el email está en new_email
+    return data?.user?.email || data?.user?.new_email || null;
   } catch {
     return null;
   }

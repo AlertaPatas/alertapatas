@@ -43,6 +43,14 @@
         <p id="aviso" class="aviso" role="status" aria-live="polite" title="Toca para cerrar" hidden></p>
       </div>
 
+      <!-- Cuenta provisional (empezó con «He perdido a mi mascota», perdida.html): falta confirmar el email -->
+      <form id="cuenta-provisional" class="aviso aviso--nota formulario provisional" data-sin-aviso hidden>
+        <p><strong>Confirma tu email para no perder tu cuenta.</strong>
+          Te hemos enviado un enlace. Mientras no lo confirmes, solo puedes entrar desde este aparato.</p>
+        <label>Tu email <input type="email" name="email" required maxlength="120" autocomplete="email"></label>
+        <button type="submit" class="boton boton--secundario boton--pequeno">Enviar el enlace otra vez</button>
+      </form>
+
       <!-- Franja amarilla: se ve en cualquier apartado si hay alertas sin leer (js/mi-cuenta.js) -->
       <button type="button" id="franja-alertas" class="franja-alertas" hidden>
         <span><span id="franja-alertas-texto"></span></span><span>Ver ›</span>
