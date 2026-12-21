@@ -1,6 +1,6 @@
 /*
   estilos.css es el DISEÑO de AlertaPatas: colores, tipos de letra, tamaños y espacios.
-  Estilo "Pegatina": bordes gruesos, sombras duras. Paleta azul noche + naranja rescate;
+  Estilo 2026 (inspirado en Apple): una sola letra (Inter), tarjetas limpias con sombra suave. Paleta azul noche + naranja rescate;
   el rojo se reserva SOLO para emergencias.
   Si quieres cambiar un color en TODA la web, cámbialo solo aquí abajo, en :root.
   Hay DOS paletas: la clara (normal) y la oscura, que se usa sola cuando el
@@ -10,14 +10,14 @@
 /* ========== PALETA DE COLORES: MODO CLARO ========== */
 :root {
   color-scheme: light dark;
-  --fondo: #fbf7f0;          /* crema: fondo general */
+  --fondo: #f5f3ef;          /* gris cálido muy claro: fondo general */
   --superficie: #ffffff;     /* tarjetas y casillas */
-  --suave: #f3ece0;          /* fondo de zonas agrupadas */
+  --suave: #efece6;          /* fondo de zonas agrupadas */
   --texto: #14213d;          /* azul noche: textos */
-  --gris: #4b5568;           /* texto secundario */
-  --borde: #14213d;          /* los bordes gruesos de "pegatina" */
-  --sombra-color: #14213d;   /* la sombra dura */
-  --linea: #ddd3c3;          /* líneas finas y separadores */
+  --gris: #5b6375;           /* texto secundario */
+  --borde: #e4dfd6;          /* línea fina alrededor de casillas y tarjetas */
+  --sombra-color: rgba(20, 33, 61, 0.08); /* sombra suave */
+  --linea: #e4dfd6;          /* líneas finas y separadores */
 
   /* Cada color significa UNA sola cosa en toda la web:
      naranja = lo que hay que pulsar · rojo = emergencia · verde = todo bien
@@ -33,14 +33,14 @@
 
   --ok-fondo: #dcf7ee;  --ok-texto: #0f5c45;
   --error-fondo: #ffe3dc; --error-texto: #9c1c10;
-  --nota-fondo: #fff0d9;  --nota-texto: #6b3a00;
+  --nota-fondo: #ffffff;  --nota-texto: #14213d;
 
-  --grosor: 2.5px;           /* grosor de los bordes */
+  --grosor: 1px;             /* grosor de los bordes (finos) */
   --radio: 18px;             /* lo redondeadas que son las esquinas */
-  --sombra: 5px 5px 0 var(--sombra-color);
-  --sombra-peque: 3px 3px 0 var(--sombra-color);
-  --letra-titulos: "Bricolage Grotesque", system-ui, sans-serif;
-  --letra-texto: "DM Sans", system-ui, sans-serif;
+  --sombra: 0 1px 2px rgba(20, 33, 61, 0.04), 0 6px 20px rgba(20, 33, 61, 0.06);
+  --sombra-peque: 0 1px 3px rgba(20, 33, 61, 0.08);
+  --letra-titulos: "Inter", -apple-system, system-ui, sans-serif;
+  --letra-texto: "Inter", -apple-system, system-ui, sans-serif;
 }
 
 /* ========== PALETA DE COLORES: MODO OSCURO ========== */
@@ -49,45 +49,47 @@
    Con el botón en "oscuro" (data-tema="oscuro") se usa siempre. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
-    --fondo: #0f1628;
-    --superficie: #18223a;
-    --suave: #131c31;
-    --texto: #e8edf7;
-    --gris: #aab4c8;
-    --borde: #c9d3e6;
-    --sombra-color: #060a14;
-    --linea: #2a3650;
+    --fondo: #000000;
+    --superficie: #1c1c1e;
+    --suave: #111113;
+    --texto: #f2f4f8;
+    --gris: #9aa1b0;
+    --borde: #2c2c2e;
+    --sombra-color: transparent;
+    --linea: #2c2c2e;
+    --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
     --sobre-principal: #0f1628;
-    --lila: #24365e;
+    --lila: #1c2a45;
     --sobre-color: #14213d;
 
-    --ok-fondo: #12302a;  --ok-texto: #8ff0c4;
-    --error-fondo: #331a26; --error-texto: #ffb3a6;
-    --nota-fondo: #1d2944;  --nota-texto: #ffcf99;
+    --ok-fondo: #0f2b1c;  --ok-texto: #8ff0c4;
+    --error-fondo: #2a1215; --error-texto: #ffb3a6;
+    --nota-fondo: #1c1c1e;  --nota-texto: #f2f4f8;
   }
   :root:not([data-tema="claro"]) .pasos, :root:not([data-tema="claro"]) .pie { border-top: var(--grosor) solid var(--linea); }
 }
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-    --fondo: #0f1628;
-    --superficie: #18223a;
-    --suave: #131c31;
-    --texto: #e8edf7;
-    --gris: #aab4c8;
-    --borde: #c9d3e6;
-    --sombra-color: #060a14;
-    --linea: #2a3650;
+    --fondo: #000000;
+    --superficie: #1c1c1e;
+    --suave: #111113;
+    --texto: #f2f4f8;
+    --gris: #9aa1b0;
+    --borde: #2c2c2e;
+    --sombra-color: transparent;
+    --linea: #2c2c2e;
+    --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
     --sobre-principal: #0f1628;
-    --lila: #24365e;
+    --lila: #1c2a45;
     --sobre-color: #14213d;
 
-    --ok-fondo: #12302a;  --ok-texto: #8ff0c4;
-    --error-fondo: #331a26; --error-texto: #ffb3a6;
-    --nota-fondo: #1d2944;  --nota-texto: #ffcf99;
+    --ok-fondo: #0f2b1c;  --ok-texto: #8ff0c4;
+    --error-fondo: #2a1215; --error-texto: #ffb3a6;
+    --nota-fondo: #1c1c1e;  --nota-texto: #f2f4f8;
 }
 :root[data-tema="oscuro"] .pasos, :root[data-tema="oscuro"] .pie { border-top: var(--grosor) solid var(--linea); }
 :root[data-tema="claro"] { color-scheme: light; }
@@ -1186,3 +1188,81 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .movil-texto { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--linea); font-size: 0.95rem; user-select: all; }
 #ventana-movil h3 { margin: 12px 0 0; }
 #ventana-movil [hidden] { display: none; }
+
+/* =====================================================================
+   ESTILO 2026 (inspirado en Apple) · elegido por Jon el 21-dic
+   Va al final para mandar sobre el estilo "Pegatina" de arriba:
+   sin bordes gruesos ni sombras duras, sin nada inclinado,
+   botones limpios y una sola letra (Inter).
+   ===================================================================== */
+body { font-size: 17px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, .logo { font-weight: 700; letter-spacing: -0.025em; }
+h1 { font-weight: 800; letter-spacing: -0.035em; }
+
+/* Nada inclinado */
+.etiqueta, .subrayado, .situacion__producto, .comunidad-portada__destacado,
+.admin-titulo__icono, .tarjeta:hover { transform: none !important; }
+
+/* Etiquetas y resaltados: sin borde, más discretos */
+.etiqueta { border: 0; background: var(--ok-fondo); color: var(--ok-texto); font-size: 0.9rem; padding: 5px 14px; }
+.subrayado { border: 0; border-radius: 12px; }
+
+/* Botones: sin borde ni sombra dura; el secundario es gris translúcido, como en iOS */
+.boton, .boton--pequeno { border: 0; box-shadow: none; border-radius: 12px; font-weight: 600; transition: filter 0.15s, transform 0.1s; }
+.boton:hover { transform: none; box-shadow: none; filter: brightness(0.95); }
+.boton:active { transform: scale(0.98); box-shadow: none; }
+.boton--secundario { background: rgba(120, 120, 128, 0.14); color: var(--texto); }
+.cabecera__botones .boton--pequeno { box-shadow: none; }
+.boton--whatsapp { color: #0b2e1a; }
+
+/* Tarjetas: sin borde, con sombra suave (en oscuro, solo el fondo gris) */
+.tarjeta, .situacion, .mascota, .pregunta, .aviso-item, .caja-comunidad,
+.barra-notificaciones, .franja-alertas, .ficha-perdida, #avisos-sin-foto > * {
+  border-color: transparent !important; box-shadow: var(--sombra) !important;
+}
+.franja-alertas { border-left: 0 !important; }
+.mascota--perdida { box-shadow: inset 0 0 0 2px var(--alerta), var(--sombra) !important; }
+.aviso-item--nuevo { box-shadow: inset 4px 0 0 var(--principal), var(--sombra) !important; }
+.aviso-item--urgente { box-shadow: inset 4px 0 0 var(--alerta), var(--sombra) !important; }
+
+/* Etiquetas dentro de las tarjetas de servicios: línea fina */
+.situacion__producto, .situacion__ventajas li { border: 1px solid rgba(20, 33, 61, 0.18) !important; background: rgba(255, 255, 255, 0.7) !important; color: #14213d; }
+
+.situacion--amarillo .situacion__producto { background: var(--alerta) !important; color: #fff !important; border-color: transparent !important; }
+
+/* Casillas de formulario: línea fina y foco naranja */
+.formulario input, .formulario select, .formulario textarea { border-width: 1px !important; border-color: var(--linea) !important; border-radius: 12px !important; }
+.formulario input:focus, .formulario select:focus, .formulario textarea:focus { outline: none; border-color: var(--principal) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--principal) 25%, transparent) !important; }
+
+/* Barra de pestañas de Mi cuenta: translúcida, icono activo solo en naranja */
+.barra-pestanas { background: color-mix(in srgb, var(--fondo) 85%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--linea); }
+.barra-pestanas button { font-weight: 500; }
+.barra-pestanas__icono svg { stroke-width: 1.8; }
+.barra-pestanas button[aria-current="page"] .barra-pestanas__icono { background: none; color: var(--principal); border-color: transparent; box-shadow: none; }
+.barra-pestanas__numero { border: 2px solid var(--fondo); }
+@media (min-width: 721px) { .barra-pestanas { border: 0; box-shadow: var(--sombra); } }
+
+/* Recuadro de búsqueda dentro de la tarjeta de la mascota: fondo suave, sin línea */
+.modo-busqueda { border: 0 !important; box-shadow: none !important; background: var(--suave) !important; }
+
+/* Cabecera: línea fina */
+.cabecera { border-bottom: 1px solid var(--linea) !important; }
+
+/* Modo oscuro: tarjetas de servicios en tonos oscuros (no claros sobre negro) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) .situacion--lila { background: #172238 !important; }
+  :root:not([data-tema="claro"]) .situacion--verde { background: #0f2419 !important; }
+  :root:not([data-tema="claro"]) .situacion--amarillo { background: #2a1215 !important; }
+  :root:not([data-tema="claro"]) .situacion { color: var(--texto); }
+  :root:not([data-tema="claro"]) .situacion__producto, :root:not([data-tema="claro"]) .situacion__ventajas li { background: rgba(255,255,255,0.08) !important; color: var(--texto); border-color: rgba(255,255,255,0.15) !important; }
+  :root:not([data-tema="claro"]) .situacion__enlace { color: var(--principal); }
+}
+:root[data-tema="oscuro"] .situacion--lila { background: #172238 !important; }
+:root[data-tema="oscuro"] .situacion--verde { background: #0f2419 !important; }
+:root[data-tema="oscuro"] .situacion--amarillo { background: #2a1215 !important; }
+:root[data-tema="oscuro"] .situacion { color: var(--texto); }
+:root[data-tema="oscuro"] .situacion__producto, :root[data-tema="oscuro"] .situacion__ventajas li { background: rgba(255,255,255,0.08) !important; color: var(--texto); border-color: rgba(255,255,255,0.15) !important; }
+:root[data-tema="oscuro"] .situacion__enlace { color: var(--principal); }
+
+/* La etiqueta «Placa para puerta» siempre en rojo, como la placa de verdad */
+:root .situacion--amarillo .situacion__producto.situacion__producto { background: var(--alerta) !important; color: #fff !important; border-color: transparent !important; }
