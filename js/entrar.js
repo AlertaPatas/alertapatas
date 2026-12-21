@@ -56,6 +56,21 @@ document.getElementById("form-entrar").addEventListener("submit", (e) => {
   });
 });
 
+// ---------- CONTINUAR CON GOOGLE (sirve para entrar y para crear la cuenta) ----------
+// Google nos devuelve a la misma página a la que iría al entrar con email (invitación, activar…).
+// La cuenta nueva coge el nombre de Google (SQL 24).
+document.querySelectorAll("[data-google]").forEach((boton) => boton.addEventListener("click", async () => {
+  boton.disabled = true;
+  const { error } = await bd.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + "/" + paginaDeVuelta() },
+  });
+  if (error) {
+    boton.disabled = false;
+    mostrarAviso(aviso, traducirError(error), "error");
+  }
+}));
+
 // ---------- CREAR CUENTA ----------
 document.getElementById("form-registro").addEventListener("submit", (e) => {
   e.preventDefault();

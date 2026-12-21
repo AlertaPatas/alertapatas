@@ -262,6 +262,9 @@
     "Solo está en tu cuenta. Si quieres quitarla, usa «Borrar esta mascota».": "You're their only owner. To remove them, use “Delete this pet”.",
     "Entra en tu cuenta para aceptar.": "Sign in to accept.",
     // Productos físicos (activar) y placa para puerta con QR
+    "Continuar con Google": "Continue with Google",
+    "Al continuar con Google, aceptas la": "By continuing with Google, you accept the",
+    "o con tu email": "or with your email",
     "Invita a alguien": "Invite someone",
     "Comparte AlertaPatas con quien tenga mascotas.": "Share AlertaPatas with anyone who has pets.",
     "Compartir mi enlace": "Share my link",

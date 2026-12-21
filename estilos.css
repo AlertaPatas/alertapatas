@@ -1228,6 +1228,15 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .elegir__lista input, .formulario .elegir__lista label > input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--principal); }
 .elegir__lista .texto-suave { font-size: 0.95rem; }
 #lista-cuidados dl + h3 { margin-top: 24px; }
+/* Entrar con Google (entrar.html): botón blanco con la «G» de Google, como pide su guía de marca */
+.boton-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px;
+  padding: 12px 18px; border-radius: 14px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f;
+  font: 600 1.05rem var(--letra-texto); cursor: pointer; }
+.boton-google:hover { background: #f8f9fa; }
+.boton-google:disabled { opacity: 0.6; cursor: wait; }
+.boton-google__g { width: 22px; height: 22px; flex: none; }
+.separador-o { display: flex; align-items: center; gap: 12px; color: var(--gris); font-size: 0.95rem; margin: 4px 0; }
+.separador-o::before, .separador-o::after { content: ""; flex: 1; height: 1px; background: var(--linea); }
 .enlace-invitar { margin: 8px 0 12px; padding: 12px 16px; border-radius: 12px; background: var(--suave);
   font-weight: 600; overflow-wrap: anywhere; }
 
