@@ -209,7 +209,7 @@ function pintarAvisosSinFoto() {
     botones.className = "botones";
     const anadir = document.createElement("button");
     anadir.type = "button";
-    anadir.className = "boton boton--pequeno";
+    anadir.className = "boton boton--pequeno boton--secundario";
     anadir.textContent = "Añadir foto de " + m.nombre;
     anadir.addEventListener("click", async () => {
       await abrirFicha(m);
@@ -298,7 +298,7 @@ function barraModoBusqueda(m) {
     compartir.addEventListener("click", () => compartirPerdida(m));
     const cartel = document.createElement("button");
     cartel.type = "button";
-    cartel.className = "boton boton--pequeno";
+    cartel.className = "boton boton--pequeno boton--secundario";
     cartel.textContent = "🖨️ Cartel";
     cartel.title = "Descargar un cartel de búsqueda para imprimir y repartir (PDF)";
     cartel.addEventListener("click", () => descargarCartelBusqueda(m, cartel));   // está en js/pdfs.js
@@ -329,7 +329,7 @@ function barraModoBusqueda(m) {
     const estado = document.createElement("p");
     estado.className = "modo-busqueda__en-casa";
     estado.textContent = "🏠 En casa";
-    boton.className = "boton boton--pequeno boton--secundario";
+    boton.className = "boton boton--pequeno boton--alerta";
     boton.textContent = "🔎 Se ha perdido";
     boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus contactos de confianza y a la comunidad";
     barra.append(estado, boton);
