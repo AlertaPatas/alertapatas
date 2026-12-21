@@ -398,7 +398,9 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
   await cargarLibrerias();
   const doc = nuevoPDF();
   const publico = (campo) => ((m.visibilidad || {})[campo] || "todos") === "todos";
-  const enlace = DOMINIO + "/p/" + m.codigo_placa;
+  // El QR del cartel lleva a su ficha SIN teléfono (SQL 28): el teléfono solo se ve al escanear la placa
+  const codigo = m.codigo_compartir || m.codigo_placa;
+  const enlace = DOMINIO + "/p/" + codigo;
 
   // Fondo y marco
   color(doc, "relleno", COLOR.crema); doc.rect(0, 0, 210, 297, "F");
@@ -472,7 +474,7 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
     doc.text("o llama al " + telefono, tx, cy + 30);
   } else {
     doc.setFontSize(9.5); color(doc, "texto", COLOR.gris);
-    doc.text(DOMINIO.replace("https://", "") + "/p/" + m.codigo_placa, tx, cy + 29);
+    doc.text(DOMINIO.replace("https://", "") + "/p/" + codigo, tx, cy + 29);
   }
 
   // Pie

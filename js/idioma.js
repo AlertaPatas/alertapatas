@@ -274,7 +274,7 @@
     "¿Cómo te avisamos?": "How do we reach you?",
     "Tu móvil": "Your mobile",
     "(recomendado)": "(recommended)",
-    "Que se vea en su ficha mientras la buscamos, para que te llamen o te escriban por WhatsApp": "Show it on their page while we search, so people can call you or message you on WhatsApp",
+    "Ponerlo en el cartel para imprimir, para que te llamen o te escriban por WhatsApp": "Put it on the printable poster, so people can call you or message you on WhatsApp",
     "Solo verán una zona aproximada, nunca el sitio exacto.": "They'll only see an approximate area, never the exact spot.",
     "Empezar la búsqueda": "Start the search",
     "Entra": "Sign in",

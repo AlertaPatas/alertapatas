@@ -226,8 +226,7 @@ function mostrarHecho(m, email, telefono = null) {
   document.getElementById("hecho-email").textContent = email;
   document.getElementById("hecho-texto").textContent =
     (m.avisar_comunidad ? "Estamos avisando a la Comunidad AlertaPatas de la zona. " : "") +
-    "Ahora comparte su ficha en tus grupos y redes: quien vea a " + m.nombre + " podrá avisarte al momento" +
-    (m.telefono_en_placa === "perdida" ? " o llamarte." : ".");
+    "Ahora comparte su ficha en tus grupos y redes: quien vea a " + m.nombre + " podrá avisarte al momento.";
   window.scrollTo(0, 0);
   if (telefono !== null) return;
   // Vuelve a la página más tarde: el móvil lo leemos de su perfil para el cartel
@@ -237,7 +236,7 @@ function mostrarHecho(m, email, telefono = null) {
 }
 
 function enlaceFicha() {
-  return location.origin + "/p/" + mascotaLista.codigo_placa + "?desde=compartir";
+  return location.origin + "/p/" + (mascotaLista.codigo_compartir || mascotaLista.codigo_placa) + "?desde=compartir";
 }
 
 document.getElementById("boton-compartir").addEventListener("click", async () => {
