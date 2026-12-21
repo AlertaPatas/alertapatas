@@ -1266,3 +1266,28 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 
 /* La etiqueta «Placa para puerta» siempre en rojo, como la placa de verdad */
 :root .situacion--amarillo .situacion__producto.situacion__producto { background: var(--alerta) !important; color: #fff !important; border-color: transparent !important; }
+
+/* ---------- Fotos reales de la portada ---------- */
+.foto-portada { position: relative; margin: 0; width: 100%; max-width: 420px; justify-self: center; }
+.foto-portada img { display: block; width: 100%; height: auto; border-radius: 24px; box-shadow: var(--sombra); background: var(--suave); }
+.foto-portada__noti {
+  position: absolute; left: 14px; right: 14px; bottom: 14px;
+  display: flex; gap: 12px; align-items: center; padding: 12px 14px;
+  border-radius: 18px; color: #14213d; line-height: 1.3; font-size: .95rem;
+  background: rgba(255, 255, 255, .82);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+.foto-portada__noti > span:last-child { display: flex; flex-direction: column; }
+.foto-portada__icono img { width: 36px; height: 36px; border-radius: 9px; box-shadow: none; }
+.foto-portada__app { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #5b6375; }
+.foto-portada__texto { color: #3b4256; }
+:root[data-tema="oscuro"] .foto-portada__noti { background: rgba(28, 28, 30, .78); color: #f2f4f8; }
+:root[data-tema="oscuro"] .foto-portada__app, :root[data-tema="oscuro"] .foto-portada__texto { color: #b8bfcc; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) .foto-portada__noti { background: rgba(28, 28, 30, .78); color: #f2f4f8; }
+  :root:not([data-tema="claro"]) .foto-portada__app, :root:not([data-tema="claro"]) .foto-portada__texto { color: #b8bfcc; }
+}
+.foto-comunidad { margin: 32px auto 8px; max-width: 720px; }
+.foto-comunidad img { display: block; width: 100%; height: auto; border-radius: 24px; background: var(--suave); }
+@media (max-width: 599px) { .foto-portada { max-width: 340px; } .foto-portada__noti { font-size: .85rem; } }

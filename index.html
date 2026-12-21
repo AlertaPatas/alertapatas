@@ -100,17 +100,21 @@
           <a href="entrar.html#registro" class="boton">Crear su plan gratis</a>
           <p class="garantias">Gratis · Sin datos de pago · Sin apps · Tus datos en Europa</p>
         </div>
-        <!-- Un móvil dibujado con la alerta que te llega (solo decoración) -->
-        <div class="movil portada__movil" aria-hidden="true">
-          <div class="movil__pantalla">
-            <p class="movil__hora">09:41</p>
-            <div class="noti">
-              <p class="noti__app">ALERTAPATAS · ahora</p>
-              <p class="noti__titulo">Alex necesita tu ayuda con Lua</p>
-              <p class="noti__texto">Lua está sola en casa. Toca para ver qué necesita.</p>
-            </div>
+        <!-- Foto real + la alerta que te llega al móvil -->
+        <figure class="foto-portada">
+          <picture>
+            <source type="image/webp" srcset="img/fotos/perro-y-su-familia-480.webp 480w, img/fotos/perro-y-su-familia-800.webp 800w, img/fotos/perro-y-su-familia-1200.webp 1200w" sizes="(min-width: 900px) 420px, 90vw">
+            <img src="img/fotos/perro-y-su-familia-800.jpg" srcset="img/fotos/perro-y-su-familia-480.jpg 480w, img/fotos/perro-y-su-familia-800.jpg 800w, img/fotos/perro-y-su-familia-1200.jpg 1200w" sizes="(min-width: 900px) 420px, 90vw" width="800" height="1000" fetchpriority="high" alt="Una mujer da un beso a su golden retriever en un camino del bosque">
+          </picture>
+          <div class="foto-portada__noti" aria-hidden="true">
+            <span class="foto-portada__icono"><img src="iconos/icono-192.png" alt="" width="36" height="36"></span>
+            <span>
+              <span class="foto-portada__app">AlertaPatas · ahora</span>
+              <strong>Alex necesita tu ayuda con Lua</strong>
+              <span class="foto-portada__texto">Lua está sola en casa. Toca para ver qué necesita.</span>
+            </span>
           </div>
-        </div>
+        </figure>
       </div>
     </section>
 
@@ -335,6 +339,12 @@
             </ol>
           </div>
         </div>
+        <figure class="foto-comunidad">
+          <picture>
+            <source type="image/webp" srcset="img/fotos/choca-esa-pata-600.webp 600w, img/fotos/choca-esa-pata-1000.webp 1000w, img/fotos/choca-esa-pata-1400.webp 1400w" sizes="(min-width: 800px) 720px, 92vw">
+            <img src="img/fotos/choca-esa-pata-1000.jpg" srcset="img/fotos/choca-esa-pata-600.jpg 600w, img/fotos/choca-esa-pata-1000.jpg 1000w, img/fotos/choca-esa-pata-1400.jpg 1400w" sizes="(min-width: 800px) 720px, 92vw" width="1000" height="750" loading="lazy" decoding="async" alt="Una mano choca los cinco con la pata de un gato atigrado">
+          </picture>
+        </figure>
         <p class="comunidad-portada__lema">Hoy por ti, mañana por mí 🐾</p>
         <a href="entrar.html?volver=mi-cuenta.html?comunidad=1#registro" class="boton">Unirme a la Comunidad</a>
       </div>
