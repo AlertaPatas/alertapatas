@@ -156,3 +156,15 @@ document.getElementById("movil-copiar").addEventListener("click", async (e) => {
   setTimeout(() => { e.target.textContent = "Copiar texto"; }, 2500);
 });
 document.getElementById("movil-pdf").addEventListener("click", () => document.getElementById("boton-pdf-tarjeta").click());
+
+// Google Wallet: la función tarjeta-wallet firma la tarjeta y devuelve el enlace de Google
+document.getElementById("movil-wallet")?.addEventListener("click", async (e) => {
+  const boton = e.currentTarget;
+  boton.disabled = true;
+  const { data, error } = await bd.functions.invoke("tarjeta-wallet");
+  boton.disabled = false;
+  if (error || !data || !data.url) {
+    return mostrarAviso(aviso, "No hemos podido preparar la tarjeta para Google Wallet. Inténtalo dentro de un rato.", "error");
+  }
+  location.href = data.url;
+});

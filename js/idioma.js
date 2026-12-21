@@ -262,6 +262,10 @@
     "Solo está en tu cuenta. Si quieres quitarla, usa «Borrar esta mascota».": "You're their only owner. To remove them, use “Delete this pet”.",
     "Entra en tu cuenta para aceptar.": "Sign in to accept.",
     // Productos físicos (activar) y placa para puerta con QR
+    "O guárdala en Google Wallet": "Or save it in Google Wallet",
+    "Queda junto a tus otras tarjetas y se abre con un toque.": "It sits next to your other cards and opens with one tap.",
+    "Añadir a Google Wallet": "Add to Google Wallet",
+    "No hemos podido preparar la tarjeta para Google Wallet. Inténtalo dentro de un rato.": "We couldn't prepare the card for Google Wallet. Please try again later.",
     "Continuar con Google": "Continue with Google",
     "Al continuar con Google, aceptas la": "By continuing with Google, you accept the",
     "o con tu email": "or with your email",
