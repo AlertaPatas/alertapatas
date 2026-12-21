@@ -23,6 +23,9 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
   } else if (aviso.tipo === "casa") {
     titulo = paraPropietario ? "🚨 Han escaneado la placa de tu puerta" : "🚨 Emergencia en casa de " + dueno;
     cuerpo = aviso.mensaje || "Toca para ver la alerta.";
+  } else if (aviso.tipo === "perdida") {
+    titulo = "🔎 " + nombre + " se ha perdido";
+    cuerpo = paraPropietario ? "Sus contactos de confianza ya lo saben." : dueno + " está buscando a " + nombre + ". Toca para ver la alerta.";
   } else if (aviso.tipo === "confianza_baja") {
     titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " + nombre;
     cuerpo = "Toca para elegir a otra persona.";

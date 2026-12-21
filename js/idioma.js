@@ -1039,13 +1039,13 @@
     "📎 Otra cosa": "📎 Something else",
     "¿Dónde está ahora? (opcional)": "Where are they now? (optional)",
     "Más detalles (opcional)": "More details (optional)",
-    "Ej.: Hospital La Paz, urgencias": "E.g. La Paz Hospital, A&E",
+    "Ej.: Hospital La Paz": "E.g. La Paz Hospital",
     "Ej.: Ha salido en ambulancia hace 10 minutos.": "E.g. They left in an ambulance 10 minutes ago.",
 
     // Ejemplos dentro de las casillas
     "Ej.: Se perdió en el parque del Retiro. Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!": "E.g. Got lost in Retiro Park. Easily scared: please don't chase. Thank you!",
     "Ej.: alergia al pollo": "E.g. chicken allergy",
-    "Ej.: familia, vecindario, amistad": "E.g. family, neighbour, friend",
+    "Ej.: familia, vecindad": "E.g. family, neighbour",
     "Ej.: marrón con una mancha blanca en el pecho": "E.g. brown with a white patch on the chest",
     "Nombre, dosis y horario": "Name, dose and schedule",
     "Paseos, manías, miedos…": "Walks, quirks, fears…",
@@ -1173,6 +1173,9 @@
   const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone", "Alguien": "Someone" }[x] || x);
 
   const FRASES = [
+    // Alerta «se ha perdido» a los contactos (js/avisos.js, SQL 25)
+    [/^Has activado el modo búsqueda de (.+): sus contactos de confianza ya lo saben$/, (m, n) => "You turned on search mode for " + n + ": their trusted contacts now know"],
+    [/^(.+) se ha perdido( \(de (.+)\))?$/, (m, n, x, d) => n + " is lost" + (d ? " (" + d + "'s)" : "")],
     // Invitar a alguien (js/invitar.js)
     [/^Cuando la persona que invites tenga su plan listo, las dos ganáis (\d+) mes(es)? gratis de suscripción\.$/, (m, n) => "When the person you invite has their plan ready, you both get " + n + (n === "1" ? " month" : " months") + " of free subscription."],
     [/^(\d+) personas? ha(n)? llegado con tu enlace(?:\. Llevas (\d+) mes(?:es)? ganados?)?\.$/, (m, n, x, y, g) => n + (n === "1" ? " person has" : " people have") + " joined with your link" + (g ? ". You have earned " + g + (g === "1" ? " month" : " months") : "") + "."],

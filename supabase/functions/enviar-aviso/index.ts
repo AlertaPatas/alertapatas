@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
   const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min())
-    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa"])
+    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa", "perdida"])
     .select("*").maybeSingle();
   if (error) {
     console.error("No se pudo leer el aviso:", error.message);
@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
   const [{ data: propietario }, { data: mascota }] = await Promise.all([
     bd.from("propietarios").select("nombre").eq("id", aviso.propietario_id).maybeSingle(),
     aviso.mascota_id
-      ? bd.from("mascotas").select("nombre, modo_perdida").eq("id", aviso.mascota_id).maybeSingle()
+      ? bd.from("mascotas").select("nombre, modo_perdida, codigo_placa").eq("id", aviso.mascota_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
@@ -207,6 +207,8 @@ Deno.serve(async (req) => {
   //    ESA mascota, SQL 11). Las alertas de la tarjeta («accidente») les llegan una a una con
   //    el aviso en cadena (SQL 19, avisarPasoDeCadena).
   //    "Ya no puedo cuidar de…" (confianza_baja) es solo para el propietario.
+  //    «Se ha perdido» (perdida, SQL 25): a los contactos de esa mascota y a los demás
+  //    propietarios, nunca a quien acaba de activarlo (creado_por).
   const destinatarios: Destinatario[] = [
     { email: await emailDeUsuario(aviso.propietario_id), usuarioId: aviso.propietario_id, paraPropietario: true },
   ];
@@ -232,7 +234,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  if (aviso.tipo === "encontrada" && mascota?.modo_perdida) {
+  if ((aviso.tipo === "encontrada" && mascota?.modo_perdida) || aviso.tipo === "perdida") {
     let consulta = bd.from("personas_confianza")
       .select("email, usuario_id, confianza_mascotas!inner(mascota_id)")
       .eq("propietario_id", aviso.propietario_id).eq("estado", "aceptada");
@@ -246,6 +248,12 @@ Deno.serve(async (req) => {
       if (!repetida) destinatarios.push({ email, usuarioId: p.usuario_id ?? null, paraPropietario: false });
     }
   }
+
+  if (aviso.tipo === "perdida" && aviso.creado_por) {
+    const quien = destinatarios.findIndex((d) => d.usuarioId === aviso.creado_por);
+    if (quien >= 0) destinatarios.splice(quien, 1);
+  }
+  if (destinatarios.length === 0) return new Response("Nadie más a quien avisar", { status: 200 });
 
   // 4. Notificación en el móvil (a la vez que los emails; si fallan los emails no se repite,
   //    y aunque se repitiera, la etiqueta "aviso-…" hace que el móvil enseñe solo una)
@@ -261,7 +269,7 @@ Deno.serve(async (req) => {
       ? prepararCorreoConfianza(aviso.mensaje, mascota?.nombre ?? null)
       : prepararCorreo({
         aviso, mascota: mascota?.nombre ?? null, propietario: propietario?.nombre ?? null,
-        paraPropietario: d.paraPropietario,
+        paraPropietario: d.paraPropietario, codigoPlaca: mascota?.codigo_placa ?? null,
       });
     return { from: REMITENTE, to: [d.email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto };
   });

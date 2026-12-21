@@ -39,6 +39,24 @@ async function instalarApp() {
   }
 })();
 
+// ---------- Textos de ejemplo (placeholder) siempre enteros ----------
+// En el móvil, una caja de texto estrecha cortaba el ejemplo. Cada caja grande crece
+// lo justo para que se lea entero (se recalcula al girar el móvil o abrir una ventana).
+function ajustarEjemplos() {
+  document.querySelectorAll("textarea[placeholder]").forEach((caja) => {
+    if (!caja.offsetParent || caja.value) return;   // oculta o ya escrita: nada que hacer
+    caja.style.minHeight = "";
+    caja.value = caja.placeholder;
+    const alto = caja.scrollHeight + (caja.offsetHeight - caja.clientHeight);
+    caja.value = "";
+    if (alto > caja.offsetHeight) caja.style.minHeight = alto + "px";
+  });
+}
+window.addEventListener("load", ajustarEjemplos);
+window.addEventListener("resize", ajustarEjemplos);
+document.addEventListener("toggle", ajustarEjemplos, true);   // desplegables y ventanas que se abren
+document.addEventListener("click", () => setTimeout(ajustarEjemplos, 50));   // apartados que aparecen al tocar
+
 // ---------- Botones ⓘ: enseñan u ocultan una explicación al tocarlos ----------
 // En el HTML: <button class="info" aria-controls="nota-x"> y <p id="nota-x" class="nota-info" hidden>
 document.addEventListener("click", (e) => {
