@@ -301,6 +301,13 @@
     "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.": "Confirm your email (we've sent it to you) to add more pets.",
     "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y activa la búsqueda desde allí.": "Right now you can't start without an account. Create your free account and turn on the search from there.",
     "Enlace copiado. Pégalo en tus grupos y redes.": "Link copied. Paste it in your groups and social media.",
+    "Se buscan ahora": "Missing now",
+    "¿Has visto a alguna?": "Have you seen any of them?",
+    "Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.": "Circles are approximate areas, never the exact spot. Each pet disappears from the map as soon as they're back home.",
+    "Ver su ficha": "See their page",
+    "Se busca desde hoy": "Missing since today",
+    "Se busca desde ayer": "Missing since yesterday",
+    "Ahora mismo se busca 1 mascota. Si la reconoces, toca su foto y avisa a su familia.": "1 pet is missing right now. If you recognise them, tap their photo and let their family know.",
     // Productos físicos (activar) y placa para puerta con QR
     "Guardar cambios": "Save changes",
     "Aún no tienes teléfono guardado": "You haven't saved a phone number yet",
@@ -1228,6 +1235,8 @@
     [/^Datos de (.+) guardados\.$/, (m, n) => n + "'s details saved."],
     // «He perdido a mi mascota» sin cuenta (js/perdida.js)
     [/^(Estamos avisando a la Comunidad AlertaPatas de la zona\. )?Ahora comparte su ficha en tus grupos y redes: quien vea a (.+) podrá avisarte al momento( o llamarte)?\.$/, (m, c, n, l) => (c ? "We're alerting the AlertaPatas Community nearby. " : "") + "Now share their page in your groups and social media: anyone who sees " + n + " can let you know right away" + (l ? " or call you" : "") + "."],
+    [/^Se busca desde hace (\d+) días$/, (m, n) => "Missing for " + n + " days"],
+    [/^Ahora mismo se buscan (\d+) mascotas\. Si reconoces alguna, toca su foto y avisa a su familia\.$/, (m, n) => n + " pets are missing right now. If you recognise one, tap their photo and let their family know."],
     // Invitar a alguien (js/invitar.js)
     [/^Cuando la persona que invites tenga su plan listo, las dos ganáis (\d+) mes(es)? gratis de suscripción\.$/, (m, n) => "When the person you invite has their plan ready, you both get " + n + (n === "1" ? " month" : " months") + " of free subscription."],
     [/^(\d+) personas? ha(n)? llegado con tu enlace(?:\. Llevas (\d+) mes(?:es)? ganados?)?\.$/, (m, n, x, y, g) => n + (n === "1" ? " person has" : " people have") + " joined with your link" + (g ? ". You have earned " + g + (g === "1" ? " month" : " months") : "") + "."],

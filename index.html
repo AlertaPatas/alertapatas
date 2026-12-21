@@ -319,6 +319,19 @@
     </section>
 
     <!-- ========== 6. COMUNIDAD (también para quien no tiene mascota) ========== -->
+    <!-- ========== SE BUSCAN AHORA (js/mapa-perdidas.js, SQL 27) ==========
+      Solo aparece si hay mascotas en búsqueda con «Avisar a la Comunidad». Zona aproximada, sin teléfonos. -->
+    <div id="se-buscan-ancla"></div>
+    <section class="se-buscan" id="se-buscan" hidden>
+      <div class="contenedor">
+        <p class="etiqueta etiqueta--alerta">Se buscan ahora</p>
+        <h2>¿Has visto a alguna?</h2>
+        <p id="se-buscan-texto" class="se-buscan__texto"></p>
+        <div id="se-buscan-mapa" class="se-buscan__mapa"></div>
+        <p class="grupo__nota">Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.</p>
+      </div>
+    </section>
+
     <section class="comunidad-portada" id="comunidad">
       <div class="contenedor">
         <p class="etiqueta">Comunidad AlertaPatas</p>
@@ -471,5 +484,6 @@
   <script src="/js/app.js"></script>
   <script src="/js/lista-espera.js"></script>
   <script src="/js/portada.js"></script>
+  <script src="/js/mapa-perdidas.js"></script>
 </body>
 </html>

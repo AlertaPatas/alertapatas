@@ -1429,3 +1429,14 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .aviso-perdida { background: var(--alerta); color: var(--sobre-alerta, #fff); }
 .aviso-perdida a { display: block; padding: 12px 0; text-align: center; font-weight: 600; color: inherit; text-decoration: none; }
 .aviso-perdida a span { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Mapa «Se buscan ahora» de la portada (js/mapa-perdidas.js) ---------- */
+.se-buscan { padding: 56px 0; }
+.se-buscan h2 { margin: 8px 0 10px; }
+.se-buscan__texto { color: var(--gris); margin-bottom: 16px; }
+.se-buscan__mapa { height: 380px; border-radius: 16px; overflow: hidden; z-index: 0; margin-bottom: 10px; }
+.etiqueta--alerta { background: var(--alerta); color: var(--sobre-alerta); }
+.se-buscan__ficha { display: grid; gap: 6px; justify-items: start; min-width: 150px; font-size: 0.95rem; }
+.se-buscan__ficha .boton { color: inherit; }
+.marcador__foto.i-huella { display: grid; place-items: center; font-size: 30px; }
+.marcador--zona .marcador__foto::after { display: none; }   /* zona aproximada: sin piquito que señale un punto */
