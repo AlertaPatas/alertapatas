@@ -56,6 +56,16 @@
         Lo primero: cómo está tu plan de emergencia y un solo botón con lo siguiente que hay que hacer
         (lo pinta js/plan.js). Debajo, quién cuida de tus mascotas y tus mascotas. -->
       <div class="apartado" id="apartado-plan">
+        <!-- Alerta activa de tu tarjeta de emergencia: cómo va el aviso en cadena y «Estoy bien» (js/estoy-bien.js) -->
+        <section class="alerta-activa" id="alerta-activa" hidden>
+          <p class="alerta-cabecera__etiqueta">Alerta activa</p>
+          <h2>Se ha usado tu tarjeta de emergencia</h2>
+          <p id="alerta-activa-cuando"></p>
+          <ol id="alerta-activa-cadena" class="alerta-activa__cadena"></ol>
+          <button type="button" id="boton-estoy-bien" class="boton">Estoy bien</button>
+          <p class="alerta-activa__nota">Avisaremos a quien haya recibido la alerta de que ya no hace falta que haga nada.</p>
+        </section>
+
         <section class="bloque estado-plan" id="estado-plan" hidden>
           <div class="estado-plan__cabeza">
             <svg class="estado-plan__anillo" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--linea)" stroke-width="4"/><circle id="estado-plan-arco" cx="18" cy="18" r="15" fill="none" stroke="var(--verde)" stroke-width="4" stroke-dasharray="0 95" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg>
@@ -90,7 +100,7 @@
             <button id="boton-anadir-persona" data-descarta="form-persona" class="boton boton--pequeno boton--secundario">+ Añadir contacto</button>
           </div>
           <p id="nota-contactos" class="grupo__nota nota-visible">Para cada contacto eliges qué mascotas cuida. Verá su ficha completa (también lo marcado
-            como Confianza) y será a quien avisemos si te pasa algo.</p>
+            como Confianza). Si te pasa algo, avisamos primero al número 1. Si no responde en <span class="espera-minutos">15</span> minutos, al siguiente.</p>
           <p id="sin-personas" class="texto-suave" hidden>Todavía no has añadido a nadie.</p>
           <!-- Aquí js/confianza.js pinta una tarjeta por cada persona -->
           <div id="lista-personas" class="personas"></div>
@@ -194,6 +204,20 @@
           <div class="botones">
             <button type="button" id="boton-pdf-puerta" class="boton boton--pequeno boton--secundario i i-casa">Placa para puerta (PDF)</button>
           </div>
+        </section>
+
+        <!-- ========== AVISO EN CADENA (js/confianza.js) ========== -->
+        <section class="bloque" id="bloque-cadena">
+          <h2>Si te pasa algo</h2>
+          <label for="espera-cadena">Si un contacto no responde, avisar al siguiente a los</label>
+          <select id="espera-cadena">
+            <option value="5">5 minutos</option>
+            <option value="10">10 minutos</option>
+            <option value="15">15 minutos</option>
+            <option value="30">30 minutos</option>
+            <option value="60">1 hora</option>
+          </select>
+          <p class="grupo__nota nota-visible">Avisamos a tus contactos de uno en uno, en el orden de «Quién cuida de tus mascotas». En cuanto uno dice «Me encargo yo», dejamos de avisar. Si nadie responde, avisamos a todos a la vez.</p>
         </section>
 
         <!-- ========== 1c2. COMUNIDAD ALERTAPATAS (js/comunidad.js) ========== -->
@@ -694,5 +718,6 @@
   <script src="js/asistente.js"></script>
   <script src="js/movil.js"></script>
   <script src="js/pdf-plan.js"></script>
+  <script src="js/estoy-bien.js"></script>
 </body>
 </html>

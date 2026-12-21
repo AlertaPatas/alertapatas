@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--
+  alerta.html: aquí llega un contacto de confianza desde el email o la notificación de una
+  alerta de la tarjeta de emergencia (aviso en cadena, SQL 19). Con su enlace personal
+  (?c=TOKEN) y SIN necesidad de cuenta:
+    · ve qué ha pasado y la ficha de cuidados de las mascotas que cuida (durante 72 horas)
+    · responde «Me encargo yo» (se deja de avisar a los demás) o «No puedo» (se avisa al siguiente)
+  «Primero ayuda, luego cuenta»: después de responder se le invita a crear su cuenta.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alerta urgente · AlertaPatas</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+  <!-- Modo claro/oscuro elegido con el botón ☀️/🌙 (se pone antes de pintar la página) -->
+  <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <!-- App instalable: icono, colores y archivo de instalación -->
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlertaPatas">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella">🐾</span></a>
+    </div>
+  </header>
+
+  <main class="pagina-simple publica">
+    <div class="contenedor contenedor--estrecho">
+      <p id="cargando" class="centrado texto-suave">Cargando…</p>
+
+      <div id="no-existe" class="centrado" hidden>
+        <h1>No encontramos esta alerta</h1>
+        <p class="texto-suave">Puede que el enlace esté incompleto o que la alerta tenga más de 3 días.</p>
+      </div>
+
+      <div id="contenido" hidden>
+        <div class="alerta-cabecera">
+          <p class="alerta-cabecera__etiqueta" id="alerta-etiqueta">Alerta urgente</p>
+          <h1 id="alerta-titulo"></h1>
+          <p id="alerta-intro"></p>
+        </div>
+
+        <dl class="alerta-datos" id="alerta-datos"></dl>
+
+        <p id="aviso" class="aviso" hidden></p>
+
+        <!-- Responder -->
+        <section id="responder" class="alerta-responder" hidden>
+          <h2 id="responder-pregunta"></h2>
+          <button type="button" id="boton-me-encargo" class="boton">Me encargo yo</button>
+          <button type="button" id="boton-no-puedo" class="boton boton--secundario">No puedo</button>
+          <p class="grupo__nota nota-visible">Si dices «No puedo», avisaremos enseguida a otra persona.</p>
+        </section>
+
+        <!-- Ya respondido o resuelto -->
+        <p id="estado-alerta" class="alerta-estado" hidden></p>
+
+        <div class="emergencia">
+          <p>Si alguien está en peligro, llama al 112.</p>
+          <a href="tel:112" class="boton boton--alerta">Llamar al 112</a>
+        </div>
+
+        <!-- Ficha de cuidados de las mascotas que cuida -->
+        <section id="cuidados" hidden>
+          <h2 id="cuidados-titulo">Lo que necesitan</h2>
+          <div id="lista-cuidados"></div>
+        </section>
+
+        <!-- Primero ayuda, luego cuenta -->
+        <section id="invitar-cuenta" class="bloque" hidden>
+          <h2>Ten su ficha siempre a mano</h2>
+          <p class="grupo__nota nota-visible">Este enlace deja de funcionar en 3 días. Con una cuenta gratis verás la ficha de sus mascotas siempre y recibirás las alertas en el móvil.</p>
+          <a id="enlace-cuenta" class="boton boton--secundario" href="entrar.html#registro">Crear mi cuenta gratis</a>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/supabase.js"></script>
+  <script src="/js/conexion.js"></script>
+  <script src="/js/especies.js"></script>
+  <script src="/js/alerta.js"></script>
+  <script src="/js/idioma.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

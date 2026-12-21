@@ -54,6 +54,10 @@ function traducirError(error) {
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
+  if (m.includes("ALERTA_NO_VALIDA")) return "Esta alerta no existe o el enlace está incompleto.";
+  if (m.includes("ALERTA_CADUCADA")) return "Esta alerta tiene más de 3 días y ya no se puede responder.";
+  if (m.includes("ALERTA_RESUELTA")) return "Esta alerta ya está resuelta. ¡Gracias!";
+  if (m.includes("YA_HAS_RESPONDIDO")) return "Ya habías respondido a esta alerta.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA")) return "Este código no existe o ya no está activo.";
   if (m.includes("JWT expired") || m.includes("permission denied for table"))
     return "Tu sesión se ha cerrado. Vuelve a entrar y prueba otra vez (lo que ya tenías guardado sigue ahí).";

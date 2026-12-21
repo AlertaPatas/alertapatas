@@ -58,9 +58,9 @@ function crear(etiqueta, clase, texto) {
 // ---------- 1. TUS PERSONAS DE CONFIANZA ----------
 async function cargarPersonas() {
   const { data, error } = await bd.from("personas_confianza")
-    .select("id, nombre, relacion, email, telefono, codigo, estado, confianza_mascotas(mascota_id)")
+    .select("id, nombre, relacion, email, telefono, codigo, estado, orden, confianza_mascotas(mascota_id)")
     .eq("propietario_id", usuarioId)
-    .order("creado_en");
+    .order("orden").order("creado_en");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   personas = data;
   pintarPersonas();
@@ -75,7 +75,10 @@ function pintarPersonas() {
     const tarjeta = crear("article", "persona");
     const cabecera = crear("div", "persona__cabecera");
     const texto = crear("div");
-    texto.append(crear("h3", "", p.nombre));
+    const titulo = crear("h3", "");
+    if (personas.length > 1) titulo.append(crear("span", "persona__orden", String(personas.indexOf(p) + 1)));
+    titulo.append(p.nombre);
+    texto.append(titulo);
     const detalle = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
     if (detalle) texto.append(crear("p", "", detalle));
     const estado = p.estado === "aceptada"
@@ -124,6 +127,22 @@ function pintarPersonas() {
         }
       });
       acciones.append(copiar);
+    }
+
+    // Orden del aviso en cadena: subir o bajar en la lista
+    if (personas.length > 1) {
+      const i = personas.indexOf(p);
+      const mover = crear("div", "persona__mover");
+      [["↑", "Avisar antes a " + p.nombre, -1], ["↓", "Avisar después a " + p.nombre, 1]].forEach(([icono, ayuda, paso]) => {
+        const b = crear("button", "boton boton--pequeno boton--secundario", icono);
+        b.type = "button";
+        b.setAttribute("aria-label", ayuda);
+        b.title = ayuda;
+        b.disabled = (paso < 0 && i === 0) || (paso > 0 && i === personas.length - 1);
+        b.addEventListener("click", () => moverPersona(i, i + paso));
+        mover.append(b);
+      });
+      acciones.append(mover);
     }
 
     const quitar = crear("button", "enlace enlace--peligro", "Quitar");
@@ -399,3 +418,31 @@ async function verFicha(m) {
   document.getElementById("ver-ficha").scrollIntoView({ behavior: "smooth" });
 }
 document.getElementById("boton-cerrar-ver").addEventListener("click", () => mostrarTodo());
+
+// ---------- AVISO EN CADENA (SQL 19): orden de los contactos y tiempo de espera ----------
+// Cambia de sitio dos contactos y guarda el orden nuevo de todos (1, 2, 3…)
+async function moverPersona(desde, hasta) {
+  const [movida] = personas.splice(desde, 1);
+  personas.splice(hasta, 0, movida);
+  pintarPersonas();
+  const cambios = personas.map((p, i) => ({ p, orden: i + 1 })).filter(({ p, orden }) => p.orden !== orden);
+  const resultados = await Promise.all(cambios.map(({ p, orden }) =>
+    bd.from("personas_confianza").update({ orden }).eq("id", p.id)));
+  const fallo = resultados.find((r) => r.error);
+  if (fallo) return mostrarAviso(aviso, traducirError(fallo.error), "error");
+  cambios.forEach(({ p, orden }) => (p.orden = orden));
+}
+
+function mostrarEspera(minutos) {
+  const m = minutos || 15;
+  document.getElementById("espera-cadena").value = String(m);
+  document.querySelectorAll(".espera-minutos").forEach((el) => (el.textContent = m));
+}
+
+document.getElementById("espera-cadena").addEventListener("change", async (e) => {
+  const minutos = Number(e.target.value);
+  const { error } = await bd.from("propietarios").update({ espera_cadena_min: minutos }).eq("id", usuarioId);
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarEspera(minutos);
+  mostrarAviso(aviso, "Guardado. Si un contacto no responde en " + (minutos === 60 ? "1 hora" : minutos + " minutos") + ", avisaremos al siguiente.");
+});

@@ -92,17 +92,19 @@ async function empezar() {
   await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   elegirPestana(pestanaDeLaDireccion(), { subir: false });
+  if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
 
 // ---------- 2. TUS DATOS ----------
 async function cargarPerfil() {
-  const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta").eq("id", usuarioId).single();
+  const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min").eq("id", usuarioId).single();
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   formPerfil.nombre.value = data.nombre || "";
   formPerfil.telefono.value = data.telefono || "";
   codigoTarjeta = data.codigo_tarjeta;
+  if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);   // js/confianza.js
   cambiosGuardados(formPerfil);   // recién cargados de la base de datos: sin cambios (js/app.js)
   document.getElementById("saludo-nombre").textContent = (data.nombre || "") + "";
   // Botón de la tarjeta y el llavero en "Para imprimir" con el nombre de la persona

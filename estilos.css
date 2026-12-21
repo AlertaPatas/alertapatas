@@ -1189,6 +1189,35 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 #ventana-movil h3 { margin: 12px 0 0; }
 #ventana-movil [hidden] { display: none; }
 
+/* ===== Aviso en cadena: número de orden y flechas de cada contacto (js/confianza.js) ===== */
+.persona h3 .persona__orden { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin-right: 8px; border-radius: 50%; background: var(--texto); color: var(--fondo); font-size: 0.8em; vertical-align: 0.1em; }
+.persona__mover { display: inline-flex; gap: 6px; }
+.persona__mover .boton { min-width: 44px; }
+
+/* ===== Alerta activa y «Estoy bien» en «Tu plan» (js/estoy-bien.js) ===== */
+.alerta-activa { margin: 12px 0 20px; padding: 20px; border-radius: 18px; background: var(--alerta); color: var(--sobre-alerta); }
+.alerta-activa h2 { color: inherit; margin: 4px 0 6px; }
+.alerta-activa p { margin: 0 0 10px; }
+.alerta-activa__cadena { margin: 0 0 16px; padding-left: 1.3em; }
+.alerta-activa .boton { background: #ffffff; color: #14213d; width: 100%; }
+.alerta-activa__nota { font-size: 0.85rem; opacity: 0.9; margin: 10px 0 0 !important; }
+
+/* ===== Página para responder a una alerta (alerta.html, js/alerta.js) ===== */
+.alerta-cabecera { margin: 8px 0 20px; padding: 20px; border-radius: 18px; background: var(--alerta); color: var(--sobre-alerta); }
+.alerta-cabecera h1 { color: inherit; margin: 4px 0 8px; }
+.alerta-cabecera p { margin: 0; }
+.alerta-cabecera__etiqueta { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.9; }
+.alerta-cabecera--resuelta { background: var(--verde); color: #0b2a1c; }
+.alerta-datos { margin: 0 0 20px; display: grid; gap: 2px; }
+.alerta-datos dt { font-size: 0.85rem; color: var(--gris); }
+.alerta-datos dt:not(:first-child) { margin-top: 10px; }
+.alerta-datos dd { margin: 0; font-weight: 600; overflow-wrap: break-word; }
+.alerta-responder { display: grid; gap: 10px; margin: 8px 0 24px; }
+.alerta-responder h2 { margin: 0 0 4px; }
+.alerta-estado { font-weight: 600; }
+.alerta-mascota h3 { margin-top: 0; }
+#cuidados > h2 { margin-top: 28px; }
+
 /* =====================================================================
    ESTILO 2026 (inspirado en Apple) · elegido por Jon el 21-dic
    Va al final para mandar sobre el estilo "Pegatina" de arriba:

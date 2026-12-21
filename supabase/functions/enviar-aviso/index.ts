@@ -7,6 +7,13 @@
 //   - cada aviso se envía UNA sola vez (se marca "enviado_en" antes de enviar)
 // así que llamarla a mano no sirve para mandar correos de más.
 //
+// AVISO EN CADENA (SQL 19): la alerta de la tarjeta («accidente») ya no va a todos los contactos
+// a la vez. La base de datos llama además con:
+//   { "cadena_id": "..." }                     → avisar a UN contacto (le toca en la cadena)
+//   { "aviso_id": "...", "evento": "sin_respuesta" } → nadie respondió: avisar a todos otra vez
+//   { "aviso_id": "...", "evento": "me_encargo" | "estoy_bien" } → la alerta está resuelta
+// Cada uno también se envía una sola vez (enviado_en, agotada_enviado_en, cierre_enviado_en).
+//
 // Secretos (en Supabase → Edge Functions → Secrets):
 //   RESEND_API_KEY  → la clave de Resend (la pone Jon, nunca en el código)
 //   VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY → las de las notificaciones (ya están, las usa
@@ -18,6 +25,7 @@ import webpush from "npm:web-push@3.6.7";
 import { prepararCorreo } from "./correo.ts";
 import { prepararCorreoConfianza } from "./correo-confianza.ts";
 import { prepararNotificacion } from "./notificacion.ts";
+import { alertaContacto, cierre } from "./correo-cadena.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
 const RESPONDER_A = "hola@alertapatas.es";
@@ -76,17 +84,108 @@ async function emailDeUsuario(id: string | null): Promise<string | null> {
   }
 }
 
+// Manda varios emails de una vez con Resend. Devuelve true si ha ido bien.
+async function enviarCorreos(correos: { to: string; asunto: string; html: string; texto: string }[]) {
+  if (correos.length === 0) return true;
+  const respuesta = await fetch("https://api.resend.com/emails/batch", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + Deno.env.get("RESEND_API_KEY"), "Content-Type": "application/json" },
+    body: JSON.stringify(correos.map((c) => ({
+      from: REMITENTE, to: [c.to], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto,
+    }))),
+  });
+  if (!respuesta.ok) console.error("Resend ha fallado:", respuesta.status, await respuesta.text());
+  return respuesta.ok;
+}
+
+const esId = (x: unknown) => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x);
+const hace10min = () => new Date(Date.now() - 10 * 60 * 1000).toISOString();
+
+// ---------- Cadena: avisar a UN contacto ----------
+async function avisarPasoDeCadena(cadenaId: string) {
+  const { data: paso } = await bd.from("avisos_cadena")
+    .update({ enviado_en: new Date().toISOString() })
+    .eq("id", cadenaId).is("enviado_en", null).gt("avisado_en", hace10min())
+    .select("id, token, persona_id, aviso_id").maybeSingle();
+  if (!paso) return new Response("Nada que enviar", { status: 200 });
+  const { data: aviso } = await bd.from("avisos").select("*").eq("id", paso.aviso_id).maybeSingle();
+  if (!aviso) return new Response("Ya no existe", { status: 200 });
+  const [{ data: dueno }, { data: persona }] = await Promise.all([
+    bd.from("propietarios").select("nombre, espera_cadena_min").eq("id", aviso.propietario_id).maybeSingle(),
+    bd.from("personas_confianza").select("email, usuario_id").eq("id", paso.persona_id).maybeSingle(),
+  ]);
+  if (!persona) return new Response("Ya no existe", { status: 200 });
+  const c = alertaContacto(aviso, dueno?.nombre || "Alguien", paso.token, dueno?.espera_cadena_min ?? 15, false);
+  const email = (await emailDeUsuario(persona.usuario_id)) || persona.email;
+  const [moviles, ok] = await Promise.all([
+    enviarNotificaciones([{ email, usuarioId: persona.usuario_id, paraPropietario: false }], () => c.notificacion),
+    email ? enviarCorreos([{ to: email, ...c }]) : Promise.resolve(true),
+  ]);
+  if (!ok) await bd.from("avisos_cadena").update({ enviado_en: null }).eq("id", paso.id);
+  return new Response("Cadena · email: " + (email ? (ok ? 1 : "error") : 0) + " · móviles: " + moviles, { status: ok ? 200 : 502 });
+}
+
+// ---------- Cadena: nadie respondió, o la alerta se ha resuelto ----------
+async function avisarEvento(avisoId: string, evento: string) {
+  const marca = evento === "sin_respuesta" ? "agotada_enviado_en" : "cierre_enviado_en";
+  let consulta = bd.from("avisos").update({ [marca]: new Date().toISOString() })
+    .eq("id", avisoId).eq("tipo", "accidente").is(marca, null);
+  consulta = evento === "sin_respuesta"
+    ? consulta.gt("cadena_agotada_en", hace10min())
+    : consulta.gt("resuelto_en", hace10min());
+  const { data: aviso } = await consulta.select("*").maybeSingle();
+  if (!aviso) return new Response("Nada que enviar", { status: 200 });
+
+  const [{ data: dueno }, { data: pasos }] = await Promise.all([
+    bd.from("propietarios").select("nombre, espera_cadena_min").eq("id", aviso.propietario_id).maybeSingle(),
+    bd.from("avisos_cadena").select("nombre, token, respuesta, persona_id, personas_confianza(email, usuario_id)")
+      .eq("aviso_id", avisoId),
+  ]);
+  const nombreDueno = dueno?.nombre || "Alguien";
+  type Envio = { email: string | null; usuarioId: string | null; asunto: string; html: string; texto: string; notificacion: object };
+  const envios: Envio[] = [];
+
+  for (const p of pasos ?? []) {
+    const pc = (p as unknown as { personas_confianza: { email: string | null; usuario_id: string | null } | null }).personas_confianza;
+    if (!pc) continue;
+    if (evento === "me_encargo" && p.respuesta === "me_encargo") continue;      // quien se encarga ya lo sabe
+    if (evento === "sin_respuesta" && p.respuesta === "no_puedo") continue;     // ya dijo que no puede
+    const email = (await emailDeUsuario(pc.usuario_id)) || pc.email;
+    const t = evento === "sin_respuesta"
+      ? alertaContacto(aviso, nombreDueno, p.token, dueno?.espera_cadena_min ?? 15, true)
+      : cierre(evento as "me_encargo" | "estoy_bien", aviso.id, nombreDueno, aviso.resuelto_por, false);
+    envios.push({ email, usuarioId: pc.usuario_id, ...t });
+  }
+  // El dueño se entera de quién se encarga (si lo pulsó él, «Estoy bien», no hace falta)
+  if (evento === "me_encargo") {
+    const t = cierre("me_encargo", aviso.id, nombreDueno, aviso.resuelto_por, true);
+    envios.push({ email: await emailDeUsuario(aviso.propietario_id), usuarioId: aviso.propietario_id, ...t });
+  }
+
+  const moviles = await Promise.all(envios.map((e) =>
+    enviarNotificaciones([{ email: e.email, usuarioId: e.usuarioId, paraPropietario: false }], () => e.notificacion)));
+  const ok = await enviarCorreos(envios.filter((e) => e.email).map((e) => ({ to: e.email!, asunto: e.asunto, html: e.html, texto: e.texto })));
+  if (!ok) await bd.from("avisos").update({ [marca]: null }).eq("id", avisoId);
+  return new Response(evento + " · emails: " + envios.filter((e) => e.email).length + " · móviles: " +
+    moviles.reduce((a, b) => a + b, 0), { status: ok ? 200 : 502 });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Solo POST", { status: 405 });
-  let avisoId = "";
-  try { avisoId = (await req.json()).aviso_id; } catch { /* cuerpo vacío o mal formado */ }
-  if (!/^[0-9a-f-]{36}$/i.test(avisoId || "")) return new Response("Falta aviso_id", { status: 400 });
+  let cuerpo: { aviso_id?: string; cadena_id?: string; evento?: string } = {};
+  try { cuerpo = await req.json(); } catch { /* cuerpo vacío o mal formado */ }
+  if (esId(cuerpo.cadena_id)) return await avisarPasoDeCadena(cuerpo.cadena_id!);
+  const avisoId = cuerpo.aviso_id || "";
+  if (!esId(avisoId)) return new Response("Falta aviso_id", { status: 400 });
+  if (cuerpo.evento) {
+    if (!["sin_respuesta", "me_encargo", "estoy_bien"].includes(cuerpo.evento)) return new Response("Evento no válido", { status: 400 });
+    return await avisarEvento(avisoId, cuerpo.evento);
+  }
 
   // 1. "Reservamos" el aviso: si ya se envió o es antiguo, no hacemos nada
-  const hace10min = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
-    .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min)
+    .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min())
     .in("tipo", ["encontrada", "accidente", "confianza_baja"])
     .select("*").maybeSingle();
   if (error) {
@@ -103,19 +202,20 @@ Deno.serve(async (req) => {
       : Promise.resolve({ data: null }),
   ]);
 
-  // 3. A quién: siempre al propietario. A sus contactos de confianza (que ya aceptaron):
-  //    si es un accidente (las que cuidan alguna de sus mascotas), o si han encontrado a una
-  //    mascota que está en modo búsqueda (solo las que cuidan de ESA mascota, SQL 11).
+  // 3. A quién: siempre al propietario. A sus contactos de confianza (que ya aceptaron)
+  //    solo si han encontrado a una mascota que está en modo búsqueda (solo los que cuidan de
+  //    ESA mascota, SQL 11). Las alertas de la tarjeta («accidente») les llegan una a una con
+  //    el aviso en cadena (SQL 19, avisarPasoDeCadena).
   //    "Ya no puedo cuidar de…" (confianza_baja) es solo para el propietario.
   const destinatarios: Destinatario[] = [
     { email: await emailDeUsuario(aviso.propietario_id), usuarioId: aviso.propietario_id, paraPropietario: true },
   ];
 
-  if (aviso.tipo === "accidente" || (aviso.tipo === "encontrada" && mascota?.modo_perdida)) {
+  if (aviso.tipo === "encontrada" && mascota?.modo_perdida) {
     let consulta = bd.from("personas_confianza")
       .select("email, usuario_id, confianza_mascotas!inner(mascota_id)")
       .eq("propietario_id", aviso.propietario_id).eq("estado", "aceptada");
-    if (aviso.tipo === "encontrada") consulta = consulta.eq("confianza_mascotas.mascota_id", aviso.mascota_id);
+    consulta = consulta.eq("confianza_mascotas.mascota_id", aviso.mascota_id);
     const { data: personas } = await consulta;
     for (const p of personas ?? []) {
       const email = (await emailDeUsuario(p.usuario_id)) || p.email;
