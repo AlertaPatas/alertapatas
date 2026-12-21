@@ -239,7 +239,7 @@ async function cargarCuidadas() {
     .select("id, propietario_id").eq("usuario_id", usuarioId);
   misPapeles = papeles.data || [];
   const { data, error } = await bd.from("mascotas")
-    .select("*, propietarios(nombre, telefono)")
+    .select("*, propietarios!mascotas_propietario_id_fkey(nombre, telefono)")   // la dueña o dueño titular (hay otra relación por mascota_propietarios, SQL 21)
     .neq("propietario_id", usuarioId)
     .order("nombre");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
