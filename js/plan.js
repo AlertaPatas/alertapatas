@@ -76,6 +76,7 @@ function actualizarPlan() {
 
   const boton = document.getElementById("estado-plan-boton");
   boton.hidden = planListo;
+  document.getElementById("estado-plan-pdf").hidden = !planListo;   // con el plan listo, se puede llevar en papel
   if (siguiente) { boton.textContent = siguiente.boton; boton.onclick = siguiente.accion; }
 
   const lista = document.getElementById("estado-plan-pasos");
@@ -94,3 +95,19 @@ function actualizarPlan() {
 document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => { ponerMarca(claveTarjetaLista()); actualizarPlan(); });
 document.querySelectorAll("[data-guardar-contacto], [data-copiar-contacto]").forEach((b) =>
   b.addEventListener("click", () => { ponerMarca(CONTACTO_YA_GUARDADO); actualizarPlan(); }));
+
+// El plan entero en PDF (js/pdf-plan.js): desde «Tu plan» cuando está listo y desde Ajustes
+async function descargarPlanPdf(e) {
+  const boton = e.currentTarget;
+  if (!mascotas.length) return mostrarAviso(aviso, "Añade primero a tu mascota.", "error");
+  boton.disabled = true;
+  try {
+    const rutas = mascotas.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta);
+    const enlacesFotos = rutas.length ? await enlacesDeFotos(rutas) : {};   // js/mi-cuenta.js
+    await pdfPlanDeEmergencia({ mascotas, personas, nombre: formPerfil.nombre.value.trim(), codigoTarjeta, enlacesFotos });
+  } finally {
+    boton.disabled = false;
+  }
+}
+document.getElementById("estado-plan-pdf").addEventListener("click", descargarPlanPdf);
+document.getElementById("boton-pdf-plan").addEventListener("click", descargarPlanPdf);

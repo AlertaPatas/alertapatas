@@ -180,6 +180,11 @@
     "Cerrar": "Close",
     "Lleva tu tarjeta de emergencia en el móvil o en papel": "Carry your emergency card on your phone or on paper",
     "Poner mi tarjeta de emergencia en el móvil": "Put my emergency card on my phone",
+    // PDF del plan de emergencia (js/pdf-plan.js)
+    "Descargar el plan en PDF": "Download the plan as a PDF",
+    "📄 Plan de emergencia completo (PDF)": "📄 Full emergency plan (PDF)",
+    "Añade primero a tu mascota.": "Add your pet first.",
+    "Fondo de pantalla con el QR de tu tarjeta de emergencia": "Wallpaper with your emergency card QR code",
     // Giro a «plan de emergencia» (portada y preguntas frecuentes)
     "¿Cómo se llama tu mascota?": "What's your pet's name?",
     "Empezamos por lo básico. Su foto, sus cuidados y lo demás, después.": "Let's start with the basics. Their photo, care and the rest come later.",
