@@ -60,8 +60,8 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
       : "🐾 Han encontrado a " + nombre + ", la mascota de " + dueno;
     titulo = "¡Alguien ha encontrado a " + nombre + "!";
     intro = paraPropietario
-      ? "Una persona ha escaneado la placa de " + nombre + " y te ha dejado este mensaje."
-      : "Una persona ha escaneado la placa de " + nombre + " y ha dejado este mensaje para su familia.";
+      ? "Una persona ha encontrado a " + nombre + " y te ha dejado este mensaje."
+      : "Una persona ha encontrado a " + nombre + " y ha dejado este mensaje para su familia.";
   }
 
   const filas: string[] = [];
@@ -90,7 +90,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     intro,
     cuerpo: caja(filas),
     boton: perdida ? { texto: "Ver su ficha de búsqueda", url: urlBoton } : { texto: "Ver la alerta en AlertaPatas", url: urlBoton },
-    nota: urgente ? "Si alguien está en peligro, llama al <strong class=\"fuerte\" style=\"color:#161616;\">112</strong>." : undefined,
+    nota: urgente ? "Si alguien está en peligro, llama al <strong class=\"fuerte\" style=\"color:#14213d;\">112</strong>." : undefined,
     pie: "Recibes este email porque " + (paraPropietario
       ? "tienes una cuenta en AlertaPatas"
       : "eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas") + ".",

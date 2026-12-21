@@ -55,7 +55,7 @@ export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string,
     boton: { texto: "Responder y ver sus cuidados", url },
     nota: (sinRespuesta ? "" : "Si no puedes, pulsa «No puedo» y avisaremos enseguida a otra persona. Si no respondes en " +
       espera + " minutos, también. ") +
-      "Si alguien está en peligro, llama al <strong class=\"fuerte\" style=\"color:#161616;\">112</strong>.",
+      "Si alguien está en peligro, llama al <strong class=\"fuerte\" style=\"color:#14213d;\">112</strong>.",
     pie: "Recibes este email porque eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas.",
   });
   const texto = [titulo, "", intro, "",
