@@ -68,26 +68,36 @@ function resumenProteccion(misMascotas, contactos, tarjetaPreparada) {
     tarjetaPreparada: tieneMascotas && tarjetaPreparada };
 }
 
+const BLOQUES_KIT = new Set(["bloque-kit", "bloque-imprimir", "kit-placas", "bloque-puerta", "kit-coche", "kit-documento"]);
 function irABloquePlan(id) {
-  if (pestanaActual !== "plan") elegirPestana("plan", { subir: false });
+  const destino = BLOQUES_KIT.has(id) ? "kit" : "plan";
+  if (pestanaActual !== destino) elegirPestana(destino, { subir: false });
+  if (id === "bloque-confianza") document.getElementById("cuidadores-detalles").open = true;
   const bloque = document.getElementById(id);
-  const detalle = bloque.closest("details");
-  if (detalle) detalle.open = true;
-  if (id === "bloque-kit") document.getElementById("kit-detalles").open = true;
+  if (!bloque) return;
   bloque.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Al navegar desde el teclado, llegar al contenido y no quedarse en la pestaña anterior.
+  bloque.setAttribute("tabindex", "-1");
+  bloque.focus({ preventScroll: true });
 }
 function prepararTarjetaPlan() {
   irABloquePlan("bloque-imprimir");
 }
+function tieneCuidadoBasico(m) {
+  return [m.dieta, m.medicacion, m.cuidados].some(v => typeof v === "string" && v.trim());
+}
 function pasosDelPlan() {
   const r = resumenProteccion(mascotas, personas, !!codigoTarjeta && leerMarca(claveTarjetaLista()));
   const pendiente = personas.some((p) => p.estado === "pendiente");
+  const sinCuidados = mascotas.find((m) => !tieneCuidadoBasico(m));
   return [
-    { hecho: r.tieneMascotas, texto: "Añade a tu mascota", boton: "Añadir mascota", accion: () => abrirFicha(null) },
+    { hecho: r.tieneMascotas && !sinCuidados, texto: "Añade a tus mascotas y un cuidado básico de cada una",
+      boton: !r.tieneMascotas ? "Añadir mascota" : "Completar cuidados",
+      accion: () => abrirFicha(sinCuidados || null, sinCuidados ? "cuidados" : "basico") },
     { hecho: r.tieneCuidador, texto: "Confirma un cuidador para cada mascota",
       boton: pendiente ? "Revisar invitaciones" : "Elegir quién las cuida",
       accion: () => { irABloquePlan("bloque-confianza"); if (!personas.length) document.getElementById("boton-anadir-persona").click(); } },
-    { hecho: r.tarjetaPreparada, texto: "Prepara tu tarjeta de emergencia", boton: "Preparar mi tarjeta", accion: prepararTarjetaPlan },
+    { hecho: r.tarjetaPreparada, texto: "Prepara tu tarjeta de emergencia", boton: "Preparar mi tarjeta de emergencia", accion: prepararTarjetaPlan },
   ];
 }
 function ponerTextoPlan(id, texto) { document.getElementById(id).textContent = texto; }
@@ -101,7 +111,11 @@ function actualizarPlan() {
   const progreso = document.getElementById("estado-plan-progreso");
   caja.hidden = !!soloCuidador;
   document.getElementById("situaciones-plan").hidden = !datosListos || !mascotas.length;
-  document.getElementById("bloque-kit").hidden = !datosListos;
+  document.getElementById("bloque-kit").hidden = !datosListos || !mascotas.length;
+  document.getElementById("kit-vacio").hidden = datosListos && !!mascotas.length;
+  document.getElementById("kit-vacio-texto").textContent = datosListos ? "Añade primero a tu mascota para preparar tus identificadores." : "No hemos podido cargar tu kit. Vuelve a intentarlo.";
+  document.getElementById("kit-vacio-boton").hidden = !datosListos;
+  document.getElementById("resumen-cuidadores").textContent = personas.filter(p => p.estado === "aceptada").length + " confirmados · " + personas.filter(p => p.estado === "pendiente").length + " pendientes";
   // A contact who has no own animals should see their entrusted animals, not a setup wizard.
   document.getElementById("bloque-confianza").hidden = !!soloCuidador;
   if (!datosListos) {
@@ -124,7 +138,7 @@ function actualizarPlan() {
   const hechos = pasos.filter((p) => p.hecho).length;
   const siguiente = pasos.find((p) => !p.hecho);
   planListo = hechos === pasos.length;
-  ponerTextoPlan("estado-plan-titulo", planListo ? "Plan básico preparado" : hechos === 0 ? "Empieza tu plan" : "¡Casi preparado!");
+  ponerTextoPlan("estado-plan-titulo", planListo ? "Plan básico preparado" : hechos === 0 ? "Empieza tu plan" : hechos === 2 ? "Te queda un paso esencial" : "Sigue preparando tu plan");
   ponerTextoPlan("estado-plan-sub", planListo
     ? "Prueba tu plan para comprobar cómo responden tus contactos."
     : "Pasos esenciales completados: " + hechos + " de 3");
@@ -151,6 +165,7 @@ function actualizarPlan() {
     li.textContent = "Recomendado: guarda AlertaPatas en tus contactos de correo.";
     lista.append(li);
   }
+  ponerTextoPlan("kit-tarjeta-estado", r.tarjetaPreparada ? "Descargada o preparada en este dispositivo" : "Pendiente de preparar en este dispositivo");
   ponerTextoPlan("situacion-propietario", !r.tieneCuidador ? "Falta confirmar un cuidador"
     : r.tarjetaPreparada ? "Plan básico preparado" : "Tarjeta pendiente");
   ponerTextoPlan("situacion-perdida", mascotas.some((m) => m.modo_perdida) ? "Una o más mascotas en búsqueda"
@@ -165,12 +180,13 @@ function actualizarPlan() {
     el.dataset.estado = confirmado ? "ok" : "pendiente";
   });
   if (typeof pintarProbarPlan === "function") pintarProbarPlan();
-  if (planListo && typeof revisarPremioInvitacion === "function") revisarPremioInvitacion();
+  // Recompensas de suscripción no activas hasta definir el modelo comercial.
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();
 }
 document.querySelectorAll("[data-plan-ir]").forEach((b) =>
   b.addEventListener("click", () => irABloquePlan(b.dataset.planIr)));
-document.getElementById("ir-kit-ajustes").addEventListener("click", () => irABloquePlan("bloque-kit"));
+document.getElementById("ir-kit-ajustes").addEventListener("click", () => elegirPestana("kit"));
+document.getElementById("kit-vacio-boton").addEventListener("click", () => { elegirPestana("plan"); abrirFicha(null); });
 // The download is recorded only after the PDF generator succeeds (js/mi-cuenta.js).
 document.querySelectorAll("[data-guardar-contacto], [data-copiar-contacto]").forEach((b) =>
   b.addEventListener("click", () => { ponerMarca(CONTACTO_YA_GUARDADO); actualizarPlan(); }));

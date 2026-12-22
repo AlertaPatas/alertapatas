@@ -68,12 +68,14 @@
             la alerta le llegará a ella.</p>
           <label>¿Qué ha pasado?
             <select name="que">
+              <option>No sé exactamente qué ha pasado</option>
               <option>Ha tenido un accidente</option>
               <option>Ha ingresado en un hospital</option>
               <option>Se ha encontrado mal o ha perdido el conocimiento</option>
               <option>Otra cosa</option>
             </select>
           </label>
+          <details class="emergencia-detalles"><summary>Añadir información (opcional)</summary>
           <label>Más detalles (opcional)
             <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Ha salido en ambulancia hace 10 minutos."></textarea>
           </label>
@@ -87,7 +89,9 @@
             <input type="checkbox" name="ubicacion">
             <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
           </label>
-          <button type="submit" class="boton">Enviar alerta</button>
+          </details>
+          <p class="grupo__nota">Simulacro V2: el aviso se registrará, pero no se enviarán notificaciones externas.</p>
+          <button type="submit" class="boton boton--alerta">Registrar aviso de prueba</button>
           <p class="grupo__nota">Usaremos estos datos solo para pasárselos a sus contactos de confianza.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
         </form>
@@ -131,11 +135,11 @@
         p_longitud: ubicacion ? ubicacion.longitud : null,
       });
       boton.disabled = false;
-      boton.textContent = "Enviar alerta";
+      boton.textContent = "Registrar aviso de prueba";
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       form.hidden = true;
       cambiosGuardados(form);   // enviada (js/app.js)
-      mostrarAviso(aviso, "Alerta enviada. ¡Gracias por ayudar! Sus contactos de confianza se ocuparán de sus mascotas.");
+      mostrarAviso(aviso, "Aviso de prueba registrado. No se han enviado notificaciones externas.");
       aviso.scrollIntoView({ behavior: "smooth" });
     });
 

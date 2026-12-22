@@ -41,14 +41,10 @@ async function cargarInvitaciones() {
   const enlace = location.origin + "/?r=" + data.codigo;
   document.getElementById("enlace-invitar").textContent = enlace.replace(/^https?:\/\//, "");
   document.getElementById("boton-invitar").onclick = () => compartirEnlace(enlace);
-  const meses = Number(data.meses_premio);
-  document.getElementById("nota-invitar").textContent = meses > 0
-    ? "Cuando la persona que invites tenga su plan listo, las dos ganáis " + (meses === 1 ? "1 mes" : meses + " meses") + " gratis de suscripción."
-    : "Comparte AlertaPatas con quien tenga mascotas.";
+  document.getElementById("nota-invitar").textContent = "Comparte AlertaPatas con quien tenga mascotas.";
   const resumen = document.getElementById("resumen-invitar");
   resumen.hidden = !data.invitadas;
-  resumen.textContent = (data.invitadas === 1 ? "1 persona ha llegado" : data.invitadas + " personas han llegado") +
-    " con tu enlace" + (data.meses_ganados ? ". Llevas " + (data.meses_ganados === 1 ? "1 mes ganado" : data.meses_ganados + " meses ganados") + "." : ".");
+  resumen.textContent = (data.invitadas === 1 ? "1 persona ha llegado" : data.invitadas + " personas han llegado") + " con tu enlace.";
 }
 
 async function compartirEnlace(enlace) {

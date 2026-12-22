@@ -441,13 +441,13 @@ function barraModoBusqueda(m) {
     barra.className = "modo-busqueda";
     const estado = document.createElement("p");
     estado.className = "modo-busqueda__en-casa i i-casa";
-    estado.textContent = "En casa";
+    estado.textContent = "Sin alerta de pérdida activa";
     // Sirena y dos líneas: lo que hace el botón y, debajo, cuándo usarlo
-    boton.className = "boton boton--pequeno boton--alerta boton--dos-lineas i i-sirena";
+    boton.className = "boton boton--pequeno boton--secundario boton--dos-lineas i i-sirena";
     const que = document.createElement("strong");
-    que.textContent = "Activar modo búsqueda";
+    que.textContent = "Se ha perdido";
     const cuando = document.createElement("small");
-    cuando.textContent = "si se ha perdido";
+    cuando.textContent = "Iniciar búsqueda";
     boton.append(que, cuando);
     boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus contactos de confianza y a la comunidad";
     barra.append(estado, boton);
@@ -866,8 +866,8 @@ function revisarFichaCompleta() {
   const perfil = perfilDeLaFicha();
   m.fotos = perfil ? [perfil] : [];
   datosPedidos().forEach((d) => {
-    if (!d.campos.length) marca(document.getElementById(d.donde), "Necesario");
-    d.campos.forEach((c) => marca(formMascota.querySelector('label[for="f-' + c + '"]'), d.campos.length > 1 ? "Al menos uno" : "Necesario"));
+    if (!d.campos.length) marca(document.getElementById(d.donde), "Para ficha completa");
+    d.campos.forEach((c) => marca(formMascota.querySelector('label[for="f-' + c + '"]'), d.campos.length > 1 ? "Al menos uno" : "Para ficha completa"));
     // Si lo que falta está plegado en «Añadir más detalles», se abre (solo al abrir la ficha)
     if (abrirDetallesSiFalta && !d.hecho(m) && d.campos.some((c) => document.getElementById("mas-detalles").contains(formMascota[c]))) {
       document.getElementById("mas-detalles").open = true;
@@ -998,7 +998,9 @@ formMascota.addEventListener("change", (e) => { if (e.target.name === "placa" ||
 document.getElementById("boton-placa-pdf").addEventListener("click", () => { if (fichaAbierta) pdfPlaca(fichaAbierta); });   // js/pdfs.js
 
 // ---------- 6. ABRIR / CERRAR LA FICHA ----------
-async function abrirFicha(mascota) {
+async function abrirFicha(mascota, seccion = "basico") {
+  formMascota.querySelectorAll(".ficha-seccion").forEach(d => d.open = d.id === "ficha-seccion-" + seccion);
+  document.querySelector(".ficha-privacidad-ayuda").open = false;
   abrirDetallesSiFalta = true;
   formMascota.reset();
   editandoId = mascota ? mascota.id : null;
@@ -1046,6 +1048,7 @@ async function abrirFicha(mascota) {
   pintarVistaPrevia();
   aviso.hidden = true;
   formMascota.scrollIntoView({ behavior: "smooth" });
+  if (seccion !== "basico") document.getElementById("ficha-seccion-" + seccion)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function cerrarFicha() {
@@ -1057,7 +1060,7 @@ function cerrarFicha() {
 // ---------- APARTADOS (la barra de abajo: Tu plan, Alertas y Ajustes) ----------
 // Solo se ve un apartado cada vez. Las fichas (editar mascota o ver una que te confían)
 // tapan el apartado mientras están abiertas y, al cerrarlas, se vuelve a él.
-const PESTANAS = ["plan", "alertas", "ajustes"];
+const PESTANAS = ["plan", "kit", "alertas", "ajustes"];
 // Nombres antiguos (enlaces guardados, emails): a qué apartado van ahora
 const PESTANAS_ANTIGUAS = { mascotas: "plan", confianza: "plan", comunidad: "ajustes", cuenta: "ajustes" };
 let pestanaActual = "plan";
@@ -1136,6 +1139,10 @@ formComunidad.addEventListener("cambios-descartados", cargarComunidad);   // js/
 document.getElementById("form-persona").addEventListener("cambios-descartados", (e) => (e.target.hidden = true));
 
 // ---------- 7. GUARDAR LA FICHA ----------
+// Los campos siguen formando una sola ficha; si falla la validación HTML, abrir su apartado.
+formMascota.addEventListener("invalid", (e) => {
+  for (let d = e.target.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+}, true);
 formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
   const boton = formMascota.querySelector("button[type=submit]");
