@@ -4,14 +4,22 @@
 const aviso = document.getElementById("aviso");
 
 // ---------- Cambiar de pestaña ----------
-function abrirPestana(nombre) {
+let accesoOcupado = false;
+function abrirPestana(nombre, { interno = false } = {}) {
+  if (accesoOcupado && !interno) return;
   document.querySelectorAll("[data-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.panel !== nombre;
   });
   document.querySelectorAll(".pestana").forEach((boton) => {
-    boton.classList.toggle("activa", boton.dataset.pestana === nombre.replace("-enviado", ""));
+    const activa = boton.dataset.pestana === nombre.replace("-enviado", "");
+    boton.classList.toggle("activa", activa);
+    boton.setAttribute("aria-pressed", String(activa));
   });
   aviso.hidden = true;
+  if (interno || document.activeElement?.closest?.("[data-panel]")) {
+    const titulo = document.querySelector("[data-panel=\"" + nombre + "\"] h1");
+    if (titulo) { titulo.tabIndex = -1; titulo.focus({preventScroll:true}); }
+  }
 }
 document.querySelectorAll("[data-pestana]").forEach((boton) => {
   boton.addEventListener("click", () => abrirPestana(boton.dataset.pestana));
@@ -31,15 +39,33 @@ if (enlaceFallido) {
 }
 
 // Si ya ha entrado antes, le llevamos directo a su cuenta
-bd.auth.getSession().then(({ data }) => {
+bd.auth.getSession().then(({ data, error }) => {
+  if (error || !data) return;
   if (data.session) location.href = paginaDeVuelta();
-});
+}).catch(() => mostrarAviso(aviso, "No hemos podido comprobar tu sesión. Puedes intentar entrar de nuevo.", "error"));
 
 // Desactiva el botón mientras se espera la respuesta (evita dobles clics)
 async function conBotonOcupado(formulario, tarea) {
+  if (accesoOcupado) return;
   const boton = formulario.querySelector("button[type=submit]");
-  boton.disabled = true;
-  try { await tarea(); } finally { boton.disabled = false; }
+  if (boton.disabled) return;
+  accesoOcupado = true;
+  const texto = boton.textContent;
+  const controles = [...document.querySelectorAll("[data-pestana], [data-google]"), ...formulario.querySelectorAll("input, button")];
+  const estados = new Map(controles.map(el => [el, el.disabled]));
+  estados.forEach((_, el) => el.disabled = true);
+  formulario.setAttribute("aria-busy","true");
+  boton.textContent = "Un momento…";
+  try { await tarea(); }
+  catch {
+    mostrarAviso(aviso, "No hemos podido confirmar la solicitud. Comprueba tu conexión e inténtalo de nuevo.", "error");
+    aviso.focus({preventScroll:true});
+  } finally {
+    accesoOcupado = false;
+    estados.forEach((estado, el) => el.disabled = estado);
+    formulario.removeAttribute("aria-busy");
+    boton.textContent = texto;
+  }
 }
 
 // ---------- ENTRAR ----------
@@ -98,7 +124,7 @@ document.getElementById("form-registro").addEventListener("submit", (e) => {
       const email = f.email.value.trim();
       document.querySelectorAll("#form-entrar [name=email], #form-olvido [name=email]").forEach((campo) => (campo.value = email));
       f.reset();
-      abrirPestana("registro-enviado");
+      abrirPestana("registro-enviado", {interno:true});
     }
   });
 });

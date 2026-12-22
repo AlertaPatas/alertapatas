@@ -4,7 +4,7 @@
   Sale solo si no tiene mascotas ni contactos y no ha tocado «Ahora no» en este aparato.
   Una pregunta por pantalla, con «Paso X de 3», un botón grande y siempre «Atrás» y «Ahora no»:
     1. ¿Cómo se llama tu mascota?  → crea su ficha con nombre y especie (lo demás, luego)
-    2. ¿Quién cuidaría de ella?     → crea el contacto de confianza y enseña los botones para invitarle
+    2. ¿Quién podría ayudarla?     → crea el contacto de confianza y enseña los botones para invitarle
     3. Tu tarjeta de emergencia     → descarga el PDF de la tarjeta y los llaveros
   Al terminar (o con «Ahora no») se vuelve a «Tu plan», que dice lo que falta.
 */
@@ -15,6 +15,7 @@ const formPaso2 = asistente.querySelector('[data-paso="2"]');
 let mascotaAsistente = null;   // la mascota creada en el paso 1
 let pasoAsistente = "1";
 let contactoAsistente = null;
+let solicitudContactoAsistente = null;
 let asistenteOcupado = false;
 const botonesAsistente = () => [...asistente.querySelectorAll("button")];
 
@@ -109,11 +110,11 @@ protegerPaso(formPaso1, async () => {
     mascotaAsistente.nombre = nombre;
   }
   await cargarMascotas();   // js/mi-cuenta.js
-  document.getElementById("asistente-pregunta-contacto").textContent = "¿Quién cuidaría de " + nombre + " si te pasa algo?";
+  document.getElementById("asistente-pregunta-contacto").textContent = "¿Quién podría ayudar a " + nombre + " si te pasa algo?";
   irAPaso("2");
 });
 
-// Paso 2: quién la cuidaría. Al guardarlo, la base de datos le confía todas tus mascotas (SQL 11).
+// Paso 2: quién la cuidaría. Sólo se asigna la mascota del asistente.
 protegerPaso(formPaso2, async () => {
   const datos = { nombre: formPaso2.nombre.value.trim(), relacion: null,
     telefono: formPaso2.telefono.value.trim() || null, email: formPaso2.email.value.trim() || null };
@@ -123,9 +124,9 @@ protegerPaso(formPaso2, async () => {
   }
   if (!(await sesionActiva())) return sesionCerrada();
   if (!contactoAsistente) {
-    const { data: nueva, error } = await bd.from("personas_confianza").insert(datos).select("id, codigo").single();
-    if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    contactoAsistente = { ...datos, ...nueva };
+    solicitudContactoAsistente ||= crypto.randomUUID();
+    try { contactoAsistente = await crearContactoV2(solicitudContactoAsistente,datos,[mascotaAsistente.id]); }
+    catch(error) { return mostrarAviso(aviso,traducirError(error),"error"); }
   } else if (["nombre", "email", "telefono"].some(c => contactoAsistente[c] !== datos[c])) {
     const { error } = await bd.from("personas_confianza").update(datos).eq("id", contactoAsistente.id);
     if (error) return mostrarAviso(aviso, traducirError(error), "error");

@@ -7,6 +7,7 @@
   (usa "bd", "usuarioId", "aviso" y "crear", de conexion.js, mi-cuenta.js y confianza.js)
 */
 let avisos = [];
+let revisionAvisos = 0, limiteAvisos = 30, cargandoAvisos = false;
 
 // Si el aviso es de una mascota de otra persona (eres de confianza), se dice de quién es
 const deQuien = (a) => a.propietario_id === usuarioId || !a.propietarios ? "" : " (de " + a.propietarios.nombre + ")";
@@ -16,9 +17,10 @@ const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambul
 const puedeApartarAviso = (a) => !(a.tipo === "accidente" && !a.terminado_en);
 const TEXTO_AVISO = {
   objeto_encontrado: () => "Han encontrado un objeto tuyo · Registro de prueba",
-  encontrada: (a) => "Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
+  encontrada: (a) => "Han visto o encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
-  accidente: (a) => a.terminado_en ? "Simulacro de emergencia cerrado" : a.es_prueba   // «Probar tu plan» (SQL 30)
+  accidente: (a) => a.terminado_en ? "Aviso de emergencia cerrado" : a.solicitud_publica
+    ? (a.propietario_id === usuarioId ? "Se ha usado tu tarjeta de emergencia · Prueba" : "Aviso de tarjeta de emergencia · Prueba") : a.es_prueba   // «Probar tu plan» (SQL 30)
     ? (a.propietario_id === usuarioId ? "Has probado tu plan de emergencia"
       : "Prueba: " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " ha probado su plan de emergencia. No ha pasado nada")
     : a.propietario_id === usuarioId
@@ -43,27 +45,37 @@ const TEXTO_AVISO = {
 };
 
 async function cargarAvisos() {
-  // avisos_personales: lo que ESTA persona ha hecho con cada aviso (leído / quitado de su lista).
-  // La bandeja es personal también para el propietario.
-  let { data, error } = await bd.from("avisos")
-    .select("*, mascotas(nombre, especie, fotos), propietarios(nombre), avisos_personales(leido, oculto)")
-    .order("creado_en", { ascending: false })
-    .limit(30);
-  if (error) {   // si aún no se ha ejecutado el SQL 07, sin el estado personal
-    ({ data, error } = await bd.from("avisos")
-      .select("*, mascotas(nombre, especie, fotos), propietarios(nombre)")
-      .order("creado_en", { ascending: false })
-      .limit(30));
-  }
-  if (error) return; // si aún no se ha ejecutado el SQL 04, simplemente no se ven avisos
-  avisos = (data || []).map((a) => {
-    const mio = (a.avisos_personales || [])[0] || {};
-    a.leido = !!mio.leido || (a.propietario_id === usuarioId && !!a.leido);
-    a.oculto = puedeApartarAviso(a) && (!!mio.oculto || (a.propietario_id === usuarioId && !!a.oculto));
-    return a;
-  }).filter((a) => !a.oculto);
-  pintarAvisos();
+  const revision = ++revisionAvisos;
+  const mas = document.getElementById("avisos-mas"), reintentar = document.getElementById("avisos-reintentar");
+  cargandoAvisos = true; mas.disabled = true; reintentar.disabled = true;
+  try {
+    const { data,error } = await bd.from("avisos")
+      .select("*, mascotas(nombre, especie, fotos), propietarios(nombre), avisos_personales(leido, oculto)")
+      .order("creado_en",{ascending:false}).order("id",{ascending:false}).limit(limiteAvisos);
+    if (revision !== revisionAvisos) return;
+    if (error) throw error;
+    avisos = (data||[]).map(a=>{
+      const mio=(a.avisos_personales||[])[0]||{};
+      a.leido=!!mio.leido||(a.propietario_id===usuarioId&&!!a.leido);
+      a.oculto=puedeApartarAviso(a)&&(!!mio.oculto||(a.propietario_id===usuarioId&&!!a.oculto));
+      return a;
+    }).filter(a=>!a.oculto);
+    // Las emergencias abiertas visibles encabezan la bandeja, aunque sean anteriores.
+    avisos.sort((a,b)=>Number(b.tipo==="accidente"&&!b.terminado_en)-Number(a.tipo==="accidente"&&!a.terminado_en));
+    document.getElementById("avisos-error-carga").hidden = reintentar.hidden = true;
+    mas.hidden = (data||[]).length < limiteAvisos;
+    pintarAvisos();
+  } catch {
+    if (revision !== revisionAvisos) return;
+    document.getElementById("avisos-error-carga").hidden = reintentar.hidden = false;
+    document.getElementById("sin-avisos").hidden = true;
+  } finally { if (revision===revisionAvisos) { cargandoAvisos=false; mas.disabled=false; reintentar.disabled=false; } }
 }
+document.getElementById("avisos-mas").addEventListener("click",()=>{
+  if (cargandoAvisos) return;
+  limiteAvisos+=30; cargarAvisos();
+});
+document.getElementById("avisos-reintentar").addEventListener("click",()=>cargarAvisos());
 
 // Guarda el estado personal (leído u oculto) de un aviso de una mascota que te confían
 function guardarEstadoPersonal(a, cambios) {
@@ -73,7 +85,7 @@ function guardarEstadoPersonal(a, cambios) {
 
 function pintarAvisos() {
   const lista = document.getElementById("lista-avisos");
-  document.getElementById("sin-avisos").hidden = avisos.length > 0;
+  document.getElementById("sin-avisos").hidden = avisos.length > 0 || !document.getElementById("avisos-mas").hidden;
   lista.innerHTML = "";
   document.getElementById("boton-borrar-avisos").hidden = !avisos.some(puedeApartarAviso);
 
@@ -106,15 +118,18 @@ function tarjetaDeAviso(a) {
     borrar.addEventListener("click", async (e) => {
       e.stopPropagation();
       borrar.disabled = true;
-      const { error } = await guardarEstadoPersonal(a, { oculto: true });
-      borrar.disabled = false;
-      if (error) return mostrarAviso(aviso, traducirError(error), "error");
-      cargarAvisos();
+      try {
+        const { error } = await guardarEstadoPersonal(a, { oculto: true });
+        if (error) throw error;
+        await cargarAvisos();
+      } catch { mostrarAviso(aviso, "No hemos podido confirmar que se haya apartado el aviso. Reintenta o recarga.", "error"); }
+      finally { borrar.disabled = false; }
     });
     derecha.append(borrar);
   }
   cabecera.append(derecha);
   tarjeta.append(cabecera);
+  if (a.es_prueba && a.tipo !== "accidente" && a.tipo !== "objeto_encontrado") tarjeta.append(crear("p","grupo__nota","Registro de prueba · Sin notificaciones externas."));
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
     { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
 
@@ -175,9 +190,11 @@ function tarjetaDeAviso(a) {
 async function marcarLeido(a, tarjeta) {
   if (a.leido || a.guardandoLeido) return;
   a.guardandoLeido = true;
-  const { error } = await guardarEstadoPersonal(a, { leido: true });
-  a.guardandoLeido = false;
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  try {
+    const { error } = await guardarEstadoPersonal(a, { leido: true });
+    if (error) throw error;
+  } catch { return mostrarAviso(aviso, "No hemos podido marcar el aviso como leído. Reintenta.", "error"); }
+  finally { a.guardandoLeido = false; }
   a.leido = true;
   tarjeta.classList.remove("aviso-item--nuevo");
   const etiqueta = tarjeta.querySelector(".etiqueta-nuevo");
@@ -197,15 +214,21 @@ function botonIcono(icono, texto, clase = "") {
 
 // Apartar solo los avisos visibles que no son emergencias abiertas.
 document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
+  const boton = document.getElementById("boton-borrar-avisos");
+  if (boton.disabled) return;
   const apartables = avisos.filter(puedeApartarAviso);
   if (!apartables.length) return;
   if (!confirm("¿Apartar " + apartables.length + " avisos de tu bandeja? Se conserva el historial y las emergencias abiertas.")) return;
+  boton.disabled = true;
+  try {
   const { error } = await bd.from("avisos_personales").upsert(
     apartables.map((a) => ({ aviso_id: a.id, usuario_id: usuarioId, oculto: true })),
     { onConflict: "aviso_id,usuario_id" });
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  if (error) throw error;
   mostrarAviso(aviso, "Avisos apartados de tu bandeja.");
-  cargarAvisos();
+  await cargarAvisos();
+  } catch { mostrarAviso(aviso, "No hemos podido confirmar que se hayan apartado los avisos. Reintenta o recarga.", "error"); }
+  finally { boton.disabled = false; }
 });
 
 // ---------- Mapa con el sitio donde la han encontrado ----------

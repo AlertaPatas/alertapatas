@@ -56,7 +56,15 @@ function traducirError(error) {
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_OBJETOS")) return "Ya se han registrado varios objetos en la última hora. Inténtalo más tarde.";
+  if (m.includes("CONTACTO_SOLICITUD_CONFLICTO")) return "Este contacto puede haberse guardado con otros datos. Revisa tu lista antes de añadirlo de nuevo.";
+  if (m.includes("CONTACTO_MASCOTA_NO_AUTORIZADA")) return "Ha cambiado el acceso a una mascota. Recarga y revisa tu selección.";
+  if (m.includes("CONTACTO_DATOS_NO_VALIDOS")) return "Revisa los datos del contacto.";
+  if (m.includes("CONTACTO_NO_CONFIRMADO")) return "No hemos podido confirmar el contacto. Reintenta sin cambiar los datos o revisa tu lista.";
   if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
+  if (m.includes("PRODUCTO_REVOCADO")) return "Este producto se ha retirado y no puede volver a vincularse.";
+  if (m.includes("SOLICITUD_YA_REGISTRADA")) return "Esta solicitud ya fue registrada con otros datos. No se ha creado otro aviso.";
+  if (m.includes("AVISO_SIN_DATOS")) return "Añade un mensaje, tu teléfono o comparte tu ubicación.";
+  if (m.includes("UBICACION_NO_VALIDA")) return "No hemos podido comprobar la ubicación. Revisa los datos.";
   if (m.includes("TELEFONO_NO_VALIDO")) return "Revisa el teléfono antes de continuar.";
   if (m.includes("OBJETO_YA_REGISTRADO")) return "El aviso original ya está registrado. Los cambios posteriores no se han guardado y no se ha creado otro aviso.";
   if (m.includes("OBJETO_NO_VALIDO")) return "Selecciona el tipo de objeto encontrado.";
@@ -75,7 +83,7 @@ function traducirError(error) {
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
   if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Termínala antes de empezar otra.";
   if (m.includes("PRUEBA_RECIENTE")) return "Ya has probado tu plan esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
-  if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y cuide de alguna mascota.";
+  if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
   if (/CUENTA_PROVISIONAL(?!_)/.test(m)) return "Confirma tu email (te lo hemos enviado) para poder hacerlo.";
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";
   if (m.includes("Anonymous sign-ins are disabled")) return "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y activa la búsqueda desde allí.";
@@ -132,7 +140,8 @@ function pedirUbicacion() {
 function codigoDeLaDireccion() {
   const partes = location.pathname.split("/").filter(Boolean);
   const codigo = partes.length >= 2 ? partes[1] : new URLSearchParams(location.search).get("codigo");
-  return (codigo || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+  // No transformar un QR dañado en el código de otra persona o mascota.
+  return partes.length <= 2 && /^[A-Za-z0-9]{1,16}$/.test(codigo || "") ? codigo.toUpperCase() : "";
 }
 
 // "desde hace 25 minutos", "desde hace 2 h y 5 min" o "desde el 3 de diciembre"
@@ -150,13 +159,52 @@ function desdeCuando(fecha) {
   return "desde hace " + horas + " h" + (resto ? " y " + resto + " min" : "");
 }
 
+// Estado compartido: solo se muestra tras confirmar la retirada en el servidor.
+function mostrarProductoRetirado(caja, tipo) {
+  const textos = {
+    placa: "Esta medalla ha sido retirada. Ya no permite consultar la ficha de la mascota ni avisar a su propietario.",
+    tarjeta: "Esta tarjeta o llavero ha sido retirado. Ya no permite contactar con su titular ni enviar avisos.",
+    cartel: "Este cartel ha sido retirado. Ya no permite consultar información del hogar ni enviar avisos.",
+  };
+  const emergencia = caja.parentElement?.querySelector(".emergencia--prioritaria");
+  const nodo = (tag, clase, texto) => {
+    const el = document.createElement(tag);
+    el.className = clase;
+    if (texto) el.textContent = texto;
+    return el;
+  };
+  const icono = nodo("span", "retirado__icono i i-solo i-candado");
+  icono.setAttribute("aria-hidden", "true");
+  const titulo = nodo("h1", "retirado__titulo", "Este QR está desactivado");
+  titulo.tabIndex = -1;
+  const texto = nodo("p", "retirado__texto", textos[tipo] || "Este producto ha sido retirado y ya no permite enviar avisos.");
+  const ayuda = nodo("section", "retirado__ayuda");
+  const pregunta = nodo("h2", "retirado__pregunta", "¿Hay una emergencia real?");
+  const indicacion = nodo("p", "retirado__indicacion", "Si hay peligro inmediato para personas o animales, llama al 112.");
+  const llamar = nodo("a", "boton boton--alerta i i-telefono", "Llamar al 112");
+  llamar.href = "tel:112";
+  ayuda.append(pregunta, indicacion, llamar);
+  caja.replaceChildren(icono, titulo, texto, ayuda);
+  caja.classList.add("producto-retirado");
+  caja.hidden = false;
+  // El acceso al 112 ya está en la tarjeta; no duplicarlo. Hasta confirmar
+  // el estado, el acceso prioritario de tarjeta/cartel permanece visible.
+  if (emergencia) emergencia.hidden = true;
+  titulo.focus({preventScroll:true});
+}
+
 // Productos físicos (placa, tarjeta o placa para puerta) que salen de fábrica sin dueño:
 // si el código existe pero aún no está activado, cambia el recuadro «no existe» por
 // «aún no está activada» con el botón para activarla. Devuelve true si era el caso.
-async function mostrarSinActivar(codigo, cajaNoExiste) {
+async function mostrarSinActivar(codigo, cajaNoExiste, tipoEsperado) {
   const { data, error } = await bd.rpc("estado_codigo", { p_codigo: codigo });
   if (error) throw error;
-  if (!data || data.activado) return false;
+  if (!data || (tipoEsperado && data.tipo !== tipoEsperado)) return false;
+  if (data.revocado) {
+    mostrarProductoRetirado(cajaNoExiste, data.tipo);
+    return true;
+  }
+  if (data.activado) return false;
   const nombres = { placa: "Esta placa", tarjeta: "Esta tarjeta de emergencia", cartel: "Esta placa para puerta" };
   const emergencia = cajaNoExiste.querySelector(".emergencia");   // el «Llamar al 112» se queda
   cajaNoExiste.innerHTML = "";

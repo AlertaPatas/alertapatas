@@ -23,10 +23,14 @@ function cargarScript(src) {
     document.head.append(s);
   });
 }
+let cargaPDF = null;
 async function cargarLibrerias() {
-  if (!window.jspdf) await cargarScript("js/jspdf.umd.min.js");
-  if (!window.qrcode) await cargarScript("js/qrcode.js");
-  await cargarLogo();
+  if (!cargaPDF) cargaPDF = (async () => {
+    if (!window.jspdf) await cargarScript("js/jspdf.umd.min.js");
+    if (!window.qrcode) await cargarScript("js/qrcode.js");
+    await cargarLogo();
+  })().catch(error => { cargaPDF = null; throw error; });
+  return cargaPDF;
 }
 
 // Lee los dos trazos del logo (símbolo y nombre) de img/logo.svg, el mismo archivo que usa la web
@@ -57,7 +61,11 @@ function dibujarQR(doc, texto, x, y, tam, c = COLOR.tinta) {
   qr.addData(texto);
   qr.make();
   const n = qr.getModuleCount();
-  const celda = tam / n;
+  // El tamaño incluye una zona blanca libre de cuatro módulos a cada lado.
+  const celda = tam / (n + 8);
+  color(doc, "relleno", COLOR.blanco);
+  doc.rect(x, y, tam, tam, "F");
+  x += 4 * celda; y += 4 * celda;
   color(doc, "relleno", c);
   for (let fila = 0; fila < n; fila++) {
     for (let col = 0; col < n; col++) {
@@ -77,7 +85,7 @@ function dibujarHuella(doc, x, y, t, c) {
 
 // Medidas del logo dentro de img/logo.svg: el logo entero y solo el símbolo
 const LOGO = { x: 18, y: 15, ancho: 1164, alto: 178 };
-const SIMBOLO = { x: 26.4, y: 15.4, ancho: 254.9, alto: 177.6 };
+const SIMBOLO = { x: 18, y: 15, ancho: 255, alto: 178 };
 
 // Pasa un trazo del SVG (M, L, Q, C, Z) a los pasos que entiende el PDF, en milímetros
 function trazoParaPDF(d, zona, x, y, escala) {
@@ -116,7 +124,12 @@ function dibujarSimbolo(doc, x, y, ancho, c = COLOR.naranja) {
 function textoQueQuepa(doc, texto, x, y, ancho, tamMax) {
   let tam = tamMax;
   doc.setFontSize(tam);
-  while (doc.getTextWidth(texto) > ancho && tam > 5) doc.setFontSize(--tam);
+  while (doc.getTextWidth(texto) > ancho && tam > 6) { tam = Math.max(6, tam - 1); doc.setFontSize(tam); }
+  if (doc.getTextWidth(texto) > ancho) {
+    const caracteres = [...texto];
+    while (caracteres.length && doc.getTextWidth(caracteres.join("") + "...") > ancho) caracteres.pop();
+    texto = caracteres.join("") + "...";
+  }
   doc.text(texto, x, y, { align: "center", baseline: "middle" });
 }
 
@@ -160,7 +173,7 @@ function dibujoDeEspecie(valor) {
 
 // enlace: dirección de su QR (alertapatas.es/c/CODIGO) o null si la familia eligió «sin QR»
 async function pdfCartelPuerta(mascotas, enlace = null) {
-  if (mascotas.length === 0) return alert("Añade primero tus mascotas para poder crear la placa para puerta.");
+  if (mascotas.length === 0) throw Error("No hay mascotas");
   await cargarLibrerias();
   const doc = nuevoPDF();
 
@@ -201,7 +214,7 @@ async function pdfCartelPuerta(mascotas, enlace = null) {
   // Aquí viven + casillas
   color(doc, "texto", COLOR.blanco);
   doc.setFontSize(24);
-  doc.text("AQUÍ VIVEN", 105, 163, { align: "center", baseline: "middle", charSpace: 0.8 });
+  textoQueQuepa(doc, mascotas.length === 1 ? "EN ESTA CASA VIVE" : "EN ESTA CASA VIVEN", 105, 163, 170, 24);
 
   const hueco = 5, ancho = (166 - hueco * (grupos.length - 1)) / grupos.length;
   const anchoCaja = Math.min(ancho, 52);
@@ -221,7 +234,8 @@ async function pdfCartelPuerta(mascotas, enlace = null) {
 
   // Lema
   doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.blanco);
-  textoQueQuepa(doc, "«Ayúdanos a salir por patas»", 105, 240, 170, 22);
+  textoQueQuepa(doc, mascotas.length === 1 ? "QUE NECESITA AYUDA" : "QUE NECESITAN AYUDA", 105, 234, 170, 13);
+  textoQueQuepa(doc, "¡Ayúdanos a salir por patas!", 105, 243, 170, 20);
 
   // Pie blanco: QR a la web, nombre y 112
   color(doc, "relleno", COLOR.blanco);
@@ -240,6 +254,7 @@ async function pdfCartelPuerta(mascotas, enlace = null) {
   doc.setFont("helvetica", "bold"); doc.setFontSize(30); color(doc, "texto", COLOR.blanco);
   doc.text("112", 177, 267.5, { align: "center", baseline: "middle" });
 
+  if (AP_CONFIG.modoPruebas) { color(doc, "texto", NEGRO); doc.setFont("helvetica", "bold"); textoQueQuepa(doc, "PRUEBA V2 · NO USAR EN EMERGENCIAS", 105, 281, 178, 9); }
   doc.save("placa-puerta-alertapatas.pdf");
 }
 
@@ -248,6 +263,7 @@ async function pdfCartelPuerta(mascotas, enlace = null) {
 // ======================================================
 function dibujarPlaca(doc, m, cx, cy, d, dx) {
   const r = d / 2;
+  if (!m.codigo_placa) throw Error("Falta código de mascota");
   const enlace = DOMINIO + "/p/" + m.codigo_placa;
 
   // --- Delante: el nombre ---
@@ -257,17 +273,17 @@ function dibujarPlaca(doc, m, cx, cy, d, dx) {
   doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.tinta);
   textoQueQuepa(doc, m.nombre.toUpperCase(), cx, cy + r * 0.02, d * 0.78, d * 1.1);
   doc.setFont("helvetica", "normal");
-  textoQueQuepa(doc, "AlertaPatas", cx, cy + r * 0.6, d * 0.5, d * 0.28);
+  textoQueQuepa(doc, AP_CONFIG.modoPruebas ? "PRUEBA V2" : "AlertaPatas", cx, cy + r * 0.6, d * 0.5, d * 0.28);
 
   // --- Detrás: el QR ---
   const bx = cx + dx;
   lineaDeCorte(doc); doc.circle(bx, cy, r + 1.5, "S"); sinRayas(doc);
   color(doc, "relleno", COLOR.blanco); color(doc, "linea", COLOR.tinta); doc.setLineWidth(0.6);
   doc.circle(bx, cy, r, "FD");
-  const lado = d * 0.6;                                   // cabe dentro del círculo
+  const lado = d * 0.69;                                   // cabe dentro del círculo
   dibujarQR(doc, enlace, bx - lado / 2, cy - lado / 2 + r * 0.04, lado);
   doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.tinta);
-  textoQueQuepa(doc, "ESCANÉAME", bx, cy - r * 0.78, d * 0.4, d * 0.22);
+  textoQueQuepa(doc, "ESCANEA", bx, cy - r * 0.78, d * 0.50, d * 0.22);
   doc.setFont("helvetica", "normal");
   textoQueQuepa(doc, m.codigo_placa, bx, cy + r * 0.8, d * 0.4, d * 0.2);
 }
@@ -276,13 +292,13 @@ async function pdfPlaca(m) {
   await cargarLibrerias();
   const doc = nuevoPDF();
   color(doc, "texto", COLOR.tinta); doc.setFont("helvetica", "bold"); doc.setFontSize(22);
-  doc.text("Placa de " + m.nombre, 105, 22, { align: "center" });
+  textoQueQuepa(doc, "Placa de " + m.nombre, 105, 22, 185, 22);
   doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
   doc.text([
     "A la izquierda, la cara de delante; a la derecha, la de detrás. Están a tamaño real: imprime al 100 %",
     "(sin \"ajustar a la página\"). Recorta por la línea de puntos y pega una cara con la otra.",
-    "Te damos tres tamaños: para un QR fácil de leer, mejor 32 mm o más.",
-    "El QR lleva a " + DOMINIO.replace("https://", "") + "/p/" + m.codigo_placa + ", donde quien la encuentre puede avisarte.",
+    "Preferiblemente 32 o 38 mm. Comprueba la lectura del QR antes de usarlo.",
+    "El QR lleva a la ficha de tu mascota.",
   ], 105, 32, { align: "center", lineHeightFactor: 1.5 });
 
   [[25, 72], [32, 120], [38, 178]].forEach(([d, y]) => {
@@ -291,7 +307,7 @@ async function pdfPlaca(m) {
     doc.text(d + " mm", 105, y, { align: "center", baseline: "middle" });
   });
 
-  pieDePagina(doc, "AlertaPatas · El diseño es vectorial: también sirve para grabarlo con láser.");
+  pieDePagina(doc, AP_CONFIG.modoPruebas ? "PRUEBA V2 · No usar en emergencias reales." : "AlertaPatas · El diseño es vectorial: también sirve para grabarlo con láser.");
   doc.save("placa-" + m.nombre.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, "-") + ".pdf");
 }
 
@@ -307,7 +323,8 @@ async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   const enlace = DOMINIO + "/t/" + codigoTarjeta;
 
   color(doc, "texto", COLOR.tinta); doc.setFont("helvetica", "bold"); doc.setFontSize(22);
-  doc.text(nombre ? "Tarjeta y llavero de " + nombre : "Tu tarjeta y tu llavero AlertaPatas", 105, 20, { align: "center" });
+  if (!codigoTarjeta) throw Error("Falta código de tarjeta");
+  textoQueQuepa(doc, nombre ? "Tarjeta y llavero de " + nombre : "Tu tarjeta y tu llavero AlertaPatas", 105, 20, 185, 22);
   doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
   doc.text([
     "Imprime al 100 % (sin \"ajustar a la página\"). Recorta por la línea de puntos y pega las dos caras.",
@@ -324,7 +341,7 @@ async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   dibujarLlavero(doc, enlace, 14, 14 + W + 6, 145, W, H);
   dibujarLlavero(doc, enlace, 210 - 14 - 2 * W - 6, 210 - 14 - W, 145, W, H);
 
-  pieDePagina(doc, "AlertaPatas · El QR no muestra tus datos: permite pedir ayuda o registrar un objeto encontrado.");
+  pieDePagina(doc, AP_CONFIG.modoPruebas ? "PRUEBA V2 · No usar en emergencias reales." : "AlertaPatas · Permite pedir ayuda o registrar un objeto encontrado.");
   doc.save("tarjeta-y-llavero-alertapatas.pdf");
 }
 
@@ -347,6 +364,7 @@ function dibujarTarjeta(doc, enlace, codigoTarjeta, y) {
     "...hay mascotas en casa que dependen de mí y necesitan que alguien las cuide. " +
     "Por favor, escanea el código del reverso para avisar a mis contactos de confianza.", W - 12),
     x1 + 6, y + 29, { lineHeightFactor: 1.35 });
+  if (AP_CONFIG.modoPruebas) { color(doc, "texto", COLOR.amarillo); doc.setFontSize(7); doc.text("PRUEBA V2 · NO USAR EN EMERGENCIAS", x1 + 6, y + 49); }
 
   // --- Detrás ---
   color(doc, "relleno", COLOR.crema); doc.rect(x2, y, 4, H, "F");
@@ -360,7 +378,7 @@ function dibujarTarjeta(doc, enlace, codigoTarjeta, y) {
   doc.setFont("helvetica", "normal"); color(doc, "texto", COLOR.tinta); doc.setFontSize(7.5);
   doc.text(doc.splitTextToSize("si me pasa algo o encuentras mis cosas.", 34), x2 + 48, y + 31);
   color(doc, "texto", COLOR.gris); doc.setFontSize(6.5);
-  doc.text(DOMINIO.replace("https://", "") + "/t/" + codigoTarjeta, x2 + 4, y + 50);
+  textoQueQuepa(doc, DOMINIO.replace("https://", "") + "/t/" + codigoTarjeta, x2 + W / 2, y + 50, W - 8, 6.5);
 
   // Líneas de corte y de doblez
   lineaDeCorte(doc); doc.rect(x1 - 1, y - 1, 2 * W + 2, H + 2, "S");
@@ -398,7 +416,7 @@ function dibujarLlavero(doc, enlace, x1, x2, y, W, H) {
   doc.setFont("helvetica", "normal"); doc.setFontSize(6.4); color(doc, "texto", COLOR.tinta);
   doc.text(["Escanea el QR si me pasa", "algo o encuentras mis llaves", "o mi mochila."], x2 + W / 2, y + 50.5, { align: "center", lineHeightFactor: 1.2 });
   color(doc, "texto", COLOR.gris); doc.setFont("helvetica", "bold"); doc.setFontSize(6);
-  doc.text("alertapatas.es", x2 + W / 2, y + 60, { align: "center" });   // el código entero no cabe: ya va en el QR
+  doc.text(AP_CONFIG.modoPruebas ? "PRUEBA V2" : "alertapatas.es", x2 + W / 2, y + 60, { align: "center" });   // el código entero no cabe: ya va en el QR
 
   // Líneas de corte alrededor de cada cara
   lineaDeCorte(doc);

@@ -19,17 +19,22 @@ function idsCompartidas() {
 }
 
 async function pintarPropietarios(mascota) {
+  const turno = aperturaFicha;
   const grupo = document.getElementById("ficha-propietarios");
   grupo.hidden = !mascota;   // una mascota nueva aún no se puede compartir
   document.getElementById("invitar-propietario-botones").hidden = true;
   if (!mascota) return;
 
   const lista = document.getElementById("lista-propietarios");
+  const dejar = document.getElementById("boton-dejar-mascota");
+  dejar.hidden = true;
+  dejar.onclick = null;
   lista.innerHTML = "";
   const [{ data: otros }, { data: titular }] = await Promise.all([
     bd.from("mascota_propietarios").select("usuario_id, propietarios(nombre)").eq("mascota_id", mascota.id).order("creado_en"),
     bd.from("propietarios").select("id, nombre").eq("id", mascota.propietario_id).maybeSingle(),
   ]);
+  if (turno !== aperturaFicha) return;
   const personas = [{ id: mascota.propietario_id, nombre: titular ? titular.nombre : "" },
     ...(otros || []).map((o) => ({ id: o.usuario_id, nombre: o.propietarios ? o.propietarios.nombre : "" }))];
   personas.forEach((p) => {
@@ -39,7 +44,6 @@ async function pintarPropietarios(mascota) {
   });
 
   // Quitarla de mi cuenta: solo si hay alguien más (si no, se borra la mascota)
-  const dejar = document.getElementById("boton-dejar-mascota");
   dejar.hidden = personas.length < 2;
   dejar.onclick = () => dejarMascota(mascota);
 }
@@ -47,11 +51,13 @@ async function pintarPropietarios(mascota) {
 document.getElementById("boton-invitar-propietario").addEventListener("click", async (e) => {
   if (!editandoId) return;   // js/mi-cuenta.js
   const boton = e.currentTarget;
+  const turno = aperturaFicha;
   const mascota = mascotas.find((m) => m.id === editandoId);
   boton.disabled = true;
   const { data, error } = await bd.from("invitaciones_propietario")
     .insert({ mascota_id: editandoId, nombre: "Propietario" }).select("codigo").single();
   boton.disabled = false;
+  if (turno !== aperturaFicha) return;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
 
   const enlace = location.origin + "/propietario.html?c=" + data.codigo;

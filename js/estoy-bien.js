@@ -24,9 +24,9 @@ async function cargarAlertaActiva() {
   const desde = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
   let respuesta;
   try { respuesta = await bd.from("avisos")
-    .select("id, creado_en, resuelto_en, resuelto_por, cadena_agotada_en, es_prueba, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en)")
+    .select("id, creado_en, resuelto_en, resuelto_por, cadena_agotada_en, ronda_cadena, es_prueba, solicitud_publica, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en,ronda,mascotas_renunciadas)")
     .eq("propietario_id", usuarioId).eq("tipo", "accidente").is("terminado_en", null).gt("creado_en", desde)
-    .order("creado_en", { ascending: false }).limit(1); }
+    .order("creado_en", { ascending: false }).limit(30); }
   catch (e) { respuesta = { error: true }; }
   const { data, error } = respuesta;
   if (revision !== revisionAlerta) return;
@@ -36,6 +36,7 @@ async function cargarAlertaActiva() {
   }
   document.getElementById("alerta-consulta-error").hidden = true;
   const activa = (data && data[0]) || null;
+  if (activa) activa.otrosAbiertos = Math.max(0, data.length - 1);
   if (activa && coberturaIndividualDisponible) {
     try {
       const consulta = await bd.rpc("estado_cobertura_aviso", {p_aviso: activa.id});
@@ -50,7 +51,8 @@ async function cargarAlertaActiva() {
 // Qué ha hecho cada contacto avisado (textos neutros: «le avisamos», no «avisado/a»)
 function lineaDeContacto(p, encargado, prueba) {
   const tarda = p.respondido_en && p.avisado_en ? " (" + Math.max(1, Math.round((new Date(p.respondido_en) - new Date(p.avisado_en)) / 60000)) + " min)" : "";
-  if (p.respuesta === "me_encargo") return p.nombre + (prueba ? ": acepta cuidar las mascotas asignadas" + tarda : ": se encarga de tus mascotas");
+  if (p.respuesta === "me_encargo") return p.nombre + (p.mascotas_renunciadas?.length ? ": ha renunciado a parte o toda su ayuda" : ": registró una aceptación" + tarda);
+  if(p.ronda && p.ronda!==alertaActiva.ronda_cadena && !p.respuesta)return p.nombre+": solicitud anterior sustituida";
   if (p.respuesta === "no_puedo") return p.nombre + (prueba ? ": no podría" + tarda : ": no puede");
   if (alertaActiva.resuelto_en && (!alertaActiva.cobertura?.individual || resumirCoberturaAviso(alertaActiva.cobertura)?.completa)) return p.nombre + ": cadena detenida en la prueba";
   if (alertaActiva.cadena_agotada_en) return p.nombre + ": sin respuesta registrada";
@@ -73,7 +75,7 @@ function pintarCoberturaAviso(cobertura) {
   const resumen = resumirCoberturaAviso(cobertura);
   document.getElementById("alerta-cobertura-resumen").textContent = !resumen
     ? "Cobertura individual no disponible para este aviso."
-    : resumen.revision ? "Hay una confirmación que requiere revisión. Comprueba quién puede cuidar a esa mascota."
+    : resumen.revision ? "Se ha perdido una confirmación. El sistema revisará las autorizaciones y buscará alternativas."
     : !resumen.total ? "No había mascotas registradas al iniciar el aviso."
     : resumen.confirmadas + " de " + resumen.total + " mascotas con ayuda aceptada."
       + (resumen.completa ? " El aviso sigue abierto hasta que lo cierres." : cobertura.agotada ? " Quedan mascotas sin ayuda y no hay más contactos elegibles." : " Buscando ayuda para las restantes.");
@@ -85,8 +87,8 @@ function pintarCoberturaAviso(cobertura) {
     nombre.textContent = m.nombre;
     const estado = document.createElement("span");
     estado.className = "cobertura-estado";
-    estado.dataset.estado = m.estado;
-    estado.textContent = m.estado === "confirmada" ? "Aceptada por " + m.cuidador : m.estado === "revision" ? "Requiere revisión" : "Ayuda pendiente";
+    estado.dataset.estado = cobertura.agotada && !["confirmada","revision"].includes(m.estado) ? "sin-ayuda" : m.estado;
+    estado.textContent = m.estado === "confirmada" ? "Aceptada por " + m.cuidador : m.estado === "revision" ? "Confirmación perdida" : cobertura.agotada ? "Sin ayuda disponible" : m.estado === "reactivada" ? "Buscando nueva ayuda" : "Ayuda pendiente";
     li.append(nombre,estado);
     lista.append(li);
   });
@@ -104,18 +106,20 @@ function pintarAlertaActiva() {
   const resumen = resumirCoberturaAviso(alertaActiva.cobertura);
   const encargado = pasos.find((p) => p.respuesta === "me_encargo");
   document.getElementById("alerta-activa-etiqueta").textContent = prueba ? "Prueba en marcha" : "Alerta activa";
+  document.getElementById("alerta-otras-abiertas").hidden = !alertaActiva.otrosAbiertos;
+  document.getElementById("alerta-otras-abiertas").textContent = "Hay otros avisos abiertos. Al cerrar este, podrás revisar el siguiente.";
   document.getElementById("alerta-activa-cuando").textContent = prueba
-    ? "Simulacro registrado " + haceCuanto(alertaActiva.creado_en) + ". No se envían notificaciones externas."
+    ? (alertaActiva.solicitud_publica ? "Aviso QR de prueba registrado " : "Simulacro registrado ") + haceCuanto(alertaActiva.creado_en) + ". No se envían notificaciones externas."
     : "Alguien ha avisado de que te ha pasado algo, " + haceCuanto(alertaActiva.creado_en) + ".";
   document.getElementById("alerta-activa-titulo").textContent = prueba
-    ? (resumen ? resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : resumen.revision ? "Hay que revisar la ayuda asignada" : "Ayuda pendiente para tus mascotas" : encargado ? "Prueba: " + encargado.nombre + " ha respondido" : "Probando tu plan")
-    : encargado ? encargado.nombre + " se encarga de tus mascotas"
+    ? (resumen ? resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : resumen.revision ? "Se ha perdido una confirmación" : "Ayuda pendiente para tus mascotas" : encargado ? "Prueba: " + encargado.nombre + " ha respondido" : alertaActiva.solicitud_publica ? "Tu tarjeta se ha escaneado (prueba)" : "Probando tu plan")
+    : resumen ? (resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : alertaActiva.cobertura.agotada&&!resumen.revision ? "Quedan mascotas sin ayuda disponible" : "Buscando ayuda para tus mascotas") : encargado ? "Hay respuestas registradas"
     : "Se ha usado tu tarjeta de emergencia";
   document.getElementById("boton-estoy-bien").textContent = prueba ? "Terminar la prueba" : "Estoy bien, yo me ocupo";
   document.getElementById("alerta-activa-nota").textContent = prueba
     ? "Termina el simulacro cuando quieras. Este entorno no permite verificar que los contactos reciban notificaciones."
     : encargado
-    ? "Cuando estés bien, pulsa el botón: cerraremos la alerta y avisaremos a " + encargado.nombre + "."
+    ? "Cuando estés bien, pulsa el botón: cerraremos la alerta y avisaremos a los contactos correspondientes."
     : "Si ha sido un error o ya estás bien, pulsa el botón. Avisaremos a quien haya recibido la alerta de que ya no hace falta que haga nada.";
   if (!pasos.length) {
     const li = document.createElement("li");
@@ -165,7 +169,7 @@ document.getElementById("boton-estoy-bien").addEventListener("click", async (e) 
   if (eraPrueba) {
     mostrarAviso(aviso, "Prueba terminada y registrada. No se han enviado avisos externos.");
     if (typeof cargarPruebas === "function") await cargarPruebas();   // js/probar-plan.js
-    document.getElementById("probar-plan").scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!alertaActiva && !alertaCerrando.solicitud_publica) document.getElementById("probar-plan").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   mostrarAviso(aviso, "Alerta de prueba cerrada. No se han enviado notificaciones externas.");

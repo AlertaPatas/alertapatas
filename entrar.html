@@ -14,11 +14,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.2">
+  <link rel="stylesheet" href="estilos.css?v=2.3">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
-  <link rel="manifest" href="/manifest.webmanifest?v=5">
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
   <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
@@ -36,28 +36,31 @@
     <div class="contenedor contenedor--estrecho">
 
       <!-- Botones para cambiar de pestaña -->
-      <div class="pestanas" role="tablist">
-        <button class="pestana activa" data-pestana="entrar" role="tab">Entrar</button>
-        <button class="pestana" data-pestana="registro" role="tab">Crear cuenta</button>
+      <div class="pestanas" role="group" aria-label="Acceso a tu cuenta">
+        <button type="button" class="pestana activa" data-pestana="entrar" aria-pressed="true" aria-controls="form-entrar">Entrar</button>
+        <button type="button" class="pestana" data-pestana="registro" aria-pressed="false" aria-controls="form-registro">Crear cuenta</button>
       </div>
 
       <p class="grupo__nota centrado">¿Se ha perdido tu mascota y no tienes cuenta? <a href="perdida.html">Pide ayuda en un minuto</a>.</p>
 
       <!-- Caja donde salen los mensajes (errores, "revisa tu correo"...) -->
-      <p id="aviso" class="aviso" hidden></p>
+      <p id="aviso" class="aviso" role="status" aria-live="polite" tabindex="-1" hidden></p>
 
       <!-- ===== PESTAÑA 1: ENTRAR ===== -->
       <form id="form-entrar" class="formulario" data-sin-aviso data-panel="entrar">
         <h1>¡Hola de nuevo!</h1>
+        <div data-google-grupo hidden>
         <button type="button" class="boton-google" data-google hidden disabled><svg class="boton-google__g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuar con Google</span></button>
         <p class="grupo__nota centrado">Al continuar con Google, aceptas la <a href="privacidad.html" target="_blank">política de privacidad</a>.</p>
         <p class="separador-o"><span>o con tu email</span></p>
+        </div>
         <label>Tu email
           <input type="email" name="email" required autocomplete="email">
         </label>
         <label>Tu contraseña
-          <input type="password" name="contrasena" required autocomplete="current-password">
+          <input id="contrasena-entrar" type="password" name="contrasena" required autocomplete="current-password">
         </label>
+        <button type="button" class="boton-ver-contrasena" data-ver-contrasena="contrasena-entrar" aria-controls="contrasena-entrar" data-sin-cambios>Mostrar contraseña</button>
         <button type="submit" class="boton">Entrar</button>
         <button type="button" class="enlace" data-pestana="olvido">He olvidado mi contraseña</button>
         <button type="button" class="enlace" data-pestana="reenviar">No me ha llegado el email de activación</button>
@@ -66,9 +69,11 @@
       <!-- ===== PESTAÑA 2: CREAR CUENTA ===== -->
       <form id="form-registro" class="formulario" data-panel="registro" hidden>
         <h1>Crea tu cuenta</h1>
+        <div data-google-grupo hidden>
         <button type="button" class="boton-google" data-google hidden disabled><svg class="boton-google__g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuar con Google</span></button>
         <p class="grupo__nota centrado">Al continuar con Google, aceptas la <a href="privacidad.html" target="_blank">política de privacidad</a>.</p>
         <p class="separador-o"><span>o con tu email</span></p>
+        </div>
         <label>Tu nombre
           <input type="text" name="nombre" required autocomplete="given-name">
         </label>
@@ -76,8 +81,9 @@
           <input type="email" name="email" required autocomplete="email">
         </label>
         <label>Elige una contraseña <small>(mínimo 8 caracteres)</small>
-          <input type="password" name="contrasena" required minlength="8" autocomplete="new-password">
+          <input id="contrasena-registro" type="password" name="contrasena" required minlength="8" autocomplete="new-password">
         </label>
+        <button type="button" class="boton-ver-contrasena" data-ver-contrasena="contrasena-registro" aria-controls="contrasena-registro" data-sin-cambios>Mostrar contraseña</button>
         <label class="opcion opcion--privacidad">
           <input type="checkbox" name="acepta-privacidad" required>
           He leído y acepto la <a href="privacidad.html" target="_blank">política de privacidad</a>.
@@ -91,8 +97,8 @@
       <div id="registro-enviado" class="formulario" data-panel="registro-enviado" hidden>
         <p class="icono-grande i i-solo i-correo-ok" aria-hidden="true"></p>
         <h1>¡Casi está!</h1>
-        <p>Te hemos enviado un email: pulsa «Activar mi cuenta» y listo. Si no lo ves en unos minutos, mira en spam o en «Promociones».</p>
-        <p class="aviso aviso--nota">Si lo encuentras en spam, márcalo como «No es spam» y añade alertas@alertapatas.es a tus contactos. Así las alertas de AlertaPatas te llegarán siempre a la bandeja de entrada.</p>
+        <p>Si necesitas activar tu cuenta, recibirás un email con el enlace. Si no lo ves en unos minutos, revisa spam o «Promociones».</p>
+        <p class="aviso aviso--nota">Si lo encuentras en spam, márcalo como «No es spam» y añade alertas@alertapatas.es a tus contactos. Esto puede ayudar a que los próximos mensajes no vayan a spam.</p>
         <p class="aviso aviso--nota">¿Ya tenías cuenta con este email? Entonces no te llegará nada: entra o recupera tu contraseña.</p>
         <button type="button" class="boton" data-pestana="entrar">Entrar</button>
         <button type="button" class="boton boton--secundario" data-pestana="olvido">He olvidado mi contraseña</button>
@@ -125,10 +131,10 @@
 
   <!-- Primero la librería de Supabase, luego la conexión y por último lo de esta página -->
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js"></script>
-  <script src="js/conexion.js"></script>
-  <script src="js/entrar.js"></script>
-  <script src="/js/idioma.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/config.js?v=2.3"></script>
+  <script src="js/conexion.js?v=2.3"></script>
+  <script src="js/entrar.js?v=2.3"></script>
+  <script src="/js/idioma.js?v=2.3"></script>
+  <script src="/js/app.js?v=2.3"></script>
 </body>
 </html>

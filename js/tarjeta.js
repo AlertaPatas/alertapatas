@@ -21,6 +21,8 @@ function elegirRuta(nueva) {
   emergencia.hidden = ruta !== "emergencia";
   objeto.hidden = ruta !== "objeto";
   aviso.hidden = true;
+  const formulario = ruta === "objeto" ? objeto : ruta === "emergencia" ? emergencia : null;
+  if (formulario?.avisoPendiente) estadoPublico(aviso, formulario.avisoPendiente, "error");
   const destino = ruta ? (ruta === "emergencia" ? emergencia : objeto).querySelector("h2") : elegir.querySelector("button");
   destino.focus({preventScroll:true});
   destino.scrollIntoView({block:"nearest",behavior:"auto"});
@@ -45,9 +47,10 @@ async function empezar() {
   document.getElementById("objetos-no-disponible").hidden = data.objetos === true;
 }
 
+const enviarEmergencia = nuevoEnvioPublico("accidente");
 prepararAvisoPublico(emergencia, aviso, ubicacion => {
   const detalles = emergencia.mensaje.value.trim();
-  return bd.rpc("avisar_accidente", {
+  return enviarEmergencia({
     p_codigo: codigo,
     p_mensaje: emergencia.que.value + (detalles ? ". " + detalles : ""),
     p_telefono: emergencia.telefono.value.trim() || null,
@@ -55,7 +58,7 @@ prepararAvisoPublico(emergencia, aviso, ubicacion => {
     p_latitud: ubicacion ? ubicacion.latitud : null,
     p_longitud: ubicacion ? ubicacion.longitud : null,
   });
-}, acabar);
+}, acabar, { reintentoSeguro: true });
 
 prepararAvisoPublico(objeto, aviso, () => {
   // Se conserva para reintentos de la misma solicitud si se pierde la respuesta HTTP.
@@ -70,6 +73,7 @@ prepararAvisoPublico(objeto, aviso, () => {
     p_email: objeto.email.value.trim() || null
   });
 }, acabar, {
+  reintentoSeguro: true,
   validar: () => !objeto.telefono.value.trim() && !objeto.email.value.trim()
     ? "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo." : "",
   exito: "Objeto encontrado registrado en la cuenta de pruebas del propietario. No se ha activado ninguna emergencia ni enviado notificaciones externas."

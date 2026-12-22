@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "AlertaPatas",
-  "short_name": "AlertaPatas",
-  "description": "Tu mascota, protegida pase lo que pase.",
+  "name": "AlertaPatas V2",
+  "short_name": "AlertaPatas V2",
+  "description": "Prepara el plan de protección y cuidados de tus mascotas.",
   "lang": "es",
   "start_url": "/mi-cuenta.html",
   "scope": "/",

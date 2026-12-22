@@ -23,7 +23,7 @@ async function cargarPruebas() {
   if (!usuarioId) return;   // js/mi-cuenta.js
   const { data, error } = await bd.from("avisos")
     .select("id, creado_en, terminado_en, cadena_agotada_en, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en)")
-    .eq("propietario_id", usuarioId).eq("tipo", "accidente").eq("es_prueba", true)
+    .eq("propietario_id", usuarioId).eq("tipo", "accidente").eq("es_prueba", true).is("solicitud_publica",null)
     .order("creado_en", { ascending: false }).limit(1);
   if (error) return;   // sin la columna (SQL 30 aún sin aplicar) o sin conexión: no se enseña
   ultimaPrueba = (data && data[0]) || null;

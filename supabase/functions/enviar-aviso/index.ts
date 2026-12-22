@@ -112,10 +112,10 @@ async function avisarPasoDeCadena(cadenaId: string) {
   const { data: paso } = await bd.from("avisos_cadena")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", cadenaId).is("enviado_en", null).gt("avisado_en", hace10min())
-    .select("id, token, persona_id, aviso_id").maybeSingle();
+    .select("id, token, persona_id, aviso_id, ronda").maybeSingle();
   if (!paso) return new Response("Nada que enviar", { status: 200 });
   const { data: aviso } = await bd.from("avisos").select("*").eq("id", paso.aviso_id).maybeSingle();
-  if (!aviso) return new Response("Ya no existe", { status: 200 });
+  if (!aviso || aviso.terminado_en || aviso.resuelto_en || (paso.ronda ?? 1) !== (aviso.ronda_cadena ?? 1)) return new Response("Paso sustituido o cerrado", { status: 200 });
   const [{ data: dueno }, { data: persona }] = await Promise.all([
     bd.from("propietarios").select("nombre, espera_cadena_min").eq("id", aviso.propietario_id).maybeSingle(),
     bd.from("personas_confianza").select("email, usuario_id").eq("id", paso.persona_id).maybeSingle(),
@@ -132,7 +132,7 @@ async function avisarPasoDeCadena(cadenaId: string) {
 }
 
 // ---------- Cadena: nadie respondió, o la alerta se ha resuelto ----------
-async function avisarEvento(avisoId: string, evento: string) {
+async function avisarEvento(avisoId: string, evento: string, ronda?: number) {
   // «Estoy bien» tiene su propia marca (SQL 29): puede llegar después de que alguien se encargue
   const marca = evento === "sin_respuesta" ? "agotada_enviado_en"
     : evento === "estoy_bien" ? "fin_enviado_en" : "cierre_enviado_en";
@@ -141,12 +141,13 @@ async function avisarEvento(avisoId: string, evento: string) {
   consulta = evento === "sin_respuesta" ? consulta.gt("cadena_agotada_en", hace10min())
     : evento === "estoy_bien" ? consulta.gt("terminado_en", hace10min())
     : consulta.gt("resuelto_en", hace10min());
+  if(evento!=="estoy_bien") consulta=consulta.eq("ronda_cadena",ronda??1).is("terminado_en",null);
   const { data: aviso } = await consulta.select("*").maybeSingle();
   if (!aviso) return new Response("Nada que enviar", { status: 200 });
 
   const [{ data: dueno }, { data: pasos }] = await Promise.all([
     bd.from("propietarios").select("nombre, espera_cadena_min").eq("id", aviso.propietario_id).maybeSingle(),
-    bd.from("avisos_cadena").select("nombre, token, respuesta, persona_id, personas_confianza(email, usuario_id)")
+    bd.from("avisos_cadena").select("nombre, token, respuesta, persona_id, ronda, personas_confianza(email, usuario_id)")
       .eq("aviso_id", avisoId),
   ]);
   const nombreDueno = dueno?.nombre || "Alguien";
@@ -157,8 +158,9 @@ async function avisarEvento(avisoId: string, evento: string) {
     const pc = (p as unknown as { personas_confianza: { email: string | null; usuario_id: string | null } | null }).personas_confianza;
     if (!pc) continue;
     if (evento === "me_encargo" && p.respuesta === "me_encargo") continue;      // quien se encarga ya lo sabe
-    if (evento === "sin_respuesta" && p.respuesta) continue;     // ya respondió, incluso si solo aceptó algunas mascotas
+    if (evento === "sin_respuesta" && (p.respuesta || p.ronda!==aviso.ronda_cadena)) continue;     // ya respondió, incluso si solo aceptó algunas mascotas
     const email = (await emailDeUsuario(pc.usuario_id)) || pc.email;
+    if(envios.some(e=>(pc.usuario_id && e.usuarioId===pc.usuario_id)||(email && e.email?.toLowerCase()===email.toLowerCase()))) continue;
     const t = evento === "sin_respuesta"
       ? alertaContacto(aviso, nombreDueno, p.token, dueno?.espera_cadena_min ?? 15, true)
       : cierre(evento as "me_encargo" | "estoy_bien", aviso.id, nombreDueno, aviso.resuelto_por, false,
@@ -174,7 +176,11 @@ async function avisarEvento(avisoId: string, evento: string) {
   const moviles = await Promise.all(envios.map((e) =>
     enviarNotificaciones([{ email: e.email, usuarioId: e.usuarioId, paraPropietario: false }], () => e.notificacion)));
   const ok = await enviarCorreos(envios.filter((e) => e.email).map((e) => ({ to: e.email!, asunto: e.asunto, html: e.html, texto: e.texto })));
-  if (!ok) await bd.from("avisos").update({ [marca]: null }).eq("id", avisoId);
+  if (!ok) {
+    let liberar=bd.from("avisos").update({ [marca]: null }).eq("id", avisoId);
+    if(evento!=="estoy_bien") liberar=liberar.eq("ronda_cadena",aviso.ronda_cadena);
+    await liberar;
+  }
   return new Response(evento + " · emails: " + envios.filter((e) => e.email).length + " · móviles: " +
     moviles.reduce((a, b) => a + b, 0), { status: ok ? 200 : 502 });
 }
@@ -184,14 +190,14 @@ Deno.serve(async (req) => {
   // El flujo real se activará tras verificar los canales independientes.
 
   if (req.method !== "POST") return new Response("Solo POST", { status: 405 });
-  let cuerpo: { aviso_id?: string; cadena_id?: string; evento?: string } = {};
+  let cuerpo: { aviso_id?: string; cadena_id?: string; evento?: string; ronda?: number } = {};
   try { cuerpo = await req.json(); } catch { /* cuerpo vacío o mal formado */ }
   if (esId(cuerpo.cadena_id)) return await avisarPasoDeCadena(cuerpo.cadena_id!);
   const avisoId = cuerpo.aviso_id || "";
   if (!esId(avisoId)) return new Response("Falta aviso_id", { status: 400 });
   if (cuerpo.evento) {
     if (!["sin_respuesta", "me_encargo", "estoy_bien"].includes(cuerpo.evento)) return new Response("Evento no válido", { status: 400 });
-    return await avisarEvento(avisoId, cuerpo.evento);
+    return await avisarEvento(avisoId, cuerpo.evento, cuerpo.ronda);
   }
 
   // 1. "Reservamos" el aviso: si ya se envió o es antiguo, no hacemos nada

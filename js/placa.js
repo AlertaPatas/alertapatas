@@ -54,9 +54,10 @@ function pintar() {
   // la encuentra es la forma más rápida de que contacten. Se pide (solo si está en búsqueda).
   if (!ficha.telefono && ficha.modo_perdida) {
     form.telefono.required = true;
+    document.getElementById("etiqueta-telefono").textContent = "Tu móvil (obligatorio)";
     document.getElementById("nota-telefono").textContent = "Tu teléfono es necesario para que su familia pueda ponerse en contacto contigo.";
     document.getElementById("nota-telefono").hidden = false;
-    document.getElementById("nota-opcional").textContent = "Cuanta más información, antes se reencontrarán.";
+    document.getElementById("nota-opcional").textContent = "Indica también dónde está o dónde la has visto.";
   }
 
   // Teléfono del dueño (solo si lo permite)
@@ -169,13 +170,16 @@ async function pintarZona(zona) {
 const form = document.getElementById("form-encontrado");
 const botonEncontrado = document.getElementById("boton-encontrado");
 botonEncontrado.addEventListener("click", () => {
-  form.hidden = false;
-  botonEncontrado.setAttribute("aria-expanded", "true");
+  if (form.getAttribute("aria-busy") === "true") return;
+  form.hidden = !form.hidden;
+  botonEncontrado.setAttribute("aria-expanded", String(!form.hidden));
+  if (form.hidden) { if (!form.avisoPendiente) aviso.hidden = true; return; }
   form.querySelector("h2").focus({ preventScroll: true });
   form.scrollIntoView({ block: "start", behavior: "auto" });
 });
 
-prepararAvisoPublico(form, aviso, ubicacion => bd.rpc("avisar_encontrada", {
+const enviarHallazgo = nuevoEnvioPublico("encontrada");
+prepararAvisoPublico(form, aviso, ubicacion => enviarHallazgo({
   p_codigo: codigo,
   p_mensaje: form.mensaje.value.trim() || null,
   p_telefono: form.telefono.value.trim() || null,
@@ -183,6 +187,12 @@ prepararAvisoPublico(form, aviso, ubicacion => bd.rpc("avisar_encontrada", {
   p_longitud: ubicacion ? ubicacion.longitud : null,
 }), () => {
   botonEncontrado.hidden = true;
+}, {
+  reintentoSeguro: true,
+  validar: () => !form.mensaje.value.trim() && !form.telefono.value.trim() && !form.ubicacion.checked
+    ? "Añade un mensaje, tu teléfono o comparte tu ubicación." : "",
+  validarUbicacion: ubicacion => !ubicacion && !form.mensaje.value.trim() && !form.telefono.value.trim()
+    ? "No hemos podido obtener tu ubicación. Añade un mensaje o tu teléfono para enviar el aviso." : ""
 });
 
 empezar();

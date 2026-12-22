@@ -14,12 +14,20 @@ let usuarioId = null;
 const planDatos = { perfil: false, mascotas: false, contactos: false, cuidadas: false };
 let planCargaTerminada = false;
 let mascotas = [];          // las mascotas cargadas de la base de datos
+let idBorradorFicha = null; // se conserva si se pierde la respuesta del primer guardado
 let editandoId = null;      // id de la mascota que se está editando (null = nueva)
 let fotosFicha = [];        // fotos de la ficha abierta: {ruta?, archivo?, vista, perfil, tipo, descripcion, visibilidad}
                             // perfil: true en la foto de perfil (como mucho una)
 let fotosABorrar = [];      // rutas de fotos quitadas, se borran al guardar
+let estadoVinculos = false;
+let productosFisicos = [];
+let revocacionDisponible = false;
 let placasActivadas = new Map();   // mascota_id → código de la placa del kit activada
 let fichaAbierta = null;    // la mascota de la ficha abierta (null si es nueva)
+let turnoPintarMascotas = 0;
+let turnoCargarMascotas = 0;
+let aperturaFicha = 0;
+let retornoFicha = null;
 
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
 const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "senas", "alergias",
@@ -139,9 +147,21 @@ formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) => {
 });
 
 // ---------- 1. ¿HA ENTRADO? ----------
+const estadoCuenta = document.getElementById("estado-cuenta");
+document.getElementById("estado-cuenta-reintentar").addEventListener("click", () => location.reload());
 async function empezar() {
-  const { data } = await bd.auth.getSession();
-  if (!data.session) {
+  let data;
+  try {
+    const resultado = await bd.auth.getSession();
+    if (resultado.error) throw resultado.error;
+    data = resultado.data;
+  } catch {
+    document.getElementById("estado-cuenta-titulo").textContent = "No hemos podido comprobar tu cuenta";
+    document.getElementById("estado-cuenta-texto").textContent = "Comprueba la conexión e inténtalo de nuevo.";
+    document.getElementById("estado-cuenta-reintentar").hidden = false;
+    return;
+  }
+  if (!data?.session) {
     location.href = "entrar.html";
     return;
   }
@@ -155,13 +175,15 @@ async function empezar() {
     return;
   }
   usuarioId = data.session.user.id;
+  estadoCuenta.hidden = true;
   document.getElementById("panel").hidden = false;
   const usuario = data.session.user;
   formPerfil.email.value = usuario.email || usuario.new_email || "";
   if (usuario.is_anonymous) mostrarCuentaProvisional(usuario);
   // cargarPersonas y cargarCuidadas están en js/confianza.js
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
-  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
+  const cargas = await Promise.allSettled([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
+  if (cargas.some(c => c.status === "rejected")) mostrarAviso(aviso, "No hemos podido cargar todos tus datos. Recarga para comprobarlos.", "error");
   planCargaTerminada = true;
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
@@ -190,47 +212,96 @@ function mostrarCuentaProvisional(usuario) {
 }
 
 // ---------- 2. TUS DATOS ----------
+const estadoPerfil = document.getElementById("estado-perfil");
+const reintentarPerfil = document.getElementById("reintentar-perfil");
+const guardarPerfilBoton = formPerfil.querySelector("button[type=submit]");
+let perfilCargando = false, perfilGuardando = false;
+reintentarPerfil.addEventListener("click", cargarPerfil);
 async function cargarPerfil() {
-  const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr").eq("id", usuarioId).single();
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  formPerfil.nombre.value = data.nombre || "";
-  formPerfil.telefono.value = data.telefono || "";
-  planDatos.perfil = true;
-  codigoTarjeta = data.codigo_tarjeta;
-  codigoCartel = data.codigo_cartel;
-  cartelQr = data.cartel_qr || "avisar";
-  const opcionQr = document.querySelector('#opciones-cartel-qr input[value="' + cartelQr + '"]');
-  if (opcionQr) opcionQr.checked = true;
-  if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);   // js/confianza.js
-  cambiosGuardados(formPerfil);   // recién cargados de la base de datos: sin cambios (js/app.js)
-  document.getElementById("saludo-nombre").textContent = (data.nombre || "") + "";
-  // Botón de la tarjeta y el llavero en "Para imprimir" con el nombre de la persona
-  if (typeof actualizarPlan === "function") actualizarPlan();
+  if (perfilCargando || perfilGuardando) return;
+  perfilCargando = true;
+  guardarPerfilBoton.disabled = reintentarPerfil.disabled = true;
+  formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
+  estadoPerfil.textContent = "Comprobando tus datos…";
+  try {
+    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr").eq("id", usuarioId).single();
+    if (error || !data) throw error || Error();
+    formPerfil.nombre.value = data.nombre || "";
+    formPerfil.telefono.value = data.telefono || "";
+    planDatos.perfil = true;
+    codigoTarjeta = data.codigo_tarjeta;
+    codigoCartel = data.codigo_cartel;
+    cartelQr = data.cartel_qr || "avisar";
+    const opcionQr = document.querySelector('#opciones-cartel-qr input[value="' + cartelQr + '"]');
+    if (opcionQr) opcionQr.checked = true;
+    if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);
+    cambiosGuardados(formPerfil);
+    document.getElementById("saludo-nombre").textContent = data.nombre || "";
+    estadoPerfil.textContent = "";
+    reintentarPerfil.hidden = true;
+    guardarPerfilBoton.disabled = false;
+    formPerfil.nombre.disabled = formPerfil.telefono.disabled = false;
+  } catch {
+    planDatos.perfil = false;
+    estadoPerfil.textContent = "No hemos podido cargar tus datos. Reintenta antes de editarlos.";
+    reintentarPerfil.hidden = false;
+  } finally {
+    perfilCargando = reintentarPerfil.disabled = false;
+    if (typeof actualizarPlan === "function") actualizarPlan();
+  }
 }
 
 formPerfil.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const { error } = await bd.from("propietarios")
-    .update({ nombre: formPerfil.nombre.value.trim(), telefono: formPerfil.telefono.value.trim() || null })
-    .eq("id", usuarioId);
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "Tus datos se han guardado");
-  cargarPerfil();
+  if (perfilGuardando || perfilCargando || !planDatos.perfil) return;
+  const nombre = formPerfil.nombre.value.trim(), telefono = formPerfil.telefono.value.trim() || null;
+  if (!nombre) { formPerfil.nombre.focus(); return mostrarAviso(aviso,"Escribe tu nombre.","error"); }
+  perfilGuardando = guardarPerfilBoton.disabled = true;
+  formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
+  guardarPerfilBoton.textContent = "Guardando…";
+  try {
+    const { data, error } = await bd.from("propietarios").update({ nombre, telefono }).eq("id", usuarioId).select("nombre,telefono").single();
+    if (error || !data) throw error || Error();
+    formPerfil.nombre.value = data.nombre || "";
+    formPerfil.telefono.value = data.telefono || "";
+    cambiosGuardados(formPerfil);
+    document.getElementById("saludo-nombre").textContent = data.nombre || "";
+    mostrarAviso(aviso,"Tus datos se han guardado");
+    if (typeof actualizarPlan === "function") actualizarPlan();
+  } catch {
+    mostrarAviso(aviso, "No hemos podido confirmar que se hayan guardado tus datos. Reintenta.", "error");
+  } finally {
+    perfilGuardando = guardarPerfilBoton.disabled = false;
+    formPerfil.nombre.disabled = formPerfil.telefono.disabled = false;
+    guardarPerfilBoton.textContent = "Guardar mis datos";
+  }
 });
 
 // ---------- 3. LISTA DE MASCOTAS ----------
 async function cargarMascotas() {
+  const turno = ++turnoCargarMascotas;
   // Tus mascotas: las que creaste y las que compartes como propietario (SQL 21, js/propietarios.js)
   const compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : [];
   const filtro = "propietario_id.eq." + usuarioId + (compartidas.length ? ",id.in.(" + compartidas.join(",") + ")" : "");
   const { data, error } = await bd.from("mascotas").select("*").or(filtro).order("creado_en");
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  planDatos.mascotas = true;
-  mascotas = data;
+  if (turno !== turnoCargarMascotas) return false;
+  if (error) { mostrarAviso(aviso, traducirError(error), "error"); return false; }
   // Placas del kit ya activadas para cada mascota (SQL 22): las necesita «Su placa» y la ficha completa
-  const { data: placas } = await bd.from("codigos_fisicos").select("codigo, mascota_id").eq("tipo", "placa");
-  placasActivadas = new Map((placas || []).filter((p) => p.mascota_id).map((p) => [p.mascota_id, p.codigo]));
+  let resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id, revocado_en");
+  const columnaAusente = ["42703","PGRST204"].includes(resultadoPlacas.error?.code);
+  if (columnaAusente) resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id");
+  const { data: placas, error: errorPlacas } = resultadoPlacas;
+  if (turno !== turnoCargarMascotas) return false;
+  planDatos.mascotas = true;
+  mascotas = data || [];
+  estadoVinculos = !errorPlacas;
+  revocacionDisponible = !columnaAusente && !errorPlacas;
+  productosFisicos = (placas || []).filter(p => p.activado_en && (p.tipo === "placa"
+    ? mascotas.some(m => m.id === p.mascota_id) : p.usuario_id === usuarioId));
+  placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && !p.revocado_en).map(p => [p.mascota_id, p.codigo]));
+  pintarVinculosKit();
   await pintarMascotas();
+  return turno === turnoCargarMascotas;
 }
 
 // Las fotos son privadas: pedimos a Supabase enlaces que caducan en 1 hora
@@ -244,13 +315,17 @@ async function enlacesDeFotos(rutas) {
 }
 
 async function pintarMascotas() {
+  const turno = ++turnoPintarMascotas;
+  const actuales = mascotas.slice();
   const lista = document.getElementById("lista-mascotas");
-  lista.innerHTML = "";
-  document.getElementById("sin-mascotas").hidden = !planDatos.mascotas || mascotas.length > 0;
+  const listaBusqueda = document.getElementById("lista-mascotas-busqueda");
+  const activas = actuales.filter(m => m.modo_perdida).length;
   // Su foto de perfil (fotoDePerfil: js/especies.js); si no tiene, el emoji de su especie
-  const portadas = await enlacesDeFotos(mascotas.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta));
+  const portadas = await enlacesDeFotos(actuales.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta)).catch(() => ({}));
+  if (turno !== turnoPintarMascotas) return;
+  const normales = document.createDocumentFragment(), busquedas = document.createDocumentFragment();
 
-  mascotas.forEach((m) => {
+  actuales.forEach((m) => {
     // Creamos la tarjeta pieza a pieza con textContent: así nadie puede
     // colar código raro escribiéndolo en el nombre de su mascota.
     const tarjeta = document.createElement("article");
@@ -277,12 +352,13 @@ async function pintarMascotas() {
     const cobertura = document.createElement("p");
     cobertura.className = "mascota__cobertura";
     cobertura.dataset.planMascota = m.id;
-    cobertura.textContent = "Comprobando cuidador…";
+    cobertura.textContent = "Comprobando contacto de confianza…";
     texto.append(nombre, detalle, cobertura);
 
     const editar = document.createElement("button");
     editar.className = "boton boton--pequeno boton--secundario";
     editar.textContent = "Ver ficha";
+    editar.dataset.abrirMascota = m.id;
     editar.addEventListener("click", () => abrirFicha(m));
 
     const botones = document.createElement("div");
@@ -293,9 +369,21 @@ async function pintarMascotas() {
     // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar al final
     if (m.modo_perdida) tarjeta.append(icono, texto, barraModoBusqueda(m), botones);
     else tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
-    lista.append(tarjeta);
+    (m.modo_perdida ? busquedas : normales).append(tarjeta);
   });
+  const focoMascota = document.activeElement?.dataset.abrirMascota;
+  lista.replaceChildren(normales);
+  listaBusqueda.replaceChildren(busquedas);
+  document.getElementById("bloque-busquedas-activas").hidden = activas === 0;
+  document.getElementById("titulo-mis-mascotas").textContent = activas ? "Otras mascotas" : "Mis mascotas";
+  document.getElementById("todas-en-busqueda").hidden = !activas || activas !== actuales.length;
+  document.getElementById("sin-mascotas").hidden = !planDatos.mascotas || actuales.length > 0;
+  if (focoMascota) {
+    const nuevo = [...document.querySelectorAll("[data-abrir-mascota]")].find(b => b.dataset.abrirMascota === focoMascota);
+    if (nuevo?.getClientRects().length) nuevo.focus({ preventScroll: true });
+  }
   pintarBotonesPlacas();
+  if (typeof pintarMascotasCartel === "function") pintarMascotasCartel();
   pintarAvisosSinFoto();
   if (typeof actualizarPlan === "function") actualizarPlan();   // js/plan.js
 }
@@ -324,7 +412,7 @@ function pintarAvisosSinFoto() {
     anadir.className = "boton boton--pequeno boton--secundario";
     anadir.textContent = "Añadir foto de " + m.nombre;
     anadir.addEventListener("click", async () => {
-      await abrirFicha(m);
+      if (!(await abrirFicha(m))) return;
       document.getElementById("foto-perfil").closest("fieldset").scrollIntoView({ behavior: "smooth", block: "center" });
     });
     const no = document.createElement("button");
@@ -341,20 +429,156 @@ function pintarAvisosSinFoto() {
   });
 }
 
-// En "Para imprimir": un botón por mascota para descargar el PDF de su placa (js/pdfs.js)
-function pintarBotonesPlacas() {
-  const caja = document.getElementById("botones-placas");
-  caja.innerHTML = "";
-  mascotas.forEach((m) => {
-    const placa = document.createElement("button");
-    placa.type = "button";
-    placa.className = "boton boton--pequeno boton--secundario i i-documento";
-    placa.textContent = "Placa de " + m.nombre + " (PDF)";
-    placa.title = "Descargar el diseño de su placa con QR (PDF)";
-    placa.addEventListener("click", () => pdfPlaca(m));
-    caja.append(placa);
+function pintarVinculosKit() {
+  const texto = tipo => !estadoVinculos ? "No hemos podido comprobar los productos físicos"
+    : productosFisicos.some(p => p.tipo === tipo && !p.revocado_en) ? "Producto físico vinculado a tu cuenta"
+    : "Sin producto físico vinculado a tu cuenta";
+  document.getElementById("kit-tarjeta-fisica").textContent = texto("tarjeta");
+  document.getElementById("kit-cartel-fisico").textContent = texto("cartel");
+  pintarProductosVinculados();
+}
+function nombreProducto(p) {
+  if (p.tipo === "placa") return "Medalla · " + (mascotas.find(m => m.id === p.mascota_id)?.nombre || "Mascota");
+  return p.tipo === "tarjeta" ? "Tarjeta o llavero" : "Cartel de emergencia";
+}
+function pintarProductosVinculados() {
+  const activos = document.getElementById("kit-productos-activos");
+  const retirados = document.getElementById("kit-productos-retirados");
+  activos.replaceChildren(); retirados.replaceChildren();
+  document.getElementById("kit-retirados").hidden = !productosFisicos.some(p => p.revocado_en);
+  const estado = document.getElementById("kit-vinculos-estado");
+  estado.textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado."
+    : !productosFisicos.some(p => !p.revocado_en) ? "No tienes productos físicos activos."
+    : !revocacionDisponible ? "La retirada de productos aún no está disponible."
+    : "";
+  productosFisicos.forEach(p => {
+    const fila = document.createElement("article");
+    fila.className = "kit-mascota";
+    const nombre = document.createElement("strong");
+    nombre.textContent = nombreProducto(p);
+    const info = document.createElement("p");
+    info.className = "grupo__nota";
+    info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : " · Activo");
+    fila.append(nombre, info);
+    if (!p.revocado_en && revocacionDisponible) {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "boton boton--secundario";
+      boton.textContent = "Retirar producto";
+      boton.addEventListener("click", () => abrirRetirada(p.codigo));
+      fila.append(boton);
+    }
+    (p.revocado_en ? retirados : activos).append(fila);
   });
 }
+let productoARetirar = null, retiradaEnCurso = false;
+const dialogoRetirar = document.getElementById("ventana-revocar-producto");
+function abrirRetirada(codigo) {
+  if (retiradaEnCurso || !revocacionDisponible || dialogoRetirar.open) return;
+  const p = productosFisicos.find(x => x.codigo === codigo && !x.revocado_en);
+  if (!p) return;
+  productoARetirar = p.codigo;
+  document.getElementById("revocar-producto-nombre").textContent = nombreProducto(p) + " · " + p.codigo;
+  document.getElementById("revocar-producto-aviso").hidden = true;
+  document.getElementById("revocar-producto-confirmar").disabled = false;
+  dialogoRetirar.showModal();
+  document.getElementById("revocar-producto-cancelar").focus();
+}
+dialogoRetirar.addEventListener("cancel", e => { if (retiradaEnCurso) e.preventDefault(); });
+dialogoRetirar.addEventListener("close", () => { productoARetirar = null; });
+document.getElementById("revocar-producto-confirmar").addEventListener("click", async () => {
+  if (retiradaEnCurso || !productoARetirar || !revocacionDisponible) return;
+  const codigo = productoARetirar;
+  const confirmar = document.getElementById("revocar-producto-confirmar");
+  const cancelar = document.getElementById("revocar-producto-cancelar");
+  const mensaje = document.getElementById("revocar-producto-aviso");
+  retiradaEnCurso = confirmar.disabled = cancelar.disabled = true;
+  try {
+    let instante = null;
+    try {
+      const { data, error } = await bd.rpc("revocar_producto", { p_codigo: codigo });
+      if (!error && typeof data === "string" && Number.isFinite(Date.parse(data))) instante = data;
+    } catch {}
+    if (!instante) {
+      // Una respuesta HTTP perdida no debe hacer aparecer activo un QR que se retiró.
+      const {data,error} = await bd.from("codigos_fisicos").select("revocado_en").eq("codigo", codigo).maybeSingle();
+      if (error || !data?.revocado_en) throw Error();
+      instante = data.revocado_en;
+    }
+    // Invalidar una carga anterior y actualizar la lista con el resultado confirmado.
+    ++turnoCargarMascotas;
+    productosFisicos = productosFisicos.map(p => p.codigo === codigo ? {...p,revocado_en:instante} : p);
+    placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && !p.revocado_en).map(p => [p.mascota_id,p.codigo]));
+    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
+    dialogoRetirar.close();
+    mostrarAviso(aviso, "Producto retirado. Los demás QR no han cambiado.");
+  } catch {
+    mostrarAviso(mensaje,"No hemos podido confirmar la retirada. Reintenta o recarga para comprobar su estado.","error");
+  } finally { retiradaEnCurso = confirmar.disabled = cancelar.disabled = false; }
+});
+// Una fila por mascota, diferenciando un QR descargable de una medalla física vinculada.
+async function descargarKit(boton, generar) {
+  if (boton.disabled) return false;
+  const mensaje = document.getElementById("aviso-kit");
+  boton.disabled = true;
+  mensaje.hidden = true;
+  try {
+    await generar();
+    mostrarAviso(mensaje, "PDF generado. Imprime al 100 % y comprueba el QR con la cámara.");
+    return true;
+  } catch {
+    mostrarAviso(mensaje, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error");
+    return false;
+  } finally { boton.disabled = false; }
+}
+function pintarBotonesPlacas() {
+  const caja = document.getElementById("botones-placas");
+  caja.replaceChildren();
+  mascotas.forEach(m => {
+    const fila = document.createElement("article");
+    fila.className = "kit-mascota";
+    const cabecera = document.createElement("div");
+    cabecera.className = "kit-mascota__cabecera";
+    const nombre = document.createElement("strong");
+    nombre.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
+    const estado = document.createElement("p");
+    estado.className = "grupo__nota";
+    estado.textContent = !estadoVinculos ? "No hemos podido comprobar su medalla física"
+      : placasActivadas.has(m.id) ? "Medalla física vinculada"
+      : "QR disponible para imprimir; sin medalla física vinculada";
+    cabecera.append(nombre, estado);
+    const acciones = document.createElement("div");
+    acciones.className = "kit-acciones";
+    const placa = document.createElement("button");
+    placa.type = "button";
+    placa.className = "boton boton--secundario i i-documento";
+    placa.textContent = "Descargar QR (PDF)";
+    placa.addEventListener("click", () => descargarKit(placa, () => pdfPlaca(m)));
+    const detalle = document.createElement("button");
+    detalle.type = "button";
+    detalle.className = "boton boton--secundario";
+    detalle.textContent = "Gestionar medalla";
+    detalle.addEventListener("click", () => abrirFicha(m, "identificacion"));
+    acciones.append(placa, detalle);
+    fila.append(cabecera, acciones);
+    caja.append(fila);
+  });
+}
+function abrirActivacionKit() {
+  const campo = document.getElementById("codigo-producto-kit");
+  const mensaje = document.getElementById("aviso-codigo-kit");
+  const codigo = campo.value.trim();
+  if (!/^[A-Za-z0-9]{1,16}$/.test(codigo)) {
+    mensaje.textContent = "Revisa el código: solo letras y números, hasta 16 caracteres.";
+    campo.focus();
+    return;
+  }
+  location.assign("/activar.html?c=" + encodeURIComponent(codigo.toUpperCase()));
+}
+document.getElementById("activar-producto-kit").addEventListener("click", abrirActivacionKit);
+document.getElementById("codigo-producto-kit").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); abrirActivacionKit(); }
+});
 
 // Comparte su ficha de búsqueda: funciona como cartel de "se busca" (sin teléfono)
 async function compartirPerdida(m, deOtraPersona = false) {
@@ -457,38 +681,58 @@ function barraModoBusqueda(m) {
 }
 
 // Activa o desactiva el modo perdida desde la lista
+let cambiandoBusqueda = false;
 async function cambiarModoPerdida(m, etiqueta) {
-  const activar = !m.modo_perdida;
-  const cambios = { modo_perdida: activar };
-  let volvio = null;   // al quitar el modo búsqueda: ¿ha vuelto a casa? (estadísticas y alerta a los contactos, SQL 33)
-  if (!activar) {
-    const respuesta = await preguntarSiHaVuelto(m);
-    if (respuesta === "cancelar") return;
-    volvio = respuesta === "volvio";
-  }
-  if (activar) {
-    // Ventana con el mapa: dónde se perdió y si avisamos a la comunidad (js/comunidad.js)
-    const donde = await preguntarDondeSePerdio(m);
-    if (!donde) return;
-    Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud,
-      avisar_comunidad: donde.avisar, mensaje_perdida: donde.mensaje });
-  }
+  if (cambiandoBusqueda) return;
+  cambiandoBusqueda = true;
   etiqueta.disabled = true;
-  const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
-  etiqueta.disabled = false;
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  // Estadísticas y alerta «Ya está en casa» / «Ya no se busca» a sus contactos (SQL 33)
-  if (volvio !== null) bd.rpc("registrar_fin_busqueda", { p_mascota_id: m.id, p_volvio: volvio }).then(() => {});
-  if (volvio === false) {
-    mostrarAviso(aviso, "Modo búsqueda desactivado para " + m.nombre + ". Ojalá esté muy pronto en casa.");
-    return cargarMascotas();
+  let actualizado = false;
+  try {
+    const activar = !m.modo_perdida;
+    const cambios = { modo_perdida: activar };
+    let volvio = null;
+    let falloComunidad = false;
+    if (!activar) {
+      const respuesta = await preguntarSiHaVuelto(m);
+      if (respuesta === "cancelar") return;
+      volvio = respuesta === "volvio";
+    } else {
+      const donde = await preguntarDondeSePerdio(m);
+      if (!donde) return;
+      falloComunidad = !!donde.falloComunidad;
+      Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud,
+        avisar_comunidad: donde.avisar, mensaje_perdida: donde.mensaje });
+    }
+    const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    actualizado = true;
+
+    // En V2 solo confirmamos registro, no entrega externa. Un error de cierre
+    // no equivale a que la mascota siga en búsqueda ni se reintenta a ciegas.
+    if (volvio !== null) {
+      try {
+        const { error: errorCierre } = await bd.rpc("registrar_fin_busqueda", { p_mascota_id: m.id, p_volvio: volvio });
+        if (errorCierre) throw errorCierre;
+      } catch {
+        await cargarMascotas();
+        mostrarAviso(aviso, "Búsqueda desactivada, pero no hemos podido confirmar el registro del aviso de cierre. Recarga si la vista no se actualiza.", "error");
+        return;
+      }
+    }
+    if (!(await cargarMascotas())) {
+      mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
+      return;
+    }
+    mostrarAviso(aviso, activar
+      ? "Modo búsqueda activado. Puedes compartir el cartel. No se han enviado avisos externos en V2." +
+        (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
+      : volvio ? "¡Qué alegría! Búsqueda desactivada porque tu mascota ha vuelto a casa." : "Modo búsqueda desactivado.");
+  } catch {
+    mostrarAviso(aviso, actualizado ? "No hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda." : "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
+  } finally {
+    etiqueta.disabled = false;
+    cambiandoBusqueda = false;
   }
-  mostrarAviso(aviso, activar
-    ? "Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto!" +
-      (cambios.avisar_comunidad ? " Estamos avisando a la Comunidad AlertaPatas de la zona." : "") +
-      " Ya tienes su cartel para imprimir en el botón Cartel."
-    : "¡Qué alegría! " + m.nombre + " ya está en casa.");
-  cargarMascotas();
 }
 
 // «Cambiar mensaje» (mascota en búsqueda): el texto para quien encuentre a la mascota
@@ -986,7 +1230,7 @@ function pintarPlaca() {
   kit.innerHTML = "";
   const linea = document.createElement("p");
   linea.className = codigo ? "placa-activada i i-ok" : "grupo__nota";
-  linea.textContent = codigo ? "Placa activada (código " + codigo + ")"
+  linea.textContent = !estadoVinculos && editandoId ? "No hemos podido comprobar si la medalla está vinculada." : codigo ? "Placa activada (código " + codigo + ")"
     : "Aún no está activada. " + (editandoId ? "Escanea" : "Guarda la ficha y después escanea") + " el QR de su placa y elige a " + nombre + ".";
   kit.append(linea);
   document.getElementById("placa-impresa-detalle").hidden = eleccion !== "impresa";
@@ -995,15 +1239,22 @@ function pintarPlaca() {
   document.getElementById("placa-sin-detalle").hidden = eleccion !== "sin_placa";
 }
 formMascota.addEventListener("change", (e) => { if (e.target.name === "placa" || e.target.name === "nombre") pintarPlaca(); });
-document.getElementById("boton-placa-pdf").addEventListener("click", () => { if (fichaAbierta) pdfPlaca(fichaAbierta); });   // js/pdfs.js
+document.getElementById("boton-placa-pdf").addEventListener("click", async e => {
+  if (!fichaAbierta || e.currentTarget.disabled) return;
+  const boton = e.currentTarget; boton.disabled = true;
+  try { await pdfPlaca(fichaAbierta); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
+  finally { boton.disabled = false; }
+});   // js/pdfs.js
 
 // ---------- 6. ABRIR / CERRAR LA FICHA ----------
 async function abrirFicha(mascota, seccion = "basico") {
+  const turno = ++aperturaFicha;
   formMascota.querySelectorAll(".ficha-seccion").forEach(d => d.open = d.id === "ficha-seccion-" + seccion);
   document.querySelector(".ficha-privacidad-ayuda").open = false;
   abrirDetallesSiFalta = true;
   formMascota.reset();
   editandoId = mascota ? mascota.id : null;
+  idBorradorFicha = null;
   document.getElementById("titulo-ficha").textContent = mascota ? "Ficha de " + mascota.nombre : "Nueva mascota";
   document.getElementById("boton-borrar-mascota").hidden = !mascota;
   if (typeof pintarPropietarios === "function") pintarPropietarios(mascota);   // js/propietarios.js
@@ -1033,7 +1284,8 @@ async function abrirFicha(mascota, seccion = "basico") {
   // La de perfil es siempre la mascota y la ve todo el mundo
   const nuevaPerfil = perfilDeLaFicha();
   if (nuevaPerfil) Object.assign(nuevaPerfil, { visibilidad: "todos", tipo: "mascota" });
-  const enlaces = await enlacesDeFotos(fotosFicha.map((f) => f.ruta));
+  const enlaces = await enlacesDeFotos(fotosFicha.map((f) => f.ruta)).catch(() => ({}));
+  if (turno !== aperturaFicha) return;
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
 
@@ -1047,8 +1299,8 @@ async function abrirFicha(mascota, seccion = "basico") {
   pintarPlaca();
   pintarVistaPrevia();
   aviso.hidden = true;
-  formMascota.scrollIntoView({ behavior: "smooth" });
-  if (seccion !== "basico") document.getElementById("ficha-seccion-" + seccion)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  enfocarFicha(seccion === "basico" ? formMascota.querySelector("h2") : document.querySelector("#ficha-seccion-" + seccion + " > summary"));
+  return true;
 }
 
 function cerrarFicha() {
@@ -1066,6 +1318,9 @@ const PESTANAS_ANTIGUAS = { mascotas: "plan", confianza: "plan", comunidad: "aju
 let pestanaActual = "plan";
 
 function elegirPestana(nombre, { subir = true } = {}) {
+  ++aperturaFicha;
+  retornoFicha = null;
+  document.body.classList.remove("con-ficha");
   nombre = PESTANAS_ANTIGUAS[nombre] || nombre;
   if (!PESTANAS.includes(nombre)) nombre = "plan";
   pestanaActual = nombre;
@@ -1084,7 +1339,7 @@ function elegirPestana(nombre, { subir = true } = {}) {
   if (nombre === "ajustes" && formComunidad.activo.checked) prepararMapaComunidad();
   mostrarInvitacionComunidad();   // el recuadro «Únete a la Comunidad» no sale en el propio apartado (js/comunidad.js)
   actualizarContadorAlertas();
-  if (subir) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (subir) window.scrollTo({ top: 0, behavior: "instant" });
 }
 document.querySelectorAll("#barra-pestanas button").forEach((b) =>
   b.addEventListener("click", () => elegirPestana(b.dataset.pestana)));
@@ -1119,18 +1374,35 @@ function actualizarContadorAlertas() {
 
 // Muestra solo una ficha (tapa el apartado) u otra vez el apartado en el que estabas
 function mostrarSolo(parte) {
+  const esFicha = parte === formMascota || parte.id === "ver-ficha";
+  if (esFicha && !retornoFicha) retornoFicha = { top: window.scrollY, foco: document.activeElement };
+  document.body.classList.toggle("con-ficha", esFicha);
   PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = true));
   formMascota.hidden = true;
   document.getElementById("ver-ficha").hidden = true;
   parte.hidden = false;
   actualizarContadorAlertas();
 }
+function enfocarFicha(titulo) {
+  if (!titulo) return;
+  if (titulo.tagName !== "SUMMARY") titulo.tabIndex = -1;
+  titulo.focus({ preventScroll: true });
+  // La cabecera es fija al desplazar: dejamos margen y evitamos dos animaciones enfrentadas.
+  if (titulo.tagName === "SUMMARY") titulo.closest("details").scrollIntoView({ block: "start", behavior: "instant" });
+  else window.scrollTo({ top: 0, behavior: "instant" });
+}
 function mostrarTodo() {
+  const retorno = retornoFicha;
   elegirPestana(pestanaActual, { subir: false });
+  if (retorno) {
+    window.scrollTo({ top: retorno.top, behavior: "instant" });
+    if (retorno.foco?.isConnected && retorno.foco.getClientRects().length) retorno.foco.focus({ preventScroll: true });
+  }
 }
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
+document.getElementById("boton-volver-ficha").addEventListener("click", cerrarFicha);
 // Cambiar de apartado (la barra de abajo o la franja «Tienes alertas nuevas») con algo sin guardar:
 // se pregunta antes (js/app.js). Si elige «Salir sin guardar», volvemos a poner lo que estaba guardado.
 document.getElementById("franja-alertas").dataset.descarta = "form-mascota form-perfil form-comunidad form-persona";
@@ -1146,12 +1418,21 @@ formMascota.addEventListener("invalid", (e) => {
 formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
   const boton = formMascota.querySelector("button[type=submit]");
+  if (boton.disabled) return;
+  const controles = [...formMascota.querySelectorAll("input,textarea,select,button"), document.getElementById("boton-volver-ficha"), document.getElementById("boton-cancelar")];
+  const estados = new Map(controles.filter(Boolean).map(el => [el,el.disabled]));
+  estados.forEach((_,el) => el.disabled = true);
   boton.disabled = true;
+  formMascota.setAttribute("aria-busy", "true");
   boton.textContent = "Guardando…";
   try {
     await guardarFicha();
+  } catch {
+    mostrarAviso(aviso, "No hemos podido confirmar todos los cambios de la ficha. Reintenta o recarga para comprobarlos.", "error");
   } finally {
+    estados.forEach((estado,el) => el.disabled = estado);
     boton.disabled = false;
+    formMascota.removeAttribute("aria-busy");
     boton.textContent = "Guardar ficha";
   }
 });
@@ -1170,7 +1451,7 @@ async function guardarFicha() {
   ficha.placa = placaElegida();   // SQL 34
 
   // Una mascota nueva necesita su id ya, para guardar sus fotos en su carpeta
-  const id = editandoId || crypto.randomUUID();
+  const id = editandoId || (idBorradorFicha ||= crypto.randomUUID());
 
   // Subimos las fotos nuevas
   ficha.fotos = [];
@@ -1189,24 +1470,46 @@ async function guardarFicha() {
       : { ruta, perfil: false, tipo: foto.tipo, descripcion: (foto.descripcion || "").trim(), visibilidad: foto.visibilidad });
   }
 
-  const { error } = editandoId
-    ? await bd.from("mascotas").update(ficha).eq("id", id)
-    : await bd.from("mascotas").insert({ ...ficha, id });
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  // El UUID es específico de esta edición. Si se perdió la respuesta al crear,
+  // comprobar si esa ficha exacta ya existe antes de volver a escribir.
+  if (!editandoId) {
+    const { data: existente, error: consultaError } = await bd.from("mascotas").select("id,propietario_id").eq("id",id).maybeSingle();
+    if (consultaError) throw consultaError;
+    if (existente) {
+      if (existente.propietario_id !== usuarioId) throw Error();
+      editandoId = id;
+    }
+  }
+  const { data: guardada, error } = editandoId
+    ? await bd.from("mascotas").update(ficha).eq("id", id).select("id").single()
+    : await bd.from("mascotas").insert({ ...ficha, id }).select("id").single();
+  if (error || guardada?.id !== id) {
+    return mostrarAviso(aviso, "No hemos podido confirmar el guardado de la ficha. Reintenta para comprobarlo.", "error");
+  }
+  editandoId = id; // si falla un paso posterior, no se crea otra ficha
+  // Solo limpiar los objetos de fotos después de confirmar el guardado de su lista.
+  let limpiezaPendiente = false;
+  if (fotosABorrar.length) {
+    try {
+      const {error} = await bd.storage.from(CARPETA_FOTOS).remove(fotosABorrar);
+      if (error) throw error;
+      fotosABorrar = [];
+    } catch { limpiezaPendiente = true; }
+  }
 
-  // Borramos de verdad las fotos que se quitaron
-  if (fotosABorrar.length) await bd.storage.from(CARPETA_FOTOS).remove(fotosABorrar);
-
-  // Quién la cuida (js/confianza.js)
-  const sinQuitar = await guardarConfianzaFicha(id);
-
+  // La ficha y las asignaciones no constituyen una única transacción.
+  const {sinMascotas:sinQuitar, fallos} = await guardarConfianzaFicha(id);
+  if (fallos.length || limpiezaPendiente) {
+    mostrarAviso(aviso, "La ficha se ha guardado, pero quedan cambios pendientes en contactos o fotos. Reintenta antes de salir.", "error");
+    return;
+  }
   cerrarFicha();
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada" + (sinQuitar.length
     ? ". " + listaNombres(sinQuitar) + " sigue cuidando de " + ficha.nombre +
       " porque es la única mascota que cuida: si ya no quieres que sea tu contacto de confianza, pulsa «Eliminar contacto» en su tarjeta."
     : ""));
   await cargarMascotas();
-  cargarPersonas();   // las tarjetas de personas muestran tus mascotas
+  cargarPersonas();
 }
 
 // ---------- 8. BORRAR UNA MASCOTA ----------
@@ -1242,22 +1545,72 @@ document.getElementById("guardar-telefono-rapido").addEventListener("click", asy
   mostrarAviso(aviso, "Teléfono guardado. Ya sale en la placa cuando toca.");
 });
 
-document.getElementById("boton-pdf-puerta").addEventListener("click", () =>
-  pdfCartelPuerta(mascotas, cartelQr === "ninguno" || !codigoCartel ? null : DOMINIO + "/c/" + codigoCartel));
-
-// ¿La placa para puerta lleva QR y qué enseña? Se guarda al tocar (sin botón Guardar)
-document.querySelectorAll('#opciones-cartel-qr input').forEach((input) => {
+function pintarMascotasCartel() {
+  const contenedor = document.getElementById("mascotas-cartel-lista");
+  const previas = new Map([...contenedor.querySelectorAll("input")].map(e => [e.value, e.checked]));
+  contenedor.replaceChildren();
+  mascotas.forEach(m => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.value = m.id;
+    input.checked = previas.has(m.id) ? previas.get(m.id) : true;
+    const texto = document.createElement("span");
+    texto.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
+    label.append(input, texto); contenedor.append(label);
+  });
+}
+const campoCartelQr = document.getElementById("opciones-cartel-qr");
+const botonCartelPdf = document.getElementById("boton-pdf-puerta");
+const estadoCartelQr = document.getElementById("estado-cartel-qr");
+let guardandoCartel = false;
+let estadoCartelConfirmado = true;
+botonCartelPdf.addEventListener("click", () => {
+  if (guardandoCartel || !estadoCartelConfirmado) return;
+  const ids = new Set([...document.querySelectorAll("#mascotas-cartel-lista input:checked")].map(e => e.value));
+  const incluidas = mascotas.filter(m => ids.has(m.id));
+  if (!incluidas.length) {
+    estadoCartelQr.textContent = "Selecciona al menos una mascota para imprimir el cartel.";
+    return;
+  }
+  return descargarKit(botonCartelPdf, () => {
+    if (cartelQr !== "ninguno" && !codigoCartel) throw Error("Falta código del cartel");
+    return pdfCartelPuerta(incluidas, cartelQr === "ninguno" ? null : DOMINIO + "/c/" + codigoCartel);
+  });
+});
+// No se puede descargar una versión intermedia mientras cambia la configuración.
+campoCartelQr.querySelectorAll("input").forEach(input => {
   input.addEventListener("change", async () => {
-    const antes = cartelQr;
-    const { error } = await bd.from("propietarios").update({ cartel_qr: input.value }).eq("id", usuarioId);
-    if (error) {
-      document.querySelector('#opciones-cartel-qr input[value="' + antes + '"]').checked = true;
-      return mostrarAviso(aviso, traducirError(error), "error");
+    if (guardandoCartel) return;
+    const antes = cartelQr, siguiente = input.value;
+    guardandoCartel = true; campoCartelQr.disabled = botonCartelPdf.disabled = true;
+    estadoCartelQr.textContent = "Guardando…";
+    try {
+      const { error } = await bd.from("propietarios").update({ cartel_qr: siguiente }).eq("id", usuarioId);
+      if (error) throw error;
+      cartelQr = siguiente;
+      estadoCartelConfirmado = true;
+      const reimprimir = (antes === "ninguno") !== (cartelQr === "ninguno");
+      estadoCartelQr.textContent = reimprimir ? "Guardado. Descarga e imprime el cartel actualizado." : "Configuración guardada.";
+      actualizarPlan();
+    } catch {
+      // Una respuesta perdida puede haber cambiado la configuración. Leerla antes de imprimir.
+      try {
+        const { data, error } = await bd.from("propietarios").select("cartel_qr").eq("id", usuarioId).single();
+        if (error || !data || !["ninguno","avisar","cuidados"].includes(data.cartel_qr)) throw Error();
+        cartelQr = data.cartel_qr;
+        estadoCartelConfirmado = true;
+        estadoCartelQr.textContent = "Hemos comprobado la configuración guardada. Revisa la opción seleccionada antes de imprimir.";
+        actualizarPlan();
+      } catch {
+        estadoCartelConfirmado = false;
+        estadoCartelQr.textContent = "No podemos confirmar la configuración. Recarga la página antes de imprimir.";
+      }
+      campoCartelQr.querySelector('input[value="' + cartelQr + '"]').checked = true;
+    } finally {
+      guardandoCartel = false;
+      campoCartelQr.disabled = false;
+      botonCartelPdf.disabled = !estadoCartelConfirmado;
     }
-    cartelQr = input.value;
-    actualizarPlan();
-    const reimprimir = (antes === "ninguno") !== (cartelQr === "ninguno");
-    mostrarAviso(aviso, "Guardado." + (reimprimir ? " Descarga la placa para puerta otra vez e imprímela: ahora " + (cartelQr === "ninguno" ? "sale sin QR." : "lleva QR.") : ""));
   });
 });
 // Una única ruta de descarga para Mi kit y el asistente; solo marca preparación tras generar el PDF.
@@ -1265,6 +1618,7 @@ async function descargarTarjetaEmergencia() {
   const boton = document.getElementById("boton-pdf-tarjeta");
   if (boton.disabled) return false;
   if (!codigoTarjeta) {
+    mostrarAviso(document.getElementById("aviso-kit"), "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
     mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
     return false;
   }
@@ -1275,6 +1629,7 @@ async function descargarTarjetaEmergencia() {
     actualizarPlan();
     return true;
   } catch {
+    mostrarAviso(document.getElementById("aviso-kit"), "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
     mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
     return false;
   } finally { boton.disabled = false; }
@@ -1326,7 +1681,7 @@ function prepararBloqueApp() {
 }
 document.addEventListener("app-instalable", prepararBloqueApp);
 document.getElementById("boton-instalar").addEventListener("click", async () => {
-  if (await instalarApp()) mostrarAviso(aviso, "¡Listo! Ya tienes AlertaPatas en tu pantalla de inicio");
+  if (await instalarApp()) mostrarAviso(aviso, "Solicitud de instalación aceptada. Comprueba el icono en tu dispositivo");
   prepararBloqueApp();
 });
 prepararBloqueApp();

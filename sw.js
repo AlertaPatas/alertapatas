@@ -6,7 +6,7 @@
        red de alertas: "Se ha perdido un perro a 2 km de ti").
   No guarda páginas sin conexión: siempre carga la versión más nueva de la web.
 */
-const VERSION = "2";
+const VERSION = "2.3";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -32,7 +32,11 @@ self.addEventListener("push", (event) => {
 // Al tocar la notificación → abrimos la página que corresponda
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data.url, self.location.origin).href;
+  let url = new URL("/mi-cuenta.html#alertas", self.location.origin).href;
+  try {
+    const destino = new URL(event.notification.data?.url || url, self.location.origin);
+    if (destino.origin === self.location.origin) url = destino.href;
+  } catch { /* destino predeterminado */ }
   event.waitUntil((async () => {
     const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const v of ventanas) {

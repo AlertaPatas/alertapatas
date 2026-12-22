@@ -18,11 +18,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón ☀️/🌙 (se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.2">
+  <link rel="stylesheet" href="estilos.css?v=2.3">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
-  <link rel="manifest" href="/manifest.webmanifest?v=5">
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
   <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
@@ -64,10 +64,17 @@
         <!-- Responder -->
         <section id="responder" class="alerta-responder" hidden>
           <h2 id="responder-pregunta"></h2>
-          <fieldset id="mascotas-aceptar" class="mascotas-aceptar" hidden><legend>¿De cuáles puedes encargarte?</legend><div id="mascotas-aceptar-lista"></div></fieldset>
+          <fieldset id="mascotas-aceptar" class="mascotas-aceptar" hidden><legend>¿De cuáles puedes encargarte?</legend><p class="grupo__nota" id="mascotas-aceptar-nota">Marca solo las mascotas que puedes cuidar.</p><div id="mascotas-aceptar-lista"></div><button type="button" class="boton boton--secundario" id="seleccionar-todas" hidden>Seleccionar todas</button></fieldset>
           <button type="button" id="boton-me-encargo" class="boton">Me encargo yo</button>
           <button type="button" id="boton-no-puedo" class="boton boton--secundario">No puedo</button>
           <p class="grupo__nota nota-visible">No pasa nada si no puedes. Registra tu respuesta para que se pueda buscar otra ayuda.</p>
+        </section>
+
+        <section id="renunciar-ayuda" class="alerta-responder" hidden>
+          <h2>¿Han cambiado tus circunstancias?</h2>
+          <p class="grupo__nota">Puedes dejar de encargarte de una mascota en esta emergencia sin dejar de ser su contacto de confianza.</p>
+          <div id="lista-renunciar-ayuda" class="mascotas-aceptar"></div>
+          <button type="button" class="boton boton--secundario" id="boton-renunciar-ayuda">Ya no puedo encargarme</button>
         </section>
 
         <!-- Ya respondido o resuelto -->
@@ -95,12 +102,12 @@
   </main>
 
   <script src="/js/supabase.js"></script>
-  <script src="/js/config.js"></script>
-  <script src="/js/conexion.js"></script>
-  <script src="/js/publica.js"></script>
+  <script src="/js/config.js?v=2.3"></script>
+  <script src="/js/conexion.js?v=2.3"></script>
+  <script src="/js/publica.js?v=2.3"></script>
   <script src="/js/especies.js"></script>
-  <script src="/js/alerta.js"></script>
-  <script src="/js/idioma.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/alerta.js?v=2.3"></script>
+  <script src="/js/idioma.js?v=2.3"></script>
+  <script src="/js/app.js?v=2.3"></script>
 </body>
 </html>

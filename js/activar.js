@@ -1,0 +1,117 @@
+/* Activar un producto físico. No se asigna hasta una confirmación explícita. */
+const aviso = document.getElementById("aviso");
+const entradaCodigo = new URLSearchParams(location.search).get("c") || "";
+const codigo = /^[A-Za-z0-9]{1,16}$/.test(entradaCodigo) ? entradaCodigo.toUpperCase() : "";
+const form = document.getElementById("form-activar");
+const boton = document.getElementById("boton-activar");
+const reintentar = document.getElementById("reintentar-activacion");
+const NOMBRES = { placa: "tu medalla", tarjeta: "tu tarjeta o llavero", cartel: "tu cartel de emergencia" };
+const QUE_HACE = {
+  placa: "Vincula la medalla con una mascota de tu cuenta.",
+  tarjeta: "Vincula este producto a tu tarjeta de propietario para emergencias y objetos perdidos.",
+  cartel: "Vincula el cartel con la configuración de emergencia de tu hogar.",
+};
+let tipo = null, usuario = null, ocupado = false;
+function poner(titulo, texto) {
+  document.getElementById("titulo").textContent = titulo;
+  document.getElementById("texto").textContent = texto;
+}
+function falloConsulta() {
+  form.hidden = true;
+  reintentar.hidden = false;
+  poner("No hemos podido comprobar el producto", "Comprueba la conexión e inténtalo de nuevo.");
+}
+function mostrarActivado() {
+  form.hidden = true;
+  poner("Producto vinculado", "Ya está asociado a tu cuenta. En V2 no se envían notificaciones externas.");
+  document.getElementById("hecho").hidden = false;
+  document.getElementById("titulo").focus();
+}
+async function comprobarVinculo(mascota) {
+  // RLS no permite leer un producto ajeno; verificar dueño y destino exactos.
+  const { data, error } = await bd.from("codigos_fisicos").select("tipo, usuario_id, mascota_id, activado_en").eq("codigo", codigo).maybeSingle();
+  if (error) throw error;
+  return !!data?.activado_en && data.usuario_id === usuario && data.tipo === tipo &&
+    (tipo !== "placa" || data.mascota_id === mascota);
+}
+async function empezar() {
+  if (!codigo) return poner("Código no válido", "Escanea de nuevo el QR del producto o revisa el código escrito.");
+  try {
+    const { data, error } = await bd.rpc("estado_codigo", { p_codigo: codigo });
+    if (error) throw error;
+    if (!data || !NOMBRES[data.tipo]) return poner("Código no encontrado", "Comprueba que has escaneado el QR de un producto físico AlertaPatas.");
+    if (data.revocado) {
+      document.getElementById("introduccion-activar").hidden = true;
+      mostrarProductoRetirado(document.getElementById("producto-retirado"), data.tipo);
+      return;
+    }
+    tipo = data.tipo;
+    const sesion = await bd.auth.getSession();
+    if (sesion.error) throw sesion.error;
+    usuario = sesion.data?.session?.user?.id || null;
+    if (data.activado) {
+      poner("Este producto ya está vinculado", "No es posible volver a vincularlo desde aquí. Si es tuyo, consulta Mi kit.");
+      if (usuario) document.getElementById("hecho").hidden = false;
+      return;
+    }
+    poner("Vincula " + NOMBRES[tipo], QUE_HACE[tipo]);
+    if (!usuario) {
+      const volver = encodeURIComponent("activar.html?c=" + codigo);
+      document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
+      document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
+      document.getElementById("sin-cuenta").hidden = false;
+      return;
+    }
+    if (tipo === "placa") await pintarMascotas();
+    form.hidden = false;
+    boton.textContent = "Vincular producto";
+  } catch { falloConsulta(); }
+}
+async function pintarMascotas() {
+  // RLS también puede permitir leer mascotas confiadas; no son elegibles para vincular.
+  const compartidas = await bd.from("mascota_propietarios").select("mascota_id").eq("usuario_id", usuario);
+  if (compartidas.error) throw compartidas.error;
+  const ids = (compartidas.data || []).map(m => m.mascota_id);
+  const filtro = "propietario_id.eq." + usuario + (ids.length ? ",id.in.(" + ids.join(",") + ")" : "");
+  const { data, error } = await bd.from("mascotas").select("id, nombre, especie").or(filtro).order("creado_en");
+  if (error) throw error;
+  document.getElementById("elegir-mascota").hidden = false;
+  const lista = document.getElementById("lista-mascotas");
+  lista.replaceChildren();
+  (data || []).forEach(m => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio"; input.name = "mascota"; input.value = m.id; input.required = true;
+    const span = document.createElement("span");
+    span.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
+    label.append(input, span); lista.append(label);
+  });
+  const vacio = !data?.length;
+  document.getElementById("sin-mascotas").hidden = !vacio;
+  boton.hidden = vacio;
+}
+reintentar.addEventListener("click", () => location.reload());
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (ocupado || form.hidden || !usuario) return;
+  const mascota = form.querySelector("input[name=mascota]:checked")?.value || null;
+  if (tipo === "placa" && !mascota) return mostrarAviso(aviso, "Elige la mascota que llevará esta medalla.", "error");
+  ocupado = true; boton.disabled = true;
+  const campo = document.getElementById("elegir-mascota");
+  campo.disabled = true;
+  aviso.hidden = true;
+  boton.textContent = "Vinculando…";
+  try {
+    const { error } = await bd.rpc("activar_codigo", { p_codigo: codigo, p_mascota: mascota });
+    if (error) throw error;
+    cambiosGuardados(form);
+    mostrarActivado();
+  } catch (error) {
+    try {
+      if (await comprobarVinculo(mascota)) { cambiosGuardados(form); mostrarActivado(); }
+      else if (error.code === "P0001") mostrarAviso(aviso, traducirError(error), "error");
+      else { falloConsulta(); poner("No podemos confirmar la vinculación", "Vuelve a consultar el producto antes de intentar vincularlo otra vez."); }
+    } catch { falloConsulta(); poner("No podemos confirmar la vinculación", "Vuelve a consultar el producto antes de intentar vincularlo otra vez."); }
+  } finally { ocupado = false; boton.disabled = false; campo.disabled = false; boton.textContent = "Vincular producto"; }
+});
+empezar();
