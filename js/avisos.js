@@ -11,16 +11,27 @@ let avisos = [];
 // Si el aviso es de una mascota de otra persona (eres de confianza), se dice de quién es
 const deQuien = (a) => a.propietario_id === usuarioId || !a.propietarios ? "" : " (de " + a.propietarios.nombre + ")";
 // Icono de línea de cada tipo de alerta (estilos.css, «ICONOS DE LÍNEA»)
-const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambulancia", confianza_baja: "personas", casa: "casa", perdida: "buscar" };
+const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambulancia", confianza_baja: "personas", casa: "casa", perdida: "sirena",
+  en_casa: "casa", busqueda_quitada: "sirena" };
 const TEXTO_AVISO = {
   encontrada: (a) => "Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
-  accidente: (a) => a.propietario_id === usuarioId
+  accidente: (a) => a.es_prueba   // «Probar tu plan» (SQL 30)
+    ? (a.propietario_id === usuarioId ? "Has probado tu plan de emergencia"
+      : "Prueba: " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " ha probado su plan de emergencia. No ha pasado nada")
+    : a.propietario_id === usuarioId
     ? "Alguien ha usado tu tarjeta de emergencia: tus contactos de confianza ya han recibido la alerta"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
   perdida: (a) => (a.creado_por === usuarioId
     ? "Has activado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + ": sus contactos de confianza ya lo saben"
     : (a.mascotas ? a.mascotas.nombre : "Una mascota") + " se ha perdido" + deQuien(a)),
+  // Fin del modo búsqueda (SQL 33)
+  en_casa: (a) => (a.creado_por === usuarioId
+    ? (a.mascotas ? a.mascotas.nombre : "Tu mascota") + " ya está en casa: sus contactos de confianza ya lo saben"
+    : "¡" + (a.mascotas ? a.mascotas.nombre : "La mascota") + " ya está en casa!" + deQuien(a)),
+  busqueda_quitada: (a) => (a.creado_por === usuarioId
+    ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + ": sus contactos de confianza ya lo saben"
+    : "Ya no se busca a " + (a.mascotas ? a.mascotas.nombre : "la mascota") + deQuien(a)),
   casa: (a) => a.propietario_id === usuarioId
     ? "Alguien ha escaneado la placa de tu puerta: puede pasar algo en casa"
     : "Puede pasar algo en casa de " + (a.propietarios ? a.propietarios.nombre : "alguien que confía en ti"),
@@ -76,7 +87,7 @@ function pintarAvisos() {
 // La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
 function tarjetaDeAviso(a) {
   const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
-    (a.tipo === "accidente" || a.tipo === "casa" || (a.tipo === "perdida" && a.creado_por !== usuarioId) ? " aviso-item--urgente" : ""));
+    ((a.tipo === "accidente" && !a.es_prueba) || a.tipo === "casa" || (a.tipo === "perdida" && a.creado_por !== usuarioId) ? " aviso-item--urgente" : ""));
   // Cabecera: título del aviso, la etiqueta NUEVO y el icono (borrar) a la derecha
   const cabecera = crear("div", "aviso-item__cabecera");
   cabecera.append(crear("h3", "i i-" + (ICONO_AVISO[a.tipo] || "campana"), TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Alerta"));
@@ -92,7 +103,7 @@ function tarjetaDeAviso(a) {
     // Al tocar el aviso (o cualquier botón suyo) deja de ser nuevo
     tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
   }
-  const borrar = botonIcono("papelera", esMio ? "Borrar esta alerta" : "Quitar de mi lista", "icono--peligro");
+  const borrar = botonIcono("papelera", esMio ? "Eliminar esta alerta" : "Quitar de mi lista", "icono--peligro");
   borrar.addEventListener("click", async (e) => {
     e.stopPropagation();   // borrar no necesita marcarlo antes como leído
     if (esMio) await bd.from("avisos").delete().eq("id", a.id);
@@ -175,7 +186,7 @@ function botonIcono(icono, texto, clase = "") {
 document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
   if (avisos.length === 0) return;
   const cuantos = avisos.length === 1 ? "esta alerta" : "estas " + avisos.length + " alertas";
-  if (!confirm("¿Borrar " + cuantos + "? No se puede deshacer.")) return;
+  if (!confirm("¿Eliminar " + cuantos + "? No se puede deshacer.")) return;
   const mios = avisos.filter((a) => a.propietario_id === usuarioId);
   const ajenos = avisos.filter((a) => a.propietario_id !== usuarioId);
   let error = null;
@@ -186,7 +197,7 @@ document.getElementById("boton-borrar-avisos").addEventListener("click", async (
       { onConflict: "aviso_id,usuario_id" }));
   }
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "Alertas borradas.");
+  mostrarAviso(aviso, "Alertas eliminadas.");
   cargarAvisos();
 });
 
@@ -334,7 +345,7 @@ async function avisoNuevo(cambio) {
     document.title = "(" + avisosSinVer + ") " + tituloOriginal;
     if ("Notification" in window && Notification.permission === "granted") {
       const registro = await navigator.serviceWorker?.getRegistration();
-      const opciones = { body: a.mensaje || "Entra para ver los detalles", icon: "/iconos/icono-192.png",
+      const opciones = { body: a.mensaje || "Entra para ver los detalles", icon: "/iconos/icono-192.png?v=5",
         tag: "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
       if (registro) registro.showNotification(texto, opciones);
       else new Notification(texto, opciones);
@@ -486,7 +497,7 @@ interruptorNotificaciones.addEventListener("change", async () => {
       mostrarAviso(aviso, "Listo: ya no te enviaremos notificaciones a este dispositivo. Las alertas te siguen llegando por email.");
     } catch (e) {
       interruptorNotificaciones.checked = true;
-      mostrarAviso(aviso, "No se han podido quitar las notificaciones. Inténtalo otra vez.", "error");
+      mostrarAviso(aviso, "No se han podido desactivar las notificaciones. Inténtalo otra vez.", "error");
     }
   }
   interruptorNotificaciones.disabled = false;

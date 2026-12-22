@@ -17,12 +17,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
   <link rel="stylesheet" href="estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
 </head>
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
       <a href="/mi-cuenta" class="boton boton--pequeno boton--secundario">Mi cuenta</a>
     </div>
   </header>
@@ -42,14 +43,18 @@
         <h1>Panel de administración</h1>
         <p id="aviso" class="aviso" hidden></p>
         <p class="grupo__nota" id="contando-desde"></p>
+        <nav class="admin-indice" aria-label="Secciones del panel">
+          <a href="#ahora">Ahora mismo</a><a href="#historico">Histórico</a><a href="#seccion-cuentas">Cuentas</a>
+          <a href="#seccion-codigos">Códigos para fabricar</a><a href="#seccion-ajustes">Ajustes</a>
+        </nav>
 
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
-        <h2 class="admin-titulo">Ahora mismo</h2>
+        <h2 class="admin-titulo" id="ahora">Ahora mismo</h2>
         <div class="admin-cifras" id="cifras"></div>
 
         <!-- ===== HISTÓRICO ===== -->
         <div class="admin-cabecera-historico">
-          <h2 class="admin-titulo">Histórico</h2>
+          <h2 class="admin-titulo" id="historico">Histórico</h2>
           <div class="admin-periodo" role="group" aria-label="Periodo">
             <button type="button" class="boton boton--pequeno" data-dias="30">30 días</button>
             <button type="button" class="boton boton--pequeno boton--secundario" data-dias="90">90 días</button>
@@ -64,13 +69,13 @@
         </details>
 
         <!-- ===== CUENTAS ===== -->
-        <h2 class="admin-titulo">Cuentas</h2>
+        <h2 class="admin-titulo" id="seccion-cuentas">Cuentas</h2>
         <p class="grupo__nota" id="cuentas-nota">Cargando cuentas…</p>
         <input type="search" id="cuentas-buscar" class="admin-buscar" placeholder="Buscar por email o nombre" aria-label="Buscar cuentas" hidden>
         <div class="admin-tabla__scroll admin-cuentas" id="cuentas"></div>
 
         <!-- ===== CÓDIGOS PARA FABRICAR (Colección AlertaPatas) ===== -->
-        <h2 class="admin-titulo">Códigos para fabricar</h2>
+        <h2 class="admin-titulo" id="seccion-codigos">Códigos para fabricar</h2>
         <p class="grupo__nota">Cada producto físico lleva un código que aún no es de nadie. Su dueño lo activa
           al escanearlo por primera vez. Genera los que vayas a fabricar y descarga la lista con las direcciones de los QR.</p>
         <form id="form-codigos" class="formulario formulario--compacto" data-sin-aviso>
@@ -92,9 +97,9 @@
         <p id="aviso-codigos" class="aviso" hidden></p>
 
         <!-- ===== AJUSTES ===== -->
-        <h2 class="admin-titulo">Ajustes</h2>
+        <h2 class="admin-titulo" id="seccion-ajustes">Ajustes</h2>
         <p class="grupo__nota">Los cambios valen al momento para toda la web, sin publicar nada.
-          Cada número tiene un mínimo y un máximo para que nada se rompa.</p>
+          Cada número tiene un mínimo y un máximo para que nada se rompa. Cambia lo que quieras y pulsa «Guardar» en esa fila.</p>
         <p class="aviso aviso--nota">Hasta que empiece la suscripción, todas las cuentas tienen lo de
           «Con suscripción», como si estuvieran en la prueba gratis. Los valores de «Gratis» ya quedan
           guardados para entonces.</p>
@@ -106,6 +111,7 @@
   <div id="tooltip" class="admin-tooltip" hidden></div>
 
   <script src="js/supabase.js"></script>
+  <script src="/js/config.js"></script>
   <script src="js/conexion.js"></script>
   <script src="js/admin.js"></script>
   <script src="/js/idioma.js"></script>

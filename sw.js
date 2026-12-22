@@ -6,7 +6,7 @@
        red de alertas: "Se ha perdido un perro a 2 km de ti").
   No guarda páginas sin conexión: siempre carga la versión más nueva de la web.
 */
-const VERSION = "1";
+const VERSION = "2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -21,8 +21,8 @@ self.addEventListener("push", (event) => {
   try { datos = event.data ? event.data.json() : {}; } catch { datos = { cuerpo: event.data && event.data.text() }; }
   event.waitUntil(self.registration.showNotification(datos.titulo || "AlertaPatas", {
     body: datos.cuerpo || "",
-    icon: datos.imagen || "/iconos/icono-192.png",
-    badge: "/iconos/icono-192.png",
+    icon: datos.imagen || "/iconos/icono-192.png?v=5",
+    badge: "/iconos/insignia-96.png",
     data: { url: datos.url || "/mi-cuenta.html" },
     tag: datos.etiqueta,          // notificaciones con la misma etiqueta se reemplazan
     renotify: !!datos.etiqueta,

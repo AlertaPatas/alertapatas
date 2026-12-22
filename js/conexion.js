@@ -6,8 +6,8 @@
   (ver supabase/01-fase1-cuentas-y-mascotas.sql).
   NUNCA pongas aquí la clave "service_role" o "secret".
 */
-const SUPABASE_URL = "https://upioadobazfwtvhiyegp.supabase.co";
-const SUPABASE_CLAVE_PUBLICA = "sb_publishable_y5MUb9E-G7GFDnnA2HlaKw_kzDBowGo";
+const SUPABASE_URL = AP_CONFIG.url;
+const SUPABASE_CLAVE_PUBLICA = AP_CONFIG.clave;
 
 // ---------- Enlaces de los emails (activar cuenta, cambiar contraseña…) ----------
 // Al pulsar el botón de un email, Supabase nos devuelve a la web con información
@@ -55,7 +55,7 @@ function traducirError(error) {
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
   if (m.includes("YA_ES_TU_MASCOTA")) return "Esta mascota ya está en tu cuenta.";
-  if (m.includes("ERES_EL_UNICO_PROPIETARIO")) return "Solo está en tu cuenta. Si quieres borrarla, usa «Borrar esta mascota».";
+  if (m.includes("ERES_EL_UNICO_PROPIETARIO")) return "Solo está en tu cuenta. Si quieres eliminarla, usa «Eliminar ficha».";
   if (m.includes("HAY_QUE_ENTRAR")) return "Entra en tu cuenta para aceptar.";
   if (m.includes("EMAIL_NO_VALIDO")) return "Revisa el email: parece que le falta algo.";
   if (m.includes("ALERTA_NO_VALIDA")) return "Esta alerta no existe o el enlace está incompleto.";
@@ -64,6 +64,10 @@ function traducirError(error) {
   if (m.includes("YA_HAS_RESPONDIDO")) return "Ya habías respondido a esta alerta.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA") || m.includes("CARTEL_NO_VALIDO") || m.includes("CODIGO_NO_VALIDO")) return "Este código no existe o ya no está activo.";
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
+  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Termínala antes de empezar otra.";
+  if (m.includes("PRUEBA_RECIENTE")) return "Ya has probado tu plan esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
+  if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y cuide de alguna mascota.";
+  if (/CUENTA_PROVISIONAL(?!_)/.test(m)) return "Confirma tu email (te lo hemos enviado) para poder hacerlo.";
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";
   if (m.includes("Anonymous sign-ins are disabled")) return "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y activa la búsqueda desde allí.";
   if (m.includes("ELIGE_MASCOTA")) return "Elige qué mascota va a llevar esta placa.";

@@ -375,7 +375,7 @@ begin
   end if;
 
   perform net.http_post(
-    url := 'https://upioadobazfwtvhiyegp.supabase.co/functions/v1/alertar-comunidad',
+    url := 'https://cvuveafeczdcgclzkqoy.supabase.co/functions/v1/alertar-comunidad',
     body := cuerpo,
     headers := jsonb_build_object('Content-Type', 'application/json'),
     timeout_milliseconds := 20000

@@ -27,7 +27,7 @@
   --amarillo: #ffc069;       /* naranja suave: resaltar y destacar */
   --verde: #34c38f;          /* verde: "en casa", todo bien */
   --lila: #dbe6ff;           /* azul claro: fondos suaves */
-  --alerta: #e30613;         /* rojo emergencia (el de la placa de puerta): SOLO urgencias */
+  --alerta: #c6212c;         /* rojo emergencia (el de la placa de puerta): SOLO urgencias */
   --sobre-alerta: #ffffff;   /* letra encima del rojo */
   --sobre-color: #14213d;    /* letra encima del naranja suave, verde y azul claro */
 
@@ -49,14 +49,14 @@
    Con el botón en "oscuro" (data-tema="oscuro") se usa siempre. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
-    --fondo: #000000;
-    --superficie: #1c1c1e;
-    --suave: #111113;
+    --fondo: #0e1728;
+    --superficie: #18243a;
+    --suave: #121e33;
     --texto: #f2f4f8;
     --gris: #9aa1b0;
-    --borde: #2c2c2e;
+    --borde: #30425d;
     --sombra-color: transparent;
-    --linea: #2c2c2e;
+    --linea: #30425d;
     --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
@@ -66,20 +66,20 @@
 
     --ok-fondo: #0f2b1c;  --ok-texto: #8ff0c4;
     --error-fondo: #2a1215; --error-texto: #ffb3a6;
-    --nota-fondo: #1c1c1e;  --nota-texto: #f2f4f8;
+    --nota-fondo: #18243a;  --nota-texto: #f2f4f8;
   }
   :root:not([data-tema="claro"]) .pasos, :root:not([data-tema="claro"]) .pie { border-top: var(--grosor) solid var(--linea); }
 }
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-    --fondo: #000000;
-    --superficie: #1c1c1e;
-    --suave: #111113;
+    --fondo: #0e1728;
+    --superficie: #18243a;
+    --suave: #121e33;
     --texto: #f2f4f8;
     --gris: #9aa1b0;
-    --borde: #2c2c2e;
+    --borde: #30425d;
     --sombra-color: transparent;
-    --linea: #2c2c2e;
+    --linea: #30425d;
     --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
@@ -89,7 +89,7 @@
 
     --ok-fondo: #0f2b1c;  --ok-texto: #8ff0c4;
     --error-fondo: #2a1215; --error-texto: #ffb3a6;
-    --nota-fondo: #1c1c1e;  --nota-texto: #f2f4f8;
+    --nota-fondo: #18243a;  --nota-texto: #f2f4f8;
 }
 :root[data-tema="oscuro"] .pasos, :root[data-tema="oscuro"] .pie { border-top: var(--grosor) solid var(--linea); }
 :root[data-tema="claro"] { color-scheme: light; }
@@ -115,7 +115,7 @@ body {
   background: var(--fondo);
 }
 
-h1, h2, h3, .logo {
+h1, h2, h3 {
   font-family: var(--letra-titulos);
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -166,8 +166,11 @@ section { padding: 80px 0; }
   padding: 12px 0;
 }
 .cabecera__dentro { display: flex; justify-content: space-between; align-items: center; }
-.logo { font-size: 1.6rem; font-weight: 800; text-decoration: none; margin: 0; }
-.logo span { color: var(--principal); }
+/* El dibujo está en img/logo.svg. El símbolo es siempre naranja; el nombre toma el color de .logo */
+.logo { display: inline-flex; flex: none; margin: 0; color: #14213d; text-decoration: none; }
+.logo__dibujo { display: block; height: 32px; width: auto; aspect-ratio: 1164 / 178; }
+:root[data-tema="oscuro"] .logo { color: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .logo { color: #ffffff; } }
 
 /* ========== 2. PORTADA ========== */
 .portada { text-align: center; padding: 100px 0 120px; }
@@ -286,7 +289,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 /* ========== 6. PIE ========== */
 .pie { background: #14213d; color: #ffffff; padding: 48px 0; text-align: center; border-top: var(--grosor) solid var(--borde); }
 .pie a { color: var(--amarillo); }
-.pie .logo span { color: #ff9a52; }
+.pie .logo { color: #ffffff; margin-bottom: 0.5em; }
 .pie__pequeno { font-size: 0.85rem; color: #c0c9da; }
 
 /* ========== PÁGINAS SENCILLAS (gracias y privacidad) ========== */
@@ -413,6 +416,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
   padding: 4px 12px; border-radius: 999px; cursor: pointer;
   background: var(--amarillo); color: var(--sobre-color); border: 2px solid var(--borde);
 }
+.quien--busqueda { background: var(--lila); }
 .quien--confianza { background: var(--verde); }
 .quien--fijo, .quien--ejemplo { cursor: default; display: inline-block; padding: 1px 10px; }
 
@@ -533,9 +537,9 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 
 /* Botones de la cabecera de la página principal */
 .cabecera__botones { display: flex; gap: 10px; align-items: center; }
-.logo { white-space: nowrap; }
 @media (max-width: 480px) {
-  .logo { font-size: 1.2rem; }
+  .logo__dibujo { height: 25px; }
+  .cabecera__botones #enlace-crear { display: none; }   /* no cabe con el logo entero; justo debajo está «Crear su plan gratis» */
   .cabecera__botones { gap: 6px; }
   .cabecera__botones .boton--pequeno { padding: 6px 10px; font-size: 0.9rem; box-shadow: 2px 2px 0 var(--sombra-color); }
   .boton-idioma { padding: 6px 8px; }
@@ -657,14 +661,13 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .cabecera__dentro { gap: 6px; }
   .cabecera__botones { gap: 4px; }
   .cabecera__botones .boton { white-space: nowrap; }
-  .logo__huella { display: none; }
   .boton-tema { width: 34px; height: 34px; }
   .boton-idioma { min-height: 34px; padding: 4px 6px; }
   .cabecera__botones .boton--pequeno { padding: 5px 8px; font-size: 0.85rem; }
 }
 @media (max-width: 350px) {
   .cabecera .contenedor { width: 96%; }
-  .logo { font-size: 1rem; }
+  .logo__dibujo { height: 20px; }
   .cabecera__botones .boton--pequeno { padding: 5px 6px; font-size: 0.8rem; }
 }
 
@@ -1050,8 +1053,7 @@ section[id] { scroll-margin-top: 76px; }
 .cartel-puerta__pie { align-self: stretch; margin: 0 7px 7px; background: #fff; color: #14213d; border-radius: 0 0 12px 12px; padding: 7px 8px; display: flex; align-items: center; gap: 6px; text-align: left; }
 .cartel-puerta__qr { width: 38px; height: 38px; flex: none; }
 .cartel-puerta__web { flex: 1; min-width: 0; display: grid; }
-.cartel-puerta__marca { font-size: 0.82rem; }
-.cartel-puerta__marca span { color: #e30613; }
+.cartel-puerta__marca { --logo-simbolo: currentColor; display: block; width: 100%; max-width: 104px; height: auto; margin-bottom: 2px; }
 .cartel-puerta__frase { font-family: var(--letra-texto); font-weight: 700; font-size: 0.5rem; color: #555; }
 .cartel-puerta__112 { display: flex; align-items: center; gap: 2px; background: #e30613; color: #fff; border: 2px solid #14213d; border-radius: 9px; padding: 2px 6px 2px 4px; font-size: 1rem; }
 .cartel-puerta__112 svg { width: 15px; height: 15px; }
@@ -1148,20 +1150,44 @@ section[id] { scroll-margin-top: 76px; }
 .modo-busqueda__enlaces { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 #nota-sin-lugar { margin: 0; }
 
-/* ===== «Tu plan» (Mi cuenta, js/plan.js): anillo de progreso y un solo botón con el siguiente paso ===== */
-.estado-plan__cabeza { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
-.estado-plan__cabeza h2 { margin: 0; }
-.estado-plan__cabeza .grupo__nota { margin: 2px 0 0; }
-.estado-plan__anillo { width: 56px; height: 56px; flex: none; }
-.estado-plan .boton { width: 100%; }
+/* ===== Tu plan: estado, escenarios y kit ===== */
+.estado-plan {
+  margin: 16px 0 24px; padding: 22px; background: #14213d; color: #fff;
+  border: 1px solid #2e4164; border-radius: var(--radio);
+}
+.estado-plan h2 { margin: 6px 0 4px; color: #fff; font-size: clamp(1.35rem, 5vw, 1.65rem); line-height: 1.2; }
+.estado-plan p { margin: 0 0 12px; }
+.estado-plan__etiqueta { font-size: .82rem; font-weight: 600; color: #e0e7f2; }
+.estado-plan progress { appearance: none; -webkit-appearance: none; width: 100%; height: 8px; border: 0; border-radius: 999px; overflow: hidden; background: #3d4c67; margin: 4px 0 16px; }
+.estado-plan progress::-webkit-progress-bar { background: #3d4c67; }
+.estado-plan progress::-webkit-progress-value { background: #ff7a1a; }
+.estado-plan progress::-moz-progress-bar { background: #ff7a1a; }
+.estado-plan .boton { width: 100%; min-height: 44px; }
+.estado-plan .boton--secundario { color: #fff; border-color: #61728f; background: transparent; }
+.estado-plan .grupo__nota, .estado-plan__lista summary { color: #dde6f3; }
 .estado-plan__lista { margin-top: 12px; }
-.estado-plan__lista summary { cursor: pointer; color: var(--gris); font-weight: 600; }
+.estado-plan__lista summary { cursor: pointer; font-weight: 600; min-height: 44px; align-content: center; }
 .estado-plan__lista ol { margin: 8px 0 0; padding-left: 22px; }
 .estado-plan__lista li { margin: 6px 0; }
-.estado-plan__lista li.hecho { color: var(--gris); }
+.estado-plan__lista li.hecho { color: #dfedff; }
+.estado-plan .probar-plan { background: #263650; color: #fff; border-color: #526785; }
+.estado-plan .probar-plan h3 { color: #fff; }
 .nota-visible { margin-top: 4px; }
-.estado-plan { margin-top: 16px; padding: 18px; background: var(--superficie); border: var(--grosor) solid var(--borde);
-  border-radius: var(--radio); box-shadow: var(--sombra); }
+.plan-situaciones { display: grid; gap: 8px; }
+.plan-situacion { display: grid; grid-template-columns: 44px minmax(0, 1fr) 12px; align-items: center; gap: 12px; text-align: left; min-height: 76px; padding: 12px; border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
+.plan-situacion__icono { display: grid; place-items: center; color: #14213d; background: #ffceaa; border-radius: 12px; width: 44px; height: 44px; }
+.plan-situacion__icono.i::before { width: 24px; height: 24px; margin: 0; }
+.plan-situacion__texto { display: grid; gap: 3px; min-width: 0; }
+.plan-situacion__texto small { font-size: .8rem; color: var(--gris); overflow-wrap: anywhere; }
+.plan-situacion:focus-visible, .kit-detalles > summary:focus-visible { outline: 3px solid var(--principal); outline-offset: 3px; }
+.mascota__cobertura { font-size: .82rem; font-weight: 600; color: var(--gris); overflow-wrap: anywhere; }
+.mascota__cobertura[data-estado="ok"] { color: var(--ok-texto); }
+.kit-detalles { padding: 16px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.kit-detalles > summary { cursor: pointer; font-size: 1.1rem; min-height: 44px; align-content: center; }
+.kit-detalles .bloque { margin: 14px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--linea); box-shadow: none; background: transparent; }
+.kit-detalles .bloque h3 { margin: 0 0 8px; font-size: 1rem; }
+.kit-detalles .boton { min-height: 44px; white-space: normal; }
+#bloque-kit, #bloque-confianza, #bloque-mascotas, #bloque-imprimir, #bloque-puerta { scroll-margin-top: 90px; }
 
 /* ===== Asistente «Tu plan en 3 pasos» (Mi cuenta, js/asistente.js): una pregunta por pantalla ===== */
 .asistente { padding-top: 8px; }
@@ -1199,6 +1225,7 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .alerta-activa h2 { color: inherit; margin: 4px 0 6px; }
 .alerta-activa p { margin: 0 0 10px; }
 .alerta-activa__cadena { margin: 0 0 16px; padding-left: 1.3em; }
+.alerta-activa__encargado { font-weight: 700; }
 .alerta-activa .boton { background: #ffffff; color: #14213d; width: 100%; }
 .alerta-activa__nota { font-size: 0.85rem; opacity: 0.9; margin: 10px 0 0 !important; }
 
@@ -1208,6 +1235,7 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .alerta-cabecera p { margin: 0; }
 .alerta-cabecera__etiqueta { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.9; }
 .alerta-cabecera--resuelta { background: var(--verde); color: #0b2a1c; }
+.alerta-cabecera--prueba { background: var(--amarillo); color: var(--sobre-color); }
 .alerta-datos { margin: 0 0 20px; display: grid; gap: 2px; }
 .alerta-datos dt { font-size: 0.85rem; color: var(--gris); }
 .alerta-datos dt:not(:first-child) { margin-top: 10px; }
@@ -1257,7 +1285,7 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
    botones limpios y una sola letra (Inter).
    ===================================================================== */
 body { font-size: 17px; -webkit-font-smoothing: antialiased; }
-h1, h2, h3, .logo { font-weight: 700; letter-spacing: -0.025em; }
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.025em; }
 h1 { font-weight: 800; letter-spacing: -0.035em; }
 
 /* Nada inclinado */
@@ -1371,8 +1399,6 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   border-radius: 50%; background: rgba(255, 122, 26, 0.14); color: var(--principal); font-size: 2.6rem;
 }
 .icono-grande::before { margin: 0; vertical-align: 0; }
-.logo__huella.i::before { width: 1em; height: 1em; margin: 0; }
-.logo__huella { color: var(--principal); }
 .i-telefono { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384' /%3E%3C/svg%3E"); }
 .i-whatsapp { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719' /%3E%3C/svg%3E"); }
 .i-ubicacion { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0' /%3E%3Ccircle cx='12' cy='10' r='3' /%3E%3C/svg%3E"); }
@@ -1411,6 +1437,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .i-grafica { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16' /%3E%3Cpath d='M18 17V9' /%3E%3Cpath d='M13 17V5' /%3E%3Cpath d='M8 17v-3' /%3E%3C/svg%3E"); }
 .i-linea { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16' /%3E%3Cpath d='m19 9-5 5-4-4-3 3' /%3E%3C/svg%3E"); }
 .i-candado, .quien--confianza { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2' /%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4' /%3E%3C/svg%3E"); }
+.quien--busqueda { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M7 18v-6a5 5 0 1 1 10 0v6' /%3E%3Cpath d='M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z' /%3E%3Cpath d='M21 12h1' /%3E%3Cpath d='M18.5 4.5 18 5' /%3E%3Cpath d='M2 12h1' /%3E%3Cpath d='M12 2v1' /%3E%3Cpath d='m4.929 4.929.707.707' /%3E%3Cpath d='M12 12v6' /%3E%3C/svg%3E"); }
 .quien::before { width: 1em; height: 1em; margin-right: 0.3em; vertical-align: -0.15em; }
 .pin-vecinos.i { color: var(--principal); }
 .pin-vecinos.i::before { width: 1em; height: 1em; margin: 0; }
@@ -1440,3 +1467,75 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .se-buscan__ficha .boton { color: inherit; }
 .marcador__foto.i-huella { display: grid; place-items: center; font-size: 30px; }
 .marcador--zona .marcador__foto::after { display: none; }   /* zona aproximada: sin piquito que señale un punto */
+
+/* «Probar tu plan» (js/probar-plan.js, js/estoy-bien.js): la prueba en amarillo, nunca en rojo */
+.alerta-activa--prueba { background: var(--amarillo); color: var(--sobre-color); }
+.probar-plan { margin-top: 20px; padding-top: 16px; border-top: var(--grosor) solid var(--linea); }
+.probar-plan h3 { margin: 0 0 6px; }
+.probar-plan__resultado { margin: 4px 0 10px; padding-left: 1.2em; }
+.probar-plan__resultado li { margin: 4px 0; }
+.probar-plan__resultado li.bien { color: var(--ok-texto); font-weight: 600; }
+.probar-plan__resultado li.mal { color: var(--error-texto); font-weight: 600; }
+.probar-plan__confirmar p { margin: 0 0 12px; }
+.probar-plan__confirmar .boton { width: 100%; margin-top: 8px; }
+
+/* Menú «quién lo ve» (js/mi-cuenta.js): Público / Modo búsqueda / Privado, SQL 31 */
+.menu-quien { position: absolute; z-index: 60; background: var(--superficie); border-radius: 14px; padding: 6px;
+  box-shadow: 0 10px 30px rgba(20, 33, 61, 0.18), 0 0 0 1px var(--borde); display: grid; gap: 2px; }
+.menu-quien[hidden] { display: none; }
+.menu-quien__opcion { display: grid; gap: 2px; text-align: left; font: inherit; color: var(--texto); background: none;
+  border: 0; border-radius: 10px; padding: 10px 12px 10px 40px; cursor: pointer; position: relative; min-height: 48px; }
+.menu-quien__opcion:hover, .menu-quien__opcion:focus-visible { background: var(--suave); outline: none; }
+.menu-quien__opcion span { font-size: 0.85rem; color: var(--gris); }
+.menu-quien__opcion::before { content: ""; position: absolute; left: 12px; top: 13px; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--borde); box-sizing: border-box; }
+.menu-quien__opcion[aria-checked="true"]::before { border: 6px solid var(--principal); }
+
+/* «Necesario» junto a los datos que hacen falta para dar la ficha por completa (panel admin, SQL 32) */
+.necesario { display: inline-block; font-size: 0.75rem; font-weight: 600; color: var(--gris);
+  background: var(--lila); color: var(--sobre-color); border-radius: 999px; padding: 1px 8px; vertical-align: 0.1em; white-space: nowrap; }
+
+/* Panel admin: ajustes «Sí / No» como interruptor (SQL 32) e índice de secciones */
+#form-ajustes .admin-si-no { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; margin: 0;
+  background: var(--borde); position: relative; cursor: pointer; transition: background 0.15s; flex-shrink: 0;
+  border: 0; padding: 0; box-shadow: none; }
+#form-ajustes .admin-si-no::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+#form-ajustes .admin-si-no:checked { background: var(--verde); }
+#form-ajustes .admin-si-no:checked::after { transform: translateX(20px); }
+#form-ajustes .admin-si-no:focus-visible { outline: 3px solid var(--principal); outline-offset: 2px; }
+.admin-ajuste__casilla--si-no { flex-direction: row !important; align-items: center; gap: 10px; }
+.admin-indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.admin-indice a { padding: 6px 14px; border-radius: 999px; background: var(--superficie); box-shadow: var(--sombra-peque);
+  color: var(--texto); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+.admin-titulo { scroll-margin-top: 80px; }
+.ficha-falta { font-size: 0.95rem; line-height: 1.45; padding: 12px 14px; border-radius: 12px; margin: 8px 0 16px;
+  background: var(--lila); color: var(--sobre-color); }
+.ficha-falta[hidden] { display: none; }
+
+/* Botón «Activar modo búsqueda / si se ha perdido» con sirena (Lucide «siren», ISC) */
+.i-sirena { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M7 18v-6a5 5 0 1 1 10 0v6' /%3E%3Cpath d='M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z' /%3E%3Cpath d='M21 12h1' /%3E%3Cpath d='M18.5 4.5 18 5' /%3E%3Cpath d='M2 12h1' /%3E%3Cpath d='M12 2v1' /%3E%3Cpath d='m4.929 4.929.707.707' /%3E%3Cpath d='M12 12v6' /%3E%3C/svg%3E"); }
+.boton--dos-lineas { display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 8px;
+  align-items: center; text-align: left; line-height: 1.15; padding-top: 8px; padding-bottom: 8px; }
+.boton--dos-lineas::before { grid-row: 1 / 3; margin: 0 !important; width: 1.4em !important; height: 1.4em !important; }
+.boton--dos-lineas strong { font-weight: 700; }
+.boton--dos-lineas small { font-size: 0.78em; font-weight: 500; opacity: 0.9; }
+
+/* Ventana «Desactivar modo búsqueda»: «Ya está en casa» primero y destacado, el otro motivo debajo */
+#ventana-vuelta .botones--columna { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+#ventana-vuelta .botones--columna .boton { width: 100%; justify-content: center; }
+
+/* «Su placa» en la ficha: tres opciones con explicación (SQL 34) */
+.placa-opciones { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.formulario .placa-opcion { display: flex; align-items: flex-start; gap: 12px; font-weight: 400; padding: 12px 14px;
+  border-radius: 14px; background: var(--superficie); border: 1.5px solid var(--linea); cursor: pointer; }
+.formulario .placa-opcion > input[type="radio"] { width: 20px; height: 20px; min-height: 0; padding: 0; margin: 2px 0 0; border: 0; box-shadow: none; flex: none; accent-color: var(--principal); }
+.formulario .placa-opcion > span { flex: 1; min-width: 0; }
+.placa-opcion strong { display: block; }
+.placa-opcion small { display: block; color: var(--gris); font-size: 0.92rem; line-height: 1.4; margin-top: 2px; }
+.placa-opcion:has(input:checked) { border-color: var(--principal); }
+.placa-detalle { margin: -2px 0 4px 46px; }
+.placa-detalle .grupo__nota { margin: 0; }
+.placa-activada { font-weight: 600; margin: 0; }
+
+.banda-v2 { background: #ffe4c7; color: #14213d; padding: 8px 12px; text-align:center; font-size: .75rem; font-weight: 600; }

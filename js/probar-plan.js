@@ -1,0 +1,110 @@
+/*
+  probar-plan.js: «Prueba tu plan», dentro del recuadro «Tu plan» de Mi cuenta (solo con el plan listo).
+
+  Un simulacro de la tarjeta de emergencia (SQL 30, probar_plan): tus contactos reciben el aviso
+  en cadena como en una emergencia de verdad, con tu tiempo de espera, pero marcado como prueba.
+  Mientras dura, el recuadro de arriba (js/estoy-bien.js) la enseña en directo con
+  «Terminar la prueba». Al terminar, aquí sale el resultado: quién respondió y en cuánto tiempo.
+  Comprueba así que:
+    · tus contactos reciben los avisos
+    · saben cómo responder
+    · el escalado automático funciona (si alguien no responde, se avisa al siguiente)
+    · la emergencia se puede dar por terminada
+  Como mucho una prueba cada 7 días. Te lo recordamos si han pasado más de 6 meses.
+*/
+const DIAS_ENTRE_PRUEBAS = 7;
+const DIAS_RECORDAR_PRUEBA = 182;
+let ultimaPrueba = null;      // la última prueba (abierta o terminada), con su cadena
+
+function minutosEntre(a, b) { return Math.max(1, Math.round((new Date(b) - new Date(a)) / 60000)); }
+function diasDesde(fecha) { return Math.floor((Date.now() - new Date(fecha)) / 86400000); }
+
+async function cargarPruebas() {
+  if (!usuarioId) return;   // js/mi-cuenta.js
+  const { data, error } = await bd.from("avisos")
+    .select("id, creado_en, terminado_en, cadena_agotada_en, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en)")
+    .eq("propietario_id", usuarioId).eq("tipo", "accidente").eq("es_prueba", true)
+    .order("creado_en", { ascending: false }).limit(1);
+  if (error) return;   // sin la columna (SQL 30 aún sin aplicar) o sin conexión: no se enseña
+  ultimaPrueba = (data && data[0]) || null;
+  pintarProbarPlan();
+}
+
+// Para cada contacto avisado: qué hizo y cuánto tardó
+function resultadoDeContacto(p) {
+  if (p.respuesta === "me_encargo") return p.nombre + ": respondió en " + minutosEntre(p.avisado_en, p.respondido_en) + " min y se encargaría";
+  if (p.respuesta === "no_puedo") return p.nombre + ": respondió en " + minutosEntre(p.avisado_en, p.respondido_en) + " min que no podría";
+  return p.nombre + ": no respondió";
+}
+
+function pintarProbarPlan() {
+  const caja = document.getElementById("probar-plan");
+  caja.hidden = !planListo;   // js/plan.js
+  if (!planListo) return;
+  const estado = document.getElementById("probar-plan-estado");
+  const lista = document.getElementById("probar-plan-resultado");
+  const consejo = document.getElementById("probar-plan-consejo");
+  const boton = document.getElementById("probar-plan-boton");
+  lista.innerHTML = "";
+  lista.hidden = true;
+  consejo.hidden = true;
+  boton.disabled = false;
+  boton.className = "boton boton--secundario";
+
+  if (!ultimaPrueba) {
+    estado.textContent = "Comprueba que tus contactos reciben el aviso y saben qué hacer. Te recomendamos probarlo cada 6 meses.";
+    return;
+  }
+  if (!ultimaPrueba.terminado_en) {
+    estado.textContent = "Tienes una prueba en marcha: la ves arriba del todo.";
+    boton.disabled = true;
+    return;
+  }
+  const dias = diasDesde(ultimaPrueba.creado_en);
+  estado.textContent = dias === 0 ? "Tu última prueba fue hoy." : dias === 1 ? "Tu última prueba fue ayer." : "Tu última prueba fue hace " + dias + " días.";
+  const pasos = (ultimaPrueba.avisos_cadena || []).sort((a, b) => a.paso - b.paso);
+  pasos.forEach((p) => {
+    const li = document.createElement("li");
+    li.textContent = resultadoDeContacto(p);
+    li.className = p.respuesta === "me_encargo" ? "bien" : p.respuesta ? "" : "mal";
+    lista.append(li);
+  });
+  lista.hidden = !pasos.length;
+  const callados = pasos.filter((p) => !p.respuesta).map((p) => p.nombre);
+  const alguienSeEncarga = pasos.some((p) => p.respuesta === "me_encargo");
+  if (callados.length || !alguienSeEncarga) {
+    consejo.hidden = false;
+    consejo.textContent = callados.length
+      ? "Habla con " + callados.join(" y ") + " para que sepa qué hacer cuando le llegue un aviso, y comprueba que su email es correcto."
+      : "Nadie dijo que se encargaría. Habla con tus contactos o añade a alguien más.";
+  }
+  if (dias < DIAS_ENTRE_PRUEBAS) {
+    const proxima = new Date(new Date(ultimaPrueba.creado_en).getTime() + DIAS_ENTRE_PRUEBAS * 86400000);
+    boton.disabled = true;
+    estado.textContent += " Podrás repetirla el " + proxima.toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + ".";
+  } else if (dias >= DIAS_RECORDAR_PRUEBA) {
+    estado.textContent += " Toca volver a probarlo.";
+    boton.className = "boton";
+  }
+}
+
+document.getElementById("probar-plan-boton").addEventListener("click", () => {
+  document.getElementById("probar-plan-confirmar").hidden = false;
+  document.getElementById("probar-plan-boton").hidden = true;
+});
+document.getElementById("probar-plan-cancelar").addEventListener("click", () => {
+  document.getElementById("probar-plan-confirmar").hidden = true;
+  document.getElementById("probar-plan-boton").hidden = false;
+});
+document.getElementById("probar-plan-empezar").addEventListener("click", async (e) => {
+  const boton = e.currentTarget;
+  boton.disabled = true;
+  const { error } = await bd.rpc("probar_plan");
+  boton.disabled = false;
+  document.getElementById("probar-plan-confirmar").hidden = true;
+  document.getElementById("probar-plan-boton").hidden = false;
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  mostrarAviso(aviso, "Prueba en marcha. Ya estamos avisando a tu primer contacto.");
+  await Promise.all([cargarAlertaActiva(), cargarPruebas()]);   // js/estoy-bien.js
+  document.getElementById("alerta-activa").scrollIntoView({ behavior: "smooth", block: "start" });
+});

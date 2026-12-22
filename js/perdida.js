@@ -167,7 +167,7 @@ async function empezarBusqueda() {
     const { error } = await bd.auth.updateUser({ email }, { emailRedirectTo: location.origin + "/mi-cuenta.html" });
     if (error) {
       if (/already|registered|exists/i.test(error.message)) {
-        throw propio("Ese email ya tiene cuenta en AlertaPatas. Entra con él y pulsa «Se ha perdido» en la ficha de tu mascota.");
+        throw propio("Ese email ya tiene cuenta en AlertaPatas. Entra con él y pulsa «Activar modo búsqueda» en la ficha de tu mascota.");
       }
       throw error;
     }

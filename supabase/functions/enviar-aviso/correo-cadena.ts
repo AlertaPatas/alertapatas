@@ -10,6 +10,7 @@ import { COLOR, WEB, caja, emailHtml, enlace, fila, limpio } from "./plantilla.t
 export type AvisoCadena = {
   id: string; mensaje: string | null; lugar: string | null; telefono: string | null;
   latitud: number | null; longitud: number | null; creado_en: string;
+  es_prueba?: boolean;   // «Probar tu plan» (SQL 30)
 };
 
 function hora(fecha: string): string {
@@ -36,6 +37,7 @@ function filasDelAviso(aviso: AvisoCadena): string[] {
 
 // sinRespuesta = true cuando ya se avisó a todos uno a uno y nadie ha respondido
 export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string, espera: number, sinRespuesta: boolean) {
+  if (aviso.es_prueba) return pruebaContacto(aviso, dueno, token, espera, sinRespuesta);
   const url = WEB + "/alerta.html?c=" + token;
   const asunto = sinRespuesta
     ? "🚨 Nadie ha respondido todavía: " + dueno + " necesita ayuda con sus mascotas"
@@ -72,17 +74,64 @@ export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string,
   return { asunto: asunto.slice(0, 200), html, texto, notificacion };
 }
 
+// «Probar tu plan»: el mismo aviso, pero que se vea a la primera que es una prueba
+function pruebaContacto(aviso: AvisoCadena, dueno: string, token: string, espera: number, sinRespuesta: boolean) {
+  const url = WEB + "/alerta.html?c=" + token;
+  const asunto = (sinRespuesta ? "PRUEBA · Nadie ha respondido todavía a la prueba de " : "PRUEBA · ") +
+    (sinRespuesta ? dueno : dueno + " está probando su plan de emergencia");
+  const titulo = sinRespuesta ? "Nadie ha respondido todavía a la prueba" : dueno + " está probando su plan de emergencia";
+  const intro = "Esto es una prueba: no ha pasado nada. " + dueno +
+    " quiere comprobar que, si algún día le pasa algo, te llega el aviso y sabes qué hacer. " +
+    "Responde como lo harías de verdad: así sabrá si puede contar contigo.";
+  const html = emailHtml({
+    preencabezado: intro,
+    pegatina: "Prueba · No ha pasado nada",
+    colorPegatina: COLOR.amarillo,
+    titulo,
+    intro,
+    boton: { texto: "Responder a la prueba", url },
+    nota: sinRespuesta ? undefined
+      : "En una emergencia de verdad, si no respondes en " + espera + " minutos avisamos a otra persona. En la prueba también, para comprobar que funciona.",
+    pie: "Recibes este email porque eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas.",
+  });
+  const texto = [titulo, "", intro, "", "Responder a la prueba: " + url].join("\n");
+  const notificacion = {
+    titulo: "Prueba: " + dueno + " está probando su plan",
+    cuerpo: "No ha pasado nada. Toca para responder como lo harías de verdad.",
+    url: "/alerta.html?c=" + token,
+    etiqueta: "aviso-" + aviso.id,
+  };
+  return { asunto: asunto.slice(0, 200), html, texto, notificacion };
+}
+
 // evento: 'me_encargo' (quien = nombre del contacto) o 'estoy_bien' (lo ha pulsado el dueño)
-export function cierre(evento: "me_encargo" | "estoy_bien", avisoId: string, dueno: string, quien: string | null, paraPropietario: boolean) {
+// seEncargaba = true para el contacto que dijo «Me encargo yo» (recibe el «Estoy bien» con su propio texto)
+export function cierre(evento: "me_encargo" | "estoy_bien", avisoId: string, dueno: string, quien: string | null,
+  paraPropietario: boolean, seEncargaba = false, esPrueba = false) {
   let asunto: string, titulo: string, intro: string;
+  if (esPrueba) {
+    asunto = evento === "estoy_bien" ? "PRUEBA · " + dueno + " ha terminado la prueba de su plan" : "PRUEBA · " + quien + " ha respondido a la prueba";
+    titulo = evento === "estoy_bien" ? "Prueba terminada" : quien + " ha respondido";
+    intro = evento === "estoy_bien"
+      ? dueno + " ha terminado la prueba de su plan de emergencia. No hace falta que hagas nada. ¡Gracias por estar ahí!"
+      : quien + " ha dicho que se encargaría de las mascotas de " + dueno + ". Era una prueba: no hace falta que hagas nada.";
+    const html = emailHtml({
+      preencabezado: intro, pegatina: "Prueba · No ha pasado nada", colorPegatina: COLOR.amarillo, titulo, intro,
+      pie: "Recibes este email porque eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas.",
+    });
+    const notificacion = { titulo: "Prueba: " + titulo, cuerpo: intro, url: "/", etiqueta: "aviso-" + avisoId };
+    return { asunto: asunto.slice(0, 200), html, texto: [titulo, "", intro].join("\n"), notificacion };
+  }
   if (evento === "estoy_bien") {
     asunto = "💚 " + dueno + " está bien";
     titulo = dueno + " está bien";
-    intro = dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!";
+    intro = seEncargaba
+      ? dueno + " nos ha confirmado que está bien y la emergencia ha terminado. Poneos de acuerdo para que sus mascotas vuelvan a casa. ¡Gracias por encargarte!"
+      : dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!";
   } else if (paraPropietario) {
     asunto = "💚 " + quien + " se encarga de tus mascotas";
     titulo = quien + " se encarga de tus mascotas";
-    intro = quien + " ha respondido a la alerta de tu tarjeta de emergencia y se encarga de tus mascotas. Cuando puedas, pulsa «Estoy bien» en tu cuenta.";
+    intro = quien + " ha respondido a la alerta de tu tarjeta de emergencia y se encarga de tus mascotas. La alerta sigue abierta en tu cuenta: cuando puedas, pulsa «Estoy bien, yo me ocupo» para cerrarla y avisaremos a " + quien + ".";
   } else {
     asunto = "💚 " + quien + " se encarga de las mascotas de " + dueno;
     titulo = quien + " se encarga";

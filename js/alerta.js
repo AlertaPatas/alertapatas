@@ -33,7 +33,7 @@ function pintarDatos() {
     const dd = crearEn(dl, "dd", "");
     if (valor instanceof Node) dd.append(valor); else dd.textContent = valor;
   };
-  fila("Qué ha pasado", alerta.mensaje);
+  if (!alerta.es_prueba) fila("Qué ha pasado", alerta.mensaje);   // en una prueba ya lo dice la cabecera
   fila("Dónde está", alerta.lugar);
   if (alerta.telefono) {
     const a = document.createElement("a");
@@ -73,17 +73,48 @@ function pintarCuidados() {
   });
 }
 
+// «Probar tu plan» (SQL 30): la misma página, pero que se vea a la primera que no ha pasado nada
+function pintarPrueba() {
+  const dueno = alerta.propietario || "Esta persona";
+  const terminada = !!alerta.terminado_en;
+  const resuelta = !!alerta.resuelto_en;
+  document.querySelector(".alerta-cabecera").classList.add("alerta-cabecera--prueba");
+  document.querySelector(".emergencia").hidden = true;
+  document.getElementById("alerta-etiqueta").textContent = "Prueba · No ha pasado nada";
+  document.getElementById("alerta-titulo").textContent = alerta.respuesta === "me_encargo" ? "Gracias, " + alerta.contacto
+    : terminada ? "Prueba terminada"
+    : dueno + " está probando su plan de emergencia";
+  document.getElementById("alerta-intro").textContent = alerta.respuesta === "me_encargo"
+    ? dueno + " ya sabe que puede contar contigo. En una emergencia de verdad, aquí tendrías todo lo que necesitan sus mascotas."
+    : terminada || resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
+    : "Esto es una prueba. " + dueno + " quiere comprobar que, si algún día le pasa algo, te llega el aviso y sabes qué hacer. Responde como lo harías de verdad.";
+  const puedeResponder = !resuelta && !terminada && !alerta.respuesta;
+  document.getElementById("responder").hidden = !puedeResponder;
+  document.getElementById("responder-pregunta").textContent = "Si fuera de verdad, ¿podrías encargarte de sus mascotas?";
+  const estado = document.getElementById("estado-alerta");
+  estado.hidden = alerta.respuesta !== "no_puedo";
+  if (alerta.respuesta === "no_puedo") estado.textContent = "Has dicho que no podrías. Como en una emergencia de verdad, avisamos a otra persona.";
+  document.getElementById("invitar-cuenta").hidden = puedeResponder;
+}
+
 function pintarEstado() {
+  if (alerta.es_prueba) return pintarPrueba();
   const dueno = alerta.propietario || "Esta persona";
   const resuelta = !!alerta.resuelto_en;
-  const porDueno = alerta.resuelto_por === "propietario";
+  // SQL 29: la dueña puede decir «Estoy bien» después de que alguien se encargue
+  const porDueno = !!alerta.terminado_en || alerta.resuelto_por === "propietario";
   const yoMeEncargo = alerta.respuesta === "me_encargo";
-  document.getElementById("alerta-titulo").textContent = yoMeEncargo ? "Gracias, " + alerta.contacto
-    : resuelta ? (porDueno ? dueno + " está bien" : alerta.resuelto_por + " se encarga")
+  document.getElementById("alerta-titulo").textContent = porDueno ? dueno + " está bien"
+    : yoMeEncargo ? "Gracias, " + alerta.contacto
+    : resuelta ? alerta.resuelto_por + " se encarga"
     : dueno + " necesita tu ayuda";
   document.getElementById("alerta-etiqueta").textContent = resuelta || yoMeEncargo ? "Todo en orden" : "Alerta urgente";
   document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta", resuelta || yoMeEncargo);
-  document.getElementById("alerta-intro").textContent = yoMeEncargo
+  document.getElementById("alerta-intro").textContent = porDueno && yoMeEncargo
+    ? dueno + " nos ha confirmado que está bien y la emergencia ha terminado. Poneos de acuerdo para que sus mascotas vuelvan a casa. ¡Gracias por encargarte!"
+    : porDueno
+    ? dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
+    : yoMeEncargo
     ? "Te encargas de sus mascotas. Hemos avisado a " + dueno + " y a sus otros contactos. Abajo tienes todo lo que necesitan."
     : resuelta
     ? "Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"

@@ -15,19 +15,20 @@
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
   <link rel="stylesheet" href="estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
-  <link rel="manifest" href="/manifest.webmanifest?v=3">
-  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <link rel="manifest" href="/manifest.webmanifest?v=5">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
 </head>
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
     </div>
   </header>
 
@@ -47,7 +48,7 @@
       <p>Tu consentimiento, que das al marcar la casilla del formulario. Puedes retirarlo cuando quieras.</p>
 
       <h2>Cuánto tiempo los guardamos</h2>
-      <p>Hasta que la Colección AlertaPatas esté a la venta o hasta que nos pidas borrarlos.</p>
+      <p>Hasta que la Colección AlertaPatas esté a la venta o hasta que nos pidas eliminarlos.</p>
 
       <h2>Con quién los compartimos</h2>
       <p>Con nadie. El formulario se guarda en Supabase, en servidores de la Unión Europea (Frankfurt), que actúa como encargado del tratamiento.</p>
@@ -62,7 +63,7 @@
         de AlertaPatas. La base legal es el contrato que aceptas al registrarte.</p>
       <p>Estos datos se guardan en Supabase, en servidores de la Unión Europea (Frankfurt),
         que actúa como encargado del tratamiento. Los guardamos mientras tengas la cuenta.
-        Puedes borrarla en cualquier momento desde «Mi cuenta» y se borrará todo.</p>
+        Puedes eliminarla en cualquier momento desde «Mi cuenta» y se eliminará todo.</p>
       <p>Si entras con Google, Google solo nos pasa tu nombre y tu email. No recibimos tu contraseña
         ni ningún otro dato de tu cuenta de Google.</p>
       <p>Al lado de cada dato de la ficha de tu mascota eliges quién lo ve: todo el mundo
@@ -73,14 +74,14 @@
       <p>Si añades a un contacto de confianza, guardamos su nombre y, si los das, su relación
         contigo, su email y su teléfono. Solo tú los ves. Antes de añadirla, asegúrate de que
         está de acuerdo. Esa persona solo podrá ver las fichas de tus mascotas cuando acepte la
-        invitación con su propia cuenta, y puede dejar de serlo cuando quiera. Tú puedes quitarla
+        invitación con su propia cuenta, y puede dejar de serlo cuando quiera. Tú puedes eliminarla
         en cualquier momento.</p>
 
       <h2>Modo búsqueda y Comunidad AlertaPatas</h2>
       <p>Si pones a una mascota en modo búsqueda y marcas dónde se vio por última vez, guardamos
         ese punto. Ni en la página de su placa ni en las alertas a la Comunidad enseñamos el punto
         exacto: solo una zona aproximada (el punto movido al azar unos cientos de metros y un círculo
-        de unos 500 m). Cuando quitas el modo búsqueda, ese punto se borra.</p>
+        de unos 500 m). Cuando desactivas el modo búsqueda, ese punto se elimina.</p>
       <p>Si te unes a la Comunidad AlertaPatas, guardamos tus zonas (nombre, punto en el mapa y
         radio), cómo quieres recibir las alertas y cuántas como máximo al día y, si lo rellenas,
         tu perfil de miembro (foto, sobre ti, cuándo y dónde paseas y tus mascotas). Tus zonas
@@ -88,7 +89,7 @@
         hemos avisado de cada búsqueda, para no repetir alertas y respetar tu máximo diario.</p>
       <p>Si activas las notificaciones en el móvil (para tus alertas o las de la Comunidad), guardamos
         la dirección que nos da tu navegador para poder enviártelas. No incluye tu número ni tu ubicación.</p>
-      <p>La base legal es tu consentimiento. Puedes dejar la Comunidad, borrar tus zonas o
+      <p>La base legal es tu consentimiento. Puedes dejar la Comunidad, eliminar tus zonas o
         desactivar las notificaciones cuando quieras desde «Mi cuenta».</p>
 
       <h2>Si encuentras una mascota o usas una tarjeta AlertaPatas</h2>
@@ -96,10 +97,10 @@
         (mensaje, lugar y, si quieres, tu teléfono) y, solo si das permiso en tu móvil, tu ubicación.
         Lo usamos únicamente para pasárselo al propietario de la mascota o a sus contactos de confianza.
         La base legal es tu consentimiento, que das al pulsar «Enviar alerta»
-        (o el botón de aviso de la placa). El propietario puede borrar las alertas cuando quiera.</p>
+        (o el botón de aviso de la placa). El propietario puede eliminar las alertas cuando quiera.</p>
 
       <h2>Tus derechos</h2>
-      <p>Puedes pedir ver, corregir o borrar tus datos escribiendo a
+      <p>Puedes pedir ver, corregir o eliminar tus datos escribiendo a
         <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a>. Si crees que no los
         tratamos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
 

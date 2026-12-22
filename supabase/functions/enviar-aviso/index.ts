@@ -1,3 +1,7 @@
+// V2: do not deploy against the production project or enable delivery by accident.
+if (Deno.env.get("SUPABASE_URL") !== "https://cvuveafeczdcgclzkqoy.supabase.co") {
+  throw new Error("Proyecto V2 incorrecto");
+}
 // enviar-aviso: manda por email (con Resend) y como notificación al móvil (web push)
 // cada aviso nuevo de una placa o una tarjeta.
 //
@@ -11,7 +15,8 @@
 // a la vez. La base de datos llama además con:
 //   { "cadena_id": "..." }                     → avisar a UN contacto (le toca en la cadena)
 //   { "aviso_id": "...", "evento": "sin_respuesta" } → nadie respondió: avisar a todos otra vez
-//   { "aviso_id": "...", "evento": "me_encargo" | "estoy_bien" } → la alerta está resuelta
+//   { "aviso_id": "...", "evento": "me_encargo" } → alguien se encarga (se deja de avisar a más)
+//   { "aviso_id": "...", "evento": "estoy_bien" } → la emergencia ha terminado (SQL 29)
 // Cada uno también se envía una sola vez (enviado_en, agotada_enviado_en, cierre_enviado_en).
 //
 // Secretos (en Supabase → Edge Functions → Secrets):
@@ -128,11 +133,13 @@ async function avisarPasoDeCadena(cadenaId: string) {
 
 // ---------- Cadena: nadie respondió, o la alerta se ha resuelto ----------
 async function avisarEvento(avisoId: string, evento: string) {
-  const marca = evento === "sin_respuesta" ? "agotada_enviado_en" : "cierre_enviado_en";
+  // «Estoy bien» tiene su propia marca (SQL 29): puede llegar después de que alguien se encargue
+  const marca = evento === "sin_respuesta" ? "agotada_enviado_en"
+    : evento === "estoy_bien" ? "fin_enviado_en" : "cierre_enviado_en";
   let consulta = bd.from("avisos").update({ [marca]: new Date().toISOString() })
     .eq("id", avisoId).eq("tipo", "accidente").is(marca, null);
-  consulta = evento === "sin_respuesta"
-    ? consulta.gt("cadena_agotada_en", hace10min())
+  consulta = evento === "sin_respuesta" ? consulta.gt("cadena_agotada_en", hace10min())
+    : evento === "estoy_bien" ? consulta.gt("terminado_en", hace10min())
     : consulta.gt("resuelto_en", hace10min());
   const { data: aviso } = await consulta.select("*").maybeSingle();
   if (!aviso) return new Response("Nada que enviar", { status: 200 });
@@ -154,11 +161,12 @@ async function avisarEvento(avisoId: string, evento: string) {
     const email = (await emailDeUsuario(pc.usuario_id)) || pc.email;
     const t = evento === "sin_respuesta"
       ? alertaContacto(aviso, nombreDueno, p.token, dueno?.espera_cadena_min ?? 15, true)
-      : cierre(evento as "me_encargo" | "estoy_bien", aviso.id, nombreDueno, aviso.resuelto_por, false);
+      : cierre(evento as "me_encargo" | "estoy_bien", aviso.id, nombreDueno, aviso.resuelto_por, false,
+        p.respuesta === "me_encargo", aviso.es_prueba);
     envios.push({ email, usuarioId: pc.usuario_id, ...t });
   }
   // El dueño se entera de quién se encarga (si lo pulsó él, «Estoy bien», no hace falta)
-  if (evento === "me_encargo") {
+  if (evento === "me_encargo" && !aviso.es_prueba) {   // en una prueba lo ve en directo en «Tu plan»
     const t = cierre("me_encargo", aviso.id, nombreDueno, aviso.resuelto_por, true);
     envios.push({ email: await emailDeUsuario(aviso.propietario_id), usuarioId: aviso.propietario_id, ...t });
   }
@@ -172,6 +180,9 @@ async function avisarEvento(avisoId: string, evento: string) {
 }
 
 Deno.serve(async (req) => {
+  return new Response("V2: transporte de avisos deshabilitado hasta configurar destinatarios de prueba", { status: 503 });
+  // El flujo real se activará tras verificar los canales independientes.
+
   if (req.method !== "POST") return new Response("Solo POST", { status: 405 });
   let cuerpo: { aviso_id?: string; cadena_id?: string; evento?: string } = {};
   try { cuerpo = await req.json(); } catch { /* cuerpo vacío o mal formado */ }
@@ -187,13 +198,16 @@ Deno.serve(async (req) => {
   const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min())
-    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa", "perdida"])
+    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa", "perdida", "en_casa", "busqueda_quitada"])
     .select("*").maybeSingle();
   if (error) {
     console.error("No se pudo leer el aviso:", error.message);
     return new Response("Error al leer el aviso", { status: 500 });
   }
   if (!aviso) return new Response("Nada que enviar", { status: 200 });
+  // «Probar tu plan» (SQL 30): la prueba la empieza la dueña, así que a ella no se le avisa.
+  // A sus contactos les llega por el aviso en cadena, marcada como prueba.
+  if (aviso.es_prueba) return new Response("Prueba: sin aviso a la dueña", { status: 200 });
 
   // 2. Datos para el email
   const [{ data: propietario }, { data: mascota }] = await Promise.all([
@@ -210,6 +224,8 @@ Deno.serve(async (req) => {
   //    "Ya no puedo cuidar de…" (confianza_baja) es solo para el propietario.
   //    «Se ha perdido» (perdida, SQL 25): a los contactos de esa mascota y a los demás
   //    propietarios, nunca a quien acaba de activarlo (creado_por).
+  //    «Ya está en casa» / «Ya no se busca» (en_casa, busqueda_quitada, SQL 33): a las mismas
+  //    personas que recibieron «perdida», nunca a quien lo ha desactivado.
   const destinatarios: Destinatario[] = [
     { email: await emailDeUsuario(aviso.propietario_id), usuarioId: aviso.propietario_id, paraPropietario: true },
   ];
@@ -235,7 +251,8 @@ Deno.serve(async (req) => {
     }
   }
 
-  if ((aviso.tipo === "encontrada" && mascota?.modo_perdida) || aviso.tipo === "perdida") {
+  const finBusqueda = aviso.tipo === "en_casa" || aviso.tipo === "busqueda_quitada";
+  if ((aviso.tipo === "encontrada" && mascota?.modo_perdida) || aviso.tipo === "perdida" || finBusqueda) {
     let consulta = bd.from("personas_confianza")
       .select("email, usuario_id, confianza_mascotas!inner(mascota_id)")
       .eq("propietario_id", aviso.propietario_id).eq("estado", "aceptada");
@@ -250,7 +267,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  if (aviso.tipo === "perdida" && aviso.creado_por) {
+  if ((aviso.tipo === "perdida" || finBusqueda) && aviso.creado_por) {
     const quien = destinatarios.findIndex((d) => d.usuarioId === aviso.creado_por);
     if (quien >= 0) destinatarios.splice(quien, 1);
   }

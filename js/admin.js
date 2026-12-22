@@ -21,7 +21,8 @@ const GRAFICAS = [
   { titulo: "Mascotas que volvieron a casa", tipo: "busqueda_resultado", detalle: "volvio" },
   { titulo: "Alertas enviadas a la Comunidad", tipo: "alerta_comunidad" },
   { titulo: "Miembros nuevos de la Comunidad", tipo: "miembro_nuevo" },
-  { titulo: "Avisos de accidente (tarjeta)", tipo: "aviso_accidente" },
+  { titulo: "Alertas de la tarjeta de emergencia", tipo: "aviso_accidente" },
+  { titulo: "Pruebas del plan («Probar tu plan»)", tipo: "prueba_plan" },
   { titulo: "Contactos de confianza que aceptan", tipo: "invitacion_aceptada" },
 ];
 
@@ -63,7 +64,7 @@ function pintarResumen(r) {
     ["Han vuelto a casa", n(r.volvieron),
       terminadas ? "De " + n(terminadas) + " búsquedas respondidas" +
         (r.horas_mediana != null ? " · mitad en menos de " + n(r.horas_mediana) + " h" : "")
-      : "Se cuenta desde hoy, al quitar el modo búsqueda"],
+      : "Se cuenta desde hoy, al desactivar el modo búsqueda"],
     ["Contactos de confianza", n(r.confianza_aceptadas), n(r.confianza_pendientes) + " invitaciones sin aceptar"],
     ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta Patas en buenas manos"],
     ["Comunidad AlertaPatas", n(r.miembros), n(r.miembros_sin_mascota) + " miembros sin mascota"],
@@ -276,7 +277,19 @@ const formAjustes = document.getElementById("form-ajustes");
 document.addEventListener("DOMContentLoaded", () => vigilarCambios(
   () => !!formAjustes.querySelector("[data-guardar]:not(:disabled)"),
   () => formAjustes.querySelectorAll("[data-guardar]:not(:disabled)").forEach((b) => b.click())));
-const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Comunidad AlertaPatas", "Placa y tarjeta"];
+// Orden de los grupos (de lo que más se toca a lo que menos) y una frase que explica cada uno
+const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Invitaciones", "Ficha completa", "Fichas de mascotas",
+  "Placa y tarjeta", "Comunidad AlertaPatas"];
+const INTRO_GRUPOS = {
+  "Suscripción": "Precio y prueba gratis.",
+  "Gratis y suscripción": "Lo que tiene cada cuenta según su plan.",
+  "Invitaciones": "El premio por invitar a alguien.",
+  "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Tu plan» cuente como hecho. " +
+    "En la ficha salen marcados como «Necesario». Nunca impiden guardarla.",
+  "Fichas de mascotas": "Límites de cada ficha.",
+  "Placa y tarjeta": "Frenos contra abusos al escanear.",
+  "Comunidad AlertaPatas": "Zonas y alertas de los miembros.",
+};
 
 async function cargarAjustes() {
   const { data, error } = await bd.from("ajustes").select("*").order("orden");
@@ -289,7 +302,14 @@ async function cargarAjustes() {
     const fieldset = document.createElement("fieldset");
     fieldset.className = "grupo";
     const legend = document.createElement("legend"); legend.textContent = grupo;
-    fieldset.append(legend, ...grupos[grupo].map(filaAjuste));
+    fieldset.append(legend);
+    if (INTRO_GRUPOS[grupo]) {
+      const intro = document.createElement("p");
+      intro.className = "grupo__nota nota-visible";
+      intro.textContent = INTRO_GRUPOS[grupo];
+      fieldset.append(intro);
+    }
+    fieldset.append(...grupos[grupo].map(filaAjuste));
     return fieldset;
   }));
 }
@@ -298,22 +318,36 @@ async function cargarAjustes() {
 const conDecimales = (a, v) => Number(v).toLocaleString("es-ES",
   { minimumFractionDigits: a.decimales || 0, maximumFractionDigits: a.decimales || 0 });
 
+// Los ajustes de 0 a 1 sin decimales son un «Sí / No»: se enseñan como interruptor
+const esSiNo = (a) => Number(a.minimo) === 0 && Number(a.maximo) === 1 && !a.decimales;
+
 function casilla(a, id, valor, titulo) {
   const caja = document.createElement("label");
   caja.className = "admin-ajuste__casilla";
   const texto = document.createElement("span"); texto.textContent = titulo;
   const entrada = document.createElement("input");
-  entrada.type = "number";
   entrada.id = id;
+  if (esSiNo(a)) {
+    entrada.type = "checkbox";
+    entrada.className = "admin-si-no";
+    entrada.checked = Number(valor) === 1;
+    caja.classList.add("admin-ajuste__casilla--si-no");
+    entrada.setAttribute("aria-label", a.nombre + (titulo === "Sí" ? "" : " · " + titulo));
+    // Con un solo interruptor sobra la palabra «Sí»; con dos se dice cuál es cuál
+    caja.append(...(titulo === "Sí" ? [] : [texto]), entrada);
+    return { caja, entrada, leer: () => (entrada.checked ? 1 : 0), poner: (v) => (entrada.checked = Number(v) === 1) };
+  }
+  entrada.type = "number";
   entrada.min = a.minimo; entrada.max = a.maximo;
   entrada.step = a.decimales ? 1 / 10 ** a.decimales : 1;
   entrada.value = Number(valor).toFixed(a.decimales || 0);
   caja.append(texto, entrada);
-  return { caja, entrada };
+  return { caja, entrada, leer: () => Number(entrada.value), poner: (v) => (entrada.value = Number(v).toFixed(a.decimales || 0)) };
 }
 
 function filaAjuste(a) {
   const doble = a.valor_gratis !== null && a.valor_gratis !== undefined;
+  const siNo = esSiNo(a);
   const fila = document.createElement("div");
   fila.className = "admin-ajuste";
   const texto = document.createElement("div");
@@ -326,26 +360,31 @@ function filaAjuste(a) {
     marca.textContent = "Se aplicará con la suscripción";
     etiqueta.append(" ", marca);
   }
-  const nota = document.createElement("p");
-  nota.className = "grupo__nota";
-  nota.textContent = a.explicacion + " (entre " + conDecimales(a, a.minimo) + " y " + conDecimales(a, a.maximo) + ")";
-  texto.append(etiqueta, nota);
+  texto.append(etiqueta);
+  const explicacion = (a.explicacion || "") + (siNo ? "" : " (entre " + conDecimales(a, a.minimo) + " y " + conDecimales(a, a.maximo) + ")");
+  if (explicacion.trim()) {
+    const nota = document.createElement("p");
+    nota.className = "grupo__nota";
+    nota.textContent = explicacion.trim();
+    texto.append(nota);
+  }
 
   const gratis = doble ? casilla(a, "ajuste-" + a.clave + "-gratis", a.valor_gratis, "Gratis") : null;
-  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Con suscripción" : "Para todos");
+  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Con suscripción" : siNo ? "Sí" : "Para todos");
   const guardar = document.createElement("button");
   guardar.type = "button";
   guardar.className = "boton boton--pequeno";
   guardar.textContent = "Guardar";
   guardar.disabled = true;
   guardar.dataset.guardar = "";   // para saber si hay cambios sin guardar (abajo)
-  const cambiado = () => Number(general.entrada.value) !== Number(a.valor) ||
-    (doble && Number(gratis.entrada.value) !== Number(a.valor_gratis));
-  [general, gratis].forEach((c) => c && c.entrada.addEventListener("input", () => (guardar.disabled = !cambiado())));
+  const cambiado = () => general.leer() !== Number(a.valor) ||
+    (doble && gratis.leer() !== Number(a.valor_gratis));
+  [general, gratis].forEach((c) => c && ["input", "change"].forEach((ev) =>
+    c.entrada.addEventListener(ev, () => (guardar.disabled = !cambiado()))));
 
   guardar.addEventListener("click", async () => {
-    const valor = Number(general.entrada.value);
-    const valorGratis = doble ? Number(gratis.entrada.value) : null;
+    const valor = general.leer();
+    const valorGratis = doble ? gratis.leer() : null;
     const fuera = (v) => !Number.isFinite(v) || v < a.minimo || v > a.maximo;
     if (fuera(valor) || (doble && fuera(valorGratis))) {
       return mostrarAviso(aviso, "«" + a.nombre + "» tiene que estar entre " +
@@ -359,11 +398,11 @@ function filaAjuste(a) {
     }
     const redondear = (v) => Math.round(v * 10 ** (a.decimales || 0)) / 10 ** (a.decimales || 0);
     a.valor = redondear(valor);
-    general.entrada.value = a.valor.toFixed(a.decimales || 0);
-    if (doble) { a.valor_gratis = redondear(valorGratis); gratis.entrada.value = a.valor_gratis.toFixed(a.decimales || 0); }
+    general.poner(a.valor);
+    if (doble) { a.valor_gratis = redondear(valorGratis); gratis.poner(a.valor_gratis); }
+    const decir = (v) => (siNo ? (v === 1 ? "sí" : "no") : conDecimales(a, v));
     mostrarAviso(aviso, "Guardado: «" + a.nombre + "» ahora es " +
-      (doble ? conDecimales(a, a.valor_gratis) + " gratis y " + conDecimales(a, a.valor) + " con suscripción."
-             : conDecimales(a, a.valor) + "."));
+      (doble ? decir(a.valor_gratis) + " gratis y " + decir(a.valor) + " con suscripción." : decir(a.valor) + "."));
   });
 
   const controles = document.createElement("div");
@@ -443,7 +482,7 @@ document.getElementById("form-codigos").addEventListener("submit", async (e) => 
   boton.disabled = false;
   if (error) return mostrarAviso(avisoCodigos, traducirError(error), "error");
   const filas = [["codigo", "producto", "lote", "direccion_qr"]].concat(
-    data.map((c) => [c, tipo, lote, "https://alertapatas.es/" + RUTA_QR[tipo] + "/" + c]));
+    data.map((c) => [c, tipo, lote, AP_CONFIG.web + "/" + RUTA_QR[tipo] + "/" + c]));
   const csv = filas.map((fila) => fila.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n");
   const enlace = document.createElement("a");
   enlace.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));

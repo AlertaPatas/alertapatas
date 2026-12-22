@@ -134,7 +134,7 @@ security definer set search_path = ''
 as $$
 begin
   perform net.http_post(
-    url := 'https://upioadobazfwtvhiyegp.supabase.co/functions/v1/enviar-aviso',
+    url := 'https://cvuveafeczdcgclzkqoy.supabase.co/functions/v1/enviar-aviso',
     body := p_cuerpo,
     headers := jsonb_build_object('Content-Type', 'application/json'),
     timeout_milliseconds := 10000

@@ -16,7 +16,7 @@
 */
 
 // Clave PÚBLICA de las notificaciones (es normal que esté aquí; la privada está en Supabase)
-const VAPID_PUBLICA = "BMdmCesl7KsZ8dgPXNFZZmV80wPMuzJfichYqeOtemgQyRIIc-MD4rC7Hd5FiRHm1hILyme2ZNSkds7wQPKfqFM";
+const VAPID_PUBLICA = AP_CONFIG.vapid;
 const CENTRO_ESPANA = [40.4168, -3.7038];
 let MAX_ZONAS = 5;          // se cambia desde el panel de administración (tabla "ajustes")
 let RADIO_MAX_KM = 20;
@@ -184,7 +184,7 @@ function pintarZonas() {
     const quitar = document.createElement("button");
     quitar.type = "button";
     quitar.className = "enlace enlace--peligro";
-    quitar.textContent = "Quitar esta zona";
+    quitar.textContent = "Eliminar esta zona";
     quitar.addEventListener("click", () => {
       if (zona.id) zonasABorrar.push(zona.id);
       quitarDelMapa(zona);
@@ -296,7 +296,7 @@ formComunidad.activo.addEventListener("change", async () => {
       if (r.error) return mostrarAviso(aviso, traducirError(r.error), "error");
     }
     mostrarAviso(aviso, respuesta.borrarZonas
-      ? "Has dejado la Comunidad AlertaPatas y hemos borrado tus zonas. ¡Gracias por tu ayuda! Puedes volver cuando quieras."
+      ? "Has dejado la Comunidad AlertaPatas y hemos eliminado tus zonas. ¡Gracias por tu ayuda! Puedes volver cuando quieras."
       : "Has dejado la Comunidad AlertaPatas. ¡Gracias por tu ayuda! Puedes volver cuando quieras.");
     cargarComunidad();
   }

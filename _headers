@@ -2,3 +2,6 @@
 # La ficha de contacto: así el móvil la abre como contacto (iPhone muestra «Crear contacto nuevo")
 /alertapatas.vcf
   Content-Type: text/vcard; charset=utf-8
+
+/*
+  X-Robots-Tag: noindex, nofollow

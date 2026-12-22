@@ -11,7 +11,7 @@ let ficha = null;
 const NOMBRES_DATOS = {
   sexo: "Sexo", raza: "Raza", fecha_nacimiento: "Fecha de nacimiento", senas: "Cómo reconocerme",
   alergias: "Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
-  dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación",
+  dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
 };
 const SEXOS = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 

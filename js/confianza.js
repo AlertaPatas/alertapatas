@@ -62,6 +62,7 @@ async function cargarPersonas() {
     .eq("propietario_id", usuarioId)
     .order("orden").order("creado_en");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  planDatos.contactos = true;
   personas = data;
   pintarPersonas();
 }
@@ -69,7 +70,7 @@ async function cargarPersonas() {
 function pintarPersonas() {
   const lista = document.getElementById("lista-personas");
   lista.innerHTML = "";
-  document.getElementById("sin-personas").hidden = personas.length > 0;
+  document.getElementById("sin-personas").hidden = !planDatos.contactos || personas.length > 0;
 
   personas.forEach((p) => {
     const tarjeta = crear("article", "persona");
@@ -82,8 +83,8 @@ function pintarPersonas() {
     const detalle = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
     if (detalle) texto.append(crear("p", "", detalle));
     const estado = p.estado === "aceptada"
-      ? crear("span", "estado estado--ok", "Aceptada")
-      : crear("span", "estado", "⏳ Pendiente");
+      ? crear("span", "estado estado--ok", "Invitación aceptada")
+      : crear("span", "estado", "Invitación pendiente");
     cabecera.append(texto, estado);
     tarjeta.append(cabecera);
 
@@ -99,34 +100,7 @@ function pintarPersonas() {
 
     const acciones = crear("div", "persona__acciones");
     if (p.estado === "pendiente") {
-      // Botones para mandar la invitación
-      const whatsapp = crear("a", "boton boton--pequeno boton--whatsapp", "Enviar por WhatsApp");
-      // Abre el chat con su número y el mensaje ya escrito: solo hay que pulsar enviar
-      whatsapp.href = "https://wa.me/" + telefonoParaWhatsApp(p.telefono) +
-        "?text=" + encodeURIComponent(textoInvitacion(p));
-      whatsapp.target = "_blank";
-      whatsapp.rel = "noopener";
-      acciones.append(whatsapp);
-
-      if (p.email) {
-        const email = crear("a", "boton boton--pequeno boton--secundario", "Enviar por email");
-        email.href = "mailto:" + encodeURIComponent(p.email) +
-          "?subject=" + encodeURIComponent("Te he elegido como contacto de confianza en AlertaPatas") +
-          "&body=" + encodeURIComponent(textoInvitacion(p));
-        acciones.append(email);
-      }
-
-      const copiar = crear("button", "boton boton--pequeno boton--secundario", "Copiar enlace");
-      copiar.type = "button";
-      copiar.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(enlaceInvitacion(p));
-          copiar.textContent = "¡Copiado!";
-        } catch {
-          prompt("Copia este enlace:", enlaceInvitacion(p));
-        }
-      });
-      acciones.append(copiar);
+      acciones.append(...botonesInvitar(p));
     }
 
     // Orden del aviso en cadena: subir o bajar en la lista
@@ -151,10 +125,10 @@ function pintarPersonas() {
     editar.addEventListener("click", () => editarPersona(p, tarjeta));
     acciones.append(editar);
 
-    const quitar = crear("button", "enlace enlace--peligro", "Quitar");
+    const quitar = crear("button", "enlace enlace--peligro", "Eliminar contacto");
     quitar.type = "button";
     quitar.addEventListener("click", async () => {
-      if (!confirm("¿Quitar a " + p.nombre + " de tus contactos de confianza? Dejará de ver tus mascotas.")) return;
+      if (!confirm("¿Eliminar a " + p.nombre + " de tus contactos de confianza? Dejará de ver tus mascotas y eliminaremos sus datos.")) return;
       const { error } = await bd.from("personas_confianza").delete().eq("id", p.id);
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       mostrarAviso(aviso, p.nombre + " ya no es contacto de confianza.");
@@ -174,7 +148,7 @@ async function cambiarMascotaDePersona(p, m, casilla) {
   if (!casilla.checked && suyas.length === 1 && suyas[0] === m.id) {
     casilla.checked = true;
     return mostrarAviso(aviso, p.nombre + " tiene que cuidar al menos de una mascota. " +
-      "Si ya no quieres que sea tu contacto de confianza, pulsa «Quitar».", "error");
+      "Si ya no quieres que sea tu contacto de confianza, pulsa «Eliminar contacto».", "error");
   }
   casilla.disabled = true;
   const { error } = casilla.checked
@@ -188,6 +162,7 @@ async function cambiarMascotaDePersona(p, m, casilla) {
   p.confianza_mascotas = casilla.checked
     ? [...(p.confianza_mascotas || []), { mascota_id: m.id }]
     : p.confianza_mascotas.filter((c) => c.mascota_id !== m.id);
+  actualizarPlan();
   mostrarAviso(aviso, casilla.checked
     ? p.nombre + " ahora también cuida de " + m.nombre + ""
     : p.nombre + " ya no cuida de " + m.nombre + ".");
@@ -232,6 +207,37 @@ formPersona.addEventListener("submit", async (e) => {
   cargarPersonas();
 });
 
+// Botones para mandar la invitación (en «Quién cuida» y en la ventana de la ficha)
+function botonesInvitar(p) {
+  const botones = [];
+  // Abre el chat con su número y el mensaje ya escrito: solo hay que pulsar enviar
+  const whatsapp = crear("a", "boton boton--pequeno boton--whatsapp", "Enviar por WhatsApp");
+  whatsapp.href = "https://wa.me/" + telefonoParaWhatsApp(p.telefono) +
+    "?text=" + encodeURIComponent(textoInvitacion(p));
+  whatsapp.target = "_blank";
+  whatsapp.rel = "noopener";
+  botones.push(whatsapp);
+  if (p.email) {
+    const email = crear("a", "boton boton--pequeno boton--secundario", "Enviar por email");
+    email.href = "mailto:" + encodeURIComponent(p.email) +
+      "?subject=" + encodeURIComponent("Te he elegido como contacto de confianza en AlertaPatas") +
+      "&body=" + encodeURIComponent(textoInvitacion(p));
+    botones.push(email);
+  }
+  const copiar = crear("button", "boton boton--pequeno boton--secundario", "Copiar enlace");
+  copiar.type = "button";
+  copiar.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(enlaceInvitacion(p));
+      copiar.textContent = "¡Copiado!";
+    } catch {
+      prompt("Copia este enlace:", enlaceInvitacion(p));
+    }
+  });
+  botones.push(copiar);
+  return botones;
+}
+
 // ---------- 2. MASCOTAS QUE TE CONFÍAN ----------
 async function cargarCuidadas() {
   // En qué familias eres contacto de confianza (para poder dejar de cuidar)
@@ -245,6 +251,7 @@ async function cargarCuidadas() {
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   // Las que compartes como propietario no van aquí: están en «Tus mascotas» (SQL 21)
   const compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : [];
+  planDatos.cuidadas = !papeles.error;
   cuidadas = data.filter((m) => !compartidas.includes(m.id));
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
@@ -297,6 +304,7 @@ async function cargarCuidadas() {
     todas.addEventListener("click", () => dejarDeCuidar(id, null));
     lista.append(todas);
   });
+  if (typeof actualizarPlan === "function") actualizarPlan();
 }
 
 // Dejar de cuidar una mascota (o todas las de una familia, si m es null).
@@ -319,16 +327,86 @@ function pintarConfianzaFicha(mascotaId) {
   const lista = document.getElementById("ficha-confianza-lista");
   lista.innerHTML = "";
   document.getElementById("ficha-confianza-vacia").hidden = personas.length > 0;
-  personas.forEach((p) => {
-    const etiqueta = crear("label", "opcion");
-    const casilla = crear("input");
-    casilla.type = "checkbox";
-    casilla.value = p.id;
-    casilla.checked = mascotaId ? mascotasDe(p).includes(mascotaId) : false;
-    etiqueta.append(casilla, " " + p.nombre + (p.estado === "pendiente" ? " (⏳ pendiente)" : ""));
-    lista.append(etiqueta);
-  });
+  personas.forEach((p) => lista.append(casillaConfianzaFicha(p, mascotaId ? mascotasDe(p).includes(mascotaId) : false)));
+  ponerTituloConfianzaFicha();
 }
+
+function casillaConfianzaFicha(p, marcada) {
+  const etiqueta = crear("label", "opcion");
+  const casilla = crear("input");
+  casilla.type = "checkbox";
+  casilla.value = p.id;
+  casilla.checked = marcada;
+  etiqueta.append(casilla, " " + p.nombre + (p.estado === "pendiente" ? " (pendiente de aceptar)" : ""));
+  return etiqueta;
+}
+
+// «Quién cuidaría de Lua»: el título sigue al nombre que se va escribiendo
+function ponerTituloConfianzaFicha() {
+  const nombre = document.getElementById("form-mascota").nombre.value.trim();
+  document.getElementById("ficha-confianza-titulo").textContent = "Quién cuidaría de " + (nombre || "tu mascota");
+}
+document.getElementById("form-mascota").nombre.addEventListener("input", ponerTituloConfianzaFicha);
+
+// Añadir un contacto nuevo sin salir de la ficha ni perder lo ya escrito en ella.
+// Se guarda al momento (para poder mandarle ya la invitación) y sale marcado en la ficha.
+const ventanaContactoFicha = document.getElementById("ventana-contacto-ficha");
+const formContactoFicha = document.getElementById("form-contacto-ficha");
+
+document.getElementById("boton-contacto-ficha").addEventListener("click", () => {
+  formContactoFicha.reset();
+  document.getElementById("contacto-ficha-datos").hidden = false;
+  document.getElementById("contacto-ficha-listo").hidden = true;
+  document.getElementById("contacto-ficha-error").hidden = true;
+  ventanaContactoFicha.showModal();
+  formContactoFicha.nombre.focus();
+});
+
+formContactoFicha.addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "guardar") return;   // Cancelar y «Volver a la ficha» cierran la ventana
+  e.preventDefault();
+  const error = document.getElementById("contacto-ficha-error");
+  const datos = {};
+  ["nombre", "relacion", "email", "telefono"].forEach((campo) => {
+    const valor = formContactoFicha[campo].value.trim();
+    datos[campo] = valor === "" ? null : valor;
+  });
+  if (!datos.nombre) {
+    error.textContent = "Escribe su nombre.";
+    error.hidden = false;
+    return formContactoFicha.nombre.focus();
+  }
+  e.submitter.disabled = true;
+  // Al guardarla, la base de datos le confía todas tus mascotas (SQL 11): dejamos solo esta
+  const { data: nueva, error: fallo } = await bd.from("personas_confianza").insert(datos)
+    .select("id, nombre, relacion, email, telefono, codigo, estado, orden").single();
+  e.submitter.disabled = false;
+  if (fallo) {
+    error.textContent = traducirError(fallo);
+    error.hidden = false;
+    return;
+  }
+  Object.assign(nueva, { ...datos, estado: "pendiente", ...nueva });   // por si la respuesta no trae todos los datos
+  const otras = mascotas.map((m) => m.id).filter((id) => id !== editandoId);
+  if (otras.length) await bd.from("confianza_mascotas").delete().eq("persona_id", nueva.id).in("mascota_id", otras);
+  // Mascota ya guardada: se le asigna ya. Mascota nueva: al guardar la ficha (guardarConfianzaFicha).
+  nueva.confianza_mascotas = editandoId ? [{ mascota_id: editandoId }] : [];
+  personas.push(nueva);
+  document.getElementById("ficha-confianza-lista").append(casillaConfianzaFicha(nueva, true));
+  document.getElementById("ficha-confianza-vacia").hidden = true;
+  pintarPersonas();
+  // Paso 2: mandarle la invitación desde aquí mismo
+  const nombreMascota = formMascota.nombre.value.trim() || "tu mascota";
+  document.getElementById("contacto-ficha-listo-titulo").textContent = nueva.nombre + " ya está en la ficha";
+  document.getElementById("contacto-ficha-listo-nota").textContent = editandoId
+    ? "Ahora mándale la invitación. Cuando la acepte, verá la ficha de " + nombreMascota + " y le avisaremos si te pasa algo."
+    : "Quedará asignado al guardar la ficha. Ahora mándale la invitación: cuando la acepte, verá la ficha de " + nombreMascota + ".";
+  const invitar = document.getElementById("contacto-ficha-invitar");
+  invitar.innerHTML = "";
+  invitar.append(...botonesInvitar(nueva));
+  document.getElementById("contacto-ficha-datos").hidden = true;
+  document.getElementById("contacto-ficha-listo").hidden = false;
+});
 
 // Guarda lo marcado en la ficha. Nadie se queda sin mascotas: devuelve a quién no se le pudo quitar.
 async function guardarConfianzaFicha(mascotaId) {
@@ -352,7 +430,7 @@ async function guardarConfianzaFicha(mascotaId) {
 const NOMBRES_CAMPOS = {
   especie: "Especie", sexo: "Sexo", raza: "Raza o variedad", fecha_nacimiento: "Fecha de nacimiento",
   senas: "Color y señas", alergias: "Alergias", veterinario_nombre: "Veterinario",
-  veterinario_telefono: "Teléfono del veterinario", dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación",
+  veterinario_telefono: "Teléfono del veterinario", dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
 };
 const NOMBRES_SEXO = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 

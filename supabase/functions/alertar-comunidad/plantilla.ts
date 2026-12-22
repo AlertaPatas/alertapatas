@@ -3,7 +3,7 @@
 // ⚠️ Hay una copia IGUAL en enviar-aviso/ y en alertar-comunidad/ (cada función se
 // publica por separado). Si cambias una, copia el archivo entero a la otra.
 
-export const WEB = "https://alertapatas.es";
+export const WEB = "https://v2.alertapatas.es";
 
 // Colores de la web (los mismos que en estilos.css)
 export const COLOR = {
@@ -86,7 +86,6 @@ export function emailHtml(e: Email): string {
     .fuerte, .h1 { color:#f5f5f7 !important; }
     .suave { color:#a1a1aa !important; }
     .enlace { color:#f5f5f7 !important; }
-    .logo-patas { color:#ff9142 !important; }
     .caja { background:#2c2c2e !important; }
     .boton-celda { background:#ff9142 !important; }
     a.boton { color:#000000 !important; }
@@ -101,7 +100,7 @@ export function emailHtml(e: Email): string {
     <tr><td align="center" style="padding:28px 14px 36px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;">
         <tr><td style="padding:0 4px 18px;">
-          <a href="${WEB}" class="fuerte" style="${TITULO} font-size:28px; font-weight:800; color:${COLOR.texto}; text-decoration:none; letter-spacing:-0.5px;">Alerta<span class="logo-patas" style="color:${COLOR.naranja};">Patas</span> 🐾</a>
+          <a href="${WEB}" class="fuerte" style="${TITULO} font-size:28px; font-weight:800; color:${COLOR.texto}; text-decoration:none; letter-spacing:-0.5px;"><img src="${WEB}/img/logo-email.png" width="42" height="29" alt="" style="display:inline-block; width:42px; height:29px; border:0; vertical-align:-4px; margin-right:8px;">AlertaPatas</a>
         </td></tr>
         <tr><td class="tarjeta" style="background:#ffffff; border-radius:20px; box-shadow:0 1px 3px rgba(20,33,61,0.08), 0 10px 30px rgba(20,33,61,0.08); padding:34px 32px;">
           ${e.fotoArriba ?? ""}

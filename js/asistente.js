@@ -51,7 +51,8 @@ function cerrarAsistente() {
 function quizaAbrirAsistente() {
   let visto = false;
   try { visto = !!localStorage.getItem(claveAsistente()); } catch (e) { /* sin guardar: se enseña */ }
-  if (!visto && mascotas.length === 0 && personas.length === 0) abrirAsistente();
+  if (!visto && Object.values(planDatos).every(Boolean) && mascotas.length === 0 && personas.length === 0
+      && cuidadas.length === 0 && misPapeles.length === 0) abrirAsistente();
 }
 
 document.getElementById("asistente-ahora-no").addEventListener("click", cerrarAsistente);

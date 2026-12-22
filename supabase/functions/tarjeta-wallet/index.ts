@@ -1,3 +1,7 @@
+// V2: do not deploy against the production project or enable delivery by accident.
+if (Deno.env.get("SUPABASE_URL") !== "https://cvuveafeczdcgclzkqoy.supabase.co") {
+  throw new Error("Proyecto V2 incorrecto");
+}
 // tarjeta-wallet: devuelve el enlace «Añadir a Google Wallet» de la tarjeta de emergencia
 // de quien la pide (con su sesión iniciada).
 //
@@ -14,8 +18,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EMISOR = "3388000000023272531";             // ID de emisor de Google Wallet (no es secreto)
 const CLASE = EMISOR + ".alertapatas_tarjeta_emergencia_v1";
-const WEB = "https://alertapatas.es";
-const ORIGENES = [WEB, "https://www.alertapatas.es", "https://alertapatas.pages.dev"];
+const WEB = "https://v2.alertapatas.es";
+const ORIGENES = [WEB, "https://redesign-v2.alertapatas.pages.dev"];
 
 const cabeceras = (origen: string | null) => ({
   "Access-Control-Allow-Origin": origen && (ORIGENES.includes(origen) || origen.endsWith(".alertapatas.pages.dev")) ? origen : WEB,
@@ -44,6 +48,8 @@ async function firmar(contenido: Record<string, unknown>, clavePem: string): Pro
 }
 
 Deno.serve(async (req) => {
+  return new Response("V2: Wallet sin configurar", { status: 503 });
+
   const h = cabeceras(req.headers.get("origin"));
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   const fallo = (mensaje: string, estado = 400) => new Response(JSON.stringify({ error: mensaje }), { status: estado, headers: h });
@@ -67,7 +73,7 @@ Deno.serve(async (req) => {
     classId: CLASE,
     state: "ACTIVE",
     hexBackgroundColor: "#e30613",   // rojo de emergencia, el mismo de la placa para puerta
-    logo: { sourceUri: { uri: WEB + "/iconos/icono-192.png" }, contentDescription: texto("AlertaPatas", "AlertaPatas") },
+    logo: { sourceUri: { uri: WEB + "/iconos/icono-maskable-512.png?v=5" }, contentDescription: texto("AlertaPatas", "AlertaPatas") },
     cardTitle: texto("AlertaPatas", "AlertaPatas"),
     header: texto("Tarjeta de emergencia", "Emergency card"),
     subheader: texto("Si me pasa algo", "If something happens to me"),

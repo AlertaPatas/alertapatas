@@ -8,7 +8,7 @@
     · El QR de tu tarjeta de emergencia y el 112
   Lleva datos privados (teléfonos, medicación), por eso no se imprime nada de esto en la placa ni en la tarjeta.
   Va en un archivo aparte de js/pdfs.js para no chocar con los cambios de colores de ese archivo.
-  Usa cargarLibrerias, dibujarQR y fotoCuadrada de js/pdfs.js.
+  Usa cargarLibrerias, dibujarQR, dibujarLogo y fotoCuadrada de js/pdfs.js.
 */
 const PLAN_TINTA = [20, 33, 61], PLAN_ROJO = [227, 6, 19], PLAN_GRIS = [96, 104, 124], PLAN_LINEA = [222, 226, 234], PLAN_FONDO = [246, 247, 250];
 const PLAN_MARGEN = 16, PLAN_ANCHO = 210 - 2 * PLAN_MARGEN, PLAN_FIN = 278;
@@ -101,6 +101,7 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, codigoTarjeta, 
     y = planFila(doc, "Alergias", m.alergias, xDatos, y, anchoDatos);
     y = planFila(doc, "Cuidados", m.cuidados, xDatos, y, anchoDatos);
     y = planFila(doc, "Veterinario", [m.veterinario_nombre, m.veterinario_telefono].filter(Boolean).join(" · "), xDatos, y, anchoDatos);
+    y = planFila(doc, "Microchip", m.microchip, xDatos, y, anchoDatos);
     y = planFila(doc, "La cuidan", cuidan.join(", "), xDatos, y, anchoDatos);
     y = planFila(doc, "Raza", m.raza, xDatos, y, anchoDatos);
     y = planFila(doc, "Señas", m.senas, xDatos, y, anchoDatos);
@@ -119,7 +120,7 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, codigoTarjeta, 
     y = planSitio(doc, y, 44);
     doc.setFillColor(...PLAN_FONDO); doc.setDrawColor(...PLAN_LINEA); doc.setLineWidth(0.3);
     doc.roundedRect(PLAN_MARGEN, y, PLAN_ANCHO, 40, 3, 3, "FD");
-    dibujarQR(doc, "https://alertapatas.es/t/" + codigoTarjeta, PLAN_MARGEN + 4, y + 4, 32, PLAN_TINTA);   // js/pdfs.js
+    dibujarQR(doc, AP_CONFIG.web + "/t/" + codigoTarjeta, PLAN_MARGEN + 4, y + 4, 32, PLAN_TINTA);   // js/pdfs.js
     planLetra(doc, 12, true);
     doc.text("Para avisar a mis contactos de confianza", PLAN_MARGEN + 42, y + 11);
     planLetra(doc, 10.5);
@@ -134,8 +135,11 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, codigoTarjeta, 
   for (let i = 1; i <= paginas; i++) {
     doc.setPage(i);
     planLetra(doc, 8.5, false, PLAN_GRIS);
-    doc.text("AlertaPatas · Tiene datos privados: guárdalo en casa o dáselo solo a tus contactos de confianza." +
-      (paginas > 1 ? "  " + i + "/" + paginas : ""), 105, 290, { align: "center" });
+    const texto = "  ·  Tiene datos privados: guárdalo en casa o dáselo solo a tus contactos de confianza." +
+      (paginas > 1 ? "  " + i + "/" + paginas : "");
+    const anchoLogo = 24, x = 105 - (anchoLogo + doc.getTextWidth(texto)) / 2;
+    dibujarLogo(doc, x, 289 - altoLogo(anchoLogo) / 2, anchoLogo, PLAN_TINTA);   // js/pdfs.js
+    doc.text(texto, x + anchoLogo, 290);
   }
   const archivo = uno ? "plan-de-emergencia-" + mascotas[0].nombre.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/g, "-") : "plan-de-emergencia";
   doc.save(archivo + ".pdf");

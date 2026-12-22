@@ -15,7 +15,7 @@ const enIngles = () => { try { return localStorage.getItem("alertapatas-idioma")
 const esAndroid = () => /android/i.test(navigator.userAgent);
 let fondoMovil = null;   // la imagen ya dibujada (Blob)
 
-function enlaceTarjeta() { return "alertapatas.es/t/" + codigoTarjeta; }   // codigoTarjeta: js/mi-cuenta.js
+function enlaceTarjeta() { return AP_CONFIG.web + "/t/" + codigoTarjeta; }   // codigoTarjeta: js/mi-cuenta.js
 
 function textoFichaMedica() {
   return enIngles()
@@ -91,7 +91,7 @@ async function dibujarFondoMovil() {
   // QR
   const lado = 500, qx = (MOVIL_ANCHO - lado) / 2, qy = y + 40;
   const qr = window.qrcode(0, "M");
-  qr.addData("https://" + enlaceTarjeta());
+  qr.addData(enlaceTarjeta());
   qr.make();
   const n = qr.getModuleCount(), celda = lado / n;
   ctx.fillStyle = "#14213d";
@@ -107,7 +107,15 @@ async function dibujarFondoMovil() {
   escribir(ctx, en ? "Is it urgent? Call 112" : "¿Es urgente? Llama al 112", y + 65, 50, "800", "#e30613", ancho);
 
   // Marca, discreta, fuera de la tarjeta
-  escribir(ctx, "AlertaPatas", arriba + alto + 40, 34, "600", "rgba(255, 255, 255, 0.55)", ancho);
+  const logo = await cargarLogo();   // js/pdfs.js
+  const anchoLogo = 330, escalaLogo = anchoLogo / LOGO.ancho;
+  ctx.save();
+  ctx.translate((MOVIL_ANCHO - anchoLogo) / 2, arriba + alto + 44);
+  ctx.scale(escalaLogo, escalaLogo);
+  ctx.translate(-LOGO.x, -LOGO.y);
+  ctx.fillStyle = "#ff7a1a"; ctx.fill(new Path2D(logo.simbolo), "evenodd");
+  ctx.fillStyle = "#ffffff"; ctx.fill(new Path2D(logo.nombre));
+  ctx.restore();
 
   return new Promise((ok) => lienzo.toBlob(ok, "image/png"));
 }
