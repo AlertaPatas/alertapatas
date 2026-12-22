@@ -49,7 +49,7 @@ type Destinatario = { email: string | null; usuarioId: string | null; paraPropie
 
 // Manda la notificación a todos los móviles donde cada persona activó las notificaciones.
 // Si falla, no pasa nada grave: el email sale igual.
-async function enviarNotificaciones(destinatarios: Destinatario[], crear: (d: Destinatario) => object) {
+async function enviarNotificaciones(destinatarios: Destinatario[], crear: (d: Destinatario) => object, urgencia: "normal" | "high" = "high") {
   const conCuenta = destinatarios.filter((d) => d.usuarioId);
   if (conCuenta.length === 0) return 0;
   if (!VAPID_PUBLICA || !VAPID_PRIVADA) {
@@ -66,7 +66,7 @@ async function enviarNotificaciones(destinatarios: Destinatario[], crear: (d: De
       await webpush.sendNotification(
         { endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } },
         JSON.stringify(crear(d)),
-        { TTL: 24 * 3600, urgency: "high" },
+        { TTL: 24 * 3600, urgency: urgencia },
       );
       enviadas++;
     } catch (e) {
@@ -157,7 +157,7 @@ async function avisarEvento(avisoId: string, evento: string) {
     const pc = (p as unknown as { personas_confianza: { email: string | null; usuario_id: string | null } | null }).personas_confianza;
     if (!pc) continue;
     if (evento === "me_encargo" && p.respuesta === "me_encargo") continue;      // quien se encarga ya lo sabe
-    if (evento === "sin_respuesta" && p.respuesta === "no_puedo") continue;     // ya dijo que no puede
+    if (evento === "sin_respuesta" && p.respuesta) continue;     // ya respondió, incluso si solo aceptó algunas mascotas
     const email = (await emailDeUsuario(pc.usuario_id)) || pc.email;
     const t = evento === "sin_respuesta"
       ? alertaContacto(aviso, nombreDueno, p.token, dueno?.espera_cadena_min ?? 15, true)
@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
   const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min())
-    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa", "perdida", "en_casa", "busqueda_quitada"])
+    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa", "perdida", "en_casa", "busqueda_quitada", "objeto_encontrado"])
     .select("*").maybeSingle();
   if (error) {
     console.error("No se pudo leer el aviso:", error.message);
@@ -208,6 +208,21 @@ Deno.serve(async (req) => {
   // «Probar tu plan» (SQL 30): la prueba la empieza la dueña, así que a ella no se le avisa.
   // A sus contactos les llega por el aviso en cadena, marcada como prueba.
   if (aviso.es_prueba) return new Response("Prueba: sin aviso a la dueña", { status: 200 });
+
+  // Solo para una futura habilitación autorizada del transporte. No incluir datos de contacto
+  // en correo/push; están disponibles en la cuenta privada del titular.
+  if (aviso.tipo === "objeto_encontrado") {
+    const email = await emailDeUsuario(aviso.propietario_id);
+    const destinatario = { email, usuarioId: aviso.propietario_id, paraPropietario: true };
+    const datos = { aviso, mascota: null, propietario: null, paraPropietario: true };
+    const c = prepararCorreo(datos);
+    const [moviles, ok] = await Promise.all([
+      enviarNotificaciones([destinatario], () => prepararNotificacion(datos), "normal"),
+      email ? enviarCorreos([{ to: email, ...c }]) : Promise.resolve(true),
+    ]);
+    if (!ok) await bd.from("avisos").update({ enviado_en: null }).eq("id", avisoId);
+    return new Response("Objeto · móviles: " + moviles, { status: ok ? 200 : 502 });
+  }
 
   // 2. Datos para el email
   const [{ data: propietario }, { data: mascota }] = await Promise.all([

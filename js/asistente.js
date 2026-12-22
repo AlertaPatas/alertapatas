@@ -14,6 +14,32 @@ const formPaso1 = asistente.querySelector('[data-paso="1"]');
 const formPaso2 = asistente.querySelector('[data-paso="2"]');
 let mascotaAsistente = null;   // la mascota creada en el paso 1
 let pasoAsistente = "1";
+let contactoAsistente = null;
+let asistenteOcupado = false;
+const botonesAsistente = () => [...asistente.querySelectorAll("button")];
+
+// No duplicar registros con pulsaciones seguidas ni cambiar de paso durante un guardado.
+function protegerPaso(form, tarea) {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (asistenteOcupado) return;
+    asistenteOcupado = true;
+    const botones = botonesAsistente().filter(b => !b.disabled);
+    const continuar = form.querySelector('button[type="submit"]');
+    const texto = continuar.textContent;
+    continuar.textContent = "Guardando…";
+    botones.forEach(b => b.disabled = true);
+    form.setAttribute("aria-busy", "true");
+    try { await tarea(); }
+    catch { mostrarAviso(aviso, "No hemos podido completar este paso. Comprueba tu conexión antes de continuar.", "error"); }
+    finally {
+      form.removeAttribute("aria-busy");
+      continuar.textContent = texto;
+      botones.forEach(b => b.disabled = false);
+      asistenteOcupado = false;
+    }
+  });
+}
 
 // Las mismas especies que en la ficha (ESPECIES: js/especies.js)
 for (const [grupo, lista] of Object.entries(ESPECIES)) {
@@ -31,8 +57,12 @@ function irAPaso(paso) {
   asistente.querySelectorAll(".asistente__progreso i").forEach((barra, i) => barra.classList.toggle("hecho", i < numero));
   document.getElementById("asistente-atras").hidden = paso === "1";
   document.getElementById("asistente-ahora-no").hidden = paso === "3";   // en el último ya está «Terminar»
-  const campo = asistente.querySelector('.asistente__pantalla[data-paso="' + paso + '"] input');
-  if (campo) campo.focus();
+  // No abrir el teclado automáticamente en móvil; el encabezado anuncia el siguiente paso.
+  const titulo = asistente.querySelector('.asistente__pantalla[data-paso="' + paso + '"] h2');
+  if (titulo) {
+    titulo.tabIndex = -1;
+    titulo.focus({ preventScroll: true });
+  }
   window.scrollTo({ top: 0 });
 }
 
@@ -57,15 +87,15 @@ function quizaAbrirAsistente() {
 
 document.getElementById("asistente-ahora-no").addEventListener("click", cerrarAsistente);
 document.getElementById("asistente-atras").addEventListener("click", () => {
-  irAPaso({ "2": "1", "2b": "2", "3": "2" }[pasoAsistente] || "1");
+  if (!asistenteOcupado) irAPaso({ "2": "1", "2b": "2", "3": "2b" }[pasoAsistente] || "1");
 });
 
 // Paso 1: su nombre y qué es
-formPaso1.addEventListener("submit", async (e) => {
-  e.preventDefault();
+protegerPaso(formPaso1, async () => {
   if (!(await sesionActiva())) return sesionCerrada();   // js/conexion.js y js/mi-cuenta.js
   const nombre = formPaso1.nombre.value.trim();
   const especie = formPaso1.especie.value;
+  if (!nombre) return mostrarAviso(aviso, "Escribe el nombre de tu mascota.", "error");
   if (!mascotaAsistente) {
     const id = crypto.randomUUID();
     const { error } = await bd.from("mascotas").insert({
@@ -84,18 +114,25 @@ formPaso1.addEventListener("submit", async (e) => {
 });
 
 // Paso 2: quién la cuidaría. Al guardarlo, la base de datos le confía todas tus mascotas (SQL 11).
-formPaso2.addEventListener("submit", async (e) => {
-  e.preventDefault();
+protegerPaso(formPaso2, async () => {
   const datos = { nombre: formPaso2.nombre.value.trim(), relacion: null,
     telefono: formPaso2.telefono.value.trim() || null, email: formPaso2.email.value.trim() || null };
+  if (!datos.nombre) return mostrarAviso(aviso, "Escribe el nombre de tu contacto.", "error");
   if (!datos.telefono && !datos.email) {
     return mostrarAviso(aviso, "Pon su móvil o su email, para poder mandarle la invitación.", "error");
   }
   if (!(await sesionActiva())) return sesionCerrada();
-  const { data: nueva, error } = await bd.from("personas_confianza").insert(datos).select("id, codigo").single();
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  if (!contactoAsistente) {
+    const { data: nueva, error } = await bd.from("personas_confianza").insert(datos).select("id, codigo").single();
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    contactoAsistente = { ...datos, ...nueva };
+  } else if (["nombre", "email", "telefono"].some(c => contactoAsistente[c] !== datos[c])) {
+    const { error } = await bd.from("personas_confianza").update(datos).eq("id", contactoAsistente.id);
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    contactoAsistente = { ...contactoAsistente, ...datos };
+  }
   await cargarPersonas();   // js/confianza.js
-  const persona = personas.find((p) => p.id === nueva.id) || { ...datos, ...nueva };
+  const persona = personas.find((p) => p.id === contactoAsistente.id) || contactoAsistente;
 
   // Botones para invitarle: WhatsApp si hay móvil, email si hay email, y copiar el enlace
   document.getElementById("asistente-invitar-titulo").textContent = "Manda la invitación a " + persona.nombre;
@@ -126,10 +163,24 @@ formPaso2.addEventListener("submit", async (e) => {
 });
 
 // Paso 3: la tarjeta de emergencia (el clic también marca ese paso en «Tu plan», js/plan.js)
-document.getElementById("asistente-tarjeta").addEventListener("click", () => {
-  document.getElementById("boton-pdf-tarjeta").click();
-  document.getElementById("asistente-tarjeta").className = "boton boton--secundario";
-  document.getElementById("asistente-terminar").className = "boton";
+document.getElementById("asistente-tarjeta").addEventListener("click", async (e) => {
+  if (asistenteOcupado) return;
+  const boton = e.currentTarget;
+  const terminar = document.getElementById("asistente-terminar");
+  const atras = document.getElementById("asistente-atras");
+  asistenteOcupado = true;
+  boton.disabled = terminar.disabled = atras.disabled = true;
+  boton.textContent = "Preparando tarjeta…";
+  try {
+    if (await descargarTarjetaEmergencia()) {
+      boton.className = "boton boton--secundario";
+      terminar.className = "boton";
+      boton.textContent = "Descargar de nuevo";
+    } else boton.textContent = "Descargar mi tarjeta de emergencia";
+  } finally {
+    asistenteOcupado = false;
+    boton.disabled = terminar.disabled = atras.disabled = false;
+  }
 });
 document.getElementById("asistente-terminar").addEventListener("click", () => {
   cerrarAsistente();

@@ -40,11 +40,11 @@ export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string,
   if (aviso.es_prueba) return pruebaContacto(aviso, dueno, token, espera, sinRespuesta);
   const url = WEB + "/alerta.html?c=" + token;
   const asunto = sinRespuesta
-    ? "🚨 Nadie ha respondido todavía: " + dueno + " necesita ayuda con sus mascotas"
+    ? "🚨 Quedan mascotas pendientes de ayuda: " + dueno + " necesita ayuda con sus mascotas"
     : "🚨 Alerta urgente: " + dueno + " necesita tu ayuda";
-  const titulo = sinRespuesta ? "Nadie ha respondido todavía" : dueno + " necesita tu ayuda";
+  const titulo = sinRespuesta ? "Quedan mascotas pendientes de ayuda" : dueno + " necesita tu ayuda";
   const intro = sinRespuesta
-    ? "Hemos avisado a todos los contactos de confianza de " + dueno + " y nadie ha dicho todavía que se encarga de sus mascotas. Si puedes, pulsa el botón."
+    ? "Todavía quedan mascotas de " + dueno + " sin una respuesta afirmativa. Abre tu enlace para comprobar si puedes ayudar."
     : "Alguien ha usado la tarjeta de emergencia de " + dueno + " para avisar de que le ha pasado algo. " +
       "Te ha elegido para cuidar de sus mascotas. Dinos si puedes encargarte.";
   const html = emailHtml({
@@ -66,7 +66,7 @@ export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string,
     ...(aviso.telefono ? ["Teléfono de quien avisa: " + aviso.telefono] : []),
     "Cuándo: " + hora(aviso.creado_en), "", "Responder y ver sus cuidados: " + url].join("\n");
   const notificacion = {
-    titulo: (sinRespuesta ? "🚨 Nadie ha respondido: " : "🚨 ") + dueno + " necesita tu ayuda",
+    titulo: (sinRespuesta ? "🚨 Quedan mascotas pendientes: " : "🚨 ") + dueno + " necesita tu ayuda",
     cuerpo: "Toca para decir si puedes encargarte de sus mascotas.",
     url: "/alerta.html?c=" + token,
     etiqueta: "aviso-" + aviso.id,
@@ -77,9 +77,9 @@ export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string,
 // «Probar tu plan»: el mismo aviso, pero que se vea a la primera que es una prueba
 function pruebaContacto(aviso: AvisoCadena, dueno: string, token: string, espera: number, sinRespuesta: boolean) {
   const url = WEB + "/alerta.html?c=" + token;
-  const asunto = (sinRespuesta ? "PRUEBA · Nadie ha respondido todavía a la prueba de " : "PRUEBA · ") +
+  const asunto = (sinRespuesta ? "PRUEBA · Quedan mascotas pendientes en la prueba de " : "PRUEBA · ") +
     (sinRespuesta ? dueno : dueno + " está probando su plan de emergencia");
-  const titulo = sinRespuesta ? "Nadie ha respondido todavía a la prueba" : dueno + " está probando su plan de emergencia";
+  const titulo = sinRespuesta ? "Quedan mascotas pendientes en la prueba" : dueno + " está probando su plan de emergencia";
   const intro = "Esto es una prueba: no ha pasado nada. " + dueno +
     " quiere comprobar que, si algún día le pasa algo, te llega el aviso y sabes qué hacer. " +
     "Responde como lo harías de verdad: así sabrá si puede contar contigo.";
@@ -110,11 +110,11 @@ export function cierre(evento: "me_encargo" | "estoy_bien", avisoId: string, due
   paraPropietario: boolean, seEncargaba = false, esPrueba = false) {
   let asunto: string, titulo: string, intro: string;
   if (esPrueba) {
-    asunto = evento === "estoy_bien" ? "PRUEBA · " + dueno + " ha terminado la prueba de su plan" : "PRUEBA · " + quien + " ha respondido a la prueba";
-    titulo = evento === "estoy_bien" ? "Prueba terminada" : quien + " ha respondido";
+    asunto = evento === "estoy_bien" ? "PRUEBA · " + dueno + " ha terminado la prueba de su plan" : "PRUEBA · " + "Todas las mascotas tienen ayuda aceptada en la prueba";
+    titulo = evento === "estoy_bien" ? "Prueba terminada" : "Todas las mascotas tienen ayuda aceptada";
     intro = evento === "estoy_bien"
       ? dueno + " ha terminado la prueba de su plan de emergencia. No hace falta que hagas nada. ¡Gracias por estar ahí!"
-      : quien + " ha dicho que se encargaría de las mascotas de " + dueno + ". Era una prueba: no hace falta que hagas nada.";
+      : "Se han registrado respuestas afirmativas para todas las mascotas de " + dueno + ". Era una prueba: no hace falta que hagas nada.";
     const html = emailHtml({
       preencabezado: intro, pegatina: "Prueba · No ha pasado nada", colorPegatina: COLOR.amarillo, titulo, intro,
       pie: "Recibes este email porque eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas.",
@@ -129,13 +129,13 @@ export function cierre(evento: "me_encargo" | "estoy_bien", avisoId: string, due
       ? dueno + " nos ha confirmado que está bien y la emergencia ha terminado. Poneos de acuerdo para que sus mascotas vuelvan a casa. ¡Gracias por encargarte!"
       : dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!";
   } else if (paraPropietario) {
-    asunto = "💚 " + quien + " se encarga de tus mascotas";
-    titulo = quien + " se encarga de tus mascotas";
-    intro = quien + " ha respondido a la alerta de tu tarjeta de emergencia y se encarga de tus mascotas. La alerta sigue abierta en tu cuenta: cuando puedas, pulsa «Estoy bien, yo me ocupo» para cerrarla y avisaremos a " + quien + ".";
+    asunto = "Respuestas registradas para todas tus mascotas";
+    titulo = "Todas tus mascotas tienen ayuda aceptada";
+    intro = "Se han registrado respuestas afirmativas de " + quien + ". Comprueba las asignaciones en tu cuenta. La alerta sigue abierta hasta que la cierres.";
   } else {
-    asunto = "💚 " + quien + " se encarga de las mascotas de " + dueno;
-    titulo = quien + " se encarga";
-    intro = quien + " se encarga de las mascotas de " + dueno + ". Ya no hace falta que hagas nada. ¡Gracias por estar ahí!";
+    asunto = "Respuestas registradas para las mascotas de " + dueno;
+    titulo = "Hay ayuda aceptada para todas las mascotas";
+    intro = "Se han registrado respuestas afirmativas para las mascotas de " + dueno + ". No hace falta que aceptes nuevas asignaciones. ¡Gracias por estar ahí!";
   }
   const url = WEB + "/mi-cuenta.html#bloque-avisos";
   const html = emailHtml({

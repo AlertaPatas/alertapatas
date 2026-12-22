@@ -50,14 +50,23 @@ function traducirError(error) {
   if (m.includes("rate limit")) return "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.";
   if (m.includes("DEMASIADAS_FOTOS")) return "Ya tiene el máximo de fotos. Quita alguna para añadir otra.";
   if (m.includes("MAXIMO_ZONAS")) return "Ya tienes el máximo de zonas.";
+  if (m.includes("INVITACION_EMAIL_DISTINTO")) return "Esta invitación corresponde a otro correo. Entra con ese correo o pide una nueva invitación.";
+  if (m.includes("EMAIL_NO_CONFIRMADO")) return "Confirma primero tu correo para unir la invitación a tu cuenta.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
+  if (m.includes("DEMASIADOS_OBJETOS")) return "Ya se han registrado varios objetos en la última hora. Inténtalo más tarde.";
+  if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
+  if (m.includes("TELEFONO_NO_VALIDO")) return "Revisa el teléfono antes de continuar.";
+  if (m.includes("OBJETO_YA_REGISTRADO")) return "El aviso original ya está registrado. Los cambios posteriores no se han guardado y no se ha creado otro aviso.";
+  if (m.includes("OBJETO_NO_VALIDO")) return "Selecciona el tipo de objeto encontrado.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
   if (m.includes("YA_ES_TU_MASCOTA")) return "Esta mascota ya está en tu cuenta.";
   if (m.includes("ERES_EL_UNICO_PROPIETARIO")) return "Solo está en tu cuenta. Si quieres eliminarla, usa «Eliminar ficha».";
   if (m.includes("HAY_QUE_ENTRAR")) return "Entra en tu cuenta para aceptar.";
   if (m.includes("EMAIL_NO_VALIDO")) return "Revisa el email: parece que le falta algo.";
+  if (m.includes("COBERTURA_CAMBIADA")) return "La ayuda disponible ha cambiado. Revisa las mascotas y vuelve a confirmar.";
+  if (m.includes("ACTUALIZA_PAGINA")) return "Recarga la página para usar la nueva versión.";
   if (m.includes("ALERTA_NO_VALIDA")) return "Esta alerta no existe o el enlace está incompleto.";
   if (m.includes("ALERTA_CADUCADA")) return "Esta alerta tiene más de 3 días y ya no se puede responder.";
   if (m.includes("ALERTA_RESUELTA")) return "Esta alerta ya está resuelta. ¡Gracias!";
@@ -145,7 +154,8 @@ function desdeCuando(fecha) {
 // si el código existe pero aún no está activado, cambia el recuadro «no existe» por
 // «aún no está activada» con el botón para activarla. Devuelve true si era el caso.
 async function mostrarSinActivar(codigo, cajaNoExiste) {
-  const { data } = await bd.rpc("estado_codigo", { p_codigo: codigo });
+  const { data, error } = await bd.rpc("estado_codigo", { p_codigo: codigo });
+  if (error) throw error;
   if (!data || data.activado) return false;
   const nombres = { placa: "Esta placa", tarjeta: "Esta tarjeta de emergencia", cartel: "Esta placa para puerta" };
   const emergencia = cajaNoExiste.querySelector(".emergencia");   // el «Llamar al 112» se queda

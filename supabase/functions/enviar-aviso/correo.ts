@@ -2,7 +2,7 @@
 // Está aparte de index.ts para poder probarlo sin conexión.
 
 export type Aviso = {
-  tipo: "encontrada" | "accidente" | "escaneo" | "casa" | "perdida" | "en_casa" | "busqueda_quitada";
+  tipo: "encontrada" | "accidente" | "escaneo" | "casa" | "perdida" | "en_casa" | "busqueda_quitada" | "objeto_encontrado";
   mensaje: string | null;
   lugar: string | null;
   telefono: string | null;
@@ -27,6 +27,22 @@ function hora(fecha: string): string {
 }
 
 export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, codigoPlaca }: Datos) {
+  if (aviso.tipo === "objeto_encontrado") {
+    if (!paraPropietario) throw new Error("Un objeto encontrado es privado del propietario");
+    const titulo = "Han encontrado un objeto tuyo";
+    const intro = "Alguien ha escaneado tu tarjeta o llavero y ha dejado sus datos para devolvértelo. No se ha activado tu plan de emergencia.";
+    const url = WEB + "/mi-cuenta.html#bloque-avisos";
+    return {
+      asunto: titulo,
+      html: emailHtml({
+        preencabezado: intro, pegatina: "Objeto encontrado", colorPegatina: COLOR.naranja,
+        titulo, intro, cuerpo: "", boton: { texto: "Consultar el aviso", url },
+        pie: "Recibes este email porque tienes una cuenta en AlertaPatas.",
+      }),
+      texto: titulo + "\n\n" + intro + "\n\nConsulta los datos en tu cuenta: " + url,
+    };
+  }
+
   const nombre = mascota || "tu mascota";
   const dueno = propietario || "la persona que te eligió";
   let asunto: string, titulo: string, intro: string;

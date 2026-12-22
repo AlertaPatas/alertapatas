@@ -27,6 +27,9 @@ async function cargarPruebas() {
     .order("creado_en", { ascending: false }).limit(1);
   if (error) return;   // sin la columna (SQL 30 aún sin aplicar) o sin conexión: no se enseña
   ultimaPrueba = (data && data[0]) || null;
+  if (ultimaPrueba && coberturaIndividualDisponible) {
+    try { const c = await bd.rpc("estado_cobertura_aviso",{p_aviso:ultimaPrueba.id}); if (!c.error) ultimaPrueba.cobertura = c.data; } catch {}
+  }
   pintarProbarPlan();
 }
 
@@ -48,11 +51,13 @@ function pintarProbarPlan() {
   lista.innerHTML = "";
   lista.hidden = true;
   consejo.hidden = true;
+  const cobertura = document.getElementById("probar-plan-cobertura");
+  cobertura.hidden = true;
   boton.disabled = false;
   boton.className = "boton boton--secundario";
 
   if (!ultimaPrueba) {
-    estado.textContent = "Comprueba que tus contactos reciben el aviso y saben qué hacer. Te recomendamos probarlo cada 6 meses.";
+    estado.textContent = "Simula el registro de una alerta. En V2 no se pueden comprobar los envíos externos.";
     return;
   }
   if (!ultimaPrueba.terminado_en) {
@@ -72,10 +77,16 @@ function pintarProbarPlan() {
   lista.hidden = !pasos.length;
   const callados = pasos.filter((p) => !p.respuesta).map((p) => p.nombre);
   const alguienSeEncarga = pasos.some((p) => p.respuesta === "me_encargo");
-  if (callados.length || !alguienSeEncarga) {
+  const resumenCobertura = resumirCoberturaAviso(ultimaPrueba.cobertura);
+  if (resumenCobertura) {
+    cobertura.hidden = false;
+    cobertura.textContent = resumenCobertura.confirmadas + " de " + resumenCobertura.total + " mascotas con ayuda aceptada."
+      + (resumenCobertura.revision ? " Alguna confirmación requiere revisión." : "");
+  }
+  if (resumenCobertura ? !resumenCobertura.completa : callados.length || !alguienSeEncarga) {
     consejo.hidden = false;
-    consejo.textContent = callados.length
-      ? "Habla con " + callados.join(" y ") + " para que sepa qué hacer cuando le llegue un aviso, y comprueba que su email es correcto."
+    consejo.textContent = resumenCobertura ? "Revisa las mascotas sin ayuda en tu simulacro." : callados.length
+      ? "No hay respuesta registrada. La V2 no envía notificaciones externas."
       : "Nadie dijo que se encargaría. Habla con tus contactos o añade a alguien más.";
   }
   if (dias < DIAS_ENTRE_PRUEBAS) {
@@ -104,7 +115,7 @@ document.getElementById("probar-plan-empezar").addEventListener("click", async (
   document.getElementById("probar-plan-confirmar").hidden = true;
   document.getElementById("probar-plan-boton").hidden = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "Prueba en marcha. Ya estamos avisando a tu primer contacto.");
+  mostrarAviso(aviso, "Simulacro registrado. No se envían notificaciones externas.");
   await Promise.all([cargarAlertaActiva(), cargarPruebas()]);   // js/estoy-bien.js
   document.getElementById("alerta-activa").scrollIntoView({ behavior: "smooth", block: "start" });
 });

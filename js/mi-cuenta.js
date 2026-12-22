@@ -161,7 +161,7 @@ async function empezar() {
   if (usuario.is_anonymous) mostrarCuentaProvisional(usuario);
   // cargarPersonas y cargarCuidadas están en js/confianza.js
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
-  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
+  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
   planCargaTerminada = true;
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
@@ -449,7 +449,7 @@ function barraModoBusqueda(m) {
     const cuando = document.createElement("small");
     cuando.textContent = "Iniciar búsqueda";
     boton.append(que, cuando);
-    boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus contactos de confianza y a la comunidad";
+    boton.title = "Activa el modo búsqueda en pruebas. No se enviarán notificaciones externas.";
     barra.append(estado, boton);
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
@@ -1260,18 +1260,26 @@ document.querySelectorAll('#opciones-cartel-qr input').forEach((input) => {
     mostrarAviso(aviso, "Guardado." + (reimprimir ? " Descarga la placa para puerta otra vez e imprímela: ahora " + (cartelQr === "ninguno" ? "sale sin QR." : "lleva QR.") : ""));
   });
 });
-document.getElementById("boton-pdf-tarjeta").addEventListener("click", async (e) => {
-  const boton = e.currentTarget;
-  if (!codigoTarjeta) return mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
+// Una única ruta de descarga para Mi kit y el asistente; solo marca preparación tras generar el PDF.
+async function descargarTarjetaEmergencia() {
+  const boton = document.getElementById("boton-pdf-tarjeta");
+  if (boton.disabled) return false;
+  if (!codigoTarjeta) {
+    mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
+    return false;
+  }
   boton.disabled = true;
   try {
     await pdfTarjetaYLlavero(codigoTarjeta, formPerfil.nombre.value.trim());
     ponerMarca(claveTarjetaLista());
     actualizarPlan();
+    return true;
   } catch {
     mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
+    return false;
   } finally { boton.disabled = false; }
-});
+}
+document.getElementById("boton-pdf-tarjeta").addEventListener("click", descargarTarjetaEmergencia);
 
 // ---------- SESIÓN CADUCADA ----------
 // Si la sesión se ha cerrado sola (p. ej. el móvil estuvo mucho rato en segundo plano),

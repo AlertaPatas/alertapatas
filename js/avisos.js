@@ -12,25 +12,27 @@ let avisos = [];
 const deQuien = (a) => a.propietario_id === usuarioId || !a.propietarios ? "" : " (de " + a.propietarios.nombre + ")";
 // Icono de línea de cada tipo de alerta (estilos.css, «ICONOS DE LÍNEA»)
 const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambulancia", confianza_baja: "personas", casa: "casa", perdida: "sirena",
-  en_casa: "casa", busqueda_quitada: "sirena" };
+  en_casa: "casa", busqueda_quitada: "sirena", objeto_encontrado: "llave" };
+const puedeApartarAviso = (a) => !(a.tipo === "accidente" && !a.terminado_en);
 const TEXTO_AVISO = {
+  objeto_encontrado: () => "Han encontrado un objeto tuyo · Registro de prueba",
   encontrada: (a) => "Alguien ha encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
-  accidente: (a) => a.es_prueba   // «Probar tu plan» (SQL 30)
+  accidente: (a) => a.terminado_en ? "Simulacro de emergencia cerrado" : a.es_prueba   // «Probar tu plan» (SQL 30)
     ? (a.propietario_id === usuarioId ? "Has probado tu plan de emergencia"
       : "Prueba: " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " ha probado su plan de emergencia. No ha pasado nada")
     : a.propietario_id === usuarioId
-    ? "Alguien ha usado tu tarjeta de emergencia: tus contactos de confianza ya han recibido la alerta"
+    ? "Alguien ha usado tu tarjeta de emergencia: se ha registrado un aviso de prueba"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
   perdida: (a) => (a.creado_por === usuarioId
-    ? "Has activado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + ": sus contactos de confianza ya lo saben"
+    ? "Has activado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + " · Registro de prueba"
     : (a.mascotas ? a.mascotas.nombre : "Una mascota") + " se ha perdido" + deQuien(a)),
   // Fin del modo búsqueda (SQL 33)
   en_casa: (a) => (a.creado_por === usuarioId
-    ? (a.mascotas ? a.mascotas.nombre : "Tu mascota") + " ya está en casa: sus contactos de confianza ya lo saben"
+    ? (a.mascotas ? a.mascotas.nombre : "Tu mascota") + " ya está en casa · Registro de prueba"
     : "¡" + (a.mascotas ? a.mascotas.nombre : "La mascota") + " ya está en casa!" + deQuien(a)),
   busqueda_quitada: (a) => (a.creado_por === usuarioId
-    ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + ": sus contactos de confianza ya lo saben"
+    ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + " · Registro de prueba"
     : "Ya no se busca a " + (a.mascotas ? a.mascotas.nombre : "la mascota") + deQuien(a)),
   casa: (a) => a.propietario_id === usuarioId
     ? "Alguien ha escaneado la placa de tu puerta: puede pasar algo en casa"
@@ -42,7 +44,7 @@ const TEXTO_AVISO = {
 
 async function cargarAvisos() {
   // avisos_personales: lo que ESTA persona ha hecho con cada aviso (leído / quitado de su lista).
-  // Solo hace falta para los avisos de mascotas que te confían (SQL 07).
+  // La bandeja es personal también para el propietario.
   let { data, error } = await bd.from("avisos")
     .select("*, mascotas(nombre, especie, fotos), propietarios(nombre), avisos_personales(leido, oculto)")
     .order("creado_en", { ascending: false })
@@ -55,11 +57,9 @@ async function cargarAvisos() {
   }
   if (error) return; // si aún no se ha ejecutado el SQL 04, simplemente no se ven avisos
   avisos = (data || []).map((a) => {
-    if (a.propietario_id !== usuarioId) {       // aviso de una mascota que te confían
-      const mio = (a.avisos_personales || [])[0] || {};
-      a.leido = !!mio.leido;
-      a.oculto = !!mio.oculto;
-    }
+    const mio = (a.avisos_personales || [])[0] || {};
+    a.leido = !!mio.leido || (a.propietario_id === usuarioId && !!a.leido);
+    a.oculto = puedeApartarAviso(a) && (!!mio.oculto || (a.propietario_id === usuarioId && !!a.oculto));
     return a;
   }).filter((a) => !a.oculto);
   pintarAvisos();
@@ -75,7 +75,7 @@ function pintarAvisos() {
   const lista = document.getElementById("lista-avisos");
   document.getElementById("sin-avisos").hidden = avisos.length > 0;
   lista.innerHTML = "";
-  document.getElementById("boton-borrar-avisos").hidden = avisos.length === 0;
+  document.getElementById("boton-borrar-avisos").hidden = !avisos.some(puedeApartarAviso);
 
   avisos.forEach((a) => lista.append(tarjetaDeAviso(a)));
 
@@ -87,13 +87,11 @@ function pintarAvisos() {
 // La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
 function tarjetaDeAviso(a) {
   const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
-    ((a.tipo === "accidente" && !a.es_prueba) || a.tipo === "casa" || (a.tipo === "perdida" && a.creado_por !== usuarioId) ? " aviso-item--urgente" : ""));
+    ((a.tipo === "accidente" && !a.terminado_en && !a.es_prueba) || a.tipo === "casa" || (a.tipo === "perdida" && a.creado_por !== usuarioId) ? " aviso-item--urgente" : ""));
   // Cabecera: título del aviso, la etiqueta NUEVO y el icono (borrar) a la derecha
   const cabecera = crear("div", "aviso-item__cabecera");
   cabecera.append(crear("h3", "i i-" + (ICONO_AVISO[a.tipo] || "campana"), TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Alerta"));
-  // Etiqueta NUEVO y papelera para todos. Si el aviso es tuyo, se borra de verdad;
-  // si es de una mascota que te confían, solo se quita de TU lista.
-  const esMio = a.propietario_id === usuarioId;
+  // Quitar un aviso de la bandeja nunca borra el registro compartido.
   const derecha = crear("div", "aviso-item__iconos");
   if (!a.leido) {
     const nuevo = crear("button", "etiqueta-nuevo", "NUEVO");
@@ -103,14 +101,18 @@ function tarjetaDeAviso(a) {
     // Al tocar el aviso (o cualquier botón suyo) deja de ser nuevo
     tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
   }
-  const borrar = botonIcono("papelera", esMio ? "Eliminar esta alerta" : "Quitar de mi lista", "icono--peligro");
-  borrar.addEventListener("click", async (e) => {
-    e.stopPropagation();   // borrar no necesita marcarlo antes como leído
-    if (esMio) await bd.from("avisos").delete().eq("id", a.id);
-    else await guardarEstadoPersonal(a, { oculto: true });
-    cargarAvisos();
-  });
-  derecha.append(borrar);
+  if (puedeApartarAviso(a)) {
+    const borrar = botonIcono("papelera", "Apartar de mi bandeja");
+    borrar.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      borrar.disabled = true;
+      const { error } = await guardarEstadoPersonal(a, { oculto: true });
+      borrar.disabled = false;
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      cargarAvisos();
+    });
+    derecha.append(borrar);
+  }
   cabecera.append(derecha);
   tarjeta.append(cabecera);
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
@@ -119,6 +121,9 @@ function tarjetaDeAviso(a) {
   if (a.mensaje && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "aviso-item__mensaje", "«" + a.mensaje + "»"));
   if (a.lugar) tarjeta.append(crear("p", "i i-ubicacion", a.lugar));
 
+  if (a.tipo === "objeto_encontrado") {
+    tarjeta.append(crear("p", "objeto-aviso-nota", "Objeto perdido · No se ha activado el plan de emergencia."));
+  }
   const acciones = crear("div", "persona__acciones");
   if (a.telefono) {
     const llamar = crear("a", "boton boton--pequeno i i-telefono", "Llamar al " + a.telefono);
@@ -126,13 +131,19 @@ function tarjetaDeAviso(a) {
     acciones.append(llamar);
     const numero = telefonoParaWhatsApp(a.telefono);   // js/conexion.js
     if (numero) {
-      const nombre = a.mascotas ? a.mascotas.nombre : "mi mascota";
+      const nombre = a.tipo === "objeto_encontrado" ? "un objeto que he perdido" : a.mascotas ? a.mascotas.nombre : "mi mascota";
       const whatsapp = crear("a", "boton boton--pequeno boton--whatsapp i i-whatsapp", "WhatsApp");
       whatsapp.href = "https://wa.me/" + numero + "?text=" + encodeURIComponent("Hola, te escribo por tu aviso de AlertaPatas sobre " + nombre + ". ¡Gracias por avisar!");
       whatsapp.target = "_blank";
       whatsapp.rel = "noopener";
       acciones.append(whatsapp);
     }
+  }
+  if (a.tipo === "objeto_encontrado" && a.email_contacto && /^[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(a.email_contacto)) {
+    const correo = crear("a", "boton boton--pequeno boton--secundario i i-correo-ok", "Escribir por email");
+    correo.href = "mailto:" + encodeURIComponent(a.email_contacto).replace(/%40/g, "@")
+      + "?subject=" + encodeURIComponent("Gracias por encontrar mi objeto · AlertaPatas");
+    acciones.append(correo);
   }
   // Abre la ficha de la mascota, donde se eligen sus contactos de confianza (js/mi-cuenta.js)
   const mascotaSinPersona = a.tipo === "confianza_baja" && mascotas.find((m) => m.id === a.mascota_id);
@@ -162,14 +173,17 @@ function tarjetaDeAviso(a) {
 
 // Quita la etiqueta NUEVO sin recargar la lista (así no se cierra el mapa si lo acabas de abrir)
 async function marcarLeido(a, tarjeta) {
-  if (a.leido) return;
+  if (a.leido || a.guardandoLeido) return;
+  a.guardandoLeido = true;
+  const { error } = await guardarEstadoPersonal(a, { leido: true });
+  a.guardandoLeido = false;
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
   a.leido = true;
   tarjeta.classList.remove("aviso-item--nuevo");
   const etiqueta = tarjeta.querySelector(".etiqueta-nuevo");
   if (etiqueta) etiqueta.remove();
   actualizarContadorAlertas();   // js/mi-cuenta.js
-  if (a.propietario_id === usuarioId) await bd.from("avisos").update({ leido: true }).eq("id", a.id);
-  else await guardarEstadoPersonal(a, { leido: true });
+
 }
 
 // Botón pequeño con solo un icono (el texto sale al pasar el ratón y lo leen los lectores de pantalla)
@@ -181,23 +195,16 @@ function botonIcono(icono, texto, clase = "") {
   return boton;
 }
 
-// Botón "Borrar todas" junto al título "Alertas": borra tus avisos y quita de tu lista
-// los de las mascotas que te confían (a sus dueños no les afecta)
+// Apartar solo los avisos visibles que no son emergencias abiertas.
 document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
-  if (avisos.length === 0) return;
-  const cuantos = avisos.length === 1 ? "esta alerta" : "estas " + avisos.length + " alertas";
-  if (!confirm("¿Eliminar " + cuantos + "? No se puede deshacer.")) return;
-  const mios = avisos.filter((a) => a.propietario_id === usuarioId);
-  const ajenos = avisos.filter((a) => a.propietario_id !== usuarioId);
-  let error = null;
-  if (mios.length) ({ error } = await bd.from("avisos").delete().eq("propietario_id", usuarioId));
-  if (!error && ajenos.length) {
-    ({ error } = await bd.from("avisos_personales").upsert(
-      ajenos.map((a) => ({ aviso_id: a.id, usuario_id: usuarioId, oculto: true })),
-      { onConflict: "aviso_id,usuario_id" }));
-  }
+  const apartables = avisos.filter(puedeApartarAviso);
+  if (!apartables.length) return;
+  if (!confirm("¿Apartar " + apartables.length + " avisos de tu bandeja? Se conserva el historial y las emergencias abiertas.")) return;
+  const { error } = await bd.from("avisos_personales").upsert(
+    apartables.map((a) => ({ aviso_id: a.id, usuario_id: usuarioId, oculto: true })),
+    { onConflict: "aviso_id,usuario_id" });
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "Alertas eliminadas.");
+  mostrarAviso(aviso, "Avisos apartados de tu bandeja.");
   cargarAvisos();
 });
 

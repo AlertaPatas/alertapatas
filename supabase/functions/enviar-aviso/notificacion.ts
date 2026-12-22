@@ -15,7 +15,11 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
   const dueno = propietario || "Alguien";
   let titulo: string, cuerpo: string;
 
-  if (aviso.tipo === "accidente") {
+  if (aviso.tipo === "objeto_encontrado") {
+    if (!paraPropietario) throw new Error("Un objeto encontrado es privado del propietario");
+    titulo = "Han encontrado un objeto tuyo";
+    cuerpo = "Consulta el aviso en AlertaPatas para contactar con quien lo encontró.";
+  } else if (aviso.tipo === "accidente") {
     titulo = paraPropietario ? "🚑 Alguien ha usado tu tarjeta de emergencia" : "🚑 " + dueno + " necesita tu ayuda";
     cuerpo = paraPropietario
       ? "Estamos avisando a tus contactos de confianza. Si ha sido un error o estás bien, toca y pulsa «Estoy bien, yo me ocupo»."

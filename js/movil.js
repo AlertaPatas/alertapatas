@@ -121,18 +121,19 @@ async function dibujarFondoMovil() {
 }
 
 async function guardarFondoMovil() {
+  if (!fondoMovil) return;
   const archivo = new File([fondoMovil], "fondo-tarjeta-de-emergencia.png", { type: "image/png" });
-  ponerMarca(claveTarjetaLista());   // js/plan.js
-  actualizarPlan();
+  const marcarPreparada = () => { ponerMarca(claveTarjetaLista()); actualizarPlan(); };
   // En el móvil, «Compartir» deja guardarla directamente en Fotos o en la galería
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo] }); return; }
+    try { await navigator.share({ files: [archivo] }); marcarPreparada(); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(fondoMovil);
   a.download = archivo.name;
   document.body.append(a); a.click(); a.remove();
+  marcarPreparada();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
@@ -150,9 +151,17 @@ async function abrirVentanaMovil() {
   pasosSegunMovil();
   ventana.showModal();
   const vista = document.getElementById("movil-vista");
+  const guardar = document.getElementById("movil-guardar");
+  guardar.disabled = !fondoMovil;
   if (!fondoMovil) {
-    fondoMovil = await dibujarFondoMovil();
-    vista.src = URL.createObjectURL(fondoMovil);
+    try {
+      fondoMovil = await dibujarFondoMovil();
+      if (!fondoMovil) throw new Error("No se pudo crear el fondo");
+      vista.src = URL.createObjectURL(fondoMovil);
+      guardar.disabled = false;
+    } catch (e) {
+      guardar.textContent = "No disponible. Descarga el PDF";
+    }
   }
 }
 

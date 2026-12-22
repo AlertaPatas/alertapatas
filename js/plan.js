@@ -13,6 +13,11 @@
   a la Comunidad (js/comunidad.js).
 */
 let planListo = false;
+let coberturaIndividualDisponible = false;
+async function comprobarCoberturaIndividual() {
+  try { const {data,error} = await bd.rpc("cobertura_individual_disponible"); coberturaIndividualDisponible = !error && data === true; }
+  catch { coberturaIndividualDisponible = false; }
+}
 const claveTarjetaLista = () => "alertapatas-plan-tarjeta-" + usuarioId;   // usuarioId: js/mi-cuenta.js
 const CONTACTO_YA_GUARDADO = "alertapatas-contacto-guardado";            // la misma que usa js/avisos.js
 
@@ -64,7 +69,12 @@ function resumenProteccion(misMascotas, contactos, tarjetaPreparada) {
     !contactos.some((p) => p.estado === "aceptada" &&
       (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id)));
   const tieneMascotas = misMascotas.length > 0;
-  return { tieneMascotas, sinCuidador, tieneCuidador: tieneMascotas && !sinCuidador.length,
+  // Si aún no se ha aplicado la migración individual, mantener la protección conservadora.
+  const elegibles = contactos.filter(p => p.estado === "aceptada" &&
+    misMascotas.some(m => (p.confianza_mascotas || []).some(c => c.mascota_id === m.id)));
+  const coberturaIntegral = tieneMascotas && !sinCuidador.length && (coberturaIndividualDisponible || (elegibles.length > 0 && elegibles.every(p =>
+    misMascotas.every(m => (p.confianza_mascotas || []).some(c => c.mascota_id === m.id)))));
+  return { tieneMascotas, sinCuidador, coberturaIntegral, tieneCuidador: tieneMascotas && !sinCuidador.length,
     tarjetaPreparada: tieneMascotas && tarjetaPreparada };
 }
 
@@ -94,8 +104,8 @@ function pasosDelPlan() {
     { hecho: r.tieneMascotas && !sinCuidados, texto: "Añade a tus mascotas y un cuidado básico de cada una",
       boton: !r.tieneMascotas ? "Añadir mascota" : "Completar cuidados",
       accion: () => abrirFicha(sinCuidados || null, sinCuidados ? "cuidados" : "basico") },
-    { hecho: r.tieneCuidador, texto: "Confirma un cuidador para cada mascota",
-      boton: pendiente ? "Revisar invitaciones" : "Elegir quién las cuida",
+    { hecho: r.coberturaIntegral, texto: coberturaIndividualDisponible ? "Confirma un cuidador para cada mascota" : "Confirma cuidadores que puedan atender a todas tus mascotas",
+      boton: r.tieneCuidador && !r.coberturaIntegral ? "Revisar cobertura de cuidadores" : pendiente ? "Revisar invitaciones" : "Elegir quién las cuida",
       accion: () => { irABloquePlan("bloque-confianza"); if (!personas.length) document.getElementById("boton-anadir-persona").click(); } },
     { hecho: r.tarjetaPreparada, texto: "Prepara tu tarjeta de emergencia", boton: "Preparar mi tarjeta de emergencia", accion: prepararTarjetaPlan },
   ];
@@ -120,6 +130,7 @@ function actualizarPlan() {
   document.getElementById("bloque-confianza").hidden = !!soloCuidador;
   if (!datosListos) {
     planListo = false;
+    document.getElementById("plan-cobertura-parcial").hidden = true;
     ponerTextoPlan("estado-plan-titulo", "No hemos podido cargar tu plan");
     ponerTextoPlan("estado-plan-sub", "Vuelve a intentarlo para consultar tus datos.");
     progreso.hidden = true;
@@ -139,8 +150,10 @@ function actualizarPlan() {
   const siguiente = pasos.find((p) => !p.hecho);
   planListo = hechos === pasos.length;
   ponerTextoPlan("estado-plan-titulo", planListo ? "Plan básico preparado" : hechos === 0 ? "Empieza tu plan" : hechos === 2 ? "Te queda un paso esencial" : "Sigue preparando tu plan");
+  const avisoCobertura = document.getElementById("plan-cobertura-parcial");
+  avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
   ponerTextoPlan("estado-plan-sub", planListo
-    ? "Prueba tu plan para comprobar cómo responden tus contactos."
+    ? "Puedes simular el registro de una alerta; los avisos externos están desactivados en V2."
     : "Pasos esenciales completados: " + hechos + " de 3");
   progreso.value = hechos;
   boton.hidden = planListo || !!soloCuidador;
@@ -167,7 +180,8 @@ function actualizarPlan() {
   }
   ponerTextoPlan("kit-tarjeta-estado", r.tarjetaPreparada ? "Descargada o preparada en este dispositivo" : "Pendiente de preparar en este dispositivo");
   ponerTextoPlan("situacion-propietario", !r.tieneCuidador ? "Falta confirmar un cuidador"
-    : r.tarjetaPreparada ? "Plan básico preparado" : "Tarjeta pendiente");
+    : !r.coberturaIntegral ? "Cobertura conjunta pendiente de verificar"
+    : !r.tarjetaPreparada ? "Tarjeta pendiente" : planListo ? "Plan básico preparado" : "Cuidados pendientes");
   ponerTextoPlan("situacion-perdida", mascotas.some((m) => m.modo_perdida) ? "Una o más mascotas en búsqueda"
     : mascotas.every((m) => m.placa === "kit" && placasActivadas.has(m.id)) ? "Medallas vinculadas"
     : "Consulta las placas de tus mascotas");

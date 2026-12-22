@@ -16,13 +16,8 @@ const NOMBRES_DATOS = {
 const SEXOS = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 
 async function empezar() {
-  const { data, error } = await bd.rpc("ver_placa", { p_codigo: codigo });
-  document.getElementById("cargando").hidden = true;
-  if (error || !data) {
-    const caja = document.getElementById("no-existe");
-    if (!(await mostrarSinActivar(codigo, caja))) caja.hidden = false;
-    return;
-  }
+  const data = await consultarQR("ver_placa", codigo);
+  if (!data) return;
   ficha = data;
   pintar();
   // Si está perdida, el dueño recibe un aviso de que alguien ha escaneado la placa.
@@ -59,6 +54,7 @@ function pintar() {
   // la encuentra es la forma más rápida de que contacten. Se pide (solo si está en búsqueda).
   if (!ficha.telefono && ficha.modo_perdida) {
     form.telefono.required = true;
+    document.getElementById("nota-telefono").textContent = "Tu teléfono es necesario para que su familia pueda ponerse en contacto contigo.";
     document.getElementById("nota-telefono").hidden = false;
     document.getElementById("nota-opcional").textContent = "Cuanta más información, antes se reencontrarán.";
   }
@@ -66,6 +62,7 @@ function pintar() {
   // Teléfono del dueño (solo si lo permite)
   if (ficha.telefono) {
     document.getElementById("contacto-directo").hidden = false;
+    document.getElementById("boton-encontrado").classList.add("boton--secundario");
     document.getElementById("boton-llamar").href = "tel:" + ficha.telefono.replace(/[^\d+]/g, "");
     document.getElementById("boton-whatsapp").href = "https://wa.me/" + telefonoParaWhatsApp(ficha.telefono) +
       "?text=" + encodeURIComponent("¡Hola! He encontrado a " + ficha.nombre + " gracias a su placa de AlertaPatas.");
@@ -113,6 +110,10 @@ async function pintarFotos() {
     if (!enlaces[f.ruta]) return;
     if (f.principal) {   // la foto de perfil, grande y redonda arriba (ver_placa la marca como «principal»)
       const img = document.getElementById("foto-principal");
+      img.addEventListener("error", () => {
+        img.hidden = true;
+        document.getElementById("emoji-especie").hidden = false;
+      }, { once: true });
       img.src = enlaces[f.ruta];
       img.alt = "Foto de " + ficha.nombre;
       img.hidden = false;
@@ -166,39 +167,22 @@ async function pintarZona(zona) {
 
 // ---------- "He encontrado a [nombre]" ----------
 const form = document.getElementById("form-encontrado");
-document.getElementById("boton-encontrado").addEventListener("click", () => {
+const botonEncontrado = document.getElementById("boton-encontrado");
+botonEncontrado.addEventListener("click", () => {
   form.hidden = false;
-  form.scrollIntoView({ behavior: "smooth" });
+  botonEncontrado.setAttribute("aria-expanded", "true");
+  form.querySelector("h2").focus({ preventScroll: true });
+  form.scrollIntoView({ block: "start", behavior: "auto" });
 });
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const movil = form.telefono.value.trim();
-  if (movil && !telefonoParaWhatsApp(movil)) {   // js/conexion.js
-    form.telefono.focus();
-    return mostrarAviso(aviso, "Revisa tu móvil: parece que le falta algún número.", "error");
-  }
-  const boton = form.querySelector("button[type=submit]");
-  boton.disabled = true;
-  boton.textContent = form.ubicacion.checked ? "Buscando tu ubicación…" : "Enviando…";
-  const ubicacion = form.ubicacion.checked ? await pedirUbicacion() : null;
-  boton.textContent = "Enviando…";
-  const { error } = await bd.rpc("avisar_encontrada", {
-    p_codigo: codigo,
-    p_mensaje: form.mensaje.value.trim() || null,
-    p_telefono: form.telefono.value.trim() || null,
-    p_latitud: ubicacion ? ubicacion.latitud : null,
-    p_longitud: ubicacion ? ubicacion.longitud : null,
-  });
-  boton.disabled = false;
-  boton.textContent = "Avisar a su familia";
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  form.hidden = true;
-  document.getElementById("boton-encontrado").hidden = true;
-  cambiosGuardados(form);   // enviado (js/app.js)
-  mostrarAviso(aviso, "¡Gracias de corazón! Su familia ya tiene tu mensaje" +
-    (ubicacion ? " con tu ubicación" : "") + ". Si puedes, quédate con " + ficha.nombre + " hasta que te contacten.");
-  aviso.scrollIntoView({ behavior: "smooth" });
+prepararAvisoPublico(form, aviso, ubicacion => bd.rpc("avisar_encontrada", {
+  p_codigo: codigo,
+  p_mensaje: form.mensaje.value.trim() || null,
+  p_telefono: form.telefono.value.trim() || null,
+  p_latitud: ubicacion ? ubicacion.latitud : null,
+  p_longitud: ubicacion ? ubicacion.longitud : null,
+}), () => {
+  botonEncontrado.hidden = true;
 });
 
 empezar();
