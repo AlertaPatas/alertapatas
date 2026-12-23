@@ -1,0 +1,88 @@
+// procesar-avisos: envía por email (Resend) y como notificación al móvil (web push) lo que hay en la cola.
+//
+// La llama la base de datos (SQL 67): en cuanto se apunta un aviso y, por si acaso, cada minuto.
+// Se despliega con verify_jwt = false: solo responde a quien trae el secreto que guarda la base de datos.
+//
+// Secretos (Supabase → Edge Functions → Secrets):
+//   RESEND_API_KEY                         → la clave de Resend
+//   VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY   → las de las notificaciones
+//   SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya vienen puestos por Supabase.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+import { destinoPushValido, resultadoEmail, resultadoPush, vaciarCola, type Correo, type Reserva, type Resultado } from "./trabajador.ts";
+import type { Confirmacion, Contexto, Notificacion } from "./mensajes.ts";
+
+const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
+const RESPONDER_A = "hola@alertapatas.es";
+const RESEND = "https://api.resend.com/emails";
+
+const bd = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+async function rpc<T>(nombre: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await bd.rpc(nombre, args);
+  if (error) throw Error(nombre + ": " + error.code);
+  return data as T;
+}
+
+// En los registros nunca se escriben direcciones, enlaces personales ni contenidos.
+async function enviarEmail(c: Correo): Promise<Resultado> {
+  const clave = Deno.env.get("RESEND_API_KEY");
+  if (!clave) { console.error("Falta RESEND_API_KEY"); return { estado: "reintento", motivo: "temporal" }; }
+  try {
+    const r = await fetch(RESEND, {
+      method: "POST", signal: AbortSignal.timeout(10_000),
+      headers: { Authorization: "Bearer " + clave, "Content-Type": "application/json", "Idempotency-Key": c.clave },
+      body: JSON.stringify({ from: REMITENTE, to: [c.para], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto }),
+    });
+    await r.body?.cancel();
+    if (!r.ok) console.error("Resend:", r.status);
+    return resultadoEmail(r.status);
+  } catch { return { estado: "reintento", motivo: "timeout" }; }
+}
+
+async function enviarPush(movil: NonNullable<Contexto["movil"]>, n: Notificacion, entrega: string): Promise<Resultado> {
+  if (!destinoPushValido(movil.endpoint)) return { estado: "fallida", motivo: "rechazo" };
+  const publicKey = Deno.env.get("VAPID_PUBLIC_KEY"), privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
+  if (!publicKey || !privateKey) { console.error("Faltan las claves VAPID"); return { estado: "reintento", motivo: "temporal" }; }
+  try {
+    const r = await webpush.sendNotification(
+      { endpoint: movil.endpoint, keys: { p256dh: movil.p256dh, auth: movil.auth } }, JSON.stringify(n), {
+        // Un día: si el móvil está apagado o sin cobertura, la recibe al volver.
+        TTL: 24 * 3600, urgency: "high", timeout: 10_000, topic: entrega.replaceAll("-", ""),
+        vapidDetails: { subject: "mailto:alertas@alertapatas.es", publicKey, privateKey },
+      });
+    return resultadoPush(r.statusCode);
+  } catch (e) {
+    const estado = (e as { statusCode?: number }).statusCode;
+    if (typeof estado !== "number") return { estado: "reintento", motivo: "timeout" };
+    console.error("Notificación:", estado);
+    return resultadoPush(estado);
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("Solo POST", { status: 405 });
+  const secreto = req.headers.get("x-ap-trabajador");
+  try {
+    if (!secreto || !await rpc<boolean>("comprobar_trabajador_v2", { p_secreto: secreto })) return new Response("Sin autorización", { status: 401 });
+    const yo = { p_trabajador: crypto.randomUUID() };
+    const resumen = await vaciarCola({
+      tomarTurno: () => rpc<boolean>("tomar_turno_avisos_v2", yo),
+      soltarTurno: () => rpc<boolean>("soltar_turno_avisos_v2", yo),
+      planificar: () => rpc<number>("planificar_pendientes_v2", { p_limite: 50 }),
+      reservar: () => rpc<Reserva[]>("reservar_entregas_v2", { p_limite: 20 }),
+      contexto: (r) => rpc<Contexto | null>("contexto_entrega_v2", { p_entrega: r.id, p_lease: r.lease_id }),
+      finalizar: (r, x) => rpc<boolean>("finalizar_entrega_v2", { p_id: r.id, p_lease: r.lease_id, p_resultado: x.estado, p_motivo: x.motivo ?? null }),
+      confirmaciones: () => rpc<Confirmacion[]>("reservar_confirmaciones_v2", { p_limite: 10 }),
+      finalizarConfirmacion: (id, estado) => rpc<void>("finalizar_confirmacion_v2", { p_id: id, p_resultado: estado }),
+      enviarEmail, enviarPush,
+      esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+      ahora: () => Date.now(),
+    });
+    return Response.json(resumen);
+  } catch (e) {
+    console.error("procesar-avisos:", e instanceof Error ? e.message : "error");
+    return new Response("No se pudo completar", { status: 503 });
+  }
+});

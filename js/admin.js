@@ -21,29 +21,35 @@ const GRAFICAS = [
   { titulo: "Mascotas que volvieron a casa", tipo: "busqueda_resultado", detalle: "volvio" },
   { titulo: "Alertas enviadas a la Comunidad", tipo: "alerta_comunidad" },
   { titulo: "Miembros nuevos de la Comunidad", tipo: "miembro_nuevo" },
-  { titulo: "Avisos de accidente (tarjeta)", tipo: "aviso_accidente" },
+  { titulo: "Alertas de la tarjeta de emergencia", tipo: "aviso_accidente" },
+  { titulo: "Pruebas del plan («Probar tu plan»)", tipo: "prueba_plan" },
   { titulo: "Contactos de confianza que aceptan", tipo: "invitacion_aceptada" },
 ];
 
 // ---------- 1. ¿PUEDE ENTRAR? ----------
 async function empezar() {
-  const { data } = await bd.auth.getSession();
-  document.getElementById("cargando").hidden = true;
-  if (!data.session) {
-    document.getElementById("sin-permiso").hidden = false;
-    return;
-  }
-  const { data: resumen, error } = await bd.rpc("admin_resumen");
-  if (error) {   // NO_ADMIN u otro problema: no enseñamos nada
-    document.getElementById("sin-permiso").hidden = false;
-    return;
-  }
-  document.getElementById("panel").hidden = false;
-  pintarResumen(resumen);
-  cargarHistorico();
-  cargarAjustes();
-  cargarCuentas();
+  const cargando = document.getElementById("cargando"), sinPermiso = document.getElementById("sin-permiso"), fallo = document.getElementById("error-panel");
+  cargando.hidden = false; sinPermiso.hidden = true; fallo.hidden = true;
+  try {
+    const { data, error: errorSesion } = await bd.auth.getSession();
+    if (errorSesion) throw errorSesion;
+    if (!data.session) { sinPermiso.hidden = false; return; }
+    const { data: resumen, error } = await bd.rpc("admin_resumen_v2");
+    if (error && /^(NO_ADMIN|SOLO_ADMIN)$/.test(error.message || "")) {
+      sinPermiso.hidden = false; return;
+    }
+    if (error || !resumen) throw error || new Error("Respuesta incompleta");
+    pintarResumen(resumen);
+    document.getElementById("panel").hidden = false;
+    cargarHistorico();
+    cargarAjustes();
+    cargarCuentas();
+    cargarLotes();
+    cargarDenuncias();
+  } catch { fallo.hidden = false; }
+  finally { cargando.hidden = true; }
 }
+document.getElementById("reintentar-panel").addEventListener("click",empezar);
 
 // ---------- 2. AHORA MISMO ----------
 const NOMBRES_ESPECIE = { perro: "perros", gato: "gatos", otro: "otras" };
@@ -57,13 +63,14 @@ function pintarResumen(r) {
   const espera = Object.entries(r.lista_espera || {}).map(([s, c]) => n(c) + " " + s).join(" · ");
 
   const cifras = [
-    ["Cuentas", n(r.cuentas), n(r.cuentas_activas_30) + " han entrado en los últimos 30 días"],
+    ["Cuentas registradas", n(r.cuentas), n(r.cuentas_activas_30) + " han entrado en los últimos 30 días"],
+    ["Cuentas provisionales", n(r.cuentas_provisionales), "Búsquedas sin cuenta registrada"],
     ["Mascotas", n(r.mascotas), especies || "Todavía ninguna"],
     ["En búsqueda ahora", n(r.en_busqueda), "Mascotas con el modo búsqueda activado"],
     ["Han vuelto a casa", n(r.volvieron),
       terminadas ? "De " + n(terminadas) + " búsquedas respondidas" +
         (r.horas_mediana != null ? " · mitad en menos de " + n(r.horas_mediana) + " h" : "")
-      : "Se cuenta desde hoy, al quitar el modo búsqueda"],
+      : "Se cuenta desde hoy, al desactivar el modo búsqueda"],
     ["Contactos de confianza", n(r.confianza_aceptadas), n(r.confianza_pendientes) + " invitaciones sin aceptar"],
     ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta Patas en buenas manos"],
     ["Comunidad AlertaPatas", n(r.miembros), n(r.miembros_sin_mascota) + " miembros sin mascota"],
@@ -276,7 +283,19 @@ const formAjustes = document.getElementById("form-ajustes");
 document.addEventListener("DOMContentLoaded", () => vigilarCambios(
   () => !!formAjustes.querySelector("[data-guardar]:not(:disabled)"),
   () => formAjustes.querySelectorAll("[data-guardar]:not(:disabled)").forEach((b) => b.click())));
-const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Comunidad AlertaPatas", "Placa y tarjeta"];
+// Orden de los grupos (de lo que más se toca a lo que menos) y una frase que explica cada uno
+const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Invitaciones", "Ficha completa", "Fichas de mascotas",
+  "Placa y tarjeta", "Comunidad AlertaPatas"];
+const INTRO_GRUPOS = {
+  "Suscripción": "Precio y prueba gratis.",
+  "Gratis y suscripción": "Lo que tiene cada cuenta según su plan.",
+  "Invitaciones": "El premio por invitar a alguien.",
+  "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Tu plan» cuente como hecho. " +
+    "En la ficha salen marcados como «Necesario». Nunca impiden guardarla.",
+  "Fichas de mascotas": "Límites de cada ficha.",
+  "Placa y tarjeta": "Frenos contra abusos al escanear.",
+  "Comunidad AlertaPatas": "Zonas y alertas de los miembros.",
+};
 
 async function cargarAjustes() {
   const { data, error } = await bd.from("ajustes").select("*").order("orden");
@@ -289,7 +308,14 @@ async function cargarAjustes() {
     const fieldset = document.createElement("fieldset");
     fieldset.className = "grupo";
     const legend = document.createElement("legend"); legend.textContent = grupo;
-    fieldset.append(legend, ...grupos[grupo].map(filaAjuste));
+    fieldset.append(legend);
+    if (INTRO_GRUPOS[grupo]) {
+      const intro = document.createElement("p");
+      intro.className = "grupo__nota nota-visible";
+      intro.textContent = INTRO_GRUPOS[grupo];
+      fieldset.append(intro);
+    }
+    fieldset.append(...grupos[grupo].map(filaAjuste));
     return fieldset;
   }));
 }
@@ -298,22 +324,36 @@ async function cargarAjustes() {
 const conDecimales = (a, v) => Number(v).toLocaleString("es-ES",
   { minimumFractionDigits: a.decimales || 0, maximumFractionDigits: a.decimales || 0 });
 
+// Los ajustes de 0 a 1 sin decimales son un «Sí / No»: se enseñan como interruptor
+const esSiNo = (a) => Number(a.minimo) === 0 && Number(a.maximo) === 1 && !a.decimales;
+
 function casilla(a, id, valor, titulo) {
   const caja = document.createElement("label");
   caja.className = "admin-ajuste__casilla";
   const texto = document.createElement("span"); texto.textContent = titulo;
   const entrada = document.createElement("input");
-  entrada.type = "number";
   entrada.id = id;
+  if (esSiNo(a)) {
+    entrada.type = "checkbox";
+    entrada.className = "admin-si-no";
+    entrada.checked = Number(valor) === 1;
+    caja.classList.add("admin-ajuste__casilla--si-no");
+    entrada.setAttribute("aria-label", a.nombre + (titulo === "Sí" ? "" : " · " + titulo));
+    // Con un solo interruptor sobra la palabra «Sí»; con dos se dice cuál es cuál
+    caja.append(...(titulo === "Sí" ? [] : [texto]), entrada);
+    return { caja, entrada, leer: () => (entrada.checked ? 1 : 0), poner: (v) => (entrada.checked = Number(v) === 1) };
+  }
+  entrada.type = "number";
   entrada.min = a.minimo; entrada.max = a.maximo;
   entrada.step = a.decimales ? 1 / 10 ** a.decimales : 1;
   entrada.value = Number(valor).toFixed(a.decimales || 0);
   caja.append(texto, entrada);
-  return { caja, entrada };
+  return { caja, entrada, leer: () => Number(entrada.value), poner: (v) => (entrada.value = Number(v).toFixed(a.decimales || 0)) };
 }
 
 function filaAjuste(a) {
   const doble = a.valor_gratis !== null && a.valor_gratis !== undefined;
+  const siNo = esSiNo(a);
   const fila = document.createElement("div");
   fila.className = "admin-ajuste";
   const texto = document.createElement("div");
@@ -326,26 +366,31 @@ function filaAjuste(a) {
     marca.textContent = "Se aplicará con la suscripción";
     etiqueta.append(" ", marca);
   }
-  const nota = document.createElement("p");
-  nota.className = "grupo__nota";
-  nota.textContent = a.explicacion + " (entre " + conDecimales(a, a.minimo) + " y " + conDecimales(a, a.maximo) + ")";
-  texto.append(etiqueta, nota);
+  texto.append(etiqueta);
+  const explicacion = (a.explicacion || "") + (siNo ? "" : " (entre " + conDecimales(a, a.minimo) + " y " + conDecimales(a, a.maximo) + ")");
+  if (explicacion.trim()) {
+    const nota = document.createElement("p");
+    nota.className = "grupo__nota";
+    nota.textContent = explicacion.trim();
+    texto.append(nota);
+  }
 
   const gratis = doble ? casilla(a, "ajuste-" + a.clave + "-gratis", a.valor_gratis, "Gratis") : null;
-  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Con suscripción" : "Para todos");
+  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Con suscripción" : siNo ? "Sí" : "Para todos");
   const guardar = document.createElement("button");
   guardar.type = "button";
   guardar.className = "boton boton--pequeno";
   guardar.textContent = "Guardar";
   guardar.disabled = true;
   guardar.dataset.guardar = "";   // para saber si hay cambios sin guardar (abajo)
-  const cambiado = () => Number(general.entrada.value) !== Number(a.valor) ||
-    (doble && Number(gratis.entrada.value) !== Number(a.valor_gratis));
-  [general, gratis].forEach((c) => c && c.entrada.addEventListener("input", () => (guardar.disabled = !cambiado())));
+  const cambiado = () => general.leer() !== Number(a.valor) ||
+    (doble && gratis.leer() !== Number(a.valor_gratis));
+  [general, gratis].forEach((c) => c && ["input", "change"].forEach((ev) =>
+    c.entrada.addEventListener(ev, () => (guardar.disabled = !cambiado()))));
 
   guardar.addEventListener("click", async () => {
-    const valor = Number(general.entrada.value);
-    const valorGratis = doble ? Number(gratis.entrada.value) : null;
+    const valor = general.leer();
+    const valorGratis = doble ? gratis.leer() : null;
     const fuera = (v) => !Number.isFinite(v) || v < a.minimo || v > a.maximo;
     if (fuera(valor) || (doble && fuera(valorGratis))) {
       return mostrarAviso(aviso, "«" + a.nombre + "» tiene que estar entre " +
@@ -359,11 +404,11 @@ function filaAjuste(a) {
     }
     const redondear = (v) => Math.round(v * 10 ** (a.decimales || 0)) / 10 ** (a.decimales || 0);
     a.valor = redondear(valor);
-    general.entrada.value = a.valor.toFixed(a.decimales || 0);
-    if (doble) { a.valor_gratis = redondear(valorGratis); gratis.entrada.value = a.valor_gratis.toFixed(a.decimales || 0); }
+    general.poner(a.valor);
+    if (doble) { a.valor_gratis = redondear(valorGratis); gratis.poner(a.valor_gratis); }
+    const decir = (v) => (siNo ? (v === 1 ? "sí" : "no") : conDecimales(a, v));
     mostrarAviso(aviso, "Guardado: «" + a.nombre + "» ahora es " +
-      (doble ? conDecimales(a, a.valor_gratis) + " gratis y " + conDecimales(a, a.valor) + " con suscripción."
-             : conDecimales(a, a.valor) + "."));
+      (doble ? decir(a.valor_gratis) + " gratis y " + decir(a.valor) + " con suscripción." : decir(a.valor) + "."));
   });
 
   const controles = document.createElement("div");
@@ -380,34 +425,39 @@ empezar();
 let cuentas = [];
 
 async function cargarCuentas() {
-  const nota = document.getElementById("cuentas-nota");
-  const { data, error } = await bd.rpc("admin_cuentas");
-  if (error) {
-    nota.textContent = "No se ha podido cargar el listado de cuentas." +
-      (/admin_cuentas/.test(error.message || "") ? " Falta pegar el SQL 15 en Supabase." : "");
-    return;
+  const nota = document.getElementById("cuentas-nota"), recargar = document.getElementById("recargar-cuentas");
+  recargar.hidden = true;
+  nota.textContent = "Cargando cuentas…";
+  try {
+    const { data, error } = await bd.rpc("admin_cuentas_v2");
+    if (error || !Array.isArray(data)) throw error || new Error("Respuesta incompleta");
+    cuentas = data;
+    document.getElementById("cuentas-buscar").hidden = !cuentas.length;
+    document.getElementById("cuentas-filtro-label").hidden = !cuentas.length;
+    pintarCuentas();
+  } catch {
+    nota.textContent = "No hemos podido cargar el listado de cuentas.";
+    recargar.hidden = false;
   }
-  cuentas = data || [];
-  const buscar = document.getElementById("cuentas-buscar");
-  buscar.hidden = cuentas.length === 0;
-  buscar.addEventListener("input", pintarCuentas);
-  pintarCuentas();
 }
+document.getElementById("recargar-cuentas").addEventListener("click",cargarCuentas);
+document.getElementById("cuentas-buscar").addEventListener("input",pintarCuentas);
+document.getElementById("cuentas-filtro").addEventListener("change",pintarCuentas);
 
 function pintarCuentas() {
   const texto = document.getElementById("cuentas-buscar").value.trim().toLowerCase();
-  const lista = texto
-    ? cuentas.filter((c) => (c.email || "").toLowerCase().includes(texto) || (c.nombre || "").toLowerCase().includes(texto))
-    : cuentas;
-  const n = (x) => Number(x || 0).toLocaleString("es-ES");
+  const filtro = document.getElementById("cuentas-filtro").value;
+  const lista = cuentas.filter(c => (filtro === "todas" || (filtro === "provisionales" ? c.provisional : !c.provisional))
+    && (!texto || (c.email || "").toLowerCase().includes(texto) || (c.nombre || "").toLowerCase().includes(texto)));
+  const n = x => Number(x || 0).toLocaleString("es-ES");
   document.getElementById("cuentas-nota").textContent = cuentas.length
-    ? (texto ? n(lista.length) + " de " + n(cuentas.length) + (cuentas.length === 1 ? " cuenta" : " cuentas") : (cuentas.length === 1 ? "1 cuenta" : n(cuentas.length) + " cuentas, de la más nueva a la más antigua"))
+    ? n(lista.length) + " de " + n(cuentas.length) + " cuentas"
     : "Todavía no hay cuentas.";
 
   const fecha = (f) => f ? new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "Nunca";
   const siNo = (b) => (b ? "Sí" : "–");
   const columnas = [
-    ["Email", (c) => c.email + (c.es_admin ? "" : "")],
+    ["Email", (c) => c.provisional ? "Cuenta provisional" : (c.email || "Sin email")],
     ["Nombre", (c) => c.nombre || "–"],
     ["Alta", (c) => fecha(c.alta)],
     ["Último acceso", (c) => fecha(c.ultimo_acceso)],
@@ -430,24 +480,162 @@ function pintarCuentas() {
   document.getElementById("cuentas").replaceChildren(lista.length ? tabla : "");
 }
 
+// ---------- MODERACIÓN DE BÚSQUEDAS ----------
+const MOTIVOS_DENUNCIA = {falsa:"Búsqueda falsa",contenido:"Contenido inapropiado",datos:"Datos personales expuestos",otra:"Otro motivo"};
+let cargandoDenuncias = false;
+async function cargarDenuncias() {
+  if (cargandoDenuncias) return;
+  cargandoDenuncias = true;
+  const lista = document.getElementById("lista-denuncias"), estado = document.getElementById("estado-denuncias");
+  estado.textContent = "Cargando denuncias…";
+  try {
+    const {data,error} = await bd.rpc("admin_denuncias_busqueda_v2");
+    if (error || !Array.isArray(data)) throw error || new Error("Respuesta incompleta");
+    lista.replaceChildren();
+    for (const d of data) {
+      const fila = document.createElement("section"), titulo = document.createElement("h3"), nota = document.createElement("p");
+      titulo.textContent = d.nombre + (d.bloqueada ? " · Difusión retirada" : "");
+      nota.textContent = d.pendientes + (d.pendientes === 1 ? " pendiente" : " pendientes") + (d.motivos.length ? " · " + [...new Set(d.motivos.map(m => MOTIVOS_DENUNCIA[m]))].join(", ") : "");
+      fila.append(titulo,nota);
+      if (!d.bloqueada) {
+        const ver = document.createElement("a");
+        ver.href = "/p/" + encodeURIComponent(d.codigo) + "?desde=revision";
+        ver.target = "_blank"; ver.rel = "noopener"; ver.textContent = "Revisar ficha"; fila.append(ver);
+      }
+      const acciones = d.bloqueada ? [["restaurar","Restaurar difusión"]] : [["retirar","Retirar difusión"],["descartar","Descartar denuncias"]];
+      for (const [accion,texto] of acciones) {
+        const b = document.createElement("button");
+        b.type="button"; b.className="boton boton--secundario"; b.textContent=texto;
+        b.addEventListener("click", async () => {
+          if (!confirm(texto + " de " + d.nombre + "?")) return;
+          const botones = [...fila.querySelectorAll("button")];
+          botones.forEach(c => c.disabled=true);
+          try {
+            const {data,error} = await bd.rpc("admin_moderar_busqueda_v2",{p_mascota:d.id,p_accion:accion});
+            if (error || data !== true) throw error || new Error("Ficha no disponible");
+            await cargarDenuncias();
+          } catch(e) { estado.textContent = traducirError(e); }
+          finally { botones.forEach(c => c.disabled=false); }
+        });
+        fila.append(b);
+      }
+      lista.append(fila);
+    }
+    estado.textContent = data.length ? "" : "No hay denuncias pendientes ni búsquedas retiradas.";
+  } catch { estado.textContent = "No hemos podido cargar las denuncias. Pulsa Actualizar denuncias para reintentar."; }
+  finally { cargandoDenuncias = false; }
+}
+document.getElementById("recargar-denuncias").addEventListener("click",cargarDenuncias);
+
 // ---------- CÓDIGOS PARA FABRICAR ----------
 // Crea códigos sin dueño y descarga un CSV (se abre con Excel o Numbers) con la dirección de cada QR.
 const RUTA_QR = { placa: "p", tarjeta: "t", cartel: "c" };
-document.getElementById("form-codigos").addEventListener("submit", async (e) => {
+const NOMBRES_LOTE = { placa: "Placa para mascota", tarjeta: "Tarjeta y llavero de emergencia", cartel: "Cartel de emergencia para casa" };
+const formCodigos = document.getElementById("form-codigos");
+const avisoCodigos = document.getElementById("aviso-codigos");
+let solicitudLote = null, siguienteLote = null, cargandoLotes = false;
+const LLAVE_LOTE = "ap-pedido-fabricacion-v2";
+function leerSolicitudLote() {
+  if (solicitudLote) return solicitudLote;
+  try { return JSON.parse(localStorage.getItem(LLAVE_LOTE) || "null"); } catch { return null; }
+}
+function guardarSolicitudLote(solicitud) {
+  solicitudLote = solicitud;
+  try {
+    if (solicitud) localStorage.setItem(LLAVE_LOTE, JSON.stringify(solicitud));
+    else localStorage.removeItem(LLAVE_LOTE);
+    return true;
+  } catch { return false; }
+}
+function csvCelda(v) {
+  // Evitar que una hoja de cálculo interprete nombres de lote como fórmulas.
+  const valor = String(v);
+  return '"' + (/^[\s]*[=+@-]|^[\t\r\n]/.test(valor) ? "'" + valor : valor).replace(/"/g, '""') + '"';
+}
+function descargarLote(lote) {
+  const filas = [["codigo", "producto", "lote", "direccion_qr"]].concat(
+    lote.codigos.map(c => [c,lote.tipo,lote.nombre,AP_CONFIG.web + "/" + RUTA_QR[lote.tipo] + "/" + c]));
+  const csv = filas.map(f => f.map(csvCelda).join(";")).join("\r\n");
+  const enlace = document.createElement("a");
+  const url = URL.createObjectURL(new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"}));
+  enlace.href = url;
+  enlace.download = "codigos-" + lote.tipo + "-" + lote.id + ".csv";
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function restaurarSolicitudLote() {
+  const pendiente = leerSolicitudLote();
+  if (!pendiente) return;
+  formCodigos.tipo.value = pendiente.p_tipo;
+  formCodigos.cantidad.value = pendiente.p_cantidad;
+  formCodigos.lote.value = pendiente.p_nombre;
+  mostrarAviso(avisoCodigos, "Hay un pedido pendiente de confirmar. Pulsa Generar y descargar para recuperar sus códigos sin crear otro lote.");
+}
+async function cargarLotes(anteriores = false) {
+  if (cargandoLotes || (anteriores && !siguienteLote)) return;
+  cargandoLotes = true;
+  const lista = document.getElementById("lista-lotes"), estado = document.getElementById("estado-lotes"), mas = document.getElementById("mas-lotes");
+  mas.disabled = true;
+  estado.textContent = "Cargando lotes…";
+  try {
+    const {data,error} = await bd.rpc("admin_listar_lotes_v2", anteriores ?
+      {p_antes:siguienteLote.creado_en,p_id_antes:siguienteLote.id} : {});
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Respuesta incompleta");
+    if (!anteriores) lista.replaceChildren();
+    for (const l of data) {
+      const fila = document.createElement("div"), titulo = document.createElement("p"), boton = document.createElement("button");
+      titulo.textContent = (l.nombre || NOMBRES_LOTE[l.tipo]) + " · " + l.cantidad + " códigos · " + new Date(l.creado_en).toLocaleDateString("es-ES");
+      boton.type = "button"; boton.className = "boton boton--secundario"; boton.textContent = "Descargar CSV";
+      boton.addEventListener("click", async () => {
+        boton.disabled = true;
+        try {
+          const {data,error} = await bd.rpc("admin_lote_codigos_v2",{p_id:l.id});
+          if (error) throw error;
+          descargarLote(data);
+        } catch(e) { mostrarAviso(avisoCodigos,traducirError(e),"error"); }
+        finally { boton.disabled = false; }
+      });
+      fila.append(titulo,boton); lista.append(fila);
+    }
+    siguienteLote = data.length === 50 ? data.at(-1) : null;
+    mas.hidden = !siguienteLote;
+    estado.textContent = lista.children.length ? "" : "Todavía no hay lotes registrados.";
+  } catch(e) { estado.textContent = "No hemos podido cargar los lotes. Pulsa Actualizar lotes para reintentar."; }
+  finally { cargandoLotes = false; mas.disabled = false; }
+}
+document.getElementById("recargar-lotes").addEventListener("click", () => cargarLotes());
+document.getElementById("mas-lotes").addEventListener("click", () => cargarLotes(true));
+restaurarSolicitudLote();
+formCodigos.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.currentTarget, boton = f.querySelector("button");
-  const avisoCodigos = document.getElementById("aviso-codigos");
+  if (boton.disabled) return;
   const tipo = f.tipo.value, cantidad = Number(f.cantidad.value), lote = f.lote.value.trim();
+  let solicitud = leerSolicitudLote();
+  if (solicitud && (solicitud.p_tipo !== tipo || solicitud.p_cantidad !== cantidad || solicitud.p_nombre !== lote)) {
+    restaurarSolicitudLote();
+    mostrarAviso(avisoCodigos, "Primero recupera el pedido pendiente. Después podrás generar uno nuevo.", "error");
+    return;
+  }
+  if (!solicitud) {
+    solicitud = {p_id:crypto.randomUUID(),p_tipo:tipo,p_cantidad:cantidad,p_nombre:lote};
+    if (!guardarSolicitudLote(solicitud)) {
+      guardarSolicitudLote(null);
+      mostrarAviso(avisoCodigos,"No podemos conservar el identificador de tu pedido. Habilita el almacenamiento local y vuelve a intentarlo.","error");
+      return;
+    }
+  }
   boton.disabled = true;
-  const { data, error } = await bd.rpc("admin_generar_codigos", { p_tipo: tipo, p_cantidad: cantidad, p_lote: lote });
-  boton.disabled = false;
-  if (error) return mostrarAviso(avisoCodigos, traducirError(error), "error");
-  const filas = [["codigo", "producto", "lote", "direccion_qr"]].concat(
-    data.map((c) => [c, tipo, lote, "https://alertapatas.es/" + RUTA_QR[tipo] + "/" + c]));
-  const csv = filas.map((fila) => fila.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n");
-  const enlace = document.createElement("a");
-  enlace.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-  enlace.download = "codigos-" + tipo + "-" + new Date().toISOString().slice(0, 10) + ".csv";
-  enlace.click();
-  mostrarAviso(avisoCodigos, data.length + " códigos creados y descargados.");
+  try {
+    const {data,error} = await bd.rpc("admin_generar_lote_v2",solicitud);
+    if (error) throw error;
+    if (data?.id !== solicitud.p_id || !Array.isArray(data.codigos) || data.codigos.length !== cantidad) throw new Error("Respuesta incompleta");
+    descargarLote(data);
+    guardarSolicitudLote(null);
+    mostrarAviso(avisoCodigos, data.codigos.length + " códigos listos. Puedes descargar de nuevo el lote en cualquier momento.");
+    cargarLotes();
+  } catch(e) {
+    mostrarAviso(avisoCodigos, traducirError(e) + " Reintenta el mismo pedido para recuperar sus códigos sin duplicarlos.", "error");
+  } finally { boton.disabled = false; }
 });

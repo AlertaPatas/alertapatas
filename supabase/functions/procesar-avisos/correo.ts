@@ -2,7 +2,7 @@
 // Está aparte de index.ts para poder probarlo sin conexión.
 
 export type Aviso = {
-  tipo: "encontrada" | "accidente" | "escaneo" | "casa" | "perdida";
+  tipo: "encontrada" | "accidente" | "escaneo" | "casa" | "perdida" | "en_casa" | "busqueda_quitada" | "objeto_encontrado" | "traspaso_mascota";
   mensaje: string | null;
   lugar: string | null;
   telefono: string | null;
@@ -27,9 +27,40 @@ function hora(fecha: string): string {
 }
 
 export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, codigoPlaca }: Datos) {
+  if (aviso.tipo === "objeto_encontrado") {
+    if (!paraPropietario) throw new Error("Un objeto encontrado es privado del propietario");
+    const titulo = "Han encontrado un objeto tuyo";
+    const intro = "Alguien ha escaneado tu tarjeta o llavero y ha dejado sus datos para devolvértelo. No se ha activado tu plan de emergencia.";
+    const url = WEB + "/mi-cuenta.html#bloque-avisos";
+    return {
+      asunto: titulo,
+      html: emailHtml({
+        preencabezado: intro, pegatina: "Objeto encontrado", colorPegatina: COLOR.naranja,
+        titulo, intro, cuerpo: "", boton: { texto: "Consultar el aviso", url },
+        pie: "Recibes este email porque tienes una cuenta en AlertaPatas.",
+      }),
+      texto: titulo + "\n\n" + intro + "\n\nConsulta los datos en tu cuenta: " + url,
+    };
+  }
+
   const nombre = mascota || "tu mascota";
   const dueno = propietario || "la persona que te eligió";
   let asunto: string, titulo: string, intro: string;
+
+  if (aviso.tipo === "traspaso_mascota") {
+    const titulo = "Ha cambiado la titularidad de " + nombre;
+    const intro = "La ficha se conserva. Revisa sus contactos de confianza y decide qué teléfono quieres mostrar en su placa.";
+    const url = WEB + "/mi-cuenta.html#bloque-avisos";
+    return {
+      asunto: titulo.slice(0,200),
+      html: emailHtml({
+        preencabezado: intro, pegatina: "Tu plan de protección", colorPegatina: COLOR.naranja,
+        titulo, intro, cuerpo: "", boton: { texto: "Revisar tu plan", url },
+        pie: "Recibes este email porque compartes una ficha en AlertaPatas.",
+      }),
+      texto: titulo + "\n\n" + intro + "\n\n" + url,
+    };
+  }
 
   if (aviso.tipo === "accidente") {
     asunto = paraPropietario
@@ -37,31 +68,43 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
       : "🚨 Alerta urgente: " + dueno + " necesita tu ayuda";
     titulo = paraPropietario ? "Alguien ha usado tu tarjeta de emergencia" : dueno + " necesita tu ayuda";
     intro = paraPropietario
-      ? "Alguien ha escaneado tu tarjeta de emergencia y ha avisado a tus contactos de confianza."
+      ? "Alguien ha escaneado tu tarjeta de emergencia y estamos avisando a tus contactos de confianza. Si ha sido un error o ya estás bien, entra y pulsa «Estoy bien, yo me ocupo»: les avisaremos de que no hace falta que hagan nada."
       : "Alguien ha escaneado la tarjeta de emergencia de " + dueno +
         " para avisar de que le ha pasado algo. Sus mascotas pueden necesitar que alguien las cuide.";
   } else if (aviso.tipo === "perdida") {
-    asunto = "🔎 " + nombre + " se ha perdido";
+    asunto = "🚨 " + nombre + " se ha perdido";
     titulo = nombre + " se ha perdido";
     intro = paraPropietario
       ? "Se ha activado el modo búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
       : dueno + " está buscando a " + nombre + ". Te avisamos porque eres su contacto de confianza: si ves a " + nombre + " o sabes algo, avisa a su familia.";
+  } else if (aviso.tipo === "en_casa") {
+    asunto = "🏠 " + nombre + " ya está en casa";
+    titulo = "¡" + nombre + " ya está en casa!";
+    intro = paraPropietario
+      ? "Se ha desactivado el modo búsqueda de " + nombre + " porque ya ha vuelto a casa. Sus contactos de confianza ya lo saben."
+      : nombre + " ha vuelto a casa con " + dueno + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
+  } else if (aviso.tipo === "busqueda_quitada") {
+    asunto = "Ya no se busca a " + nombre;
+    titulo = "Ya no se busca a " + nombre;
+    intro = paraPropietario
+      ? "Se ha desactivado el modo búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
+      : dueno + " ha desactivado el modo búsqueda de " + nombre + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "casa") {
     asunto = paraPropietario
-      ? "🚨 Alguien ha escaneado la placa de tu puerta"
+      ? "🚨 Alguien ha escaneado el cartel de tu casa"
       : "🚨 Alerta urgente: puede haber una emergencia en casa de " + dueno;
-    titulo = paraPropietario ? "Alguien ha escaneado la placa de tu puerta" : "Puede haber una emergencia en casa de " + dueno;
+    titulo = paraPropietario ? "Alguien ha escaneado el cartel de tu casa" : "Puede haber una emergencia en casa de " + dueno;
     intro = paraPropietario
-      ? "Alguien ha escaneado la placa para puerta de tu casa y ha avisado a tu familia. Tus contactos de confianza también tienen la alerta."
-      : "Alguien ha escaneado la placa para puerta de " + dueno + " para avisar de que puede haber una emergencia en su casa. Sus mascotas pueden necesitar ayuda.";
+      ? "Alguien ha escaneado el cartel de emergencia de tu casa y ha dejado un aviso. Tus contactos de confianza también tienen la alerta."
+      : "Alguien ha escaneado el cartel de emergencia de la casa de " + dueno + " para avisar de que puede haber una emergencia en su casa. Sus mascotas pueden necesitar ayuda.";
   } else {
     asunto = paraPropietario
       ? "🐾 ¡Alguien ha encontrado a " + nombre + "!"
       : "🐾 Han encontrado a " + nombre + ", la mascota de " + dueno;
     titulo = "¡Alguien ha encontrado a " + nombre + "!";
     intro = paraPropietario
-      ? "Una persona ha encontrado a " + nombre + " y te ha dejado este mensaje."
-      : "Una persona ha encontrado a " + nombre + " y ha dejado este mensaje para su familia.";
+      ? "Una persona ha encontrado a " + nombre + " y te ha dejado este aviso."
+      : "Una persona ha encontrado a " + nombre + " y ha dejado este aviso para su familia.";
   }
 
   const filas: string[] = [];
@@ -81,15 +124,21 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
 
   const urgente = aviso.tipo === "accidente" || aviso.tipo === "casa";
   const perdida = aviso.tipo === "perdida";
-  const urlBoton = perdida && codigoPlaca ? WEB + "/p/" + codigoPlaca + "?desde=correo" : WEB + "/mi-cuenta.html#bloque-avisos";
+  const emergenciaPropia = aviso.tipo === "accidente" && paraPropietario;
+  const finBusqueda = aviso.tipo === "en_casa" || aviso.tipo === "busqueda_quitada";
+  const urlBoton = perdida && codigoPlaca ? WEB + "/p/" + codigoPlaca + "?desde=correo"
+    : emergenciaPropia ? WEB + "/mi-cuenta.html#alerta-activa" : WEB + "/mi-cuenta.html#bloque-avisos";
   const html = emailHtml({
     preencabezado: intro,
-    pegatina: urgente ? "🚨 Alerta urgente" : perdida ? "🔎 Modo búsqueda" : "🐾 ¡Buenas noticias!",
-    colorPegatina: urgente || perdida ? COLOR.alerta : COLOR.verde,
+    pegatina: urgente ? "🚨 Alerta urgente" : perdida ? "🚨 Modo búsqueda"
+      : aviso.tipo === "busqueda_quitada" ? "Modo búsqueda desactivado" : "🐾 ¡Buenas noticias!",
+    colorPegatina: urgente || perdida ? COLOR.alerta : finBusqueda && aviso.tipo !== "en_casa" ? COLOR.gris : COLOR.verde,
     titulo,
     intro,
     cuerpo: caja(filas),
-    boton: perdida ? { texto: "Ver su ficha de búsqueda", url: urlBoton } : { texto: "Ver la alerta en AlertaPatas", url: urlBoton },
+    boton: perdida ? { texto: "Ver su ficha de búsqueda", url: urlBoton }
+      : emergenciaPropia ? { texto: "Ver la alerta o decir que estoy bien", url: urlBoton }
+      : { texto: "Ver la alerta en AlertaPatas", url: urlBoton },
     nota: urgente ? "Si alguien está en peligro, llama al <strong class=\"fuerte\" style=\"color:#14213d;\">112</strong>." : undefined,
     pie: "Recibes este email porque " + (paraPropietario
       ? "tienes una cuenta en AlertaPatas"

@@ -1,0 +1,15 @@
+import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import os from 'node:os';
+import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const require=createRequire(import.meta.url), jspdf=require(path.join(root,'js/jspdf.umd.min.js')),qrcode=require(path.join(root,'js/qrcode.js'));
+const salida=fs.mkdtempSync(path.join(os.tmpdir(),'ap-plan-qa-'));
+const ctx=vm.createContext({window:{jspdf,qrcode},AP_CONFIG:{web:'https://redesign-v2.alertapatas.pages.dev',modoPruebas:true},console});
+vm.runInContext(fs.readFileSync(path.join(root,'js/pdfs.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'js/pdf-plan.js'),'utf8'),ctx);
+const svg=fs.readFileSync(path.join(root,'img/logo.svg'),'utf8');
+const get=id=>svg.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))?.[1] || svg.match(new RegExp('d="([^"]+)"[^>]* id="'+id+'"'))?.[1];
+ctx.logo={simbolo:get('logo-simbolo'),nombre:get('logo-nombre')};vm.runInContext('trazosLogo=logo',ctx);
+ctx.nuevoPDF=()=>{const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});doc.save=n=>fs.writeFileSync(path.join(salida,n),Buffer.from(doc.output('arraybuffer')));return doc};
+ctx.nombreDeEspecie=()=> 'Perro';ctx.fotoDePerfil=()=>null;ctx.mascotasDe=p=>p.asignadas;
+await ctx.pdfPlanDeEmergencia({mascotas:[{id:'a',nombre:'Nube prueba',especie:'perro',fotos:[],dieta:'Pienso y agua',medicacion:'Dato ficticio de prueba. '.repeat(50),cuidados:'Texto de ensayo muy largo. '.repeat(180)+' FIN_DE_CUIDADOS',campos_extra:[{nombre:'Etiqueta personalizada de ejemplo '.repeat(3),valor:'Valor ficticio'}]},{id:'b',nombre:'Toby prueba',especie:'perro',fotos:[],cuidados:'Dato ficticio'}],personas:[{nombre:'Primer contacto de prueba',estado:'aceptada',asignadas:['a'],telefono:'600000000',email:'qa@example.com'},{nombre:'Segundo contacto de prueba',estado:'pendiente',asignadas:['b']}],nombre:'Usuario de prueba',codigoTarjeta:'TESTABC1',enlacesFotos:{}});
+console.log(salida);

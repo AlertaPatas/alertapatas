@@ -6,6 +6,7 @@
 const aviso = document.getElementById("aviso");
 const token = new URLSearchParams(location.search).get("c") || "";
 let alerta = null;
+let respuestaEnCurso = false;
 
 function crearEn(padre, etiqueta, clase, texto) {
   const el = document.createElement(etiqueta);
@@ -27,13 +28,14 @@ function hace(fecha) {
 function pintarDatos() {
   const dl = document.getElementById("alerta-datos");
   dl.innerHTML = "";
+  if(sinAccionPersonal(alerta))return;
   const fila = (etiqueta, valor) => {
     if (!valor) return;
     crearEn(dl, "dt", "", etiqueta);
     const dd = crearEn(dl, "dd", "");
     if (valor instanceof Node) dd.append(valor); else dd.textContent = valor;
   };
-  fila("Qué ha pasado", alerta.mensaje);
+  if (!alerta.es_prueba) fila("Qué ha pasado", alerta.mensaje);   // en una prueba ya lo dice la cabecera
   fila("Dónde está", alerta.lugar);
   if (alerta.telefono) {
     const a = document.createElement("a");
@@ -49,6 +51,22 @@ function pintarDatos() {
     fila("Ubicación", a);
   }
   fila("Cuándo", hace(alerta.creado_en));
+  for (const x of alerta.aportaciones || []) {
+    fila("Información adicional", hace(x.creado_en));
+    fila("Mensaje", x.mensaje);
+    fila("Lugar", x.lugar);
+    if (x.telefono) {
+      const a = document.createElement("a");
+      a.href = "tel:" + x.telefono.replace(/[^\d+]/g,""); a.textContent = x.telefono;
+      fila("Teléfono de quien avisa", a);
+    }
+    if (Number.isFinite(x.latitud) && Number.isFinite(x.longitud)) {
+      const a = document.createElement("a");
+      a.href = "https://www.google.com/maps/search/?api=1&query=" + x.latitud + "," + x.longitud;
+      a.target = "_blank"; a.rel = "noopener"; a.textContent = "Ver en el mapa";
+      fila("Ubicación",a);
+    }
+  }
 }
 
 function pintarCuidados() {
@@ -73,64 +91,227 @@ function pintarCuidados() {
   });
 }
 
+// «Probar tu plan» (SQL 30): la misma página, pero que se vea a la primera que no ha pasado nada
+function pintarPrueba() {
+  const dueno = alerta.propietario || "Esta persona";
+  const terminada = !!alerta.terminado_en;
+  const resuelta = !!alerta.resuelto_en;
+  document.querySelector(".alerta-cabecera").classList.add("alerta-cabecera--prueba");
+  document.querySelector(".emergencia").hidden = true;
+  document.getElementById("alerta-etiqueta").textContent = "Prueba · No ha pasado nada";
+  document.getElementById("alerta-titulo").textContent = terminada ? "Prueba terminada"
+    : alerta.respuesta === "me_encargo" ? "Gracias, " + alerta.contacto
+    : dueno + " está probando su plan de emergencia";
+  document.getElementById("alerta-intro").textContent = terminada ? "El simulacro ha terminado. No hace falta que hagas nada."
+    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo aparecen las mascotas que has aceptado.")
+    : resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
+    : "Esto es un simulacro. Responde como lo harías en una emergencia real.";
+  const puedeResponder = !resuelta && !terminada && !alerta.respuesta && (!alerta.cobertura_individual || (alerta.mascotas || []).length > 0);
+  document.getElementById("responder").hidden = !puedeResponder;
+  document.getElementById("responder-pregunta").textContent = "Si fuera de verdad, ¿podrías cuidar las mascotas que tienes asignadas?";
+  const estado = document.getElementById("estado-alerta");
+  if (!puedeResponder && !terminada && !resuelta && !alerta.respuesta && alerta.cobertura_individual) {
+    estado.hidden = false; estado.textContent = "No hay mascotas pendientes asignadas a este enlace.";
+    document.getElementById("invitar-cuenta").hidden = true; return;
+  }
+  estado.hidden = terminada || resuelta || alerta.respuesta !== "no_puedo";
+  if (alerta.respuesta === "no_puedo") estado.textContent = "Has dicho que no podrías. La respuesta se ha registrado.";
+  document.getElementById("invitar-cuenta").hidden = !resuelta && !alerta.terminado_en;
+}
+
+// Una emergencia puede seguir abierta para otras mascotas sin requerir acción de este contacto.
+function sinAccionPersonal(a){
+  return !!a?.cobertura_individual && !a.terminado_en && !a.respuesta &&
+    (a.solicitud_sustituida || !(a.mascotas||[]).length);
+}
+function pintarSinAccion(){
+  const prueba=!!alerta.es_prueba;
+  const atendidas=Array.isArray(alerta.ofrecidas_atendidas)?alerta.ofrecidas_atendidas:[];
+  document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--prueba",prueba);
+  document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta",!prueba);
+  document.querySelector(".emergencia").hidden=prueba;
+  document.getElementById("alerta-etiqueta").textContent=prueba?"Prueba · No ha pasado nada":"Sin acciones pendientes";
+  document.getElementById("alerta-titulo").textContent=alerta.solicitud_sustituida?"Solicitud sustituida":"No necesitas hacer nada ahora";
+  document.getElementById("alerta-intro").textContent=atendidas.length
+    ? atendidas.join(", ")+(atendidas.length===1?" ya tiene ayuda aceptada.":" ya tienen ayuda aceptada.")+" No tienes tareas pendientes en esta alerta."
+    : alerta.solicitud_sustituida?"Esta solicitud ya no está activa. Si vuelven a necesitar tu ayuda, consulta el nuevo aviso."
+    : "No tienes mascotas pendientes de ayuda en esta solicitud. La emergencia puede seguir abierta.";
+  document.getElementById("responder").hidden=true;
+  document.getElementById("estado-alerta").hidden=true;
+  document.getElementById("invitar-cuenta").hidden=true;
+}
 function pintarEstado() {
+  if(sinAccionPersonal(alerta))return pintarSinAccion();
+  if (alerta.es_prueba) return pintarPrueba();
   const dueno = alerta.propietario || "Esta persona";
   const resuelta = !!alerta.resuelto_en;
-  const porDueno = alerta.resuelto_por === "propietario";
+  // SQL 29: la dueña puede decir «Estoy bien» después de que alguien se encargue
+  const porDueno = !!alerta.terminado_en || alerta.resuelto_por === "propietario";
   const yoMeEncargo = alerta.respuesta === "me_encargo";
-  document.getElementById("alerta-titulo").textContent = yoMeEncargo ? "Gracias, " + alerta.contacto
-    : resuelta ? (porDueno ? dueno + " está bien" : alerta.resuelto_por + " se encarga")
+  document.getElementById("alerta-titulo").textContent = porDueno ? dueno + " está bien"
+    : yoMeEncargo ? "Gracias, " + alerta.contacto
+    : resuelta ? "Hay ayuda aceptada para las mascotas"
     : dueno + " necesita tu ayuda";
-  document.getElementById("alerta-etiqueta").textContent = resuelta || yoMeEncargo ? "Todo en orden" : "Alerta urgente";
-  document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta", resuelta || yoMeEncargo);
-  document.getElementById("alerta-intro").textContent = yoMeEncargo
-    ? "Te encargas de sus mascotas. Hemos avisado a " + dueno + " y a sus otros contactos. Abajo tienes todo lo que necesitan."
+  document.getElementById("alerta-etiqueta").textContent = resuelta ? "Respuestas registradas" : yoMeEncargo ? "Respuesta registrada" : "Alerta urgente";
+  document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta", resuelta);
+  document.getElementById("alerta-intro").textContent = porDueno && yoMeEncargo
+    ? dueno + " nos ha confirmado que está bien y la emergencia ha terminado. Poneos de acuerdo para que sus mascotas vuelvan a casa. ¡Gracias por encargarte!"
+    : porDueno
+    ? dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
+    : yoMeEncargo
+    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo tienes las mascotas que has aceptado cuidar.")
     : resuelta
     ? "Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : "Alguien ha usado la tarjeta de emergencia de " + dueno + " para avisar de que le ha pasado algo. Te eligió para cuidar de sus mascotas.";
 
-  const puedeResponder = !resuelta && !alerta.respuesta;
+  const puedeResponder = !resuelta && !alerta.terminado_en && !alerta.respuesta && (!alerta.cobertura_individual || (alerta.mascotas || []).length > 0);
   document.getElementById("responder").hidden = !puedeResponder;
-  document.getElementById("responder-pregunta").textContent = "¿Puedes encargarte de sus mascotas?";
+  document.getElementById("responder-pregunta").textContent = "¿Puedes encargarte de las mascotas indicadas?";
   const estado = document.getElementById("estado-alerta");
   estado.hidden = alerta.respuesta !== "no_puedo" || resuelta;
-  if (alerta.respuesta === "no_puedo") estado.textContent = "Has dicho que no puedes. Ya estamos avisando a otra persona.";
+  if (alerta.respuesta === "no_puedo") estado.textContent = "Has dicho que no puedes. Buscaremos otras opciones si quedan contactos disponibles.";
   // Primero ayuda, luego cuenta: la invitación sale después de responder
-  document.getElementById("invitar-cuenta").hidden = puedeResponder;
+  document.getElementById("invitar-cuenta").hidden = !resuelta && !alerta.terminado_en;
 }
 
 async function cargar() {
-  const { data, error } = await bd.rpc("ver_alerta", { p_token: token });
-  document.getElementById("cargando").hidden = true;
-  if (error || !data) {
-    document.getElementById("no-existe").hidden = false;
-    return;
-  }
-  alerta = data;
-  document.getElementById("contenido").hidden = false;
-  pintarEstado();
-  pintarDatos();
-  pintarCuidados();
+  const errorConsulta = document.getElementById("error-consulta");
+  try {
+    const { data, error } = await bd.rpc("ver_alerta", { p_token: token });
+    if (error) throw error;
+    if (!data) {
+      alerta = null;
+      document.getElementById("contenido").hidden = true;
+      errorConsulta.hidden = true;
+      document.getElementById("no-existe").hidden = false;
+      return false;
+    }
+    alerta = data;
+    document.getElementById("no-existe").hidden = true;
+    errorConsulta.hidden = true;
+    document.getElementById("contenido").hidden = false;
+    pintarEstado();
+    pintarSeleccionMascotas();
+    pintarRenuncia();
+    pintarDatos();
+    pintarCuidados();
+    return true;
+  } catch {
+    alerta = null;
+    mostrarErrorConsultaPublica();
+    return false;
+  } finally { document.getElementById("cargando").hidden = true; }
 }
 
-async function responder(respuesta, boton) {
-  boton.disabled = true;
-  const { error } = await bd.rpc("responder_alerta", { p_token: token, p_respuesta: respuesta });
-  boton.disabled = false;
-  if (error) {
-    mostrarAviso(aviso, traducirError(error), "error");
-    return cargar();
+function pintarSeleccionMascotas() {
+  const campo = document.getElementById("mascotas-aceptar");
+  const lista = document.getElementById("mascotas-aceptar-lista");
+  const unica = alerta.cobertura_individual && !document.getElementById("responder").hidden && alerta.mascotas.length === 1 ? alerta.mascotas[0] : null;
+  campo.hidden = !!unica || !alerta.cobertura_individual || document.getElementById("responder").hidden;
+  lista.replaceChildren();
+  const todas = document.getElementById("seleccionar-todas");
+  const aceptar = document.getElementById("boton-me-encargo");
+  const rechazar = document.getElementById("boton-no-puedo");
+  aceptar.textContent = unica ? "Yo cuido de " + unica.nombre : campo.hidden ? "Me encargo yo" : "Cuidar las seleccionadas";
+  rechazar.textContent = campo.hidden ? "No puedo" : "No puedo cuidar de ninguna";
+  todas.hidden = campo.hidden || alerta.mascotas.length < 2;
+  if (campo.hidden) return;
+  alerta.mascotas.forEach(m => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.value = m.id; input.checked = false;
+    label.append(input,document.createTextNode(m.nombre));
+    lista.append(label);
+  });
+}
+document.getElementById("seleccionar-todas").addEventListener("click", () => {
+  if (respuestaEnCurso) return;
+  document.querySelectorAll("#mascotas-aceptar-lista input").forEach(input => input.checked = true);
+});
+function respuestaCoincide(respuesta, seleccion) {
+  if (alerta?.respuesta !== respuesta) return false;
+  if (!alerta.cobertura_individual || respuesta !== "me_encargo") return true;
+  const aceptadas = (alerta.mascotas || []).filter(m => m.aceptada === true).map(m => m.id);
+  return aceptadas.length === seleccion.length && seleccion.every(id => aceptadas.includes(id));
+}
+function confirmarRespuesta(respuesta, seleccion, error) {
+  if (respuestaCoincide(respuesta, seleccion)) {
+    aviso.hidden = true;
+    const titulo = document.getElementById("alerta-titulo");
+    titulo.tabIndex = -1; titulo.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "auto" });
+  } else if (alerta?.respuesta) {
+    estadoPublico(aviso, "La respuesta registrada es distinta de la que acabas de elegir. Revisa las mascotas indicadas.", "error");
+  } else {
+    estadoPublico(aviso, error ? traducirError(error) : "No hemos podido confirmar tu respuesta. Revisa el estado.", "error");
   }
-  alerta.respuesta = respuesta;
-  if (respuesta === "me_encargo") {
-    alerta.resuelto_en = new Date().toISOString();
-    alerta.resuelto_por = alerta.contacto;
+}
+async function responder(respuesta) {
+  if (respuestaEnCurso || !alerta || document.getElementById("responder").hidden) return;
+  respuestaEnCurso = true;
+  const botones = ["boton-me-encargo", "boton-no-puedo"].map(id => document.getElementById(id));
+  botones.forEach(b => b.disabled = true);
+  const campo = document.getElementById("mascotas-aceptar");
+  const botonActual = botones[respuesta === "me_encargo" ? 0 : 1];
+  const textoOriginal = botonActual.textContent;
+  botonActual.textContent = "Registrando…";
+  campo.disabled = true;
+  const seleccion = alerta.cobertura_individual && respuesta === "me_encargo"
+    ? (alerta.mascotas.length === 1 ? [alerta.mascotas[0].id] : [...document.querySelectorAll("#mascotas-aceptar-lista input:checked")].map(e => e.value)) : [];
+  try {
+    if (alerta.cobertura_individual && respuesta === "me_encargo" && !seleccion.length) {
+      estadoPublico(aviso,"Selecciona al menos una mascota o indica que no puedes cuidar de ninguna.","error"); return;
+    }
+    const { error } = alerta.cobertura_individual
+      ? await bd.rpc("responder_alerta_mascotas", {p_token: token,p_respuesta: respuesta,p_mascotas: seleccion})
+      : await bd.rpc("responder_alerta", {p_token: token,p_respuesta: respuesta});
+    // Leer el resultado persistido; no inventar una resolución global a partir de una respuesta.
+    if (!(await cargar())) return;
+    confirmarRespuesta(respuesta, seleccion, error);
+  } catch (e) {
+    // Si se perdió la respuesta HTTP, comprobar el estado antes de permitir otro envío.
+    if (await cargar()) confirmarRespuesta(respuesta, seleccion, null);
+  } finally {
+    respuestaEnCurso = false;
+    botones.forEach(b => b.disabled = false);
+    campo.disabled = false;
+    if (botonActual.textContent === "Registrando…") botonActual.textContent = textoOriginal;
   }
-  pintarEstado();
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 document.getElementById("boton-me-encargo").addEventListener("click", (e) => responder("me_encargo", e.currentTarget));
 document.getElementById("boton-no-puedo").addEventListener("click", (e) => responder("no_puedo", e.currentTarget));
+
+function pintarRenuncia(){
+  const panel=document.getElementById("renunciar-ayuda"),lista=document.getElementById("lista-renunciar-ayuda");
+  const aceptadas=(alerta?.mascotas||[]).filter(m=>m.aceptada===true);
+  panel.hidden=!alerta?.cobertura_individual||!Array.isArray(alerta.renunciadas)||!!alerta.terminado_en||!aceptadas.length;
+  lista.replaceChildren();
+  if(panel.hidden)return;
+  aceptadas.forEach(m=>{
+    const label=document.createElement("label"),input=document.createElement("input");
+    input.type="checkbox";input.value=m.id;input.checked=aceptadas.length===1;
+    label.append(input,document.createTextNode(m.nombre));lista.append(label);
+  });
+}
+async function renunciarAyuda(){
+  const boton=document.getElementById("boton-renunciar-ayuda"),panel=document.getElementById("renunciar-ayuda");
+  if(respuestaEnCurso||panel.hidden||!alerta)return;
+  const ids=[...document.querySelectorAll("#lista-renunciar-ayuda input:checked")].map(e=>e.value);
+  if(!ids.length)return estadoPublico(aviso,"Selecciona las mascotas de las que ya no puedes encargarte.","error");
+  if(!confirm("¿Ya no puedes encargarte de las mascotas seleccionadas? Buscaremos otra persona si hay contactos disponibles. Esta acción no elimina tu autorización de la ficha."))return;
+  respuestaEnCurso=true;boton.disabled=true;
+  try{
+    let resultado;
+    try{resultado=await bd.rpc("renunciar_ayuda_v2",{p_token:token,p_mascotas:ids});}catch{}
+    const verificado=await cargar();
+    if(verificado&&ids.every(id=>alerta.renunciadas?.includes(id))){
+      estadoPublico(aviso,"Cambio confirmado. Buscaremos otra ayuda si hay contactos disponibles.");
+    }else{
+      estadoPublico(aviso,resultado?.error?traducirError(resultado.error):"No hemos podido confirmar el cambio. Recarga y comprueba tus compromisos.","error");
+    }
+  }finally{respuestaEnCurso=false;boton.disabled=false;}
+}
+document.getElementById("boton-renunciar-ayuda").addEventListener("click",renunciarAyuda);
 
 cargar();

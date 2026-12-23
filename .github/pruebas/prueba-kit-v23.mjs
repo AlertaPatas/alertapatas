@@ -1,0 +1,54 @@
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const src = n => readFileSync(new URL('../../js/'+n,import.meta.url),'utf8');
+const cuenta=src('mi-cuenta.js');
+const fragment=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+function entorno(){
+  const nodes=new Map();
+  function el(){return {hidden:false,disabled:false,children:[],events:{},value:'',checked:false,focus(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},addEventListener(k,f){this.events[k]=f},
+    querySelectorAll(){return this.children.flatMap(n=>n.children).filter(x=>x.type==='checkbox'||x.type==='radio')},querySelector(){return this.querySelectorAll().find(x=>x.checked)}}}
+  const get=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
+  return {get,doc:{getElementById:get,createElement:el,querySelectorAll:s=>get('mascotas-cartel-lista').querySelectorAll().filter(x=>x.checked)}};
+}
+let {doc,get}=entorno(), destinos=[], errores=[], descargas=0;
+const ctx=vm.createContext({document:doc,location:{assign:s=>destinos.push(s)},mascotas:[{id:'a',nombre:'Lua',especie:'gato'},{id:'b',nombre:'Toby',especie:'perro'}],estadoVinculos:true,placasActivadas:new Map([['a','A1']]),emojiDeEspecie:()=> '🐾',abrirFicha(){},pdfPlaca:async()=>descargas++,mostrarAviso:(_a,m,t)=>errores.push([m,t])});
+vm.runInContext(fragment(cuenta,'async function descargarKit','// Comparte su ficha'),ctx);
+vm.runInContext(fragment(cuenta,'function pintarMascotasCartel','const campoCartelQr'),ctx);
+ctx.pintarBotonesPlacas();
+assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Placa física vinculada');
+assert.match(get('botones-placas').children[1].children[0].children[1].textContent,/sin placa/);
+ctx.estadoVinculos=false;ctx.pintarBotonesPlacas();assert.match(get('botones-placas').children[0].children[0].children[1].textContent,/No hemos podido comprobar/);
+get('codigo-producto-kit').value='ABC-123';ctx.abrirActivacionKit();assert.equal(destinos.length,0);
+get('codigo-producto-kit').value='abcd1234';ctx.abrirActivacionKit();assert.equal(destinos[0],'/activar.html?c=ABCD1234');
+ctx.pintarMascotasCartel();const check=()=>get('mascotas-cartel-lista').querySelectorAll();assert.equal(check().length,2);check()[1].checked=false;ctx.pintarMascotasCartel();assert.equal(check()[1].checked,false);
+let resolve;const b=get('test');const pending=ctx.descargarKit(b,()=>new Promise(r=>resolve=r));assert.equal(b.disabled,true);assert.equal(await ctx.descargarKit(b,()=>descargas++),false);resolve();await pending;assert.equal(b.disabled,false);
+await ctx.descargarKit(b,async()=>{throw Error()});assert.equal(errores.at(-1)[1],'error');assert.equal(b.disabled,false);
+console.log('Mi kit: 8 escenarios ficticios correctos (vínculos, código manual, selección de vivienda y generación de PDF).');
+
+async function activar({code='TEST1234',estado={tipo:'placa',activado:false},consultaError=false,session=true,pets=[{id:'a',nombre:'Lua',especie:'gato'}],writeError=null,verified=null}={}){
+ const {get,doc}=entorno();let writes=0, payload;
+ const form=get('form-activar');form.hidden=true;form.querySelector=()=>get('lista-mascotas').querySelectorAll().find(x=>x.checked);
+ const c=vm.createContext({document:doc,URLSearchParams,location:{search:'?c='+encodeURIComponent(code),reload(){}},emojiDeEspecie:()=> '🐾',mostrarAviso:(a,m,t)=>{a.textContent=m;a.tipo=t},traducirError:e=>e.message,cambiosGuardados(){},
+ bd:{rpc:async(r,p)=>{if(r==='estado_codigo')return {data:estado,error:consultaError?Error():null};writes++;payload=p;return {error:writeError}},auth:{getSession:async()=>({data:{session:session?{user:{id:'u'}}:null}})},
+ from:t=>({select:()=>({or:f=>{assert.match(f,/propietario_id.eq.u/);return {order:async()=>({data:pets})}},eq:()=>t==="mascota_propietarios"?Promise.resolve({data:[]}):({maybeSingle:async()=>({data:verified})})})})}});
+ vm.runInContext(src('activar.js').replace(/\nempezar\(\);\s*$/,''),c);await c.empezar();
+ return {get,submit:()=>form.events.submit({preventDefault(){}}),writes:()=>writes,payload:()=>payload};
+}
+let a=await activar({code:'ABC-123'});assert.match(a.get('titulo').textContent,/no válido/);
+a=await activar({consultaError:true});assert.equal(a.get('reintentar-activacion').hidden,false);
+a=await activar({session:false});assert.equal(a.get('sin-cuenta').hidden,false);assert.equal(a.get('form-activar').hidden,true);
+a=await activar();assert.equal(a.get('lista-mascotas').querySelectorAll()[0].checked,false);await a.submit();assert.equal(a.writes(),0);
+a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();assert.equal(a.payload().p_mascota,'a');assert.equal(a.get('titulo').textContent,'Producto vinculado');
+a=await activar({writeError:Error(),verified:{tipo:'placa',usuario_id:'u',mascota_id:'a',activado_en:'hoy'}});a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();assert.equal(a.get('titulo').textContent,'Producto vinculado');
+a=await activar({writeError:Error(),verified:{tipo:'placa',usuario_id:'otro',mascota_id:'a',activado_en:'hoy'}});a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();assert.match(a.get('titulo').textContent,/No podemos confirmar/);
+a=await activar({pets:[]});assert.equal(a.get('sin-mascotas').hidden,false);assert.equal(a.get('boton-activar').hidden,true);
+console.log('Activación: 8 escenarios ficticios correctos (código, conexión, sesión, elección, confirmación y respuesta incierta).');
+
+const liberada={tipo:'placa',activado:true,revocado:false,liberado:true};
+a=await activar({estado:liberada,verified:null});assert.equal(a.get('form-activar').hidden,true);
+assert.equal(a.get('titulo').textContent,'Placa sin vincular');
+a=await activar({estado:liberada,verified:{tipo:'placa',usuario_id:'u',liberado_en:'hoy'}});
+assert.equal(a.get('form-activar').hidden,false);a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();assert.equal(a.payload().p_mascota,'a');
+a=await activar({estado:liberada,session:false});assert.equal(a.get('enlace-registro').hidden,true);assert.equal(a.get('form-activar').hidden,true);
+console.log('Placa reservada: acceso del titular, sin acceso ajeno, y entrada sin registro innecesario.');

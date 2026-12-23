@@ -2,3 +2,18 @@
 # La ficha de contacto: así el móvil la abre como contacto (iPhone muestra «Crear contacto nuevo")
 /alertapatas.vcf
   Content-Type: text/vcard; charset=utf-8
+
+# Las páginas con enlaces personales no salen en buscadores ni pasan su dirección completa a otras webs
+/alerta*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: strict-origin
+/invitacion*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: strict-origin
+/propietario*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: strict-origin
+
+# La copia de ensayo no debe salir en buscadores
+https://v2.alertapatas.es/*
+  X-Robots-Tag: noindex, nofollow

@@ -15,17 +15,30 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
   const dueno = propietario || "Alguien";
   let titulo: string, cuerpo: string;
 
-  if (aviso.tipo === "accidente") {
+  if (aviso.tipo === "objeto_encontrado") {
+    if (!paraPropietario) throw new Error("Un objeto encontrado es privado del propietario");
+    titulo = "Han encontrado un objeto tuyo";
+    cuerpo = "Consulta el aviso en AlertaPatas para contactar con quien lo encontró.";
+  } else if (aviso.tipo === "accidente") {
     titulo = paraPropietario ? "🚑 Alguien ha usado tu tarjeta de emergencia" : "🚑 " + dueno + " necesita tu ayuda";
     cuerpo = paraPropietario
-      ? "Tus contactos de confianza ya tienen la alerta."
+      ? "Estamos avisando a tus contactos de confianza. Si ha sido un error o estás bien, toca y pulsa «Estoy bien, yo me ocupo»."
       : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";
   } else if (aviso.tipo === "casa") {
-    titulo = paraPropietario ? "🚨 Han escaneado la placa de tu puerta" : "🚨 Emergencia en casa de " + dueno;
+    titulo = paraPropietario ? "🚨 Han escaneado el cartel de tu casa" : "🚨 Emergencia en casa de " + dueno;
     cuerpo = aviso.mensaje || "Toca para ver la alerta.";
   } else if (aviso.tipo === "perdida") {
-    titulo = "🔎 " + nombre + " se ha perdido";
+    titulo = "🚨 " + nombre + " se ha perdido";
     cuerpo = paraPropietario ? "Sus contactos de confianza ya lo saben." : dueno + " está buscando a " + nombre + ". Toca para ver la alerta.";
+  } else if (aviso.tipo === "en_casa") {
+    titulo = "🏠 " + nombre + " ya está en casa";
+    cuerpo = paraPropietario ? "Sus contactos de confianza ya lo saben." : "Ya no hace falta que sigas buscando. Gracias por estar ahí.";
+  } else if (aviso.tipo === "busqueda_quitada") {
+    titulo = "Ya no se busca a " + nombre;
+    cuerpo = dueno + " ha desactivado el modo búsqueda. Ya no hace falta que sigas buscando.";
+  } else if (aviso.tipo === "traspaso_mascota") {
+    titulo = "Ha cambiado la titularidad de " + nombre;
+    cuerpo = "La ficha se conserva. Revisa sus contactos de confianza y la configuración de su placa.";
   } else if (aviso.tipo === "confianza_baja") {
     titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " + nombre;
     cuerpo = "Toca para elegir a otra persona.";
@@ -41,7 +54,7 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
   return {
     titulo: corto(titulo, 90),
     cuerpo: corto(cuerpo, 160),
-    url: "/mi-cuenta.html#bloque-avisos",
+    url: aviso.tipo === "accidente" && paraPropietario ? "/mi-cuenta.html#alerta-activa" : "/mi-cuenta.html#bloque-avisos",
     etiqueta: "aviso-" + aviso.id,   // la misma que usa js/avisos.js: así nunca salen dos iguales
   };
 }

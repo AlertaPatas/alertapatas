@@ -16,7 +16,7 @@
 */
 
 // Clave PÚBLICA de las notificaciones (es normal que esté aquí; la privada está en Supabase)
-const VAPID_PUBLICA = "BMdmCesl7KsZ8dgPXNFZZmV80wPMuzJfichYqeOtemgQyRIIc-MD4rC7Hd5FiRHm1hILyme2ZNSkds7wQPKfqFM";
+const VAPID_PUBLICA = AP_CONFIG.vapid;
 const CENTRO_ESPANA = [40.4168, -3.7038];
 let MAX_ZONAS = 5;          // se cambia desde el panel de administración (tabla "ajustes")
 let RADIO_MAX_KM = 20;
@@ -33,7 +33,7 @@ const NOMBRES_ZONA = ["Casa", "Parque", "Trabajo", "Monte", "Otra zona"];
 
 let miembro = null;     // fila de comunidad_miembros de esta persona (o null)
 let zonas = [];         // sus zonas: { id?, nombre, latitud, longitud, radio_km, _punto, _circulo }
-let zonasABorrar = [];  // ids de zonas quitadas, se borran al guardar
+let guardandoComunidad = false;
 let zonaElegida = 0;    // la zona que se mueve al tocar el mapa
 
 function nuevoMapa(lienzo, centro, zoom) {
@@ -67,15 +67,36 @@ const formComunidad = document.getElementById("form-comunidad");
 const listaZonas = document.getElementById("lista-zonas");
 let mapaComunidad = null;
 
+let revisionComunidad = 0;
 async function cargarComunidad() {
-  const [{ data: m }, { data: z }] = await Promise.all([
-    bd.from("comunidad_miembros").select("*").maybeSingle(),
-    bd.from("comunidad_zonas").select("*").order("creado_en"),
-  ]);
+  const revision = ++revisionComunidad;
+  const errorCarga = document.getElementById("comunidad-error-carga");
+  const boton = document.getElementById("comunidad-reintentar");
+  boton.disabled = true;
+  let resultado;
+  try {
+    resultado = await Promise.all([
+      bd.from("comunidad_miembros").select("*").maybeSingle(),
+      bd.from("comunidad_zonas").select("*").order("creado_en"),
+    ]);
+    if (resultado.some(r => r.error) || !Array.isArray(resultado[1].data)) throw Error();
+  } catch {
+    if (revision !== revisionComunidad) return false;
+    comunidadCargada = false;
+    formComunidad.hidden = true;
+    invitarComunidad.hidden = true;
+    errorCarga.hidden = false;
+    boton.disabled = false;
+    return false;
+  }
+  if (revision !== revisionComunidad) return false;
+  const [{ data: m }, { data: z }] = resultado;
+  errorCarga.hidden = true;
+  formComunidad.hidden = false;
+  boton.disabled = false;
   miembro = m;
   zonas.forEach((zona) => quitarDelMapa(zona));
-  zonas = (z || []).map((zona) => ({ ...zona }));
-  zonasABorrar = [];
+  zonas = (z || []).map((zona) => ({ ...zona, _confirmada: true }));
   zonaElegida = 0;
   const activo = !!(m && m.activo);
   formComunidad.activo.checked = activo;
@@ -97,7 +118,9 @@ async function cargarComunidad() {
   prepararInstalarAndroid();
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
+  return true;
 }
+document.getElementById("comunidad-reintentar").addEventListener("click",()=>cargarComunidad());
 
 // Botón «Instalar AlertaPatas»: solo en Android, cuando Chrome deja instalarla con un toque
 // (avisoInstalar, instalarApp y appYaInstalada están en js/app.js)
@@ -107,7 +130,7 @@ function prepararInstalarAndroid() {
 }
 document.addEventListener("app-instalable", prepararInstalarAndroid);
 botonInstalarComunidad.addEventListener("click", async () => {
-  if (await instalarApp()) mostrarAviso(aviso, "¡Listo! Ya tienes AlertaPatas en tu pantalla de inicio");
+  if (await instalarApp()) mostrarAviso(aviso, "Solicitud de instalación aceptada. Comprueba el icono en tu dispositivo");
   prepararInstalarAndroid();
 });
 
@@ -124,25 +147,35 @@ function quitarDelMapa(zona) {
 
 function ponerEnElMapa(zona, i) {
   quitarDelMapa(zona);
+  if (!zona._confirmada) return;
   const sitio = [zona.latitud, zona.longitud];
   zona._circulo = L.circle(sitio, { radius: zona.radio_km * 1000,
     color: "#ff7a1a", fillColor: "#ffc069", fillOpacity: i === zonaElegida ? 0.3 : 0.12,
     weight: i === zonaElegida ? 3 : 1.5 }).addTo(mapaComunidad);
-  zona._punto = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin(zona.nombre) }).addTo(mapaComunidad);
+  zona._punto = L.marker(sitio, { draggable: true, autoPan: true, alt: "Ubicación de " + zona.nombre, icon: iconoPin(zona.nombre) }).addTo(mapaComunidad);
   zona._punto.on("dragstart", () => elegirZona(zonas.indexOf(zona), false));
   zona._punto.on("drag", (e) => zona._circulo.setLatLng(e.target.getLatLng()));
   zona._punto.on("dragend", (e) => moverZona(zona, e.target.getLatLng()));
 }
 
 function moverZona(zona, p) {
-  marcarCambios(formComunidad);   // mover una zona en el mapa también es un cambio (js/app.js)
+  if (guardandoComunidad || !zonas.includes(zona) || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) || Math.abs(p.lat)>90) return;
+  p = {lat:p.lat,lng:((p.lng + 180)%360 + 360)%360 - 180};
+  const nueva = !zona._confirmada;
+  marcarCambios(formComunidad);
+  zona._confirmada = true;
+  zona._revision = (zona._revision || 0) + 1;
   zona.latitud = redondear(p.lat);
   zona.longitud = redondear(p.lng);
-  zona._punto.setLatLng(p);
-  zona._circulo.setLatLng(p);
+  if (nueva) pintarZonas();
+  else {
+    zona._punto?.setLatLng(p);
+    zona._circulo?.setLatLng(p);
+  }
 }
 
 function encuadrar() {
+  if (!mapaComunidad) return;
   const circulos = zonas.map((z) => z._circulo).filter(Boolean);
   if (circulos.length === 0) return;
   const limites = circulos[0].getBounds();
@@ -184,16 +217,20 @@ function pintarZonas() {
     const quitar = document.createElement("button");
     quitar.type = "button";
     quitar.className = "enlace enlace--peligro";
-    quitar.textContent = "Quitar esta zona";
+    quitar.textContent = "Eliminar esta zona";
     quitar.addEventListener("click", () => {
-      if (zona.id) zonasABorrar.push(zona.id);
+      if (guardandoComunidad) return;
+      marcarCambios(formComunidad);
       quitarDelMapa(zona);
       zonas.splice(i, 1);
       zonaElegida = Math.max(0, Math.min(zonaElegida, zonas.length - 1));
       pintarZonas();
     });
 
-    fila.append(nombre, radio, quitar);
+    const ubicacion = document.createElement("p");
+    ubicacion.className = "grupo__nota zona__ubicacion";
+    ubicacion.textContent = zona._confirmada ? "Ubicación seleccionada" : "Falta elegir el lugar en el mapa.";
+    fila.append(nombre, ubicacion, radio, quitar);
     listaZonas.append(fila);
   });
   document.getElementById("boton-anadir-zona").hidden = zonas.length >= MAX_ZONAS;
@@ -221,44 +258,43 @@ async function prepararMapaComunidad() {
     encuadrar();
     return;
   }
-  try { await cargarLeaflet(); } catch { return; }
-  if (mapaComunidad) return;   // otra llamada lo ha creado mientras se cargaba el mapa
+  try { await cargarLeaflet(); } catch {
+    document.getElementById("comunidad-estado-mapa").textContent = "No hemos podido cargar el mapa. Vuelve a abrir este apartado.";
+    return;
+  }
+  if (mapaComunidad || lienzo.offsetParent === null) return;   // otra llamada lo ha creado mientras se cargaba el mapa
   mapaComunidad = nuevoMapa(lienzo, CENTRO_ESPANA, 5);
+  document.getElementById("comunidad-estado-mapa").textContent = "Toca el mapa para elegir el lugar de la zona seleccionada.";
   mapaComunidad.on("click", (e) => { if (zonas[zonaElegida]) moverZona(zonas[zonaElegida], e.latlng); });
   if (zonas.length === 0) await anadirZona();
   else { pintarZonas(); encuadrar(); }
 }
 
-async function anadirZona() {
-  if (zonas.length >= MAX_ZONAS) return;
-  const primera = zonas.length === 0;
-  const sitio = mapaComunidad ? [mapaComunidad.getCenter().lat, mapaComunidad.getCenter().lng] : CENTRO_ESPANA;
-  const usados = zonas.map((z) => z.nombre);
-  const zona = { nombre: NOMBRES_ZONA.find((n) => !usados.includes(n)) || "", latitud: redondear(sitio[0]),
-    longitud: redondear(sitio[1]), radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM) };
-  zonas.push(zona);
+function anadirZona() {
+  if (guardandoComunidad || zonas.length >= MAX_ZONAS) return;
+  const usados = zonas.map(z => z.nombre);
+  zonas.push({ id: crypto.randomUUID(), nombre: NOMBRES_ZONA.find(n => !usados.includes(n)) || "",
+    latitud: null, longitud: null, radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM), _confirmada: false });
   zonaElegida = zonas.length - 1;
+  marcarCambios(formComunidad);
   pintarZonas();
-  encuadrar();
-  // La primera zona la ponemos donde está la persona (sin esperar: si el navegador
-  // tarda en pedir permiso, la zona ya existe y se puede mover a mano)
-  if (primera) {
-    const u = await pedirUbicacion();   // está en js/conexion.js
-    if (u && zonas.includes(zona) && zona._punto) {
-      moverZona(zona, L.latLng(u.latitud, u.longitud));
-      encuadrar();
-    }
-  }
 }
-
 async function usarMiUbicacionComunidad() {
-  const u = await pedirUbicacion();
   const zona = zonas[zonaElegida];
-  if (!u || !zona) {
-    return mostrarAviso(aviso, "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.", "error");
-  }
-  moverZona(zona, L.latLng(u.latitud, u.longitud));
-  encuadrar();
+  if (!zona || guardandoComunidad) return;
+  const revision = zona._revision || 0;
+  const boton = document.getElementById("comunidad-ubicacion");
+  if (boton.disabled) return;
+  boton.disabled = true;
+  try {
+    const u = await pedirUbicacion();
+    if (!zonas.includes(zona) || zonas[zonaElegida] !== zona || (zona._revision || 0) !== revision || guardandoComunidad) return;
+    if (!u) throw Error();
+    moverZona(zona, {lat:u.latitud,lng:u.longitud});
+    encuadrar();
+  } catch {
+    mostrarAviso(aviso, "No hemos podido saber dónde estás. Mueve el punto en el mapa hasta tu barrio.", "error");
+  } finally { boton.disabled = false; }
 }
 
 // Ventana «¿Dejar la Comunidad AlertaPatas?». Devuelve null si se queda,
@@ -276,6 +312,7 @@ function confirmarDejarComunidad() {
 }
 
 formComunidad.activo.addEventListener("change", async () => {
+  if (guardandoComunidad) return;
   const activo = formComunidad.activo.checked;
   document.getElementById("comunidad-opciones").hidden = !activo;
   if (activo) prepararMapaComunidad();
@@ -287,18 +324,16 @@ formComunidad.activo.addEventListener("change", async () => {
       document.getElementById("comunidad-opciones").hidden = false;
       return;
     }
-    // Darse de baja se guarda al momento
-    const { error } = await bd.from("comunidad_miembros").update({ activo: false }).eq("usuario_id", usuarioId);
-    if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    // Si lo ha pedido, sus zonas se borran también (si no, se guardan por si vuelve)
-    if (respuesta.borrarZonas) {
-      const r = await bd.from("comunidad_zonas").delete().eq("usuario_id", usuarioId);
-      if (r.error) return mostrarAviso(aviso, traducirError(r.error), "error");
+    const error = await guardarEstadoComunidad(false, respuesta.borrarZonas ? [] : null);
+    if (error) {
+      formComunidad.activo.checked = true;
+      document.getElementById("comunidad-opciones").hidden = false;
+      return mostrarAviso(aviso, mensajeErrorComunidad(error), "error");
     }
     mostrarAviso(aviso, respuesta.borrarZonas
-      ? "Has dejado la Comunidad AlertaPatas y hemos borrado tus zonas. ¡Gracias por tu ayuda! Puedes volver cuando quieras."
+      ? "Has dejado la Comunidad AlertaPatas y hemos eliminado tus zonas. ¡Gracias por tu ayuda! Puedes volver cuando quieras."
       : "Has dejado la Comunidad AlertaPatas. ¡Gracias por tu ayuda! Puedes volver cuando quieras.");
-    cargarComunidad();
+    await cargarComunidad();
   }
 });
 document.getElementById("boton-anadir-zona").addEventListener("click", anadirZona);
@@ -306,7 +341,13 @@ document.getElementById("comunidad-ubicacion").addEventListener("click", usarMiU
 
 formComunidad.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (guardandoComunidad || !formComunidad.activo.checked || formComunidad.querySelector("button[type=submit]").disabled) return;
   if (zonas.length === 0) return mostrarAviso(aviso, "Añade al menos una zona.", "error");
+  const pendiente = zonas.findIndex(z => !z._confirmada);
+  if (pendiente !== -1) {
+    elegirZona(pendiente);
+    return mostrarAviso(aviso, "Elige una ubicación para cada zona antes de guardar.", "error");
+  }
   if (!formComunidad.por_email.checked && !formComunidad.por_movil.checked) {
     return mostrarAviso(aviso, "Elige al menos una forma de recibir las alertas: email o móvil.", "error");
   }
@@ -327,29 +368,43 @@ formComunidad.addEventListener("submit", async (e) => {
     por_email: formComunidad.por_email.checked, por_movil: porMovil,
     max_al_dia: Number(formComunidad.max_al_dia.value),
   });
-  boton.disabled = false;
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  if (error) {
+    boton.disabled = false;
+    return mostrarAviso(aviso, mensajeErrorComunidad(error), "error");
+  }
   mostrarAviso(aviso, yaEraMiembro ? "Cambios guardados"
     : "¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
-  cargarComunidad();
+  await cargarComunidad();
+  boton.disabled = false;
 });
 
-// Guarda los ajustes del miembro y sus zonas. Devuelve el error, si lo hay.
+// Una única transacción. Los identificadores se conservan incluso si se pierde la respuesta.
+function mensajeErrorComunidad(error) {
+  return error?.message === "COMUNIDAD_CAMBIO"
+    ? "Tus ajustes han cambiado en otro dispositivo. Vuelve a cargar la Comunidad antes de guardarlos."
+    : "No hemos podido confirmar tus ajustes de la Comunidad. Inténtalo de nuevo.";
+}
+async function guardarEstadoComunidad(activo, seleccion, ajustes = {}) {
+  if (!comunidadCargada || guardandoComunidad) return Error("COMUNIDAD_NO_DISPONIBLE");
+  if (activo && (!seleccion?.length || seleccion.some(z => !z._confirmada))) return Error("COMUNIDAD_ZONAS_NO_VALIDAS");
+  guardandoComunidad = true;
+  formComunidad.inert = true;
+  try {
+    const datos = seleccion === null ? null : seleccion.map(z => ({
+      id: z.id ||= crypto.randomUUID(), nombre: (z.nombre || "").slice(0,40),
+      latitud: z.latitud, longitud: z.longitud, radio_km: z.radio_km
+    }));
+    const {error} = await bd.rpc("guardar_comunidad_v2", {
+      p_activo: activo, p_zonas: datos, p_revision: miembro?.actualizado_en || null,
+      p_por_email: ajustes.por_email ?? null, p_por_movil: ajustes.por_movil ?? null,
+      p_max_al_dia: ajustes.max_al_dia ?? null,
+    });
+    return error || null;
+  } catch (error) { return error; }
+  finally { guardandoComunidad = false; formComunidad.inert = false; }
+}
 async function guardarMiembro(ajustes) {
-  let r = await bd.from("comunidad_miembros").upsert({ usuario_id: usuarioId, activo: true, ...ajustes });
-  if (r.error) return r.error;
-  if (zonasABorrar.length) {
-    r = await bd.from("comunidad_zonas").delete().in("id", zonasABorrar);
-    if (r.error) return r.error;
-  }
-  for (const z of zonas) {
-    const datos = { nombre: (z.nombre || "").slice(0, 40), latitud: z.latitud, longitud: z.longitud, radio_km: z.radio_km };
-    r = z.id
-      ? await bd.from("comunidad_zonas").update(datos).eq("id", z.id)
-      : await bd.from("comunidad_zonas").insert(datos);
-    if (r.error) return r.error;
-  }
-  return null;
+  return guardarEstadoComunidad(true, zonas, ajustes);
 }
 
 // Viene de la portada ("Quiero ayudar"): abrimos la comunidad directamente
@@ -433,10 +488,27 @@ function claveEnBytes(base64) {
 const ventanaBusqueda = document.getElementById("ventana-busqueda");
 const formBusqueda = document.getElementById("form-busqueda");
 let mapaBusqueda = null, puntoBusqueda = null;
+let sesionBusqueda = null;
+
+function estadoMapaBusqueda(texto) {
+  document.getElementById("busqueda-estado-mapa").textContent = texto;
+}
+function confirmarPuntoBusqueda() {
+  if (!sesionBusqueda?.mapaListo || !ventanaBusqueda.open) return;
+  sesionBusqueda.puntoElegido = true;
+  sesionBusqueda.revisionPunto++;
+  estadoMapaBusqueda("Zona seleccionada. Puedes cambiarla antes de guardar.");
+}
 
 function preguntarDondeSePerdio(m, moviendo = false) {
-  return new Promise(async (resolver) => {
+  if (sesionBusqueda || ventanaBusqueda.open) return Promise.resolve(null);
+  return new Promise((resolver) => {
     const form = formBusqueda;
+    const sesion = { mapaListo: false, puntoElegido: false, guardando: false, revisionPunto: 0 };
+    sesionBusqueda = sesion;
+    const guardar = form.querySelector("button[type=submit]");
+    const cancelar = document.getElementById("busqueda-cancelar");
+    const ubicar = document.getElementById("busqueda-ubicacion");
     document.querySelectorAll(".busqueda-nombre").forEach((el) => (el.textContent = m.nombre));
     document.getElementById("busqueda-titulo-activar").hidden = moviendo;
     document.getElementById("busqueda-titulo-mover").hidden = !moviendo;
@@ -445,41 +517,40 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     document.getElementById("busqueda-sin-lugar").hidden = moviendo;
     document.getElementById("busqueda-mensaje").hidden = moviendo;
     form.mensaje.value = "";
-    form.querySelector("button[type=submit]").textContent = moviendo ? "Guardar el nuevo sitio" : "Activar modo búsqueda";
+    guardar.textContent = moviendo ? "Guardar el nuevo sitio" : "Activar modo búsqueda";
+    guardar.disabled = false;
+    cancelar.disabled = false;
+    ubicar.disabled = true;
     form.avisar_comunidad.checked = m.avisar_comunidad !== false;
     form.sin_lugar.checked = false;
     form.unirme.checked = false;
     mostrarSinLugar(false);
-    ventanaBusqueda.showModal();
+    estadoMapaBusqueda("Cargando mapa…");
 
-    try { await cargarLeaflet(); } catch { /* sin mapa: se puede activar igual */ }
-    if (window.L) {
-      const primera = zonas[0];
-      const sitio = m.busqueda_latitud != null ? [m.busqueda_latitud, m.busqueda_longitud]
-        : primera ? [primera.latitud, primera.longitud] : CENTRO_ESPANA;
-      const zoom = m.busqueda_latitud != null || primera ? 15 : 5;
-      if (!mapaBusqueda) {
-        mapaBusqueda = nuevoMapa(document.getElementById("busqueda-mapa"), sitio, zoom);
-        puntoBusqueda = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin() }).addTo(mapaBusqueda);
-        mapaBusqueda.on("click", (e) => puntoBusqueda.setLatLng(e.latlng));
-      } else {
-        mapaBusqueda.setView(sitio, zoom);
-        puntoBusqueda.setLatLng(sitio);
-      }
-      setTimeout(() => mapaBusqueda.invalidateSize(), 50);
-      if (m.busqueda_latitud == null && !primera) ponerEnMiUbicacion(true);
-    }
-
+    // Registrar salida y submit ANTES de cargar el mapa: cancelar nunca depende de la red.
     const terminar = (resultado) => {
+      if (sesionBusqueda !== sesion) return;
+      sesionBusqueda = null;
       form.onsubmit = null;
       ventanaBusqueda.onclose = null;
-      document.getElementById("busqueda-cancelar").onclick = null;
+      ventanaBusqueda.oncancel = null;
+      cancelar.onclick = null;
       if (ventanaBusqueda.open) ventanaBusqueda.close();
       resolver(resultado);
     };
+    ventanaBusqueda.onclose = () => terminar(null);
+    ventanaBusqueda.oncancel = (e) => { if (sesion.guardando) e.preventDefault(); };
+    cancelar.onclick = () => { if (!sesion.guardando) terminar(null); };
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const sinLugar = form.sin_lugar.checked || !puntoBusqueda;
+      if (sesion.guardando || sesionBusqueda !== sesion) return;
+      const sinLugar = !moviendo && form.sin_lugar.checked;
+      if (!sinLugar && (!sesion.mapaListo || !sesion.puntoElegido)) {
+        estadoMapaBusqueda(sesion.mapaListo
+          ? "Marca el lugar en el mapa o pulsa «Estoy ahí ahora» antes de guardar."
+          : "El mapa no está disponible todavía. " + (moviendo ? "Cancela y vuelve a intentarlo." : "Puedes elegir «No sé por dónde se ha perdido»."));
+        return;
+      }
       const p = sinLugar ? null : puntoBusqueda.getLatLng();
       const resultado = {
         latitud: p ? redondear(p.lat) : null,
@@ -487,16 +558,53 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         avisar: form.avisar_comunidad.checked && !sinLugar,
         mensaje: moviendo ? undefined : form.mensaje.value.trim() || null,
       };
-      // "Hoy por ti, mañana por mí": se une con una zona en ese sitio
-      if (form.unirme.checked && p && !(miembro && miembro.activo)) {
-        if (zonas.length === 0) zonas.push({ nombre: "Mi zona", latitud: resultado.latitud, longitud: resultado.longitud, radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM) });
-        const error = await guardarMiembro({ por_email: true });
-        if (!error) cargarComunidad();
+      sesion.guardando = true;
+      guardar.disabled = true;
+      cancelar.disabled = true;
+      ubicar.disabled = true;
+      try {
+        if (form.unirme.checked && p && !(miembro && miembro.activo)) {
+          if (zonas.length === 0) zonas.push({ nombre: "Mi zona", latitud: resultado.latitud, longitud: resultado.longitud, radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM), _confirmada: true });
+          const error = await guardarMiembro({ por_email: true });
+          if (error) resultado.falloComunidad = true;
+          // Si no se confirma, conservar el borrador para reintentar.
+          if (!error) cargarComunidad().catch(() => {});
+        }
+      } catch {
+        resultado.falloComunidad = true;
       }
       terminar(resultado);
     };
-    document.getElementById("busqueda-cancelar").onclick = () => terminar(null);
-    ventanaBusqueda.onclose = () => terminar(null);   // tecla Esc
+    ventanaBusqueda.showModal();
+
+    // Un centro sugerido (tu zona o España) nunca equivale a una ubicación confirmada.
+    (async () => {
+      try {
+        await cargarLeaflet();
+        if (sesionBusqueda !== sesion || !ventanaBusqueda.open) return;
+        if (!window.L) throw new Error("Mapa no disponible");
+        const primera = zonas.find(z => z._confirmada);
+        const conocido = m.busqueda_latitud != null && m.busqueda_longitud != null;
+        const sitio = conocido ? [m.busqueda_latitud, m.busqueda_longitud] : primera ? [primera.latitud, primera.longitud] : CENTRO_ESPANA;
+        const zoom = conocido || primera ? 15 : 5;
+        if (!mapaBusqueda) {
+          mapaBusqueda = nuevoMapa(document.getElementById("busqueda-mapa"), sitio, zoom);
+          puntoBusqueda = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin() }).addTo(mapaBusqueda);
+          mapaBusqueda.on("click", (e) => { puntoBusqueda.setLatLng(e.latlng); confirmarPuntoBusqueda(); });
+          puntoBusqueda.on("dragend", confirmarPuntoBusqueda);
+        } else {
+          mapaBusqueda.setView(sitio, zoom);
+          puntoBusqueda.setLatLng(sitio);
+        }
+        sesion.mapaListo = true;
+        if (!sesion.guardando) ubicar.disabled = false;
+        estadoMapaBusqueda("Elige el lugar aproximado en el mapa. No se usará tu ubicación sin que pulses el botón.");
+        setTimeout(() => { if (sesionBusqueda === sesion) mapaBusqueda.invalidateSize(); }, 50);
+      } catch {
+        if (sesionBusqueda !== sesion) return;
+        estadoMapaBusqueda(moviendo ? "No hemos podido cargar el mapa. Cancela y vuelve a intentarlo." : "No hemos podido cargar el mapa. Puedes continuar eligiendo «No sé por dónde se ha perdido».");
+      }
+    })();
   });
 }
 
@@ -510,17 +618,33 @@ function mostrarSinLugar(sinLugar) {
   document.getElementById("busqueda-unirme").hidden = sinLugar || !!(miembro && miembro.activo);
   if (!sinLugar && mapaBusqueda) setTimeout(() => mapaBusqueda.invalidateSize(), 50);
 }
-formBusqueda.sin_lugar.addEventListener("change", () => mostrarSinLugar(formBusqueda.sin_lugar.checked));
+formBusqueda.sin_lugar.addEventListener("change", () => {
+  if (sesionBusqueda) sesionBusqueda.revisionPunto++;
+  mostrarSinLugar(formBusqueda.sin_lugar.checked);
+});
 
-async function ponerEnMiUbicacion(silencioso = false) {
-  const u = await pedirUbicacion();
-  if (!u || !mapaBusqueda) {
-    if (!silencioso) alert("No hemos podido saber dónde estás. Mueve el punto en el mapa.");
-    return;
+async function ponerEnMiUbicacion() {
+  const sesion = sesionBusqueda;
+  if (!sesion?.mapaListo || sesion.guardando) return;
+  const revision = sesion.revisionPunto;
+  const boton = document.getElementById("busqueda-ubicacion");
+  boton.disabled = true;
+  try {
+    const u = await pedirUbicacion();
+    if (sesionBusqueda !== sesion || sesion.guardando || formBusqueda.sin_lugar.checked || sesion.revisionPunto !== revision) return;
+    if (!u) {
+      estadoMapaBusqueda("No hemos podido saber dónde estás. Marca el punto en el mapa.");
+      return;
+    }
+    const sitio = [u.latitud, u.longitud];
+    mapaBusqueda.setView(sitio, 16);
+    puntoBusqueda.setLatLng(sitio);
+    confirmarPuntoBusqueda();
+  } catch {
+    if (sesionBusqueda === sesion && sesion.revisionPunto === revision) estadoMapaBusqueda("No hemos podido saber dónde estás. Marca el punto en el mapa.");
+  } finally {
+    if (sesionBusqueda === sesion && !sesion.guardando) boton.disabled = false;
   }
-  const sitio = [u.latitud, u.longitud];
-  mapaBusqueda.setView(sitio, 16);
-  puntoBusqueda.setLatLng(sitio);
 }
 document.getElementById("busqueda-ubicacion").addEventListener("click", () => ponerEnMiUbicacion());
 
@@ -528,20 +652,21 @@ document.getElementById("busqueda-ubicacion").addEventListener("click", () => po
 async function moverBusqueda(m) {
   const donde = await preguntarDondeSePerdio(m, true);
   if (!donde) return;
-  await guardarNuevoSitio(m, donde.latitud, donde.longitud, donde.avisar);
+  await guardarNuevoSitio(m, donde.latitud, donde.longitud, donde.avisar, donde.falloComunidad);
 }
 
-async function guardarNuevoSitio(m, latitud, longitud, avisar = true) {
+async function guardarNuevoSitio(m, latitud, longitud, avisar = true, falloComunidad = false) {
   const { error } = await bd.from("mascotas")
     .update({ busqueda_latitud: latitud, busqueda_longitud: longitud, avisar_comunidad: avisar }).eq("id", m.id);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, "Hecho. Buscamos a " + m.nombre + " por la nueva zona" +
-    (avisar ? " y avisamos a los miembros de la comunidad que estén cerca." : "."));
+    (avisar ? ". Avisamos a la Comunidad de esa zona." : ".") +
+    (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : ""));
   cargarMascotas();   // está en js/mi-cuenta.js
 }
 
 // ---------- 3. "BUSCAR POR AQUÍ" (desde un aviso con ubicación, js/avisos.js) ----------
 async function buscarPorAqui(mascota, latitud, longitud) {
-  if (!confirm("¿Buscar a " + mascota.nombre + " por aquí?\n\nAvisaremos a los miembros de la comunidad que estén cerca de este sitio.")) return;
+  if (!confirm("¿Buscar a " + mascota.nombre + " por aquí?\n\nCambiaremos la zona de búsqueda y avisaremos a la Comunidad que esté cerca.")) return;
   await guardarNuevoSitio(mascota, redondear(latitud), redondear(longitud), true);
 }

@@ -17,32 +17,38 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="/estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <link rel="stylesheet" href="/estilos.css?v=2.5">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
-  <link rel="manifest" href="/manifest.webmanifest?v=3">
-  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
 </head>
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
     </div>
   </header>
 
   <main class="pagina-simple publica">
     <div class="contenedor contenedor--estrecho">
-      <p id="cargando" class="centrado texto-suave">Cargando…</p>
+      <p id="cargando" class="centrado texto-suave" role="status">Comprobando el código…</p>
+      <section id="error-consulta" class="estado-publico centrado" hidden>
+        <h1>No hemos podido cargar esta página</h1>
+        <p>Comprueba tu conexión e inténtalo de nuevo. No sabemos si el código sigue activo.</p>
+        <button type="button" class="boton boton--secundario" id="reintentar-consulta">Volver a intentar</button>
+      </section>
 
       <!-- Si el código no existe -->
       <div id="no-existe" class="centrado" hidden>
         <p class="icono-grande i i-solo i-ayuda" aria-hidden="true"></p>
-        <h1>Esta placa no está activa</h1>
-        <p class="texto-suave">Puede que el código esté mal o que la placa se haya cambiado por otra.</p>
+        <h1 id="no-existe-titulo">Esta placa no está activa</h1>
+        <p id="no-existe-texto" class="texto-suave">Puede que el código esté mal o que la placa se haya cambiado por otra.</p>
       </div>
 
       <div id="contenido" hidden>
@@ -53,12 +59,6 @@
           <p id="mensaje-perdida" class="banda-perdida__mensaje" hidden></p>
         </section>
 
-        <!-- Zona aproximada por la que se perdió (círculo, nunca el sitio exacto) -->
-        <section id="zona-busqueda" class="zona-busqueda" hidden>
-          <p><strong class="i i-ubicacion">Se perdió por esta zona</strong> <span class="texto-suave">(aproximada)</span></p>
-          <div id="zona-mapa" class="mapa-vecinos"></div>
-        </section>
-
         <div class="presentacion">
           <img id="foto-principal" class="presentacion__foto" alt="" hidden>
           <div id="emoji-especie" class="presentacion__emoji"></div>
@@ -66,37 +66,44 @@
         </div>
 
         <!-- Contactar directamente (solo si el propietario lo permite) -->
-        <div id="contacto-directo" class="botones botones--centro" hidden>
+        <div id="contacto-directo" class="contacto-publico" hidden>
           <a id="boton-llamar" class="boton i i-telefono">Llamar a mi familia</a>
-          <a id="boton-whatsapp" class="boton boton--whatsapp i i-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+          <a id="boton-whatsapp" class="boton boton--secundario i i-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
         </div>
 
         <!-- Botón grande de aviso -->
-        <div class="botones botones--centro">
-          <button type="button" id="boton-encontrado" class="boton boton--grande i i-ubicacion">He encontrado a <span class="nombre-mascota"></span></button>
+        <div class="accion-publica">
+          <button type="button" aria-controls="form-encontrado" aria-expanded="false" id="boton-encontrado" class="boton boton--grande i i-ubicacion">He visto o encontrado a <span class="nombre-mascota"></span></button>
         </div>
 
-        <p id="aviso" class="aviso" hidden></p>
+        <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
         <!-- Formulario de aviso -->
         <form id="form-encontrado" class="formulario" hidden>
-          <h2>Avisa a su familia</h2>
-          <p id="nota-opcional" class="grupo__nota">Todo es opcional. Cuanta más información, antes se reencontrarán.</p>
-          <label>Mensaje
+          <h2 tabindex="-1">Avisa a su familia</h2>
+          <p id="nota-opcional" class="grupo__nota">Incluye un mensaje, tu teléfono o tu ubicación. No necesitas crear una cuenta.</p>
+          <label>¿Dónde está y cómo se encuentra?
             <textarea name="mensaje" rows="3" maxlength="1000" placeholder="Ej.: Está conmigo en la puerta del supermercado, está bien."></textarea>
           </label>
-          <label>Tu móvil, para que su familia te llame o te escriba por WhatsApp
+          <label><span id="etiqueta-telefono">Tu móvil (opcional)</span>
             <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
           </label>
-          <p id="nota-telefono" class="grupo__nota" hidden>Déjalo, por favor: es la forma más rápida de que su familia te encuentre.</p>
+          <p id="nota-telefono" class="grupo__nota">Para que su familia pueda ponerse en contacto contigo.</p>
           <label class="opcion interruptor">
-            <input type="checkbox" name="ubicacion" checked>
+            <input type="checkbox" name="ubicacion">
             <span><strong>Compartir mi ubicación</strong> para que sepan dónde está. Tu móvil te pedirá permiso.</span>
           </label>
+          <p class="nota-publica">Avisaremos a su familia por email y con una notificación en el móvil.</p>
           <button type="submit" class="boton">Avisar a su familia</button>
           <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
         </form>
+
+                <!-- Zona aproximada por la que se perdió (círculo, nunca el sitio exacto) -->
+        <section id="zona-busqueda" class="zona-busqueda" hidden>
+          <p><strong class="i i-ubicacion">Se perdió por esta zona</strong> <span class="texto-suave">(aproximada)</span></p>
+          <div id="zona-mapa" class="mapa-vecinos"></div>
+        </section>
 
         <!-- Lo que el propietario quiere que sepas -->
         <section id="bloque-datos" class="formulario bloque" hidden>
@@ -105,16 +112,38 @@
         </section>
 
         <div id="otras-fotos" class="fotos bloque"></div>
+        <section id="bloque-denuncia" hidden>
+          <details>
+            <summary class="enlace">Denunciar esta búsqueda</summary>
+            <form id="form-denuncia" class="formulario formulario--compacto" data-sin-aviso>
+              <p class="grupo__nota">Si crees que esta búsqueda es falsa o contiene información inapropiada, avísanos. Revisaremos tu denuncia.</p>
+              <label>Motivo
+                <select name="motivo" required>
+                  <option value="">Selecciona un motivo</option>
+                  <option value="falsa">Búsqueda falsa</option>
+                  <option value="contenido">Contenido inapropiado</option>
+                  <option value="datos">Datos personales expuestos</option>
+                  <option value="otra">Otro motivo</option>
+                </select>
+              </label>
+              <button type="submit" class="boton boton--secundario">Enviar denuncia</button>
+              <p id="aviso-denuncia" class="aviso" role="status" hidden></p>
+              <p id="entrar-denuncia" hidden><a id="enlace-entrar-denuncia" href="/entrar">Entrar en mi cuenta</a> o <a href="mailto:hola@alertapatas.es">contactar con soporte</a>.</p>
+            </form>
+          </details>
+        </section>
 
       </div>
     </div>
   </main>
 
   <script src="/js/supabase.js"></script>
-  <script src="/js/conexion.js"></script>
+  <script src="/js/config.js?v=2.5"></script>
+  <script src="/js/conexion.js?v=2.5"></script>
+  <script src="/js/publica.js?v=2.5"></script>
   <script src="/js/especies.js"></script>
-  <script src="/js/placa.js"></script>
-  <script src="/js/idioma.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/placa.js?v=2.5"></script>
+  <script src="/js/idioma.js?v=2.5"></script>
+  <script src="/js/app.js?v=2.5"></script>
 </body>
 </html>

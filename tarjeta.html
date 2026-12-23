@@ -15,66 +15,76 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="/estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <link rel="stylesheet" href="/estilos.css?v=2.5">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
-  <link rel="manifest" href="/manifest.webmanifest?v=3">
-  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
 </head>
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
     </div>
   </header>
 
   <main class="pagina-simple publica">
     <div class="contenedor contenedor--estrecho">
-      <p id="cargando" class="centrado texto-suave">Cargando…</p>
+      <div class="emergencia emergencia--prioritaria" id="ayuda-112">
+        <p>¿Es una emergencia médica? Primero llama al 112.</p>
+        <a href="tel:112" class="boton boton--alerta i i-telefono">Llamar al 112</a>
+      </div>
+      <p id="cargando" class="centrado texto-suave" role="status">Comprobando el código…</p>
+      <section id="error-consulta" class="estado-publico centrado" hidden>
+        <h1>No hemos podido cargar esta página</h1>
+        <p>Comprueba tu conexión e inténtalo de nuevo. No sabemos si el código sigue activo.</p>
+        <button type="button" class="boton boton--secundario" id="reintentar-consulta">Volver a intentar</button>
+      </section>
 
       <div id="no-existe" class="centrado" hidden>
         <p class="icono-grande i i-solo i-ayuda" aria-hidden="true"></p>
         <h1>Esta tarjeta no está activa</h1>
         <p class="texto-suave">Puede que el código esté mal o que la tarjeta se haya cambiado por otra.</p>
-        <div class="emergencia">
-          <p>Si es una emergencia, llama al 112.</p>
-          <a href="tel:112" class="boton i i-telefono">Llamar al 112</a>
-        </div>
       </div>
 
       <div id="contenido" hidden>
-        <div class="centrado">
-          <p class="icono-grande i i-solo i-huella" aria-hidden="true"></p>
-          <h1>Gracias por ayudar</h1>
-          <p class="texto-suave">La persona que lleva esta tarjeta tiene mascotas en casa que dependen de ella.
-            Si le ha pasado algo, puedes avisar a las personas que ha elegido para cuidarlas.</p>
+        <div class="presentacion publica-intro" id="intro-tarjeta">
+          <h1>¿Cómo puedes ayudar?</h1>
+          <p class="texto-suave">Esta tarjeta o llavero pertenece a una persona que tiene mascotas.</p>
         </div>
 
-        <div class="emergencia">
-          <p>1. ¿Es una emergencia médica? Primero llama al 112.</p>
-          <a href="tel:112" class="boton i i-telefono">Llamar al 112</a>
+        <div id="elegir-aviso" class="elegir-aviso">
+          <button type="button" class="opcion-aviso opcion-aviso--emergencia" data-ruta="emergencia">
+            <span class="opcion-aviso__icono i i-solo i-aviso" aria-hidden="true"></span>
+            <span><strong>A la persona de esta tarjeta le ha pasado algo</strong><small>Activar su plan de emergencia para ayudar a sus mascotas.</small></span>
+            <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="opcion-aviso" data-ruta="objeto" id="opcion-objeto" hidden>
+            <span class="opcion-aviso__icono i i-solo i-llave" aria-hidden="true"></span>
+            <span><strong>He encontrado un objeto perdido</strong><small>Cartera, llaves, mochila u otro objeto. No es una emergencia.</small></span>
+            <span aria-hidden="true">›</span>
+          </button>
         </div>
+        <p id="objetos-no-disponible" class="grupo__nota" hidden>Ahora mismo no se puede avisar de objetos encontrados. Inténtalo más tarde.</p>
+        <button id="cambiar-ruta" class="enlace volver-ruta" type="button" hidden>‹ Volver a las opciones</button>
+        <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
-        <p id="aviso" class="aviso" hidden></p>
-
-        <form id="form-accidente" class="formulario">
-          <h2>2. Avisa a sus contactos de confianza</h2>
-          <p id="sin-personas" class="grupo__nota" hidden>Esta persona aún no ha elegido contactos de confianza:
-            la alerta le llegará a ella.</p>
+        <form id="form-accidente" class="formulario" hidden>
+          <h2 tabindex="-1">Avisar de una emergencia</h2>
+          <p id="sin-personas" class="aviso aviso--nota" hidden>No hay contactos de confianza confirmados. No podemos garantizar que alguien reciba la alerta.</p>
           <label>¿Qué ha pasado?
             <select name="que">
+              <option>No sé exactamente qué ha pasado</option>
               <option>Ha tenido un accidente</option>
               <option>Ha ingresado en un hospital</option>
               <option>Se ha encontrado mal o ha perdido el conocimiento</option>
               <option>Otra cosa</option>
             </select>
-          </label>
-          <label>Más detalles (opcional)
-            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Ha salido en ambulancia hace 10 minutos."></textarea>
           </label>
           <label>¿Dónde está ahora? (opcional)
             <input type="text" name="lugar" maxlength="200" placeholder="Ej.: Hospital La Paz">
@@ -86,60 +96,63 @@
             <input type="checkbox" name="ubicacion">
             <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
           </label>
-          <button type="submit" class="boton">Enviar alerta</button>
+          <details class="emergencia-detalles"><summary>Añadir más detalles (opcional)</summary>
+          <label>Más detalles (opcional)
+            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Ha salido en ambulancia hace 10 minutos."></textarea>
+          </label>
+          </details>
+          <p class="nota-publica">Avisaremos a sus contactos de confianza para que alguien se ocupe de sus mascotas.</p>
+          <button type="submit" class="boton">Enviar aviso</button>
           <p class="grupo__nota">Usaremos estos datos solo para pasárselos a sus contactos de confianza.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
+        </form>
+
+        <form id="form-objeto" class="formulario" hidden>
+          <h2 tabindex="-1">Devolver un objeto perdido</h2>
+          <p class="grupo__nota">Este aviso es privado para la persona a la que pertenece el objeto. No activa su plan de emergencia ni avisa a sus contactos de confianza.</p>
+          <label>¿Qué has encontrado?
+            <select name="objeto" required>
+              <option value="" selected disabled>Selecciona un objeto</option>
+              <option value="cartera">Cartera</option>
+              <option value="llaves">Llaves</option>
+              <option value="mochila">Mochila o bolso</option>
+              <option value="tarjeta">Tarjeta o llavero</option>
+              <option value="otro">Otro objeto</option>
+            </select>
+          </label>
+          <fieldset class="grupo contacto-objeto">
+            <legend>¿Cómo puede contactar contigo?</legend>
+            <p class="grupo__nota">Deja tu teléfono o correo electrónico. No se mostrarán públicamente.</p>
+            <label>Teléfono
+              <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
+            </label>
+            <label>Correo electrónico
+              <input type="email" name="email" maxlength="120" autocomplete="email">
+            </label>
+          </fieldset>
+          <details class="emergencia-detalles"><summary>Añadir información (opcional)</summary>
+            <label>¿Dónde lo has encontrado?
+              <input type="text" name="lugar" maxlength="200" placeholder="Ej.: En la recepción de un comercio">
+            </label>
+            <label>Mensaje para la persona que lo perdió
+              <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Lo he dejado en objetos perdidos."></textarea>
+            </label>
+          </details>
+          <p class="nota-publica">Avisaremos a la persona a la que pertenece por email y con una notificación en el móvil.</p>
+          <button type="submit" class="boton">Enviar aviso</button>
+          <p class="grupo__nota">Solo podrá consultar estos datos la persona a la que pertenece el objeto. <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a>.</p>
         </form>
       </div>
     </div>
   </main>
 
   <script src="/js/supabase.js"></script>
-  <script src="/js/conexion.js"></script>
-  <script>
-    const aviso = document.getElementById("aviso");
-    const codigo = codigoDeLaDireccion();
-    const form = document.getElementById("form-accidente");
+  <script src="/js/config.js?v=2.5"></script>
+  <script src="/js/conexion.js?v=2.5"></script>
+  <script src="/js/publica.js?v=2.5"></script>
+  <script src="/js/tarjeta.js?v=2.5"></script>
 
-    async function empezar() {
-      const { data, error } = await bd.rpc("ver_tarjeta", { p_codigo: codigo });
-      document.getElementById("cargando").hidden = true;
-      if (error || !data) {
-        const caja = document.getElementById("no-existe");
-        if (!(await mostrarSinActivar(codigo, caja))) caja.hidden = false;
-        return;
-      }
-      document.getElementById("contenido").hidden = false;
-      document.getElementById("sin-personas").hidden = data.personas > 0;
-    }
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const boton = form.querySelector("button[type=submit]");
-      boton.disabled = true;
-      boton.textContent = form.ubicacion.checked ? "Buscando tu ubicación…" : "Enviando…";
-      const ubicacion = form.ubicacion.checked ? await pedirUbicacion() : null;
-      const detalles = form.mensaje.value.trim();
-      const { error } = await bd.rpc("avisar_accidente", {
-        p_codigo: codigo,
-        p_mensaje: form.que.value + (detalles ? ". " + detalles : ""),
-        p_lugar: form.lugar.value.trim() || null,
-        p_telefono: form.telefono.value.trim() || null,
-        p_latitud: ubicacion ? ubicacion.latitud : null,
-        p_longitud: ubicacion ? ubicacion.longitud : null,
-      });
-      boton.disabled = false;
-      boton.textContent = "Enviar alerta";
-      if (error) return mostrarAviso(aviso, traducirError(error), "error");
-      form.hidden = true;
-      cambiosGuardados(form);   // enviada (js/app.js)
-      mostrarAviso(aviso, "Alerta enviada. ¡Gracias por ayudar! Sus contactos de confianza se ocuparán de sus mascotas.");
-      aviso.scrollIntoView({ behavior: "smooth" });
-    });
-
-    empezar();
-  </script>
-  <script src="/js/idioma.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/idioma.js?v=2.5"></script>
+  <script src="/js/app.js?v=2.5"></script>
 </body>
 </html>

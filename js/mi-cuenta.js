@@ -11,28 +11,51 @@ const CARPETA_FOTOS = "fotos-mascotas";   // nombre de la carpeta de fotos en Su
 let maxFotos = 5;           // se cambia desde el panel de administración (ajuste «Fotos por mascota»)
 
 let usuarioId = null;
+let correoSesionCuenta = "";
+const planDatos = { perfil: false, mascotas: false, contactos: false, cuidadas: false };
+let planCargaTerminada = false;
 let mascotas = [];          // las mascotas cargadas de la base de datos
+let idBorradorFicha = null; // se conserva si se pierde la respuesta del primer guardado
+let baseFichaServidor = null, baseFichaFormulario = null, intentoAltaFicha = null;
 let editandoId = null;      // id de la mascota que se está editando (null = nueva)
 let fotosFicha = [];        // fotos de la ficha abierta: {ruta?, archivo?, vista, perfil, tipo, descripcion, visibilidad}
                             // perfil: true en la foto de perfil (como mucho una)
 let fotosABorrar = [];      // rutas de fotos quitadas, se borran al guardar
+let estadoVinculos = false;
+let productosFisicos = [];
+let revocacionDisponible = false;
+let placasActivadas = new Map();   // mascota_id → código de la placa del kit activada
 let fichaAbierta = null;    // la mascota de la ficha abierta (null si es nueva)
+let turnoPintarMascotas = 0;
+let turnoCargarMascotas = 0;
+let aperturaFicha = 0;
+let retornoFicha = null;
 
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
 const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "senas", "alergias",
-  "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "telefono_en_placa"];
-// (El modo búsqueda y su mensaje no están en la ficha: se activan con «Se ha perdido» en la lista)
+  "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "telefono_en_placa", "microchip"];
+// (El modo búsqueda y su mensaje no están en la ficha: se activan con «Activar modo búsqueda» en la lista)
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
 let codigoCartel = null, cartelQr = "avisar";   // QR de la placa para puerta y qué enseña
 
-// Quién ve cada dato si el usuario no lo cambia.
-// "todos" = cualquiera que escanee la placa · "confianza" = solo contactos de confianza
+// Quién ve cada dato si el usuario no lo cambia (SQL 31). Tres niveles:
+//   "todos"     = Público: cualquiera que escanee la placa, siempre
+//   "busqueda"  = Modo búsqueda: cualquiera, pero solo con el modo búsqueda activado
+//   "confianza" = Privado: solo propietarios y contactos de confianza
+// Lo que ayuda a quien la encuentra ANTES de que actives el modo búsqueda va en Público.
 const VISIBILIDAD_POR_DEFECTO = {
   sexo: "todos", raza: "todos", senas: "todos", alergias: "todos",
   veterinario_nombre: "todos", veterinario_telefono: "todos",
-  fecha_nacimiento: "confianza", dieta: "confianza", cuidados: "confianza", medicacion: "confianza",
+  medicacion: "busqueda", dieta: "busqueda", cuidados: "busqueda",
+  fecha_nacimiento: "confianza", microchip: "confianza",
 };
-const TEXTO_QUIEN = { todos: "Público", confianza: "Confianza" };
+const NIVELES_QUIEN = [
+  { valor: "todos", texto: "Público", explica: "Lo ve cualquiera que escanee su placa." },
+  { valor: "busqueda", texto: "Modo búsqueda", explica: "Lo ve cualquiera, pero solo cuando activas el modo búsqueda." },
+  { valor: "confianza", texto: "Privado", explica: "Solo tú, tu familia y tus contactos de confianza." },
+];
+const TEXTO_QUIEN = Object.fromEntries(NIVELES_QUIEN.map((n) => [n.valor, n.texto]));
+const visiblePara = (valor, enBusqueda) => valor === "todos" || (enBusqueda && valor === "busqueda");
 
 // ---------- Rellenar la lista de especies ----------
 const selectEspecie = formMascota.especie;
@@ -44,35 +67,104 @@ for (const [grupo, lista] of Object.entries(ESPECIES)) {
 }
 
 // ---------- Botones "quién lo ve" ----------
-// Crea (o actualiza) un botón que cambia entre Todos y Confianza al pulsarlo
+// Al tocar el botón se abre un menú con los 3 niveles, cada uno con su explicación
+// (con tres opciones, ir cambiando a cada toque despista).
 function prepararBotonQuien(boton, valor) {
+  if (!TEXTO_QUIEN[valor]) valor = "confianza";
   boton.dataset.valor = valor;
   boton.textContent = TEXTO_QUIEN[valor];
+  boton.classList.toggle("quien--busqueda", valor === "busqueda");
   boton.classList.toggle("quien--confianza", valor === "confianza");
-  boton.title = valor === "todos"
-    ? "Lo verá cualquiera que escanee la placa. Pulsa para que solo lo vean tus contactos de confianza."
-    : "Solo lo verán tus contactos de confianza. Pulsa para que lo vea cualquiera.";
+  boton.setAttribute("aria-haspopup", "menu");
+  boton.title = NIVELES_QUIEN.find((n) => n.valor === valor).explica + " Toca para cambiarlo.";
 }
+
+const menuQuien = document.createElement("div");
+menuQuien.className = "menu-quien";
+menuQuien.setAttribute("role", "menu");
+menuQuien.hidden = true;
+document.body.append(menuQuien);
+let botonDelMenu = null, alElegirMenu = null;
+
+function cerrarMenuQuien() {
+  menuQuien.hidden = true;
+  if (botonDelMenu) botonDelMenu.setAttribute("aria-expanded", "false");
+  botonDelMenu = null;
+}
+function abrirMenuQuien(boton, alElegir) {
+  if (botonDelMenu === boton) return cerrarMenuQuien();
+  botonDelMenu = boton;
+  alElegirMenu = alElegir;
+  boton.setAttribute("aria-expanded", "true");
+  menuQuien.innerHTML = "";
+  NIVELES_QUIEN.forEach((n) => {
+    const opcion = document.createElement("button");
+    opcion.type = "button";
+    opcion.setAttribute("role", "menuitemradio");
+    opcion.setAttribute("aria-checked", String(boton.dataset.valor === n.valor));
+    opcion.className = "menu-quien__opcion menu-quien__opcion--" + n.valor;
+    const titulo = document.createElement("strong");
+    titulo.textContent = n.texto;
+    const linea = document.createElement("span");
+    linea.textContent = n.explica;
+    opcion.append(titulo, linea);
+    opcion.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const cambia = boton.dataset.valor !== n.valor;
+      prepararBotonQuien(boton, n.valor);
+      const elegir = alElegirMenu;
+      cerrarMenuQuien();
+      boton.focus();
+      if (cambia) { if (elegir) elegir(n.valor); fichaCambiada(); }
+    });
+    menuQuien.append(opcion);
+  });
+  menuQuien.hidden = false;
+  // Debajo del botón, sin salirse de la pantalla
+  const r = boton.getBoundingClientRect();
+  const ancho = Math.min(320, window.innerWidth - 24);
+  menuQuien.style.width = ancho + "px";
+  menuQuien.style.left = Math.max(12, Math.min(r.right - ancho, window.innerWidth - ancho - 12)) + window.scrollX + "px";
+  const alto = menuQuien.offsetHeight;
+  const abajo = r.bottom + 6 + alto < window.innerHeight - 90;   // 90: la barra de abajo
+  menuQuien.style.top = (abajo ? r.bottom + 6 : Math.max(12, r.top - 6 - alto)) + window.scrollY + "px";
+  menuQuien.querySelector('[aria-checked="true"]').focus();
+}
+document.addEventListener("click", (e) => {
+  if (!menuQuien.hidden && !menuQuien.contains(e.target) && e.target !== botonDelMenu) cerrarMenuQuien();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuQuien.hidden) { const b = botonDelMenu; cerrarMenuQuien(); if (b) b.focus(); } });
+window.addEventListener("resize", cerrarMenuQuien);
+
 function crearBotonQuien(valor, alCambiar) {
   const boton = document.createElement("button");
   boton.type = "button";
   boton.className = "quien";
   prepararBotonQuien(boton, valor);
-  boton.addEventListener("click", () => {
-    prepararBotonQuien(boton, boton.dataset.valor === "todos" ? "confianza" : "todos");
-    if (alCambiar) alCambiar(boton.dataset.valor);
-  });
+  boton.addEventListener("click", (e) => { e.stopPropagation(); abrirMenuQuien(boton, alCambiar); });
   return boton;
 }
 formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) => {
-  boton.addEventListener("click", () =>
-    prepararBotonQuien(boton, boton.dataset.valor === "todos" ? "confianza" : "todos"));
+  boton.addEventListener("click", (e) => { e.stopPropagation(); abrirMenuQuien(boton); });
 });
 
 // ---------- 1. ¿HA ENTRADO? ----------
+const estadoCuenta = document.getElementById("estado-cuenta");
+document.getElementById("estado-cuenta-reintentar").addEventListener("click", () => location.reload());
 async function empezar() {
-  const { data } = await bd.auth.getSession();
-  if (!data.session) {
+  if (await comprobarBajaPendiente()) return;
+  let data;
+  try {
+    const resultado = await bd.auth.getSession();
+    if (resultado.error) throw resultado.error;
+    data = resultado.data;
+  } catch {
+    document.getElementById("estado-cuenta-titulo").textContent = "No hemos podido comprobar tu cuenta";
+    document.getElementById("estado-cuenta-texto").textContent = "Comprueba la conexión e inténtalo de nuevo.";
+    document.getElementById("estado-cuenta-reintentar").hidden = false;
+    return;
+  }
+  if (!data?.session) {
     location.href = "entrar.html";
     return;
   }
@@ -86,17 +178,22 @@ async function empezar() {
     return;
   }
   usuarioId = data.session.user.id;
+  estadoCuenta.hidden = true;
   document.getElementById("panel").hidden = false;
   const usuario = data.session.user;
+  correoSesionCuenta = usuario.is_anonymous ? "" : (usuario.email || "");
   formPerfil.email.value = usuario.email || usuario.new_email || "";
   if (usuario.is_anonymous) mostrarCuentaProvisional(usuario);
   // cargarPersonas y cargarCuidadas están en js/confianza.js
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
-  await Promise.all([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad()]);
+  const cargas = await Promise.allSettled([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
+  if (cargas.some(c => c.status === "rejected")) mostrarAviso(aviso, "No hemos podido cargar todos tus datos. Recarga para comprobarlos.", "error");
+  planCargaTerminada = true;
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
-  elegirPestana(pestanaDeLaDireccion(), { subir: false });
+  elegirPestana(pestanaDeLaDireccion(), { subir: false, historial: "reemplazar" });
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
+  if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)
   if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
@@ -119,43 +216,135 @@ function mostrarCuentaProvisional(usuario) {
 }
 
 // ---------- 2. TUS DATOS ----------
+const estadoPerfil = document.getElementById("estado-perfil");
+const reintentarPerfil = document.getElementById("reintentar-perfil");
+const guardarPerfilBoton = formPerfil.querySelector("button[type=submit]");
+let perfilCargando = false, perfilGuardando = false;
+reintentarPerfil.addEventListener("click", cargarPerfil);
+// Sin nombre (cuenta provisional) se queda en «Hola», sin coma suelta
+function pintarSaludo(nombre) {
+  document.getElementById("saludo-hola").textContent = nombre ? "Hola," : "Hola";
+  document.getElementById("saludo-nombre").textContent = nombre || "";
+}
 async function cargarPerfil() {
-  const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr").eq("id", usuarioId).single();
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  formPerfil.nombre.value = data.nombre || "";
-  formPerfil.telefono.value = data.telefono || "";
-  codigoTarjeta = data.codigo_tarjeta;
-  codigoCartel = data.codigo_cartel;
-  cartelQr = data.cartel_qr || "avisar";
-  const opcionQr = document.querySelector('#opciones-cartel-qr input[value="' + cartelQr + '"]');
-  if (opcionQr) opcionQr.checked = true;
-  if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);   // js/confianza.js
-  cambiosGuardados(formPerfil);   // recién cargados de la base de datos: sin cambios (js/app.js)
-  document.getElementById("saludo-nombre").textContent = (data.nombre || "") + "";
-  // Botón de la tarjeta y el llavero en "Para imprimir" con el nombre de la persona
-  document.getElementById("boton-pdf-tarjeta").textContent = data.nombre ? "Tarjeta y llavero de " + data.nombre + " (PDF)" : "Tu tarjeta y llavero (PDF)";
+  if (perfilCargando || perfilGuardando) return;
+  perfilCargando = true;
+  guardarPerfilBoton.disabled = reintentarPerfil.disabled = true;
+  formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
+  estadoPerfil.textContent = "Comprobando tus datos…";
+  try {
+    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, tarjeta_preparada").eq("id", usuarioId).single();
+    if (error || !data) throw error || Error();
+    formPerfil.nombre.value = data.nombre || "";
+    formPerfil.telefono.value = data.telefono || "";
+    planDatos.perfil = true;
+    codigoTarjeta = data.codigo_tarjeta;
+    tarjetaPreparadaEnCuenta = data.tarjeta_preparada;
+    // Preparada en este aparato antes de guardarse en la cuenta: se sube ahora
+    if (codigoTarjeta && tarjetaPreparadaEnCuenta !== codigoTarjeta && leerMarca(claveTarjetaLista())) marcarTarjetaPreparada(codigoTarjeta);
+    codigoCartel = data.codigo_cartel;
+    cartelQr = data.cartel_qr || "avisar";
+    const opcionQr = document.querySelector('#opciones-cartel-qr input[value="' + cartelQr + '"]');
+    if (opcionQr) opcionQr.checked = true;
+    if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
+    if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);
+    cambiosGuardados(formPerfil);
+    pintarSaludo(data.nombre);
+    estadoPerfil.textContent = "";
+    reintentarPerfil.hidden = true;
+    guardarPerfilBoton.disabled = false;
+    formPerfil.nombre.disabled = formPerfil.telefono.disabled = false;
+  } catch {
+    planDatos.perfil = false;
+    estadoPerfil.textContent = "No hemos podido cargar tus datos. Reintenta antes de editarlos.";
+    reintentarPerfil.hidden = false;
+  } finally {
+    perfilCargando = reintentarPerfil.disabled = false;
+    if (typeof actualizarPlan === "function") actualizarPlan();
+  }
 }
 
 formPerfil.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const { error } = await bd.from("propietarios")
-    .update({ nombre: formPerfil.nombre.value.trim(), telefono: formPerfil.telefono.value.trim() || null })
-    .eq("id", usuarioId);
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "Tus datos se han guardado");
-  cargarPerfil();
+  if (perfilGuardando || perfilCargando || !planDatos.perfil) return;
+  const nombre = formPerfil.nombre.value.trim(), telefono = formPerfil.telefono.value.trim() || null;
+  if (!nombre) { formPerfil.nombre.focus(); return mostrarAviso(aviso,"Escribe tu nombre.","error"); }
+  if (telefono && !telefonoParaWhatsApp(telefono)) { formPerfil.telefono.focus(); return mostrarAviso(aviso,"Escribe un teléfono completo, por ejemplo 600 123 456 o +34 600 123 456.","error"); }
+  perfilGuardando = guardarPerfilBoton.disabled = true;
+  formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
+  guardarPerfilBoton.textContent = "Guardando…";
+  try {
+    const { data, error } = await bd.from("propietarios").update({ nombre, telefono }).eq("id", usuarioId).select("nombre,telefono").single();
+    if (error || !data) throw error || Error();
+    formPerfil.nombre.value = data.nombre || "";
+    formPerfil.telefono.value = data.telefono || "";
+    cambiosGuardados(formPerfil);
+    pintarSaludo(data.nombre);
+    mostrarAviso(aviso,"Tus datos se han guardado");
+    if (typeof actualizarPlan === "function") actualizarPlan();
+  } catch {
+    mostrarAviso(aviso, "No hemos podido confirmar que se hayan guardado tus datos. Reintenta.", "error");
+  } finally {
+    perfilGuardando = guardarPerfilBoton.disabled = false;
+    formPerfil.nombre.disabled = formPerfil.telefono.disabled = false;
+    guardarPerfilBoton.textContent = "Guardar mis datos";
+  }
 });
 
 // ---------- 3. LISTA DE MASCOTAS ----------
 async function cargarMascotas() {
+  const turno = ++turnoCargarMascotas;
   // Tus mascotas: las que creaste y las que compartes como propietario (SQL 21, js/propietarios.js)
-  const compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : [];
+  let compartidas;
+  try { compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : []; }
+  catch {
+    if (turno !== turnoCargarMascotas) return false;
+    planDatos.mascotas = false;
+    document.getElementById("sin-mascotas").hidden = true;
+    document.getElementById("todas-en-busqueda").hidden = true;
+    document.getElementById("mascotas-error-carga").hidden = false;
+    return false;
+  }
   const filtro = "propietario_id.eq." + usuarioId + (compartidas.length ? ",id.in.(" + compartidas.join(",") + ")" : "");
   const { data, error } = await bd.from("mascotas").select("*").or(filtro).order("creado_en");
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mascotas = data;
-  pintarMascotas();
+  if (turno !== turnoCargarMascotas) return false;
+  if (error) {
+    planDatos.mascotas = false;
+    document.getElementById("sin-mascotas").hidden = true;
+    document.getElementById("todas-en-busqueda").hidden = true;
+    document.getElementById("mascotas-error-carga").hidden = false;
+    return false;
+  }
+  // Placas del kit ya activadas para cada mascota (SQL 22): las necesita «Su placa» y la ficha completa
+  let resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id, revocado_en, liberado_en");
+  if (["42703","PGRST204"].includes(resultadoPlacas.error?.code))
+    resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id, revocado_en");
+  const columnaAusente = ["42703","PGRST204"].includes(resultadoPlacas.error?.code);
+  if (columnaAusente) resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id");
+  const { data: placas, error: errorPlacas } = resultadoPlacas;
+  if (turno !== turnoCargarMascotas) return false;
+  planDatos.mascotas = true;
+  document.getElementById("mascotas-error-carga").hidden = true;
+  mascotas = data || [];
+  estadoVinculos = !errorPlacas;
+  revocacionDisponible = !columnaAusente && !errorPlacas;
+  productosFisicos = (placas || []).filter(p => p.activado_en && (p.tipo === "placa"
+    ? mascotas.some(m => m.id === p.mascota_id) || (!p.mascota_id && p.usuario_id === usuarioId && (p.liberado_en || p.revocado_en)) : p.usuario_id === usuarioId));
+  placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id, p.codigo]));
+  pintarVinculosKit();
+  await pintarMascotas();
+  return turno === turnoCargarMascotas;
 }
+
+document.getElementById("mascotas-reintentar").addEventListener("click", async e => {
+  const boton = e.currentTarget;
+  boton.disabled = true;
+  try {
+    await Promise.allSettled([cargarMascotas(), cargarCuidadas()]);
+    pintarPersonas();
+    actualizarPlan();
+  } finally { boton.disabled = false; }
+});
 
 // Las fotos son privadas: pedimos a Supabase enlaces que caducan en 1 hora
 async function enlacesDeFotos(rutas) {
@@ -168,13 +357,17 @@ async function enlacesDeFotos(rutas) {
 }
 
 async function pintarMascotas() {
+  const turno = ++turnoPintarMascotas;
+  const actuales = mascotas.slice();
   const lista = document.getElementById("lista-mascotas");
-  lista.innerHTML = "";
-  document.getElementById("sin-mascotas").hidden = mascotas.length > 0;
+  const listaBusqueda = document.getElementById("lista-mascotas-busqueda");
+  const activas = actuales.filter(m => m.modo_perdida).length;
   // Su foto de perfil (fotoDePerfil: js/especies.js); si no tiene, el emoji de su especie
-  const portadas = await enlacesDeFotos(mascotas.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta));
+  const portadas = await enlacesDeFotos(actuales.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta)).catch(() => ({}));
+  if (turno !== turnoPintarMascotas) return;
+  const normales = document.createDocumentFragment(), busquedas = document.createDocumentFragment();
 
-  mascotas.forEach((m) => {
+  actuales.forEach((m) => {
     // Creamos la tarjeta pieza a pieza con textContent: así nadie puede
     // colar código raro escribiéndolo en el nombre de su mascota.
     const tarjeta = document.createElement("article");
@@ -198,11 +391,16 @@ async function pintarMascotas() {
     nombre.textContent = m.nombre;
     const detalle = document.createElement("p");
     detalle.textContent = [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · ");
-    texto.append(nombre, detalle);
+    const cobertura = document.createElement("p");
+    cobertura.className = "mascota__cobertura";
+    cobertura.dataset.planMascota = m.id;
+    cobertura.textContent = "Comprobando contacto de confianza…";
+    texto.append(nombre, detalle, cobertura);
 
     const editar = document.createElement("button");
     editar.className = "boton boton--pequeno boton--secundario";
-    editar.textContent = "Editar";
+    editar.textContent = "Ver ficha";
+    editar.dataset.abrirMascota = m.id;
     editar.addEventListener("click", () => abrirFicha(m));
 
     const botones = document.createElement("div");
@@ -213,10 +411,24 @@ async function pintarMascotas() {
     // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar al final
     if (m.modo_perdida) tarjeta.append(icono, texto, barraModoBusqueda(m), botones);
     else tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
-    lista.append(tarjeta);
+    (m.modo_perdida ? busquedas : normales).append(tarjeta);
   });
+  const focoMascota = document.activeElement?.dataset.abrirMascota;
+  lista.replaceChildren(normales);
+  listaBusqueda.replaceChildren(busquedas);
+  document.getElementById("bloque-busquedas-activas").hidden = activas === 0;
+  document.getElementById("titulo-mis-mascotas").textContent = activas ? "Otras mascotas" : "Mis mascotas";
+  document.getElementById("todas-en-busqueda").hidden = !activas || activas !== actuales.length;
+  document.getElementById("sin-mascotas").hidden = !planDatos.mascotas || actuales.length > 0;
+  if (focoMascota) {
+    const nuevo = [...document.querySelectorAll("[data-abrir-mascota]")].find(b => b.dataset.abrirMascota === focoMascota);
+    if (nuevo?.getClientRects().length) nuevo.focus({ preventScroll: true });
+  }
   pintarBotonesPlacas();
+  if (typeof pintarMascotasCartel === "function") pintarMascotasCartel();
+  if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
   pintarAvisosSinFoto();
+  if (typeof pintarBusquedasEnAlertas === "function") pintarBusquedasEnAlertas();
   if (typeof actualizarPlan === "function") actualizarPlan();   // js/plan.js
 }
 
@@ -244,7 +456,7 @@ function pintarAvisosSinFoto() {
     anadir.className = "boton boton--pequeno boton--secundario";
     anadir.textContent = "Añadir foto de " + m.nombre;
     anadir.addEventListener("click", async () => {
-      await abrirFicha(m);
+      if (!(await abrirFicha(m))) return;
       document.getElementById("foto-perfil").closest("fieldset").scrollIntoView({ behavior: "smooth", block: "center" });
     });
     const no = document.createElement("button");
@@ -261,20 +473,173 @@ function pintarAvisosSinFoto() {
   });
 }
 
-// En "Para imprimir": un botón por mascota para descargar el PDF de su placa (js/pdfs.js)
-function pintarBotonesPlacas() {
-  const caja = document.getElementById("botones-placas");
-  caja.innerHTML = "";
-  mascotas.forEach((m) => {
-    const placa = document.createElement("button");
-    placa.type = "button";
-    placa.className = "boton boton--pequeno boton--secundario i i-documento";
-    placa.textContent = "Placa de " + m.nombre + " (PDF)";
-    placa.title = "Descargar el diseño de su placa con QR (PDF)";
-    placa.addEventListener("click", () => pdfPlaca(m));
-    caja.append(placa);
+function pintarVinculosKit() {
+  const texto = tipo => !estadoVinculos ? "No hemos podido comprobar los productos físicos"
+    : productosFisicos.some(p => p.tipo === tipo && !p.revocado_en) ? "Producto físico vinculado a tu cuenta"
+    : "Sin producto físico vinculado a tu cuenta";
+  document.getElementById("kit-tarjeta-fisica").textContent = texto("tarjeta");
+  document.getElementById("kit-cartel-fisico").textContent = texto("cartel");
+  pintarProductosVinculados();
+}
+function nombreProducto(p) {
+  if (p.tipo === "placa") return p.mascota_id ? "Placa · " + (mascotas.find(m => m.id === p.mascota_id)?.nombre || "Mascota") : "Placa para mascota";
+  return p.tipo === "tarjeta" ? "Tarjeta o llavero" : "Cartel de emergencia";
+}
+function pintarProductosVinculados() {
+  const activos = document.getElementById("kit-productos-activos");
+  const retirados = document.getElementById("kit-productos-retirados");
+  activos.replaceChildren(); retirados.replaceChildren();
+  document.getElementById("kit-retirados").hidden = !productosFisicos.some(p => p.revocado_en);
+  const estado = document.getElementById("kit-vinculos-estado");
+  estado.textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado."
+    : !productosFisicos.some(p => !p.revocado_en) ? "No tienes productos físicos activos."
+    : !revocacionDisponible ? "La retirada de productos aún no está disponible."
+    : "";
+  productosFisicos.forEach(p => {
+    const fila = document.createElement("article");
+    fila.className = "kit-mascota";
+    const nombre = document.createElement("strong");
+    nombre.textContent = nombreProducto(p);
+    const info = document.createElement("p");
+    info.className = "grupo__nota";
+    info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : p.liberado_en ? " · Sin vincular" : " · Activo");
+    fila.append(nombre, info);
+    if (p.liberado_en && !p.revocado_en) {
+      const vincular = document.createElement("a");
+      vincular.className = "boton boton--secundario";
+      vincular.href = "/activar.html?c=" + encodeURIComponent(p.codigo);
+      vincular.textContent = "Vincular a una mascota";
+      fila.append(vincular);
+    }
+    // Una placa solo la retira la persona titular o quien la activó (SQL 67)
+    const titular = mascotas.find(m => m.id === p.mascota_id)?.propietario_id;
+    if (!p.revocado_en && revocacionDisponible && (p.usuario_id === usuarioId || titular === usuarioId)) {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "boton boton--secundario";
+      boton.textContent = "Retirar producto";
+      boton.addEventListener("click", () => abrirRetirada(p.codigo));
+      fila.append(boton);
+    }
+    (p.revocado_en ? retirados : activos).append(fila);
   });
 }
+let productoARetirar = null, retiradaEnCurso = false;
+const dialogoRetirar = document.getElementById("ventana-revocar-producto");
+function abrirRetirada(codigo) {
+  if (retiradaEnCurso || !revocacionDisponible || dialogoRetirar.open) return;
+  const p = productosFisicos.find(x => x.codigo === codigo && !x.revocado_en);
+  if (!p) return;
+  productoARetirar = p.codigo;
+  document.getElementById("revocar-producto-nombre").textContent = nombreProducto(p) + " · " + p.codigo;
+  document.getElementById("revocar-producto-aviso").hidden = true;
+  document.getElementById("revocar-producto-confirmar").disabled = false;
+  dialogoRetirar.showModal();
+  document.getElementById("revocar-producto-cancelar").focus();
+}
+dialogoRetirar.addEventListener("cancel", e => { if (retiradaEnCurso) e.preventDefault(); });
+dialogoRetirar.addEventListener("close", () => { productoARetirar = null; });
+document.getElementById("revocar-producto-confirmar").addEventListener("click", async () => {
+  if (retiradaEnCurso || !productoARetirar || !revocacionDisponible) return;
+  const codigo = productoARetirar;
+  const confirmar = document.getElementById("revocar-producto-confirmar");
+  const cancelar = document.getElementById("revocar-producto-cancelar");
+  const mensaje = document.getElementById("revocar-producto-aviso");
+  retiradaEnCurso = confirmar.disabled = cancelar.disabled = true;
+  try {
+    let instante = null;
+    try {
+      const { data, error } = await bd.rpc("revocar_producto", { p_codigo: codigo });
+      if (!error && typeof data === "string" && Number.isFinite(Date.parse(data))) instante = data;
+    } catch {}
+    if (!instante) {
+      // Una respuesta HTTP perdida no debe hacer aparecer activo un QR que se retiró.
+      const {data,error} = await bd.from("codigos_fisicos").select("revocado_en").eq("codigo", codigo).maybeSingle();
+      if (error || !data?.revocado_en) throw Error();
+      instante = data.revocado_en;
+    }
+    // Invalidar una carga anterior y actualizar la lista con el resultado confirmado.
+    ++turnoCargarMascotas;
+    productosFisicos = productosFisicos.map(p => p.codigo === codigo ? {...p,revocado_en:instante} : p);
+    placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id,p.codigo]));
+    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
+    dialogoRetirar.close();
+    mostrarAviso(aviso, "Producto retirado. Los demás QR no han cambiado.");
+  } catch {
+    mostrarAviso(mensaje,"No hemos podido confirmar la retirada. Reintenta o recarga para comprobar su estado.","error");
+  } finally { retiradaEnCurso = confirmar.disabled = cancelar.disabled = false; }
+});
+// Una fila por mascota, diferenciando un QR descargable de una medalla física vinculada.
+async function descargarKit(boton, generar) {
+  if (boton.disabled) return false;
+  const mensaje = document.getElementById("aviso-kit");
+  boton.disabled = true;
+  mensaje.hidden = true;
+  try {
+    await generar();
+    mostrarAviso(mensaje, "PDF generado. Imprime al 100 % y comprueba el QR con la cámara.");
+    return true;
+  } catch {
+    mostrarAviso(mensaje, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error");
+    return false;
+  } finally { boton.disabled = false; }
+}
+function pintarBotonesPlacas() {
+  const caja = document.getElementById("botones-placas");
+  caja.replaceChildren();
+  mascotas.forEach(m => {
+    const fila = document.createElement("article");
+    fila.className = "kit-mascota";
+    const cabecera = document.createElement("div");
+    cabecera.className = "kit-mascota__cabecera";
+    const nombre = document.createElement("strong");
+    nombre.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
+    const estado = document.createElement("p");
+    estado.className = "grupo__nota";
+    estado.textContent = !estadoVinculos ? "No hemos podido comprobar su placa física"
+      : placasActivadas.has(m.id) ? "Placa física vinculada"
+      : "QR disponible para imprimir; sin placa física vinculada";
+    cabecera.append(nombre, estado);
+    const acciones = document.createElement("div");
+    acciones.className = "kit-acciones";
+    const placa = document.createElement("button");
+    placa.type = "button";
+    placa.className = "boton boton--secundario i i-documento";
+    placa.textContent = "Descargar QR (PDF)";
+    placa.addEventListener("click", () => descargarKit(placa, () => pdfPlaca(m)));
+    const detalle = document.createElement("button");
+    detalle.type = "button";
+    detalle.className = "boton boton--secundario";
+    detalle.textContent = "Gestionar placa";
+    detalle.addEventListener("click", () => abrirFicha(m, "identificacion"));
+    acciones.append(placa, detalle);
+    if (m.codigo_placa && m.propietario_id === usuarioId) {
+      const sustituir = document.createElement("button");
+      sustituir.type = "button";
+      sustituir.className = "boton boton--secundario";
+      sustituir.textContent = "Sustituir QR descargable";
+      sustituir.addEventListener("click", () => abrirRotacionQr("placa", m));
+      acciones.append(sustituir);
+    }
+    fila.append(cabecera, acciones);
+    caja.append(fila);
+  });
+}
+function abrirActivacionKit() {
+  const campo = document.getElementById("codigo-producto-kit");
+  const mensaje = document.getElementById("aviso-codigo-kit");
+  const codigo = campo.value.trim();
+  if (!/^[A-Za-z0-9]{1,16}$/.test(codigo)) {
+    mensaje.textContent = "Revisa el código: solo letras y números, hasta 16 caracteres.";
+    campo.focus();
+    return;
+  }
+  location.assign("/activar.html?c=" + encodeURIComponent(codigo.toUpperCase()));
+}
+document.getElementById("activar-producto-kit").addEventListener("click", abrirActivacionKit);
+document.getElementById("codigo-producto-kit").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); abrirActivacionKit(); }
+});
 
 // Comparte su ficha de búsqueda: funciona como cartel de "se busca" (sin teléfono)
 async function compartirPerdida(m, deOtraPersona = false) {
@@ -292,20 +657,47 @@ async function compartirPerdida(m, deOtraPersona = false) {
 // Prepara los datos del cartel de búsqueda: su foto de perfil (si no tiene, sale una huella) y el teléfono público
 async function descargarCartelBusqueda(m, boton) {
   boton.disabled = true;
-  const fotoPublica = fotoDePerfil(m.fotos);
-  const enlaces = fotoPublica ? await enlacesDeFotos([fotoPublica.ruta]) : {};
-  const telefono = m.telefono_en_placa === "nunca" ? null : formPerfil.telefono.value.trim() || null;
   try {
+    const perfil = fotoDePerfil(m.fotos);
+    const fotoPublica = perfil && ["todos","busqueda"].includes(perfil.visibilidad) ? perfil : null;
+    const enlaces = fotoPublica ? await enlacesDeFotos([fotoPublica.ruta]) : {};
+    const telefono = m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
     await pdfCartelBusqueda({ mascota: m, telefono, foto: fotoPublica ? enlaces[fotoPublica.ruta] : null });
-  } finally {
-    boton.disabled = false;
-  }
+  } catch(error) {
+    mostrarAviso(aviso, error?.message === "CARTEL_TEXTO_NO_COMPATIBLE"
+      ? "El cartel no admite algunos caracteres del texto. No hemos creado un cartel incorrecto. Revisa el nombre y el mensaje."
+      : error?.message === "CARTEL_TEXTO_LARGO"
+      ? "El mensaje o las señas son demasiado largos para el cartel. Acórtalos sin quitar información importante y vuelve a descargarlo."
+      : "No hemos podido crear el cartel. Pulsa Cartel para reintentar.", "error");
+  } finally { boton.disabled = false; }
+}
+
+function estadoPublicacionMapa(m, ahora = Date.now()) {
+  if (m.difusion_bloqueada_en) return { texto:"La difusión pública está retirada. La placa física y los avisos privados siguen disponibles.", renovar:false };
+  if (!m.avisar_comunidad || m.zona_latitud == null || m.zona_longitud == null) return null;
+  const inicio = Date.parse(m.mapa_renovado_en || m.perdida_desde);
+  if (!Number.isFinite(inicio)) return null;
+  const vence = inicio + 30 * 86400000;
+  if (vence <= ahora) return {texto:"Han pasado 30 días. La búsqueda sigue activa, pero ya no aparece en el mapa.",renovar:true};
+  const fecha = new Date(vence).toLocaleDateString("es-ES",{day:"numeric",month:"long"});
+  return {texto:"Publicación en el mapa hasta el " + fecha + ".",renovar:vence-ahora <= 5*86400000};
+}
+async function renovarPublicacionMapa(m, boton) {
+  if (boton.disabled) return;
+  boton.disabled = true;
+  try {
+    const {data,error} = await bd.rpc("renovar_mapa_busqueda_v2",{p_mascota:m.id});
+    if (error || !data) throw error || new Error("Respuesta incompleta");
+    const cargada = await cargarMascotas();
+    mostrarAviso(aviso,cargada ? "Vigencia del mapa actualizada. La búsqueda continúa sin reenviar avisos." : "Vigencia guardada. Recarga para comprobar el mapa.");
+  } catch(error) { mostrarAviso(aviso,traducirError(error),"error"); }
+  finally { boton.disabled = false; }
 }
 
 // Lo del modo búsqueda en cada tarjeta, todo en un mismo sitio:
-//   en casa     → "En casa" + botón "Se ha perdido"
+//   en casa     → "En casa" + botón "Activar modo búsqueda / si se ha perdido"
 //   en búsqueda → recuadro "Estamos buscando a…" con Compartir, Cartel,
-//                 "Nuevo avistamiento" y "¡Ya está en casa!"
+//                 "Nuevo avistamiento" y "Desactivar modo búsqueda" (luego: ¿ya está en casa u otro motivo?)
 function barraModoBusqueda(m) {
   const barra = document.createElement("div");
   const boton = document.createElement("button");
@@ -322,6 +714,21 @@ function barraModoBusqueda(m) {
       desde.textContent = desdeCuando(m.perdida_desde);   // está en js/conexion.js
       barra.append(desde);
     }
+    const publicacion = estadoPublicacionMapa(m);
+    if (publicacion) {
+      const texto = document.createElement("p");
+      texto.className = "modo-busqueda__desde";
+      texto.textContent = publicacion.texto;
+      barra.append(texto);
+      if (publicacion.renovar) {
+        const renovar = document.createElement("button");
+        renovar.type = "button";
+        renovar.className = "boton boton--secundario boton--pequeno";
+        renovar.textContent = "Renovar 30 días en el mapa";
+        renovar.addEventListener("click",() => renovarPublicacionMapa(m,renovar));
+        barra.append(renovar);
+      }
+    }
     // Compartir su página (sirve de cartel de "se busca") y cartel en PDF para imprimir
     const compartir = document.createElement("button");
     compartir.type = "button";
@@ -337,6 +744,7 @@ function barraModoBusqueda(m) {
     cartel.addEventListener("click", () => descargarCartelBusqueda(m, cartel));   // está en js/pdfs.js
     const fila = document.createElement("div");
     fila.className = "modo-busqueda__fila";
+    compartir.disabled = cartel.disabled = Boolean(m.difusion_bloqueada_en);
     fila.append(compartir, cartel);
     // Si la han visto en otro sitio: se cambia la zona y se avisa a la comunidad de allí
     const mover = document.createElement("button");
@@ -354,17 +762,22 @@ function barraModoBusqueda(m) {
     const enlaces = document.createElement("div");
     enlaces.className = "modo-busqueda__enlaces";
     enlaces.append(mover, mensaje);
-    boton.className = "boton boton--pequeno boton--verde i i-casa";
-    boton.textContent = "¡Ya está en casa!";
+    boton.className = "boton boton--pequeno boton--secundario i i-sirena";
+    boton.textContent = "Desactivar modo búsqueda";
     barra.append(fila, enlaces, boton);
   } else {
     barra.className = "modo-busqueda";
     const estado = document.createElement("p");
     estado.className = "modo-busqueda__en-casa i i-casa";
-    estado.textContent = "En casa";
-    boton.className = "boton boton--pequeno boton--alerta i i-buscar";
-    boton.textContent = "Se ha perdido";
-    boton.title = "Activa el modo búsqueda: avisamos a quien escanee su placa, a tus contactos de confianza y a la comunidad";
+    estado.textContent = "Sin alerta de pérdida activa";
+    // Sirena y dos líneas: lo que hace el botón y, debajo, cuándo usarlo
+    boton.className = "boton boton--pequeno boton--perdida boton--dos-lineas i i-sirena";
+    const que = document.createElement("strong");
+    que.textContent = "Se ha perdido";
+    const cuando = document.createElement("small");
+    cuando.textContent = "Iniciar búsqueda";
+    boton.append(que, cuando);
+    boton.title = "Activa el modo búsqueda y avisa a sus contactos de confianza.";
     barra.append(estado, boton);
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
@@ -372,37 +785,59 @@ function barraModoBusqueda(m) {
 }
 
 // Activa o desactiva el modo perdida desde la lista
+let cambiandoBusqueda = false;
 async function cambiarModoPerdida(m, etiqueta) {
-  const activar = !m.modo_perdida;
-  const cambios = { modo_perdida: activar };
-  let volvio = null;   // al quitar el modo búsqueda: ¿ha vuelto a casa? (solo para estadísticas)
-  if (!activar) {
-    const respuesta = await preguntarSiHaVuelto(m);
-    if (respuesta === "cancelar") return;
-    volvio = respuesta === "volvio";
-  }
-  if (activar) {
-    // Ventana con el mapa: dónde se perdió y si avisamos a la comunidad (js/comunidad.js)
-    const donde = await preguntarDondeSePerdio(m);
-    if (!donde) return;
-    Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud,
-      avisar_comunidad: donde.avisar, mensaje_perdida: donde.mensaje });
-  }
+  if (cambiandoBusqueda) return;
+  cambiandoBusqueda = true;
   etiqueta.disabled = true;
-  const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
-  etiqueta.disabled = false;
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  if (volvio !== null) bd.rpc("registrar_fin_busqueda", { p_mascota_id: m.id, p_volvio: volvio }).then(() => {});
-  if (volvio === false) {
-    mostrarAviso(aviso, "Modo búsqueda desactivado para " + m.nombre + ". Ojalá esté muy pronto en casa.");
-    return cargarMascotas();
+  let actualizado = false;
+  try {
+    const activar = !m.modo_perdida;
+    const cambios = { modo_perdida: activar };
+    let volvio = null;
+    let falloComunidad = false;
+    if (!activar) {
+      const respuesta = await preguntarSiHaVuelto(m);
+      if (respuesta === "cancelar") return;
+      volvio = respuesta === "volvio";
+    } else {
+      const donde = await preguntarDondeSePerdio(m);
+      if (!donde) return;
+      falloComunidad = !!donde.falloComunidad;
+      Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud,
+        avisar_comunidad: donde.avisar, mensaje_perdida: donde.mensaje });
+    }
+    const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
+    if (error) return mostrarAviso(aviso, traducirError(error), "error");
+    actualizado = true;
+
+    // Confirmamos el registro, no la entrega de cada aviso. Un error de cierre
+    // no equivale a que la mascota siga en búsqueda ni se reintenta a ciegas.
+    if (volvio !== null) {
+      try {
+        const { error: errorCierre } = await bd.rpc("registrar_fin_busqueda", { p_mascota_id: m.id, p_volvio: volvio });
+        if (errorCierre) throw errorCierre;
+      } catch {
+        await cargarMascotas();
+        mostrarAviso(aviso, "Búsqueda desactivada, pero no hemos podido confirmar el registro del aviso de cierre. Recarga si la vista no se actualiza.", "error");
+        return;
+      }
+    }
+    if (!(await cargarMascotas())) {
+      mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
+      return;
+    }
+    mostrarAviso(aviso, activar
+      ? "Modo búsqueda activado. Avisamos a los contactos de confianza que tenga asignados" +
+        (cambios.avisar_comunidad ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
+        (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
+      : volvio ? "¡Qué alegría! Búsqueda desactivada porque tu mascota ha vuelto a casa." : "Modo búsqueda desactivado.");
+  } catch {
+    mostrarAviso(aviso, actualizado ? "No hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda." : "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
+  } finally {
+    etiqueta.disabled = false;
+    cambiandoBusqueda = false;
   }
-  mostrarAviso(aviso, activar
-    ? "Modo búsqueda activado para " + m.nombre + ". ¡Mucho ánimo, seguro que vuelve pronto!" +
-      (cambios.avisar_comunidad ? " Estamos avisando a la Comunidad AlertaPatas de la zona." : "") +
-      " Ya tienes su cartel para imprimir en el botón Cartel."
-    : "¡Qué alegría! " + m.nombre + " ya está en casa.");
-  cargarMascotas();
 }
 
 // «Cambiar mensaje» (mascota en búsqueda): el texto para quien encuentre a la mascota
@@ -427,8 +862,7 @@ async function cambiarMensajeBusqueda(m) {
 // Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"
 function preguntarSiHaVuelto(m) {
   const ventana = document.getElementById("ventana-vuelta");
-  cerrarInfo("nota-vuelta");
-  document.getElementById("vuelta-titulo").textContent = "¿" + m.nombre + " ha vuelto a casa?";
+  document.getElementById("vuelta-titulo").textContent = "Desactivar modo búsqueda de " + m.nombre;
   ventana.returnValue = "cancelar";
   return new Promise((resolver) => {
     ventana.addEventListener("close", () => resolver(ventana.returnValue || "cancelar"), { once: true });
@@ -465,7 +899,7 @@ function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza
   const quitar = document.createElement("button");
   quitar.type = "button";
   quitar.className = "enlace enlace--peligro";
-  quitar.textContent = "Borrar este dato";
+  quitar.textContent = "Eliminar este dato";
   quitar.addEventListener("click", () => { fila.remove(); actualizarBotonExtra(); });
 
   fila.append(cabecera, valor, quitar);
@@ -542,7 +976,7 @@ function hacerFotoDePerfil(foto) {
 // «Borrar foto»: primero pregunta (ventana con la foto en pequeño). Se borra de verdad al guardar la ficha.
 // Nada se mueve solo: si se borra la de perfil, el hueco se queda vacío.
 async function borrarFoto(foto) {
-  let texto = "Se borrará del todo cuando pulses «Guardar ficha».";
+  let texto = "Se eliminará del todo cuando pulses «Guardar ficha».";
   if (foto.perfil) texto += " Tu mascota se quedará sin foto de perfil.";
   if (!(await confirmarBorrarFoto(foto, texto))) return;
   if (foto.ruta) fotosABorrar.push(foto.ruta);
@@ -588,7 +1022,7 @@ function crearBotonBorrar(foto) {
   const borrar = document.createElement("button");
   borrar.type = "button";
   borrar.className = "enlace enlace--peligro";
-  borrar.textContent = "Borrar foto";
+  borrar.textContent = "Eliminar foto";
   borrar.addEventListener("click", () => borrarFoto(foto));
   return borrar;
 }
@@ -682,7 +1116,10 @@ function reducirFoto(archivo) {
       const lienzo = document.createElement("canvas");
       lienzo.width = Math.round(img.width * escala);
       lienzo.height = Math.round(img.height * escala);
-      lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      const ctx = lienzo.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
       URL.revokeObjectURL(img.src);
       lienzo.toBlob((blob) => (blob ? resolver(blob) : fallar()), "image/jpeg", 0.85);
     };
@@ -748,7 +1185,7 @@ entradaCambiar.addEventListener("change", async () => {
 const NOMBRES_PLACA = {
   sexo: "Sexo", raza: "Raza", fecha_nacimiento: "Fecha de nacimiento", senas: "Cómo reconocerme",
   alergias: "Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
-  dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación",
+  dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
 };
 const SEXOS_PLACA = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 let vistaPlaca = "normal";
@@ -761,9 +1198,43 @@ function crearEn(padre, etiqueta, clase, texto) {
   return el;
 }
 
+// ¿Qué le falta a la ficha abierta para darla por completa? (lo elige el panel admin, js/plan.js)
+// Marca esos datos con «Necesario» y lo dice arriba. Nunca impide guardar.
+let abrirDetallesSiFalta = false;   // abrirFicha lo pone a true
+function revisarFichaCompleta() {
+  const caja = document.getElementById("ficha-falta");
+  if (formMascota.hidden || typeof datosPedidos !== "function") return;
+  formMascota.querySelectorAll(".necesario").forEach((e) => e.remove());
+  const marca = (dondeEsta, texto) => {
+    if (!dondeEsta) return;
+    const span = document.createElement("span");
+    span.className = "necesario";
+    span.textContent = texto;
+    dondeEsta.append(" ", span);
+  };
+  const m = Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, formMascota[c] ? formMascota[c].value.trim() : ""]));
+  m.id = editandoId;
+  m.placa = placaElegida();
+  const perfil = perfilDeLaFicha();
+  m.fotos = perfil ? [perfil] : [];
+  datosPedidos().forEach((d) => {
+    if (!d.campos.length) marca(document.getElementById(d.donde), "Para ficha completa");
+    d.campos.forEach((c) => marca(formMascota.querySelector('label[for="f-' + c + '"]'), d.campos.length > 1 ? "Al menos uno" : "Para ficha completa"));
+    // Si lo que falta está plegado en «Añadir más detalles», se abre (solo al abrir la ficha)
+    if (abrirDetallesSiFalta && !d.hecho(m) && d.campos.some((c) => document.getElementById("mas-detalles").contains(formMascota[c]))) {
+      document.getElementById("mas-detalles").open = true;
+    }
+  });
+  abrirDetallesSiFalta = false;
+  const falta = faltaEnFicha(m);
+  caja.hidden = !falta.length;
+  caja.textContent = falta.length ? "Para que su ficha esté completa falta: " + listaConY(falta) + ". Puedes guardarla igualmente y terminarla después." : "";
+}
+
 function pintarVistaPrevia() {
   const caja = document.getElementById("vista-placa-movil");
   if (formMascota.hidden) return;
+  revisarFichaCompleta();
   caja.innerHTML = "";
   const busqueda = vistaPlaca === "busqueda";
   const nombre = formMascota.nombre.value.trim() || "tu mascota";
@@ -774,7 +1245,7 @@ function pintarVistaPrevia() {
     crearEn(banda, "span", "", "Mi familia me está buscando.");
     const mensaje = fichaAbierta && fichaAbierta.modo_perdida && fichaAbierta.mensaje_perdida;
     crearEn(banda, "em", "", mensaje ? "«" + mensaje + "»"
-      : "(Aquí saldrá el mensaje que escribas al pulsar «Se ha perdido»)");
+      : "(Aquí saldrá el mensaje que escribas al pulsar «Activar modo búsqueda»)");
     crearEn(caja, "p", "vista-placa__zona", "Se perdió por esta zona (mapa con la zona aproximada)");
   }
 
@@ -791,8 +1262,9 @@ function pintarVistaPrevia() {
 
   // Teléfono de «Tus datos», según el desplegable
   const cuando = formMascota.telefono_en_placa.value;
-  const telefono = formPerfil.telefono.value.trim();
-  document.getElementById("falta-telefono").hidden = !!telefono || cuando === "nunca";
+  const esTitular = !fichaAbierta || fichaAbierta.propietario_id === usuarioId;
+  const telefono = esTitular ? formPerfil.telefono.value.trim() : "";
+  document.getElementById("falta-telefono").hidden = !esTitular || !!telefono || cuando === "nunca";
   const botones = crearEn(caja, "div", "vista-placa__botones");
   if (telefono && (cuando === "siempre" || (cuando === "perdida" && busqueda))) {
     crearEn(botones, "span", "vista-placa__boton", "Llamar a mi familia");
@@ -805,12 +1277,12 @@ function pintarVistaPrevia() {
   formMascota.querySelectorAll("button.quien[data-campo]").forEach((b) => {
     const campo = b.dataset.campo;
     let valor = formMascota[campo] ? formMascota[campo].value.trim() : "";
-    if (b.dataset.valor !== "todos" || !valor) return;
+    if (!visiblePara(b.dataset.valor, busqueda) || !valor) return;
     if (campo === "sexo") valor = SEXOS_PLACA[valor] || valor;
     if (campo === "fecha_nacimiento") valor = new Date(valor).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
     datos.push([NOMBRES_PLACA[campo] || campo, valor]);
   });
-  leerExtras().filter((d) => d.visibilidad === "todos" && d.valor).forEach((d) => datos.push([d.nombre, d.valor]));
+  leerExtras().filter((d) => visiblePara(d.visibilidad, busqueda) && d.valor).forEach((d) => datos.push([d.nombre, d.valor]));
   if (datos.length) {
     crearEn(caja, "p", "vista-placa__titulo", "Lo que debes saber de mí");
     const lista = crearEn(caja, "dl", "vista-placa__datos");
@@ -818,7 +1290,7 @@ function pintarVistaPrevia() {
   }
 
   // Imágenes adicionales públicas
-  const publicas = fotosFicha.filter((f) => !f.perfil && f.visibilidad === "todos" && f.vista);
+  const publicas = fotosFicha.filter((f) => !f.perfil && visiblePara(f.visibilidad, busqueda) && f.vista);
   if (publicas.length) {
     const fila = crearEn(caja, "div", "vista-placa__imagenes");
     publicas.forEach((f) => {
@@ -830,7 +1302,9 @@ function pintarVistaPrevia() {
     });
   }
   if (!datos.length && !publicas.length) {
-    crearEn(caja, "p", "vista-placa__vacio", "No hay datos ni imágenes marcados Público: solo se verán su nombre y el botón de aviso.");
+    crearEn(caja, "p", "vista-placa__vacio", busqueda
+      ? "No hay datos ni imágenes marcados Público o Modo búsqueda: solo se verán su nombre y el botón de aviso."
+      : "No hay datos ni imágenes marcados Público: solo se verán su nombre y el botón de aviso.");
   }
 }
 
@@ -848,22 +1322,70 @@ document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => 
   pintarVistaPrevia();
 }));
 
+// ---------- «SU PLACA» (SQL 34) ----------
+// Del kit (se activa escaneando su QR), hecha por ti (PDF) o «No lleva placa»
+function placaElegida() {
+  const marcada = formMascota.querySelector('input[name="placa"]:checked');
+  return marcada ? marcada.value : null;
+}
+
+function pintarPlaca() {
+  const eleccion = placaElegida();
+  const nombre = formMascota.nombre.value.trim() || "tu mascota";
+  formMascota.querySelectorAll(".placa-nombre").forEach((e) => (e.textContent = nombre));
+  const kit = document.getElementById("placa-kit-estado");
+  const codigo = editandoId ? placasActivadas.get(editandoId) : null;
+  kit.hidden = eleccion !== "kit";
+  kit.innerHTML = "";
+  const linea = document.createElement("p");
+  linea.className = codigo ? "placa-activada i i-ok" : "grupo__nota";
+  linea.textContent = !estadoVinculos && editandoId ? "No hemos podido comprobar si la placa está vinculada." : codigo ? "Placa activada (código " + codigo + ")"
+    : "Aún no está activada. " + (editandoId ? "Escanea" : "Guarda la ficha y después escanea") + " el QR de su placa y elige a " + nombre + ".";
+  kit.append(linea);
+  document.getElementById("placa-impresa-detalle").hidden = eleccion !== "impresa";
+  document.getElementById("boton-placa-pdf").disabled = !fichaAbierta;
+  document.getElementById("placa-pdf-nota").hidden = !!fichaAbierta;
+  document.getElementById("placa-sin-detalle").hidden = eleccion !== "sin_placa";
+}
+formMascota.addEventListener("change", (e) => { if (e.target.name === "placa" || e.target.name === "nombre") pintarPlaca(); });
+document.getElementById("boton-placa-pdf").addEventListener("click", async e => {
+  if (!fichaAbierta || e.currentTarget.disabled) return;
+  const boton = e.currentTarget; boton.disabled = true;
+  try { await pdfPlaca(fichaAbierta); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
+  finally { boton.disabled = false; }
+});   // js/pdfs.js
+
 // ---------- 6. ABRIR / CERRAR LA FICHA ----------
-async function abrirFicha(mascota) {
+async function abrirFicha(mascota, seccion = "basico") {
+  const turno = ++aperturaFicha;
+  formMascota.querySelectorAll(".ficha-seccion").forEach(d => d.open = d.id === "ficha-seccion-" + seccion);
+  document.querySelector(".ficha-privacidad-ayuda").open = false;
+  abrirDetallesSiFalta = true;
   formMascota.reset();
   editandoId = mascota ? mascota.id : null;
+  idBorradorFicha = null;
+  intentoAltaFicha = null;
+  baseFichaServidor = mascota ? JSON.parse(JSON.stringify(mascota)) : null;
   document.getElementById("titulo-ficha").textContent = mascota ? "Ficha de " + mascota.nombre : "Nueva mascota";
-  document.getElementById("boton-borrar-mascota").hidden = !mascota;
+  document.getElementById("boton-borrar-mascota").hidden = !mascota || mascota.propietario_id !== usuarioId;
   if (typeof pintarPropietarios === "function") pintarPropietarios(mascota);   // js/propietarios.js
 
   // Datos normales y su "quién lo ve"
   const visibilidad = { ...VISIBILIDAD_POR_DEFECTO, ...(mascota ? mascota.visibilidad : {}) };
   CAMPOS_TEXTO.forEach((campo) => (formMascota[campo].value = mascota ? mascota[campo] || "" : ""));
+  const hoy = new Date();
+  formMascota.fecha_nacimiento.max = hoy.getFullYear() + "-" + String(hoy.getMonth()+1).padStart(2,"0") + "-" + String(hoy.getDate()).padStart(2,"0");
+  formMascota.querySelectorAll('input[name="placa"]').forEach((r) => (r.checked = !!mascota && r.value === mascota.placa));
   // «Añadir más detalles» se abre solo si ya hay algo dentro; si no, queda plegado
   document.getElementById("mas-detalles").open = !!mascota && (["sexo", "raza", "fecha_nacimiento", "senas"].some((c) => mascota[c]) ||
     (mascota.campos_extra || []).length > 0 || (mascota.fotos || []).some((f) => !f.perfil));
   if (!mascota) formMascota.especie.value = "perro";
   if (!formMascota.telefono_en_placa.value) formMascota.telefono_en_placa.value = "perdida";
+  const esTitular = !mascota || mascota.propietario_id === usuarioId;
+  formMascota.telefono_en_placa.disabled = !esTitular;
+  document.getElementById("nota-telefono-placa").textContent = esTitular
+    ? "Es el teléfono de «Tus datos». Si no hay ninguno, solo saldrá el botón de aviso."
+    : "Solo la persona titular puede decidir si muestra su teléfono. Esta vista previa no muestra sus botones de llamada.";
   fichaAbierta = mascota;
   formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) =>
     prepararBotonQuien(boton, visibilidad[boton.dataset.campo] || "confianza"));
@@ -880,9 +1402,11 @@ async function abrirFicha(mascota) {
   // La de perfil es siempre la mascota y la ve todo el mundo
   const nuevaPerfil = perfilDeLaFicha();
   if (nuevaPerfil) Object.assign(nuevaPerfil, { visibilidad: "todos", tipo: "mascota" });
-  const enlaces = await enlacesDeFotos(fotosFicha.map((f) => f.ruta));
+  const enlaces = await enlacesDeFotos(fotosFicha.map((f) => f.ruta)).catch(() => ({}));
+  if (turno !== aperturaFicha) return;
   fotosFicha.forEach((f) => (f.vista = enlaces[f.ruta]));
   pintarFotos();
+  baseFichaFormulario = datosFichaFormulario();
 
   // Sus contactos de confianza (js/confianza.js)
   pintarConfianzaFicha(mascota ? mascota.id : null);
@@ -891,9 +1415,11 @@ async function abrirFicha(mascota) {
   // Vista previa de la placa: empieza en «Por defecto»
   vistaPlaca = "normal";
   document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => b.setAttribute("aria-selected", b.dataset.vista === "normal" ? "true" : "false"));
+  pintarPlaca();
   pintarVistaPrevia();
   aviso.hidden = true;
-  formMascota.scrollIntoView({ behavior: "smooth" });
+  enfocarFicha(seccion === "basico" ? formMascota.querySelector("h2") : document.querySelector("#ficha-seccion-" + seccion + " > summary"));
+  return true;
 }
 
 function cerrarFicha() {
@@ -905,12 +1431,125 @@ function cerrarFicha() {
 // ---------- APARTADOS (la barra de abajo: Tu plan, Alertas y Ajustes) ----------
 // Solo se ve un apartado cada vez. Las fichas (editar mascota o ver una que te confían)
 // tapan el apartado mientras están abiertas y, al cerrarlas, se vuelve a él.
-const PESTANAS = ["plan", "alertas", "ajustes"];
+const PESTANAS = ["plan", "kit", "alertas", "ajustes"];
 // Nombres antiguos (enlaces guardados, emails): a qué apartado van ahora
 const PESTANAS_ANTIGUAS = { mascotas: "plan", confianza: "plan", comunidad: "ajustes", cuenta: "ajustes" };
 let pestanaActual = "plan";
+let rutaCuenta = null, claveHistorialCuenta = null;
+let cierreFichaPendiente = false;
 
-function elegirPestana(nombre, { subir = true } = {}) {
+function direccionCuenta(pestana) {
+  return location.pathname + location.search + (pestana === "plan" && !new URLSearchParams(location.search).has("comunidad") ? "" : "#" + pestana);
+}
+function guardarRutaCuenta(pestana, ficha = null, modo = "agregar") {
+  if (modo === "ninguno") return;
+  claveHistorialCuenta ||= crypto.randomUUID();
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const anterior = rutaCuenta;
+  const misma = anterior && anterior.pestana === pestana && JSON.stringify(anterior.ficha) === JSON.stringify(ficha);
+  if (misma && modo !== "reemplazar") return;
+  const reemplazar = !anterior || modo === "reemplazar" || misma || (anterior.ficha && ficha);
+  const nueva = { clave: claveHistorialCuenta, posicion: anterior ? anterior.posicion + (reemplazar ? 0 : 1) : 0, pestana, ficha };
+  if (reemplazar) history.replaceState({apCuenta:nueva}, "", direccionCuenta(pestana));
+  else history.pushState({apCuenta:nueva}, "", direccionCuenta(pestana));
+  rutaCuenta = nueva;
+}
+
+function cambiosBloqueanNavegacion() {
+  const ocupados = ["form-mascota","form-perfil","form-comunidad","form-persona"].some(id => document.getElementById(id)?.getAttribute("aria-busy") === "true");
+  if (ocupados || perfilGuardando || (typeof guardandoComunidad !== "undefined" && guardandoComunidad) || (typeof asistenteOcupado !== "undefined" && asistenteOcupado)) {
+    mostrarAviso(aviso,"Espera a que termine el guardado antes de cambiar de pantalla.","error");
+    return true;
+  }
+  if (!hayCambiosSinGuardar()) return false;
+  // El navegador ya ha cambiado de entrada. Una confirmación síncrona permite
+  // conservar la ficha intacta si se cancela, sin carreras con un guardado.
+  if (!window.confirm("Tienes cambios sin guardar. ¿Quieres salir sin guardarlos?")) return true;
+  for (const id of ["form-mascota","form-perfil","form-comunidad","form-persona"]) {
+    if (!hayCambiosSinGuardar([id])) continue;
+    const formulario = document.getElementById(id);
+    cambiosGuardados(formulario);
+    formulario.dispatchEvent(new Event("cambios-descartados"));
+  }
+  return false;
+}
+
+async function recuperarRutaCuenta(evento) {
+  if (!usuarioId || !rutaCuenta) return;
+  const destino = evento.state?.apCuenta;
+  if (destino?.clave === claveHistorialCuenta && destino.posicion === rutaCuenta.posicion) return;
+  const origen = rutaCuenta;
+  const conocida = destino?.clave === claveHistorialCuenta && PESTANAS.includes(destino.pestana);
+  const recuperarOrigen = () => {
+    if (conocida) history.go(origen.posicion - destino.posicion);
+    else {
+      // Si una entrada ajena no tiene índice fiable, conservar la pantalla actual
+      // con una sesión de historial nueva, sin reutilizar índices anteriores.
+      claveHistorialCuenta = crypto.randomUUID();
+      rutaCuenta = {...origen,clave:claveHistorialCuenta,posicion:0};
+      history.replaceState({apCuenta:rutaCuenta},"",direccionCuenta(origen.pestana));
+    }
+  };
+  if (cuentaBloqueada) { recuperarOrigen(); return; }
+  // Dentro de la página, Atrás cierra primero una ventana abierta, igual que Esc.
+  // Los controladores propios pueden impedir el cierre durante sus guardados.
+  const ventana = [...document.querySelectorAll("dialog[open]")].at(-1);
+  if (!cierreFichaPendiente && ventana) {
+    const sucios = [...formulariosConCambios].filter(f=>ventana.contains(f));
+    if (!sucios.length || window.confirm("Tienes cambios sin guardar. ¿Cerrar esta ventana sin guardarlos?")) {
+      const cancelar = new Event("cancel",{cancelable:true});
+      if (ventana.dispatchEvent(cancelar)) {
+        sucios.forEach(cambiosGuardados);
+        ventana.close();
+      }
+    }
+    recuperarOrigen();
+    return;
+  }
+  if (!cierreFichaPendiente && cambiosBloqueanNavegacion()) {
+    recuperarOrigen();
+    return;
+  }
+  cierreFichaPendiente = false;
+  const retorno = retornoFicha;
+  if (conocida) rutaCuenta = destino;
+  elegirPestana(conocida ? destino.pestana : pestanaDeLaDireccion(), {subir:!retorno,historial:"ninguno"});
+  if (conocida && destino.ficha) {
+    const ficha = destino.ficha;
+    const mascota = (ficha.tipo === "ver" ? cuidadas : mascotas).find(m=>m.id===ficha.id);
+    if ((ficha.tipo === "ver" && mascota) || (ficha.tipo === "editar" && (mascota || ficha.id === null))) {
+      try {
+        if (ficha.tipo === "ver") await verFicha(mascota);
+        else await abrirFicha(mascota || null);
+      } catch {
+        if (rutaCuenta !== destino) return;
+        mostrarAviso(aviso,"No hemos podido abrir esta ficha. Inténtalo desde Tu plan.","error");
+        rutaCuenta = {...destino,ficha:null};
+        history.replaceState({apCuenta:rutaCuenta},"",direccionCuenta(rutaCuenta.pestana));
+      }
+    } else {
+      // El permiso o la ficha pueden haber desaparecido desde que se abrió.
+      mostrarAviso(aviso,"Esta ficha ya no está disponible. Comprueba tus mascotas.","error");
+      rutaCuenta = {...destino,ficha:null};
+      history.replaceState({apCuenta:rutaCuenta},"",direccionCuenta(rutaCuenta.pestana));
+    }
+  } else if (retorno) {
+    window.scrollTo({top:retorno.top,behavior:"instant"});
+    if (retorno.foco?.isConnected && retorno.foco.getClientRects().length) retorno.foco.focus({preventScroll:true});
+  }
+  if (!conocida) {
+    // Un enlace antiguo o una entrada anterior a esta carga: normalizar sin añadir otro paso.
+    rutaCuenta = null;
+    claveHistorialCuenta = null;
+    guardarRutaCuenta(pestanaActual,null,"reemplazar");
+  }
+}
+
+function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
+  ++aperturaFicha;
+  retornoFicha = null;
+  document.body.classList.remove("con-ficha");
+  editandoId = null;
   nombre = PESTANAS_ANTIGUAS[nombre] || nombre;
   if (!PESTANAS.includes(nombre)) nombre = "plan";
   pestanaActual = nombre;
@@ -923,13 +1562,13 @@ function elegirPestana(nombre, { subir = true } = {}) {
     else b.removeAttribute("aria-current");
   });
   // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
-  history.replaceState(null, "", nombre === "plan" ? location.pathname + location.search : "#" + nombre);
+  guardarRutaCuenta(nombre,null,historial);
   if (nombre === "ajustes") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
   if (nombre === "ajustes" && formComunidad.activo.checked) prepararMapaComunidad();
   mostrarInvitacionComunidad();   // el recuadro «Únete a la Comunidad» no sale en el propio apartado (js/comunidad.js)
   actualizarContadorAlertas();
-  if (subir) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (subir) window.scrollTo({ top: 0, behavior: "instant" });
 }
 document.querySelectorAll("#barra-pestanas button").forEach((b) =>
   b.addEventListener("click", () => elegirPestana(b.dataset.pestana)));
@@ -946,7 +1585,9 @@ function pestanaDeLaDireccion() {
 }
 
 // Si cambia la dirección con la página abierta (p. ej. otro enlace a #alertas)
-window.addEventListener("hashchange", () => { if (usuarioId) elegirPestana(pestanaDeLaDireccion()); });
+window.addEventListener("popstate", recuperarRutaCuenta);
+// Los enlaces #alertas antiguos también entran por popstate; no se reescribe
+// el historial otra vez desde hashchange.
 
 // Número rojo en «Alertas» y franja amarilla con las alertas sin leer
 function actualizarContadorAlertas() {
@@ -957,25 +1598,53 @@ function actualizarContadorAlertas() {
   document.querySelector('#barra-pestanas [data-pestana="alertas"]')
     .setAttribute("aria-label", sinLeer ? "Alertas: " + sinLeer + " sin leer" : "Alertas");
   const franja = document.getElementById("franja-alertas");
-  franja.hidden = sinLeer === 0 || pestanaActual === "alertas" || !formMascota.hidden || !document.getElementById("ver-ficha").hidden;
+  franja.hidden = sinLeer === 0 || pestanaActual !== "plan" || !formMascota.hidden || !document.getElementById("ver-ficha").hidden;
   document.getElementById("franja-alertas-texto").textContent =
     sinLeer === 1 ? "Tienes 1 alerta nueva" : "Tienes " + sinLeer + " alertas nuevas";
 }
 
 // Muestra solo una ficha (tapa el apartado) u otra vez el apartado en el que estabas
-function mostrarSolo(parte) {
+function mostrarSolo(parte, mascotaVer = null) {
+  const esFicha = parte === formMascota || parte.id === "ver-ficha";
+  if (esFicha && !retornoFicha) retornoFicha = { top: window.scrollY, foco: document.activeElement };
+  if (esFicha) guardarRutaCuenta(pestanaActual,parte === formMascota ? {tipo:"editar",id:editandoId} : {tipo:"ver",id:mascotaVer});
+  document.body.classList.toggle("con-ficha", esFicha);
   PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = true));
   formMascota.hidden = true;
   document.getElementById("ver-ficha").hidden = true;
   parte.hidden = false;
   actualizarContadorAlertas();
 }
+function enfocarFicha(titulo) {
+  if (!titulo) return;
+  if (titulo.tagName !== "SUMMARY") titulo.tabIndex = -1;
+  titulo.focus({ preventScroll: true });
+  // La cabecera es fija al desplazar: dejamos margen y evitamos dos animaciones enfrentadas.
+  if (titulo.tagName === "SUMMARY") titulo.closest("details").scrollIntoView({ block: "start", behavior: "instant" });
+  else window.scrollTo({ top: 0, behavior: "instant" });
+}
 function mostrarTodo() {
-  elegirPestana(pestanaActual, { subir: false });
+  const retorno = retornoFicha;
+  if (rutaCuenta?.ficha && rutaCuenta.posicion > 0) {
+    if (cierreFichaPendiente) return;
+    cierreFichaPendiente = true;
+    if (rutaCuenta.ficha.tipo === "editar" && rutaCuenta.ficha.id === null) {
+      // Un alta ya cerrada no debe reaparecer como otro formulario nuevo al avanzar.
+      history.replaceState({apCuenta:{...rutaCuenta,ficha:null}},"",direccionCuenta(pestanaActual));
+    }
+    history.back();
+    return;
+  }
+  elegirPestana(pestanaActual, { subir: false, historial: "reemplazar" });
+  if (retorno) {
+    window.scrollTo({ top: retorno.top, behavior: "instant" });
+    if (retorno.foco?.isConnected && retorno.foco.getClientRects().length) retorno.foco.focus({ preventScroll: true });
+  }
 }
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
+document.getElementById("boton-volver-ficha").addEventListener("click", cerrarFicha);
 // Cambiar de apartado (la barra de abajo o la franja «Tienes alertas nuevas») con algo sin guardar:
 // se pregunta antes (js/app.js). Si elige «Salir sin guardar», volvemos a poner lo que estaba guardado.
 document.getElementById("franja-alertas").dataset.descarta = "form-mascota form-perfil form-comunidad form-persona";
@@ -984,33 +1653,111 @@ formComunidad.addEventListener("cambios-descartados", cargarComunidad);   // js/
 document.getElementById("form-persona").addEventListener("cambios-descartados", (e) => (e.target.hidden = true));
 
 // ---------- 7. GUARDAR LA FICHA ----------
+// Los campos siguen formando una sola ficha; si falla la validación HTML, abrir su apartado.
+formMascota.addEventListener("invalid", (e) => {
+  for (let d = e.target.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+}, true);
 formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
   const boton = formMascota.querySelector("button[type=submit]");
+  if (boton.disabled) return;
+  const controles = [...formMascota.querySelectorAll("input,textarea,select,button"), document.getElementById("boton-volver-ficha"), document.getElementById("boton-cancelar")];
+  const estados = new Map(controles.filter(Boolean).map(el => [el,el.disabled]));
+  estados.forEach((_,el) => el.disabled = true);
   boton.disabled = true;
+  formMascota.setAttribute("aria-busy", "true");
   boton.textContent = "Guardando…";
   try {
     await guardarFicha();
+  } catch {
+    mostrarAviso(aviso, "No hemos podido confirmar todos los cambios de la ficha. Reintenta o recarga para comprobarlos.", "error");
   } finally {
+    estados.forEach((estado,el) => el.disabled = estado);
     boton.disabled = false;
+    formMascota.removeAttribute("aria-busy");
     boton.textContent = "Guardar ficha";
   }
 });
 
-async function guardarFicha() {
-  // Antes de nada, comprobamos que la sesión sigue abierta (si no, fallaría al guardar)
-  if (!(await sesionActiva())) return sesionCerrada();
+// Se distingue el valor presentado (incluye valores por defecto) del original del servidor.
+function serializarFotoFicha(foto) {
+  return foto.perfil
+    ? { ruta: foto.ruta || null, perfil: true, tipo: "mascota", descripcion: "", visibilidad: "todos" }
+    : { ruta: foto.ruta || null, perfil: false, tipo: foto.tipo, descripcion: (foto.descripcion || "").trim(), visibilidad: foto.visibilidad };
+}
+function datosFichaFormulario() {
   const ficha = {};
-  CAMPOS_TEXTO.forEach((campo) => {
-    const valor = formMascota[campo].value.trim();
-    ficha[campo] = valor === "" ? null : valor; // vacío = sin dato
-  });
+  CAMPOS_TEXTO.forEach(campo => ficha[campo] = formMascota[campo].value.trim() || null);
   ficha.visibilidad = {};
-  formMascota.querySelectorAll("button.quien[data-campo]").forEach((b) => (ficha.visibilidad[b.dataset.campo] = b.dataset.valor));
+  formMascota.querySelectorAll("button.quien[data-campo]").forEach(b => ficha.visibilidad[b.dataset.campo] = b.dataset.valor);
   ficha.campos_extra = leerExtras();
+  ficha.placa = placaElegida();
+  ficha.fotos = [...fotosFicha.filter(f => f.perfil), ...fotosFicha.filter(f => !f.perfil)].map(serializarFotoFicha);
+  return ficha;
+}
+function valorCanonicoFicha(v) {
+  if (Array.isArray(v)) return v.map(valorCanonicoFicha);
+  if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map(k => [k, valorCanonicoFicha(v[k])]));
+  return v ?? null;
+}
+function mismoValorFicha(a,b) {
+  return JSON.stringify(valorCanonicoFicha(a)) === JSON.stringify(valorCanonicoFicha(b));
+}
+function cambiosDeFicha(ficha, formulario, servidor) {
+  const cambios = {}, base = {};
+  for (const campo of Object.keys(ficha)) {
+    if (!mismoValorFicha(ficha[campo],formulario[campo])) {
+      cambios[campo] = ficha[campo];
+      base[campo] = servidor[campo] ?? null;
+    }
+  }
+  return { cambios, base };
+}
+function confirmarConflictosFicha(conflictos) {
+  const dialogo = document.getElementById("ventana-conflicto-ficha");
+  const lista = document.getElementById("conflicto-ficha-lista");
+  lista.replaceChildren();
+  const nombres = {nombre:"Nombre", especie:"Especie", sexo:"Sexo", raza:"Raza", fecha_nacimiento:"Nacimiento", senas:"Señas", alergias:"Alergias", veterinario_nombre:"Veterinario", veterinario_telefono:"Teléfono del veterinario", dieta:"Comida", cuidados:"Cuidados", medicacion:"Medicación", telefono_en_placa:"Teléfono en la placa", microchip:"Microchip", visibilidad:"Privacidad", campos_extra:"Otros datos", fotos:"Fotos", placa:"Placa"};
+  // Las listas de fotos y permisos requieren inspección de la ficha actualizada. No se
+  // permite sustituirlas a ciegas: cancelar conserva los valores del formulario.
+  const complejo = conflictos.some(c => ["fotos","visibilidad","campos_extra"].includes(c.campo));
+  for (const c of conflictos) {
+    const grupo = document.createElement("section"); grupo.className = "conflicto-ficha-campo";
+    const titulo = document.createElement("h3"); titulo.textContent = nombres[c.campo] || c.campo;
+    grupo.append(titulo);
+    if (!["fotos","visibilidad","campos_extra"].includes(c.campo)) {
+      for (const [etiqueta,valor] of [["Guardado por otra persona",c.actual],["Tu cambio",c.propuesto]]) {
+        const p = document.createElement("p"); const strong = document.createElement("strong");
+        strong.textContent = etiqueta; const dato = document.createElement("span");
+        dato.textContent = valor ?? "Sin indicar"; p.append(strong,dato); grupo.append(p);
+      }
+    }
+    lista.append(grupo);
+  }
+  document.getElementById("conflicto-ficha-explicacion").textContent = complejo
+    ? "Otra persona cambió estos datos. Puedes conservar los datos guardados y guardar tus otros cambios, o volver a la ficha sin guardar."
+    : "Otra persona ha cambiado los mismos datos. Revisa las dos versiones antes de decidir.";
+  document.getElementById("conflicto-ficha-usar").hidden = complejo;
+  dialogo.returnValue = "";
+  return new Promise(resolve => {
+    dialogo.addEventListener("close",()=>resolve(dialogo.returnValue === "conservar" ? "conservar" : dialogo.returnValue === "usar" && !complejo ? "usar" : null),{once:true});
+    dialogo.showModal();
+  });
+}
+
+async function sesionValidaParaFicha() {
+  if (cuentaBloqueada) return false;
+  const sesion = await sesionActiva(usuarioId);
+  return !!sesion && !cuentaBloqueada;
+}
+async function guardarFicha() {
+  if (!(await sesionValidaParaFicha())) return sesionCerrada();
+  const fecha = formMascota.fecha_nacimiento;
+  if (fecha?.value && fecha.max && fecha.value > fecha.max) return mostrarAviso(aviso,"La fecha de nacimiento no puede ser futura.","error");
+  const ficha = datosFichaFormulario();
 
   // Una mascota nueva necesita su id ya, para guardar sus fotos en su carpeta
-  const id = editandoId || crypto.randomUUID();
+  const id = editandoId || (idBorradorFicha ||= crypto.randomUUID());
 
   // Subimos las fotos nuevas
   ficha.fotos = [];
@@ -1019,61 +1766,154 @@ async function guardarFicha() {
   for (const foto of ordenadas) {
     let ruta = foto.ruta;
     if (!ruta) {
+      if (!(await sesionValidaParaFicha())) return sesionCerrada();
       ruta = usuarioId + "/" + id + "/" + crypto.randomUUID() + ".jpg";
       const { error } = await bd.storage.from(CARPETA_FOTOS).upload(ruta, foto.archivo, { contentType: "image/jpeg" });
       if (error) return mostrarAviso(aviso, "No se ha podido subir una foto: " + traducirError(error), "error");
       foto.ruta = ruta; // si luego falla otra cosa, no la volvemos a subir
     }
-    ficha.fotos.push(foto.perfil
-      ? { ruta, perfil: true, tipo: "mascota", descripcion: "", visibilidad: "todos" }   // la mascota, la ve todo el mundo
-      : { ruta, perfil: false, tipo: foto.tipo, descripcion: (foto.descripcion || "").trim(), visibilidad: foto.visibilidad });
+    ficha.fotos.push(serializarFotoFicha(foto));
   }
 
-  const { error } = editandoId
-    ? await bd.from("mascotas").update(ficha).eq("id", id)
-    : await bd.from("mascotas").insert({ ...ficha, id });
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  // El UUID es específico de esta edición. Si se perdió la respuesta al crear,
+  // comprobar si esa ficha exacta ya existe antes de volver a escribir.
+  if (!editandoId) {
+    const { data: existente, error: consultaError } = await bd.from("mascotas").select("*").eq("id",id).maybeSingle();
+    if (consultaError) throw consultaError;
+    if (existente) {
+      if (existente.propietario_id !== usuarioId || !intentoAltaFicha) throw Error();
+      // La respuesta del alta pudo perderse. Usar lo que se intentó guardar como
+      // base, no los datos de otra edición que ya hayan llegado al servidor.
+      baseFichaServidor = intentoAltaFicha;
+      baseFichaFormulario = intentoAltaFicha;
+      editandoId = id;
+    }
+  }
+  if (!(await sesionValidaParaFicha())) return sesionCerrada();
+  let guardada;
+  if (editandoId) {
+    if (!baseFichaFormulario || !baseFichaServidor) throw Error();
+    const {cambios,base} = cambiosDeFicha(ficha,baseFichaFormulario,baseFichaServidor);
+    let resultado;
+    const conservados = new Set();
+    while (true) {
+      if (!(await sesionValidaParaFicha())) return sesionCerrada();
+      const {data,error} = await bd.rpc("guardar_cambios_mascota_v2",{p_id:id,p_base:base,p_cambios:cambios});
+      if (error || !data) throw error || Error();
+      resultado = data;
+      if (resultado.ok) break;
+      const decision = resultado.conflictos?.length && await confirmarConflictosFicha(resultado.conflictos);
+      if (!decision) return mostrarAviso(aviso,"No se ha guardado la ficha. Tus cambios siguen aquí.","error");
+      // Solo después de consentimiento explícito; cualquier cambio posterior
+      // vuelve a generar conflicto en el servidor.
+      for (const c of resultado.conflictos) {
+        if (decision === "conservar") {
+          delete cambios[c.campo]; delete base[c.campo]; conservados.add(c.campo);
+          if (c.campo === "fotos") fotosABorrar = [];
+        } else base[c.campo] = c.actual;
+      }
+    }
+    guardada = resultado.ficha;
+    for (const campo of [...Object.keys(cambios),...conservados]) {
+      baseFichaServidor[campo] = guardada[campo];
+      baseFichaFormulario[campo] = ficha[campo];
+    }
+  } else {
+    intentoAltaFicha = JSON.parse(JSON.stringify(ficha));
+    const {data,error} = await bd.from("mascotas").insert({...ficha,id}).select("*").single();
+    if (error || !data) return mostrarAviso(aviso,"No hemos podido confirmar el guardado de la ficha. Reintenta para comprobarlo.","error");
+    guardada = data;
+    baseFichaServidor = JSON.parse(JSON.stringify(data));
+    baseFichaFormulario = JSON.parse(JSON.stringify(ficha));
+  }
+  if (guardada?.id !== id) throw Error();
+  editandoId = id; // si falla un paso posterior, no se crea otra ficha
+  // Solo limpiar los objetos de fotos después de confirmar el guardado de su lista.
+  let limpiezaPendiente = false;
+  fotosABorrar = fotosABorrar.filter(r => !(guardada.fotos || []).some(f => f.ruta === r));
+  if (fotosABorrar.length) {
+    if (!(await sesionValidaParaFicha())) return sesionCerrada();
+    try {
+      const {error} = await bd.storage.from(CARPETA_FOTOS).remove(fotosABorrar);
+      if (error) throw error;
+      fotosABorrar = [];
+    } catch { limpiezaPendiente = true; }
+  }
 
-  // Borramos de verdad las fotos que se quitaron
-  if (fotosABorrar.length) await bd.storage.from(CARPETA_FOTOS).remove(fotosABorrar);
-
-  // Quién la cuida (js/confianza.js)
-  const sinQuitar = await guardarConfianzaFicha(id);
-
+  // La ficha y las asignaciones no constituyen una única transacción.
+  if (!(await sesionValidaParaFicha())) return sesionCerrada();
+  const {sinMascotas:sinQuitar, fallos} = await guardarConfianzaFicha(id);
+  if (fallos.length || limpiezaPendiente) {
+    mostrarAviso(aviso, "La ficha se ha guardado, pero quedan cambios pendientes en contactos o fotos. Reintenta antes de salir.", "error");
+    return;
+  }
+  if (cuentaBloqueada) return;
   cerrarFicha();
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada" + (sinQuitar.length
     ? ". " + listaNombres(sinQuitar) + " sigue cuidando de " + ficha.nombre +
-      " porque es la única mascota que cuida: si ya no quieres que sea tu contacto de confianza, pulsa «Quitar» en su tarjeta."
+      " porque es la única mascota que cuida: si ya no quieres que sea tu contacto de confianza, pulsa «Eliminar contacto» en su tarjeta."
     : ""));
   await cargarMascotas();
-  cargarPersonas();   // las tarjetas de personas muestran tus mascotas
+  cargarPersonas();
 }
 
 // ---------- 8. BORRAR UNA MASCOTA ----------
-document.getElementById("boton-borrar-mascota").addEventListener("click", async () => {
-  const m = mascotas.find((x) => x.id === editandoId);
-  if (!confirm("¿Seguro que quieres borrar la ficha de " + m.nombre + "?")) return;
-  const { error } = await bd.from("mascotas").delete().eq("id", editandoId);
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  if (m.fotos.length) await bd.storage.from(CARPETA_FOTOS).remove(m.fotos.map((f) => f.ruta));
-  cerrarFicha();
-  mostrarAviso(aviso, "Ficha borrada.");
-  await cargarMascotas();
-  cargarPersonas();
+let bajaMascotaPendiente = null, borrandoMascota = false;
+function confirmarBajaMascota(m) {
+  const ventana = document.getElementById("ventana-borrar-mascota");
+  document.getElementById("borrar-mascota-explicacion").textContent = "Se eliminará la ficha de " + m.nombre +
+    " y sus fotos, también para las personas que la comparten o tienen acceso a sus cuidados. Si hay una emergencia abierta, dejará de buscarse ayuda para esta mascota. No se puede deshacer.";
+  ventana.querySelector('[name=accion_placas][value=liberar]').checked = true;
+  return new Promise(resolver => {
+    ventana.returnValue = "";
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "eliminar"
+      ? ventana.querySelector('[name=accion_placas]:checked').value : null), {once:true});
+    ventana.showModal();
+  });
+}
+document.getElementById("boton-borrar-mascota").addEventListener("click", async e => {
+  const m = mascotas.find(x => x.id === editandoId);
+  if (!m || m.propietario_id !== usuarioId || borrandoMascota) return;
+  const boton = e.currentTarget;
+  borrandoMascota = boton.disabled = true;
+  try {
+    const accion = bajaMascotaPendiente?.id === m.id ? bajaMascotaPendiente.accion : await confirmarBajaMascota(m);
+    if (!accion) return;
+    bajaMascotaPendiente = {id:m.id,accion};
+    const {data,error} = await bd.rpc("borrar_mascota_con_placas_v2",{p_mascota:m.id,p_accion:accion});
+    if (error || data !== m.id) throw error || Error();
+    bajaMascotaPendiente = null;
+    let fotosPendientes = false;
+    try {
+      if (m.fotos?.length) {
+        const {error} = await bd.storage.from(CARPETA_FOTOS).remove(m.fotos.map(f => f.ruta));
+        if (error) throw error;
+      }
+    } catch { fotosPendientes = true; }
+    cerrarFicha();
+    mostrarAviso(aviso,fotosPendientes ? "Ficha eliminada. No hemos podido confirmar la eliminación de sus fotos." : "Ficha eliminada.",fotosPendientes ? "error" : undefined);
+    await cargarMascotas();
+    cargarPersonas();
+  } catch {
+    mostrarAviso(aviso,"No hemos podido confirmar la eliminación. Reintenta antes de cerrar la ficha.","error");
+  } finally { borrandoMascota = boton.disabled = false; }
 });
 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
 // «Aún no tienes teléfono guardado» (en la ficha): se guarda en «Tus datos» sin salir de la ficha
 document.getElementById("guardar-telefono-rapido").addEventListener("click", async (e) => {
+  const boton = e.currentTarget;   // después de un «await», e.currentTarget ya está vacío
   const campo = document.getElementById("telefono-rapido");
   const telefono = campo.value.trim();
-  if (telefonoParaWhatsApp(telefono) === "" && telefono.replace(/\D/g, "").length < 9) {   // js/conexion.js
+  if (!telefonoParaWhatsApp(telefono)) {   // js/conexion.js
     campo.focus();
     return mostrarAviso(aviso, "Escribe un teléfono completo, por ejemplo 600 123 456.", "error");
   }
-  e.currentTarget.disabled = true;
-  const { error } = await bd.from("propietarios").update({ telefono }).eq("id", usuarioId);
-  e.currentTarget.disabled = false;
+  boton.disabled = true;
+  let error;
+  try { ({ error } = await bd.from("propietarios").update({ telefono }).eq("id", usuarioId)); }
+  catch (fallo) { error = fallo; }
+  boton.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   formPerfil.telefono.value = telefono;
   cambiosGuardados(formPerfil);
@@ -1082,56 +1922,432 @@ document.getElementById("guardar-telefono-rapido").addEventListener("click", asy
   mostrarAviso(aviso, "Teléfono guardado. Ya sale en la placa cuando toca.");
 });
 
-document.getElementById("boton-pdf-puerta").addEventListener("click", () =>
-  pdfCartelPuerta(mascotas, cartelQr === "ninguno" || !codigoCartel ? null : DOMINIO + "/c/" + codigoCartel));
-
-// ¿La placa para puerta lleva QR y qué enseña? Se guarda al tocar (sin botón Guardar)
-document.querySelectorAll('#opciones-cartel-qr input').forEach((input) => {
-  input.addEventListener("change", async () => {
-    const antes = cartelQr;
-    const { error } = await bd.from("propietarios").update({ cartel_qr: input.value }).eq("id", usuarioId);
-    if (error) {
-      document.querySelector('#opciones-cartel-qr input[value="' + antes + '"]').checked = true;
-      return mostrarAviso(aviso, traducirError(error), "error");
-    }
-    cartelQr = input.value;
-    const reimprimir = (antes === "ninguno") !== (cartelQr === "ninguno");
-    mostrarAviso(aviso, "Guardado." + (reimprimir ? " Descarga la placa para puerta otra vez e imprímela: ahora " + (cartelQr === "ninguno" ? "sale sin QR." : "lleva QR.") : ""));
+function pintarMascotasCartel() {
+  const contenedor = document.getElementById("mascotas-cartel-lista");
+  const previas = new Map([...contenedor.querySelectorAll("input")].map(e => [e.value, e.checked]));
+  contenedor.replaceChildren();
+  mascotas.forEach(m => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.value = m.id;
+    input.checked = previas.has(m.id) ? previas.get(m.id) : true;
+    const texto = document.createElement("span");
+    texto.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
+    label.append(input, texto); contenedor.append(label);
+  });
+}
+const campoCartelQr = document.getElementById("opciones-cartel-qr");
+const botonCartelPdf = document.getElementById("boton-pdf-puerta");
+const estadoCartelQr = document.getElementById("estado-cartel-qr");
+let guardandoCartel = false;
+let estadoCartelConfirmado = true;
+botonCartelPdf.addEventListener("click", () => {
+  if (guardandoCartel || !estadoCartelConfirmado) return;
+  const ids = new Set([...document.querySelectorAll("#mascotas-cartel-lista input:checked")].map(e => e.value));
+  const incluidas = mascotas.filter(m => ids.has(m.id));
+  if (!incluidas.length) {
+    estadoCartelQr.textContent = "Selecciona al menos una mascota para imprimir el cartel.";
+    return;
+  }
+  return descargarKit(botonCartelPdf, () => {
+    if (cartelQr !== "ninguno" && !codigoCartel) throw Error("Falta código del cartel");
+    return pdfCartelPuerta(incluidas, cartelQr === "ninguno" ? null : DOMINIO + "/c/" + codigoCartel);
   });
 });
-document.getElementById("boton-pdf-tarjeta").addEventListener("click", () => pdfTarjetaYLlavero(codigoTarjeta, formPerfil.nombre.value.trim()));
+// No se puede descargar una versión intermedia mientras cambia la configuración.
+campoCartelQr.querySelectorAll("input").forEach(input => {
+  input.addEventListener("change", async () => {
+    if (guardandoCartel) return;
+    const antes = cartelQr, siguiente = input.value;
+    if (siguiente === antes) return;
+    if (!planDatos.perfil || !estadoCartelConfirmado || cuentaBloqueada) {
+      campoCartelQr.querySelector('input[value="' + antes + '"]').checked = true;
+      return;
+    }
+    guardandoCartel = true; campoCartelQr.disabled = botonCartelPdf.disabled = true;
+    estadoCartelQr.textContent = "Guardando…";
+    try {
+      if (siguiente === "cuidados") {
+        estadoCartelQr.textContent = "Comprobando los datos públicos…";
+        if (!(await confirmarCuidadosCartel())) {
+          campoCartelQr.querySelector('input[value="' + antes + '"]').checked = true;
+          estadoCartelQr.textContent = "No se ha cambiado lo que muestra el cartel.";
+          return;
+        }
+      }
+      estadoCartelQr.textContent = "Guardando…";
+      if (cuentaBloqueada || !(await sesionActiva(usuarioId))) return sesionCerrada();
+      const { data: guardado, error } = await bd.from("propietarios").update({ cartel_qr: siguiente }).eq("id", usuarioId).eq("cartel_qr",antes).select("cartel_qr").maybeSingle();
+      if (error || guardado?.cartel_qr !== siguiente) throw error || Error();
+      cartelQr = siguiente;
+      estadoCartelConfirmado = true;
+      const reimprimir = (antes === "ninguno") !== (cartelQr === "ninguno");
+      estadoCartelQr.textContent = reimprimir ? "Guardado. Descarga e imprime el cartel actualizado." : "Configuración guardada.";
+      actualizarPlan();
+    } catch {
+      // Una respuesta perdida puede haber cambiado la configuración. Leerla antes de imprimir.
+      try {
+        const { data, error } = await bd.from("propietarios").select("cartel_qr").eq("id", usuarioId).single();
+        if (error || !data || !["ninguno","avisar","cuidados"].includes(data.cartel_qr)) throw Error();
+        cartelQr = data.cartel_qr;
+        estadoCartelConfirmado = true;
+        estadoCartelQr.textContent = "Hemos comprobado la configuración guardada. Revisa la opción seleccionada antes de imprimir.";
+        actualizarPlan();
+      } catch {
+        estadoCartelConfirmado = false;
+        estadoCartelQr.textContent = "No podemos confirmar la configuración. Recarga la página antes de imprimir.";
+      }
+      campoCartelQr.querySelector('input[value="' + cartelQr + '"]').checked = true;
+    } finally {
+      guardandoCartel = false;
+      campoCartelQr.disabled = false;
+      botonCartelPdf.disabled = !estadoCartelConfirmado;
+      if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
+    }
+  });
+});
+// Una única ruta de descarga para Mi kit y el asistente; solo marca preparación tras generar el PDF.
+async function descargarTarjetaEmergencia() {
+  const boton = document.getElementById("boton-pdf-tarjeta");
+  if (boton.disabled) return false;
+  if (!codigoTarjeta) {
+    mostrarAviso(document.getElementById("aviso-kit"), "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
+    mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
+    return false;
+  }
+  boton.disabled = true;
+  try {
+    const codigoPreparado = codigoTarjeta;
+    await pdfTarjetaYLlavero(codigoPreparado, formPerfil.nombre.value.trim());
+    marcarTarjetaPreparada(codigoPreparado);   // js/plan.js
+    return true;
+  } catch {
+    mostrarAviso(document.getElementById("aviso-kit"), "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
+    mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
+    return false;
+  } finally { boton.disabled = false; }
+}
+document.getElementById("boton-pdf-tarjeta").addEventListener("click", descargarTarjetaEmergencia);
+
+// Una sustitución invalida las copias descargables del mismo identificador.
+let qrARotar = null, rotacionEnCurso = false;
+const dialogoQr = document.getElementById("ventana-rotar-qr");
+function abrirRotacionQr(tipo, mascota = null) {
+  if (rotacionEnCurso || dialogoQr.open) return;
+  if (tipo === "placa" ? mascota?.propietario_id !== usuarioId : !planDatos.perfil || perfilCargando) return;
+  const codigo = tipo === "placa" ? mascota.codigo_placa : tipo === "tarjeta" ? codigoTarjeta : codigoCartel;
+  if (!codigo) return;
+  qrARotar = {tipo, codigo, id: mascota?.id || null};
+  document.getElementById("rotar-qr-explicacion").textContent = tipo === "placa"
+    ? "Todas las copias del QR descargable de " + mascota.nombre + " dejarán de funcionar. Descarga e imprime la nueva placa."
+    : tipo === "tarjeta"
+      ? "La tarjeta, el llavero, el fondo del móvil y la tarjeta digital que usan este QR dejarán de funcionar. Tendrás que prepararlos de nuevo."
+      : "Todas las copias descargadas del QR de casa dejarán de funcionar. Descarga e imprime otro cartel.";
+  document.getElementById("rotar-qr-aviso").hidden = true;
+  dialogoQr.showModal();
+}
+document.getElementById("rotar-tarjeta").addEventListener("click", () => abrirRotacionQr("tarjeta"));
+document.getElementById("rotar-cartel").addEventListener("click", () => abrirRotacionQr("cartel"));
+dialogoQr.addEventListener("cancel", e => { if (rotacionEnCurso) e.preventDefault(); });
+dialogoQr.addEventListener("close", () => { qrARotar = null; });
+document.getElementById("rotar-qr-confirmar").addEventListener("click", async () => {
+  if (rotacionEnCurso || !qrARotar) return;
+  const {tipo, codigo, id} = qrARotar;
+  const confirmar = document.getElementById("rotar-qr-confirmar");
+  const cancelar = document.getElementById("rotar-qr-cancelar");
+  const mensaje = document.getElementById("rotar-qr-aviso");
+  rotacionEnCurso = confirmar.disabled = cancelar.disabled = true;
+  try {
+    const {data, error} = await bd.rpc("rotar_qr_digital_v2", {p_tipo:tipo,p_anterior:codigo,p_mascota:id});
+    if (error || typeof data !== "string" || !/^[A-Z0-9]{8}$/.test(data) || data === codigo) throw Error();
+    if (tipo === "tarjeta") codigoTarjeta = data;
+    else if (tipo === "cartel") codigoCartel = data;
+    else {
+      ++turnoCargarMascotas;
+      mascotas.forEach(m => { if (m.id === id) m.codigo_placa = data; });
+      if (fichaAbierta?.id === id) fichaAbierta.codigo_placa = data;
+    }
+    pintarBotonesPlacas(); actualizarPlan();
+    if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
+    dialogoQr.close();
+    mostrarAviso(document.getElementById("aviso-kit"), "QR anterior desactivado. Prepara y comprueba las nuevas copias antes de utilizarlas.");
+  } catch {
+    mostrarAviso(mensaje,"No hemos podido confirmar el cambio. Reintenta o recarga antes de usar las copias anteriores.","error");
+  } finally { rotacionEnCurso = confirmar.disabled = cancelar.disabled = false; }
+});
 
 // ---------- SESIÓN CADUCADA ----------
-// Si la sesión se ha cerrado sola (p. ej. el móvil estuvo mucho rato en segundo plano),
-// avisamos y llevamos a la página de entrar, que luego devuelve aquí.
-function sesionCerrada() {
-  mostrarAviso(aviso, "Tu sesión se ha cerrado por seguridad. Te llevamos a entrar de nuevo…", "error");
-  setTimeout(() => (location.href = "entrar.html?volver=mi-cuenta.html"), 3000);
+let cuentaBloqueada = false, recuperacionOcupada = false, revisionRecuperacion = 0;
+let puntoRecuperacionCuenta = null;
+const CLAVE_CIERRE_CUENTA = "alertapatas-cierre-cuenta-v2";
+
+function hayBorradorCuenta() {
+  return !formMascota.hidden || !document.getElementById("asistente").hidden || hayCambiosSinGuardar();
 }
-// Al volver a la pestaña o a la app, renovamos la sesión si hace falta
+function ocultarCuentaPrivada() {
+  const panel = document.getElementById("panel");
+  panel.hidden = panel.inert = true;
+  document.getElementById("boton-salir").hidden = true;
+  const logo = document.querySelector("header .logo");
+  if (logo) logo.inert = true;
+  // Los diálogos modales se muestran en la capa superior incluso sobre
+  // contenido oculto. Cerrar todos sin confirmar ninguna operación.
+  document.querySelectorAll("dialog[open]").forEach(d => { d.returnValue = ""; d.close(); });
+}
+function abandonarCuentaPrivada(destino = "entrar.html") {
+  ++revisionRecuperacion;
+  cuentaBloqueada = true;
+  ocultarCuentaPrivada();
+  document.getElementById("estado-cuenta").hidden = true;
+  document.getElementById("recuperar-contrasena").value = "";
+  // Cierre deliberado o cambio de identidad: no ofrecer rescatar el borrador.
+  formulariosConCambios.clear();
+  saliendoSinGuardar = true;
+  location.replace(destino);
+}
+function sesionCerrada() {
+  if (!usuarioId || salidaEnCurso || cuentaBloqueada) return;
+  cuentaBloqueada = true;
+  ++revisionRecuperacion;
+  puntoRecuperacionCuenta = {top:window.scrollY, foco:document.activeElement};
+  ocultarCuentaPrivada();
+  document.getElementById("estado-cuenta").hidden = false;
+  document.getElementById("estado-cuenta-reintentar").hidden = true;
+  document.getElementById("estado-cuenta-titulo").textContent = "Vuelve a entrar";
+  document.getElementById("estado-cuenta-texto").textContent = correoSesionCuenta
+    ? "Tu sesión ya no está disponible. Si estabas editando, tus cambios siguen en esta pestaña. Confirma tu acceso para continuar."
+    : "Tu sesión ya no está disponible. Comprueba si puedes recuperarla en esta pestaña. Si la cuenta era provisional y ha caducado, puede que no sea posible recuperar los cambios.";
+  document.getElementById("recuperar-sesion").hidden = false;
+  document.getElementById("form-recuperar-sesion").hidden = !correoSesionCuenta;
+  document.getElementById("recuperar-otra-pestana").hidden = !correoSesionCuenta;
+  document.getElementById("recuperar-contrasena").value = "";
+  document.getElementById("recuperar-estado").textContent = "";
+  const titulo = document.getElementById("estado-cuenta-titulo");
+  titulo.tabIndex = -1;
+  titulo.focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:"instant"});
+}
+async function recuperarSesionCuenta(contrasena = null) {
+  if (!cuentaBloqueada || recuperacionOcupada || salidaEnCurso) return false;
+  if (document.querySelector("#panel [aria-busy='true']") || perfilGuardando || (typeof asistenteOcupado !== "undefined" && asistenteOcupado) || (typeof guardandoComunidad !== "undefined" && guardandoComunidad)) {
+    document.getElementById("recuperar-estado").textContent = "Espera a que termine el intento anterior antes de recuperar tu sesión.";
+    return false;
+  }
+  recuperacionOcupada = true;
+  const revision = revisionRecuperacion;
+  const control = document.getElementById("recuperar-sesion");
+  const campo = document.getElementById("recuperar-contrasena");
+  const estado = document.getElementById("recuperar-estado");
+  const botones = [...control.querySelectorAll("button,input")];
+  botones.forEach(b => b.disabled = true);
+  estado.textContent = "Comprobando tu acceso…";
+  try {
+    let sesion;
+    if (contrasena !== null) {
+      if (!correoSesionCuenta) return false;
+      const {data,error} = await bd.auth.signInWithPassword({email:correoSesionCuenta,password:contrasena});
+      if (error) throw error;
+      sesion = data?.session;
+    } else {
+      sesion = await sesionActiva(usuarioId);
+      // Si ha entrado otra persona en otra pestaña, no asociar datos antiguos.
+      if (!sesion) {
+        const {data} = await bd.auth.getSession();
+        if (data?.session?.user?.id && data.session.user.id !== usuarioId) {
+          abandonarCuentaPrivada();
+          return false;
+        }
+      }
+    }
+    if (revision !== revisionRecuperacion || !cuentaBloqueada) return false;
+    if (!sesion || sesion.user?.id !== usuarioId) {
+      if (sesion?.user?.id) abandonarCuentaPrivada();
+      else estado.textContent = "No hemos podido recuperar tu sesión. Vuelve a entrar y comprueba tu acceso.";
+      return false;
+    }
+    // El servidor valida el token; no basta con la sesión guardada en el navegador.
+    const {data,error} = await bd.auth.getUser();
+    if (revision !== revisionRecuperacion || !cuentaBloqueada) return false;
+    if (error || !data?.user) throw error || Error();
+    if (data.user.id !== usuarioId) { abandonarCuentaPrivada(); return false; }
+    cuentaBloqueada = false;
+    control.hidden = true;
+    document.getElementById("estado-cuenta").hidden = true;
+    const panel = document.getElementById("panel");
+    panel.hidden = panel.inert = false;
+    document.getElementById("boton-salir").hidden = false;
+    const logo = document.querySelector("header .logo");
+    if (logo) logo.inert = false;
+    if (puntoRecuperacionCuenta) {
+      window.scrollTo({top:puntoRecuperacionCuenta.top,behavior:"instant"});
+      const foco = puntoRecuperacionCuenta.foco;
+      if (foco?.isConnected && foco.getClientRects().length && !foco.matches("input,textarea,select")) foco.focus({preventScroll:true});
+      puntoRecuperacionCuenta = null;
+    }
+    mostrarAviso(aviso,"Ya puedes continuar. Revisa tus cambios y pulsa Guardar cuando quieras.");
+    // No autoguardar ni recargar el formulario: conserva fotos, valores y bases de edición.
+    return true;
+  } catch (error) {
+    if (revision === revisionRecuperacion) estado.textContent = "No hemos podido confirmar tu acceso. Comprueba tu conexión o vuelve a entrar.";
+    return false;
+  } finally {
+    campo.value = "";
+    botones.forEach(b => b.disabled = false);
+    recuperacionOcupada = false;
+  }
+}
+function comunicarCierreCuenta() {
+  // Notificación sin datos personales. No almacenar el borrador ni el token.
+  try {
+    localStorage.setItem(CLAVE_CIERRE_CUENTA,crypto.randomUUID());
+    localStorage.removeItem(CLAVE_CIERRE_CUENTA);
+  } catch { /* el evento de autenticación sigue ocultando el panel */ }
+}
+document.getElementById("form-recuperar-sesion").addEventListener("submit", e => {
+  e.preventDefault();
+  recuperarSesionCuenta(document.getElementById("recuperar-contrasena").value);
+});
+document.getElementById("recuperar-comprobar").addEventListener("click", () => recuperarSesionCuenta());
+document.getElementById("recuperar-descartar").addEventListener("click", () => {
+  if (confirm("¿Descartar los cambios que no hayas guardado?")) abandonarCuentaPrivada();
+});
+window.addEventListener("storage", e => {
+  if (e.key === CLAVE_CIERRE_CUENTA && e.newValue && usuarioId && !salidaEnCurso) abandonarCuentaPrivada();
+});
 document.addEventListener("visibilitychange", async () => {
-  if (document.visibilityState !== "visible" || !usuarioId) return;
-  if (!(await sesionActiva())) sesionCerrada();
+  if (document.visibilityState !== "visible" || !usuarioId || cuentaBloqueada || salidaEnCurso) return;
+  if (!(await sesionActiva(usuarioId))) sesionCerrada();
 });
 
 // ---------- 9. CERRAR SESIÓN ----------
-document.getElementById("boton-salir").addEventListener("click", async () => {
-  await bd.auth.signOut();
-  location.href = "/";
+let salidaEnCurso = false;
+async function cerrarSesion(dispositivo = "local") {
+  if (salidaEnCurso) return;
+  if (dispositivo === "global" && !confirm("¿Cerrar la sesión en todos tus dispositivos? Dejarán de recibir notificaciones hasta que vuelvas a activarlas.")) return;
+  salidaEnCurso = true;
+  const salir = document.getElementById("boton-salir");
+  const todos = document.getElementById("boton-salir-todos");
+  salir.disabled = todos.disabled = true;
+  try {
+    let sub = null;
+    if ("serviceWorker" in navigator && "PushManager" in window) sub = await suscripcionDeEsteDispositivo();
+    if (dispositivo === "global" || sub) {
+      let consulta = bd.from("suscripciones_push").delete().eq("usuario_id",usuarioId);
+      if (dispositivo !== "global") consulta = consulta.eq("endpoint",sub.endpoint);
+      const {error} = await consulta;
+      if (error) throw error;
+      if (sub) await sub.unsubscribe();
+    }
+    const {error} = await bd.auth.signOut({scope:dispositivo});
+    if (error) throw error;
+    comunicarCierreCuenta();
+    abandonarCuentaPrivada("/");
+  } catch {
+    mostrarAviso(aviso,"No hemos podido cerrar la sesión. Comprueba tu conexión e inténtalo de nuevo.","error");
+    prepararInterruptorNotificaciones();
+  } finally {
+    salidaEnCurso = false;
+    salir.disabled = todos.disabled = false;
+  }
+}
+document.getElementById("boton-salir").addEventListener("click", () => cerrarSesion());
+document.getElementById("boton-salir-todos").addEventListener("click", () => cerrarSesion("global"));
+// Una sesión compartida entre pestañas debe desaparecer de todas al cerrarse.
+bd.auth.onAuthStateChange((evento,sesion) => {
+  if (!usuarioId) return;
+  if (sesion?.user?.id && sesion.user.id !== usuarioId) {
+    abandonarCuentaPrivada();
+    return;
+  }
+  if (evento !== "SIGNED_OUT") return;
+  if (salidaEnCurso) { ocultarCuentaPrivada(); return; }
+  if (cuentaBloqueada) return;
+  if (hayBorradorCuenta()) sesionCerrada();
+  else abandonarCuentaPrivada();
 });
 
 // ---------- 10. BORRAR LA CUENTA ----------
-document.getElementById("boton-borrar-cuenta").addEventListener("click", async () => {
-  const respuesta = prompt("Esto borra tu cuenta, todas tus mascotas y sus fotos para siempre.\nEscribe BORRAR para confirmar:");
-  if (respuesta !== "BORRAR") return;
-  // Primero las fotos (la base de datos no puede borrarlas sola)
-  const rutas = mascotas.flatMap((m) => m.fotos.map((f) => f.ruta));
-  if (rutas.length) await bd.storage.from(CARPETA_FOTOS).remove(rutas);
-  const { error } = await bd.rpc("borrar_mi_cuenta");
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  await bd.auth.signOut();
-  alert("Tu cuenta se ha borrado. ¡Gracias por haber usado AlertaPatas!");
-  location.href = "/";
+let bajaCuentaEnCurso = false;
+function confirmarBajaCuenta() {
+  const d = document.getElementById("ventana-borrar-cuenta");
+  const campo = document.getElementById("confirmar-baja-cuenta");
+  const boton = document.getElementById("confirmar-baja-cuenta-boton");
+  const valida = () => ["ELIMINAR","DELETE"].includes(campo.value.trim().toUpperCase());
+  campo.value = "";
+  boton.disabled = true;
+  d.returnValue = "";
+  const revisar = () => { boton.disabled = !valida(); };
+  campo.addEventListener("input",revisar);
+  return new Promise(resolver => {
+    d.addEventListener("close",() => {
+      campo.removeEventListener("input",revisar);
+      resolver(d.returnValue === "eliminar" && valida());
+    },{once:true});
+    d.showModal();
+  });
+}
+const RECIBO_BAJA = "alertapatas-recibo-baja";
+let reciboBajaMemoria = null;
+function leerReciboBaja() {
+  try { return JSON.parse(sessionStorage.getItem(RECIBO_BAJA) || "null") || reciboBajaMemoria; }
+  catch { return reciboBajaMemoria; }
+}
+function guardarReciboBaja(recibo) {
+  reciboBajaMemoria = recibo;
+  try { if (recibo) sessionStorage.setItem(RECIBO_BAJA,JSON.stringify(recibo)); else sessionStorage.removeItem(RECIBO_BAJA); } catch { /* conservar para reintento en esta página */ }
+}
+async function consultarReciboBaja(recibo) {
+  // El recibo solo confirma una baja completada; no permite acceder ni borrar.
+  const r = await fetch(AP_CONFIG.url + "/functions/v1/eliminar-cuenta",{
+    method:"POST",headers:{"Content-Type":"application/json",apikey:AP_CONFIG.clave},
+    body:JSON.stringify({accion:"estado",recibo})
+  });
+  return r.ok && (await r.json()).estado === "completada";
+}
+async function bajaCuentaConfirmada() {
+  guardarReciboBaja(null);
+  salidaEnCurso = true;
+  document.getElementById("panel").hidden = true;
+  document.getElementById("estado-cuenta").hidden = true;
+  try { await bd.auth.signOut({scope:"local"}); } catch { /* la baja ya se confirmó */ }
+  comunicarCierreCuenta();
+  alert("Tu cuenta se ha eliminado.");
+  location.replace("/");
+}
+async function comprobarBajaPendiente() {
+  const pendiente = leerReciboBaja();
+  if (!pendiente?.recibo) return false;
+  try {
+    // Si hay otra cuenta iniciada en la misma pestaña, no cerrar su sesión.
+    const {data} = await bd.auth.getSession();
+    if (data?.session?.user?.id && data.session.user.id !== pendiente.usuario) return false;
+    if (await consultarReciboBaja(pendiente.recibo)) { await bajaCuentaConfirmada(); return true; }
+  } catch { /* no afirmar que se eliminó sin confirmación */ }
+  return false;
+}
+document.getElementById("boton-borrar-cuenta").addEventListener("click", async e => {
+  if (bajaCuentaEnCurso || salidaEnCurso) return;
+  const boton = e.currentTarget;
+  bajaCuentaEnCurso = boton.disabled = true;
+  try {
+    if (!await confirmarBajaCuenta()) return;
+    if (await comprobarBajaPendiente()) return;
+    const anterior = leerReciboBaja();
+    const recibo = anterior?.usuario === usuarioId ? anterior.recibo : crypto.randomUUID();
+    guardarReciboBaja({usuario:usuarioId,recibo});
+    mostrarAviso(aviso,"Estamos preparando la baja y conservando las fotos compartidas.");
+    for(let i=0;i<20;i++) {
+      const {data,error} = await bd.functions.invoke("eliminar-cuenta",{body:{accion:"continuar",recibo}});
+      if (error || !data) throw error || Error();
+      if (data.estado === "completada") { await bajaCuentaConfirmada(); return; }
+      if (data.estado !== "pendiente") break;
+    }
+    mostrarAviso(aviso,"La baja aún no está confirmada. Puedes volver a intentarlo sin perder las fotos.","error");
+  } catch {
+    // Puede haberse perdido la respuesta justo tras el borrado definitivo.
+    if (!await comprobarBajaPendiente())
+      mostrarAviso(aviso,"No hemos podido confirmar la eliminación de tu cuenta. Vuelve a intentarlo en unos minutos. Si sigue fallando, escríbenos a hola@alertapatas.es.","error");
+  } finally { bajaCuentaEnCurso = boton.disabled = false; }
 });
 
 // ---------- Instalar la app (las funciones están en js/app.js) ----------
@@ -1146,9 +2362,9 @@ function prepararBloqueApp() {
 }
 document.addEventListener("app-instalable", prepararBloqueApp);
 document.getElementById("boton-instalar").addEventListener("click", async () => {
-  if (await instalarApp()) mostrarAviso(aviso, "¡Listo! Ya tienes AlertaPatas en tu pantalla de inicio");
+  if (await instalarApp()) mostrarAviso(aviso, "Solicitud de instalación aceptada. Comprueba el icono en tu dispositivo");
   prepararBloqueApp();
 });
 prepararBloqueApp();
 
-empezar();
+document.addEventListener("DOMContentLoaded", empezar, { once: true });

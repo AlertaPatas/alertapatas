@@ -6,7 +6,7 @@
        red de alertas: "Se ha perdido un perro a 2 km de ti").
   No guarda páginas sin conexión: siempre carga la versión más nueva de la web.
 */
-const VERSION = "1";
+const VERSION = "2.5";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -21,18 +21,22 @@ self.addEventListener("push", (event) => {
   try { datos = event.data ? event.data.json() : {}; } catch { datos = { cuerpo: event.data && event.data.text() }; }
   event.waitUntil(self.registration.showNotification(datos.titulo || "AlertaPatas", {
     body: datos.cuerpo || "",
-    icon: datos.imagen || "/iconos/icono-192.png",
-    badge: "/iconos/icono-192.png",
+    icon: datos.imagen || "/iconos/icono-192.png?v=5",
+    badge: "/iconos/insignia-96.png",
     data: { url: datos.url || "/mi-cuenta.html" },
     tag: datos.etiqueta,          // notificaciones con la misma etiqueta se reemplazan
-    renotify: !!datos.etiqueta,
+    renotify: datos.repetir !== false && !!datos.etiqueta,
   }));
 });
 
 // Al tocar la notificación → abrimos la página que corresponda
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data.url, self.location.origin).href;
+  let url = new URL("/mi-cuenta.html#alertas", self.location.origin).href;
+  try {
+    const destino = new URL(event.notification.data?.url || url, self.location.origin);
+    if (destino.origin === self.location.origin) url = destino.href;
+  } catch { /* destino predeterminado */ }
   event.waitUntil((async () => {
     const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const v of ventanas) {

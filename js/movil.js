@@ -13,9 +13,12 @@
 const MOVIL_ANCHO = 1170, MOVIL_ALTO = 2532;   // tamaño de la pantalla de un iPhone; en otros móviles se recorta un poco por los lados
 const enIngles = () => { try { return localStorage.getItem("alertapatas-idioma") === "en"; } catch (e) { return false; } };
 const esAndroid = () => /android/i.test(navigator.userAgent);
-let fondoMovil = null;   // la imagen ya dibujada (Blob)
+let fondoMovil = null;
+let codigoFondoMovil = null;
+let urlFondoMovil = null;
+let generandoFondoMovil = false;   // la imagen ya dibujada (Blob)
 
-function enlaceTarjeta() { return "alertapatas.es/t/" + codigoTarjeta; }   // codigoTarjeta: js/mi-cuenta.js
+function enlaceTarjeta() { return AP_CONFIG.web + "/t/" + codigoTarjeta; }   // codigoTarjeta: js/mi-cuenta.js
 
 function textoFichaMedica() {
   return enIngles()
@@ -91,7 +94,7 @@ async function dibujarFondoMovil() {
   // QR
   const lado = 500, qx = (MOVIL_ANCHO - lado) / 2, qy = y + 40;
   const qr = window.qrcode(0, "M");
-  qr.addData("https://" + enlaceTarjeta());
+  qr.addData(enlaceTarjeta());
   qr.make();
   const n = qr.getModuleCount(), celda = lado / n;
   ctx.fillStyle = "#14213d";
@@ -107,24 +110,34 @@ async function dibujarFondoMovil() {
   escribir(ctx, en ? "Is it urgent? Call 112" : "¿Es urgente? Llama al 112", y + 65, 50, "800", "#e30613", ancho);
 
   // Marca, discreta, fuera de la tarjeta
-  escribir(ctx, "AlertaPatas", arriba + alto + 40, 34, "600", "rgba(255, 255, 255, 0.55)", ancho);
+  const logo = await cargarLogo();   // js/pdfs.js
+  const anchoLogo = 330, escalaLogo = anchoLogo / LOGO.ancho;
+  ctx.save();
+  ctx.translate((MOVIL_ANCHO - anchoLogo) / 2, arriba + alto + 44);
+  ctx.scale(escalaLogo, escalaLogo);
+  ctx.translate(-LOGO.x, -LOGO.y);
+  ctx.fillStyle = "#ff7a1a"; ctx.fill(new Path2D(logo.simbolo), "evenodd");
+  ctx.fillStyle = "#ffffff"; ctx.fill(new Path2D(logo.nombre));
+  ctx.restore();
 
   return new Promise((ok) => lienzo.toBlob(ok, "image/png"));
 }
 
 async function guardarFondoMovil() {
+  if (!fondoMovil || codigoFondoMovil !== codigoTarjeta) return;
   const archivo = new File([fondoMovil], "fondo-tarjeta-de-emergencia.png", { type: "image/png" });
-  ponerMarca(claveTarjetaLista());   // js/plan.js
-  actualizarPlan();
+  const codigoPreparado = codigoFondoMovil;
+  const marcarPreparada = () => marcarTarjetaPreparada(codigoPreparado);   // js/plan.js
   // En el móvil, «Compartir» deja guardarla directamente en Fotos o en la galería
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo] }); return; }
+    try { await navigator.share({ files: [archivo] }); marcarPreparada(); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(fondoMovil);
   a.download = archivo.name;
   document.body.append(a); a.click(); a.remove();
+  marcarPreparada();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
@@ -136,15 +149,32 @@ function pasosSegunMovil() {
 }
 
 async function abrirVentanaMovil() {
-  if (!codigoTarjeta) return;
+  if (!codigoTarjeta) { mostrarAviso(aviso, "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error"); return; }
   const ventana = document.getElementById("ventana-movil");
   document.getElementById("movil-texto").textContent = textoFichaMedica();
   pasosSegunMovil();
-  ventana.showModal();
+  if (!ventana.open) ventana.showModal();
   const vista = document.getElementById("movil-vista");
-  if (!fondoMovil) {
-    fondoMovil = await dibujarFondoMovil();
-    vista.src = URL.createObjectURL(fondoMovil);
+  const guardar = document.getElementById("movil-guardar");
+  if (codigoFondoMovil !== codigoTarjeta) {
+    fondoMovil = null;
+    if (urlFondoMovil) URL.revokeObjectURL(urlFondoMovil);
+    urlFondoMovil = null; vista.removeAttribute("src"); vista.hidden = true;
+  }
+  guardar.disabled = !fondoMovil;
+  guardar.textContent = "Guardar fondo de pantalla";
+  if (!fondoMovil && !generandoFondoMovil) {
+    const codigoActual = codigoTarjeta;
+    generandoFondoMovil = true;
+    try {
+      const creado = await dibujarFondoMovil();
+      if (!creado || codigoActual !== codigoTarjeta) throw Error();
+      fondoMovil = creado; codigoFondoMovil = codigoActual;
+      urlFondoMovil = URL.createObjectURL(fondoMovil);
+      vista.src = urlFondoMovil; vista.hidden = false;
+      guardar.disabled = false;
+    } catch { guardar.textContent = "No disponible. Descarga el PDF"; }
+    finally { generandoFondoMovil = false; }
   }
 }
 

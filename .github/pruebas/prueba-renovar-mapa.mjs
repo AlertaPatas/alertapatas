@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const s=readFileSync(new URL("../../js/mi-cuenta.js",import.meta.url),"utf8");
+const ctx=vm.createContext({Date,Number});
+vm.runInContext(s.slice(s.indexOf("function estadoPublicacionMapa("),s.indexOf("async function renovarPublicacionMapa(")),ctx);
+const ahora=Date.UTC(2026,11,23), dias=n=>new Date(ahora-n*86400000).toISOString();
+const m={avisar_comunidad:true,zona_latitud:0,zona_longitud:0,perdida_desde:dias(10)};
+assert.equal(ctx.estadoPublicacionMapa(m,ahora).renovar,false);
+assert.equal(ctx.estadoPublicacionMapa({...m,perdida_desde:dias(26)},ahora).renovar,true);
+assert.match(ctx.estadoPublicacionMapa({...m,perdida_desde:dias(31)},ahora).texto,/ya no aparece/);
+assert.equal(ctx.estadoPublicacionMapa({...m,perdida_desde:dias(31),mapa_renovado_en:dias(1)},ahora).renovar,false);
+assert.equal(ctx.estadoPublicacionMapa({...m,difusion_bloqueada_en:dias(1)},ahora).renovar,false);
+assert.equal(ctx.estadoPublicacionMapa({...m,avisar_comunidad:false},ahora),null);
+console.log("Mapa: vigencia, aviso anticipado, renovación y retirada.");

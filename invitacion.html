@@ -14,29 +14,31 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <link rel="stylesheet" href="estilos.css?v=2.5">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
-  <link rel="manifest" href="/manifest.webmanifest?v=3">
-  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
 </head>
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
     </div>
   </header>
 
-  <main class="pagina-simple centrado">
+  <main class="pagina-simple publica invitacion-publica centrado">
     <div class="contenedor contenedor--estrecho">
       <p class="icono-grande i i-solo i-comunidad" aria-hidden="true"></p>
       <h1 id="titulo">Cargando invitación…</h1>
       <p id="texto" class="texto-suave"></p>
-      <p id="aviso" class="aviso" hidden></p>
+      <button id="reintentar-invitacion" class="boton boton--secundario" type="button" hidden>Volver a intentar</button>
+      <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
       <!-- Si NO ha entrado en su cuenta: puede aceptar solo con su email (SQL 20) -->
       <div id="sin-cuenta" hidden>
@@ -44,9 +46,9 @@
           <label for="email-invitado">Tu email, para avisarte si pasa algo</label>
           <input type="email" id="email-invitado" name="email" required maxlength="120" autocomplete="email">
           <button type="submit" class="boton">Aceptar</button>
-          <p class="grupo__nota nota-visible">No hace falta crear cuenta. Solo te escribiremos si alguien usa su tarjeta de emergencia.</p>
+          <p class="grupo__nota nota-visible">No hace falta crear una cuenta. Solo usaremos tu email para avisarte.</p>
         </form>
-        <p class="texto-suave">¿Prefieres tener cuenta? Verás la ficha de sus mascotas siempre y recibirás las alertas en el móvil.</p>
+        <p class="texto-suave">¿Prefieres tener cuenta? Podrás consultar las fichas que te hayan compartido.</p>
         <div class="botones botones--centro">
           <a id="enlace-registro" class="boton boton--secundario">Crear cuenta y aceptar</a>
           <a id="enlace-entrar" class="enlace">Ya tengo cuenta</a>
@@ -60,7 +62,7 @@
 
       <!-- Aceptada sin cuenta: invitación suave a crearla -->
       <div id="hecho-sin-cuenta" hidden>
-        <p class="texto-suave">Cuando quieras, crea tu cuenta gratis con este mismo email: verás la ficha de sus mascotas siempre y recibirás las alertas en el móvil.</p>
+        <p class="texto-suave">Cuando quieras, crea tu cuenta gratis con este mismo email: podrás consultar las fichas que te hayan compartido.</p>
         <div class="botones botones--centro">
           <a href="entrar.html#registro" class="boton boton--secundario">Crear mi cuenta gratis</a>
         </div>
@@ -69,15 +71,38 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="js/conexion.js"></script>
+  <script src="/js/config.js?v=2.5"></script>
+  <script src="js/conexion.js?v=2.5"></script>
   <script>
     const aviso = document.getElementById("aviso");
     const codigo = new URLSearchParams(location.search).get("codigo") || "";
 
+    // Enlace del email «Confirma tu email» (SQL 67)
+    const confirmacion = new URLSearchParams(location.search).get("confirmar") || "";
+    async function confirmarEmail() {
+      const { data, error } = await bd.rpc("confirmar_email_invitacion_v2", { p_token: confirmacion });
+      if (error && !/INVITACION_NO_VALIDA/.test(error.message)) throw error;
+      if (error || !data) {
+        document.getElementById("titulo").textContent = "Este enlace ya no sirve";
+        document.getElementById("texto").textContent = "Ha caducado o la invitación ha cambiado. Abre otra vez la invitación que te mandaron.";
+        return;
+      }
+      localStorage.removeItem("invitacion_pendiente");
+      document.getElementById("titulo").textContent = "¡Hecho! Gracias";
+      document.getElementById("texto").textContent = "Ya eres contacto de confianza de " + data.propietario + ". Si pasa algo, te avisaremos en " + data.email + ".";
+      document.getElementById("hecho-sin-cuenta").hidden = false;
+    }
+
     async function empezar() {
+      if (confirmacion) return confirmarEmail();
       // 1. ¿De quién es la invitación?
       const { data, error } = await bd.rpc("ver_invitacion", { p_codigo: codigo });
-      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      if (error) {
+        document.getElementById("titulo").textContent = "No hemos podido comprobar la invitación";
+        document.getElementById("texto").textContent = "Comprueba tu conexión y vuelve a intentarlo.";
+        document.getElementById("reintentar-invitacion").hidden = false;
+        return;
+      }
       if (!data || data.length === 0) {
         document.getElementById("titulo").textContent = "Invitación no encontrada";
         document.getElementById("texto").textContent = "Puede que el enlace esté incompleto. Pide a quien te lo mandó que te lo vuelva a enviar.";
@@ -91,7 +116,7 @@
         document.getElementById("titulo").textContent = "Ya has aceptado esta invitación";
         document.getElementById("texto").textContent = s.session
           ? "Únela a tu cuenta para ver siempre la ficha de sus mascotas."
-          : "Si alguien usa la tarjeta de emergencia de " + inv.propietario_nombre + ", te avisaremos por email.";
+          : "Si le pasa algo, te avisaremos por email.";
         if (s.session) {
           document.getElementById("boton-aceptar").textContent = "Unir a mi cuenta";
           document.getElementById("con-cuenta").hidden = false;
@@ -114,8 +139,7 @@
       document.getElementById("texto").textContent =
         inv.propietario_nombre + " te ha elegido como contacto de confianza para " +
         (cuales ? "cuidar de " + cuales : "sus mascotas") + ". " +
-        "Si aceptas, te avisaremos si a " + inv.propietario_nombre +
-        " le pasa algo y verás todo lo que necesitan sus mascotas: comida, medicación, cuidados…";
+        "Al aceptar, confirmas que puedes ayudar si le pasa algo.";
 
       // 2. ¿Ha entrado ya en su cuenta?
       const { data: sesion } = await bd.auth.getSession();
@@ -129,6 +153,7 @@
         document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
         document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
         document.getElementById("email-invitado").value = inv.email || "";
+        document.getElementById("email-invitado").readOnly = !!inv.email;
         document.getElementById("sin-cuenta").hidden = false;
       }
     }
@@ -137,30 +162,49 @@
     document.getElementById("form-sin-cuenta").addEventListener("submit", async (e) => {
       e.preventDefault();
       const boton = e.target.querySelector("button");
+      if (boton.disabled) return;
       boton.disabled = true;
       const email = document.getElementById("email-invitado").value.trim();
-      const { error } = await bd.rpc("aceptar_invitacion_sin_cuenta", { p_codigo: codigo, p_email: email });
+      let error, data;
+      try { ({ data, error } = await bd.rpc("aceptar_invitacion_sin_cuenta", { p_codigo: codigo, p_email: email })); }
+      catch { error = { message: "No podemos confirmar la aceptación. Recarga para comprobar su estado.", sinConfirmar: true }; }
       boton.disabled = false;
-      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      if (error) return mostrarAviso(aviso, error.sinConfirmar ? error.message : traducirError(error), "error");
       localStorage.removeItem("invitacion_pendiente");
       cambiosGuardados(e.target);   // js/app.js
       document.getElementById("sin-cuenta").hidden = true;
+      if (data === "confirmar") {
+        // La invitación no llevaba email (llegó por WhatsApp): hay que comprobar que es suyo (SQL 67)
+        document.getElementById("titulo").textContent = "Confirma tu email";
+        document.getElementById("texto").textContent = "Te hemos enviado un email a " + email + ". Ábrelo y pulsa el botón para terminar. Mira también en spam.";
+        return;
+      }
       document.getElementById("titulo").textContent = "¡Hecho! Gracias";
-      document.getElementById("texto").textContent = "Si pasa algo, te avisaremos a " + email + ".";
+      document.getElementById("texto").textContent = "Ya eres contacto de confianza. Si pasa algo, te avisaremos en " + email + ".";
       document.getElementById("hecho-sin-cuenta").hidden = false;
     });
 
-    document.getElementById("boton-aceptar").addEventListener("click", async () => {
-      const { error } = await bd.rpc("aceptar_invitacion", { p_codigo: codigo });
+    document.getElementById("boton-aceptar").addEventListener("click", async (e) => {
+      const boton = e.currentTarget;
+      if (boton.disabled) return;
+      boton.disabled = true;
+      let error;
+      try { ({ error } = await bd.rpc("aceptar_invitacion", { p_codigo: codigo })); }
+      catch { error = { message: "No podemos confirmar la aceptación. Recarga para comprobar su estado.", sinConfirmar: true }; }
+      if (error) { boton.disabled = false; return mostrarAviso(aviso, error.sinConfirmar ? error.message : traducirError(error), "error"); }
       localStorage.removeItem("invitacion_pendiente");
-      if (error) return mostrarAviso(aviso, traducirError(error), "error");
       mostrarAviso(aviso, "¡Hecho! Ya eres contacto de confianza. Te llevamos a tu cuenta…");
       setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
     });
 
-    empezar();
+    document.getElementById("reintentar-invitacion").addEventListener("click", () => location.reload());
+    empezar().catch(() => {
+      document.getElementById("titulo").textContent = "No hemos podido comprobar la invitación";
+      document.getElementById("texto").textContent = "Comprueba tu conexión y vuelve a intentarlo.";
+      document.getElementById("reintentar-invitacion").hidden = false;
+    });
   </script>
-  <script src="/js/idioma.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/idioma.js?v=2.5"></script>
+  <script src="/js/app.js?v=2.5"></script>
 </body>
 </html>

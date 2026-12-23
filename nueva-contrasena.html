@@ -13,60 +13,84 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css">
-  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=4">
+  <link rel="stylesheet" href="estilos.css?v=2.5">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
-  <link rel="manifest" href="/manifest.webmanifest?v=3">
-  <meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png">
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
 </head>
 <body>
   <header class="cabecera">
     <div class="contenedor cabecera__dentro">
-      <a href="/" class="logo">Alerta<span>Patas</span> <span class="logo__huella i i-solo i-huella" aria-hidden="true"></span></a>
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
     </div>
   </header>
 
   <main class="pagina-simple">
     <div class="contenedor contenedor--estrecho">
-      <p id="aviso" class="aviso" hidden></p>
+      <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
       <form id="form-nueva" class="formulario">
         <h1>Elige tu nueva contraseña</h1>
         <label>Nueva contraseña <small>(mínimo 8 caracteres)</small>
-          <input type="password" name="contrasena" required minlength="8" autocomplete="new-password">
+          <input id="contrasena-nueva" type="password" name="contrasena" required minlength="8" autocomplete="new-password">
         </label>
+        <button type="button" class="boton-ver-contrasena" data-ver-contrasena="contrasena-nueva" aria-controls="contrasena-nueva" data-sin-cambios>Mostrar contraseña</button>
         <button type="submit" class="boton">Guardar contraseña</button>
       </form>
     </div>
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="js/conexion.js"></script>
+  <script src="/js/config.js?v=2.5"></script>
+  <script src="js/conexion.js?v=2.5"></script>
   <script>
     // Supabase lee el enlace del email y abre la sesión él solo.
     // Aquí solo guardamos la contraseña nueva.
     const aviso = document.getElementById("aviso");
     // Si el enlace ya no vale, lo decimos nada más abrir (y no al final, tras escribir la contraseña)
-    bd.auth.getSession().then(({ data }) => {
-      if (!data.session) mostrarAviso(aviso, "El enlace ha caducado. Vuelve a pedir uno desde «He olvidado mi contraseña».", "error");
-    });
-    document.getElementById("form-nueva").addEventListener("submit", async (e) => {
+    const formNueva = document.getElementById("form-nueva");
+    const botonNueva = formNueva.querySelector("button[type=submit]");
+    let guardandoNueva = false, terminadaNueva = false;
+    const enlaceCaducado = () => mostrarAviso(aviso, "El enlace ha caducado. Vuelve a pedir uno desde «He olvidado mi contraseña».", "error");
+    bd.auth.getSession().then(({ data, error }) => {
+      if (error) return mostrarAviso(aviso, "No hemos podido comprobar tu sesión. Comprueba tu conexión.", "error");
+      if (!data?.session) enlaceCaducado();
+    }).catch(() => mostrarAviso(aviso, "No hemos podido comprobar tu sesión. Comprueba tu conexión.", "error"));
+    formNueva.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const { data } = await bd.auth.getSession();
-      if (!data.session) {
-        return mostrarAviso(aviso, "El enlace ha caducado. Vuelve a pedir uno desde «He olvidado mi contraseña».", "error");
+      if (guardandoNueva || terminadaNueva) return;
+      guardandoNueva = botonNueva.disabled = true;
+      formNueva.contrasena.disabled = true;
+      formNueva.setAttribute("aria-busy","true");
+      botonNueva.textContent = "Guardando…";
+      try {
+        const { data, error: errorSesion } = await bd.auth.getSession();
+        if (errorSesion) throw errorSesion;
+        if (!data?.session) return enlaceCaducado();
+        const { error } = await bd.auth.updateUser({ password: formNueva.contrasena.value });
+        if (error) return mostrarAviso(aviso, traducirError(error), "error");
+        terminadaNueva = true;
+        mostrarAviso(aviso, "¡Contraseña cambiada! Te llevamos a tu cuenta…");
+        cambiosGuardados(formNueva);
+        setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
+      } catch {
+        mostrarAviso(aviso, "No hemos podido confirmar el cambio de contraseña. Comprueba tu conexión e intenta entrar.", "error");
+      } finally {
+        guardandoNueva = false;
+        formNueva.removeAttribute("aria-busy");
+        if (!terminadaNueva) {
+          botonNueva.disabled = formNueva.contrasena.disabled = false;
+          botonNueva.textContent = "Guardar contraseña";
+        }
       }
-      const { error } = await bd.auth.updateUser({ password: e.target.contrasena.value });
-      if (error) return mostrarAviso(aviso, traducirError(error), "error");
-      mostrarAviso(aviso, "¡Contraseña cambiada! Te llevamos a tu cuenta…");
-      cambiosGuardados(e.target);   // js/app.js
-      setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
     });
   </script>
-  <script src="/js/idioma.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/idioma.js?v=2.5"></script>
+  <script src="/js/app.js?v=2.5"></script>
 </body>
 </html>

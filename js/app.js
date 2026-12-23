@@ -15,8 +15,14 @@ window.addEventListener("beforeinstallprompt", (e) => {
   document.dispatchEvent(new Event("app-instalable"));
 });
 
+let instalacionConfirmada = false;
+window.addEventListener("appinstalled", () => {
+  instalacionConfirmada = true; avisoInstalar = null;
+  document.dispatchEvent(new Event("app-instalable"));
+});
+
 function appYaInstalada() {
-  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  return instalacionConfirmada || window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
 function esIphone() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
@@ -24,11 +30,26 @@ function esIphone() {
 }
 async function instalarApp() {
   if (!avisoInstalar) return false;
-  avisoInstalar.prompt();
-  const { outcome } = await avisoInstalar.userChoice;
+  const solicitud = avisoInstalar;
   avisoInstalar = null;
-  return outcome === "accepted";
+  document.dispatchEvent(new Event("app-instalable"));
+  try {
+    await solicitud.prompt();
+    const { outcome } = await solicitud.userChoice;
+    return outcome === "accepted";
+  } catch { return false; }
 }
+
+// Mostrar contraseña es una acción visual, no modifica el formulario.
+document.querySelectorAll("[data-ver-contrasena]").forEach(boton => {
+  const campo = document.getElementById(boton.dataset.verContrasena);
+  if (!campo) return;
+  boton.addEventListener("click", () => {
+    const visible = campo.type === "password";
+    campo.type = visible ? "text" : "password";
+    boton.textContent = visible ? "Ocultar contraseña" : "Mostrar contraseña";
+  });
+});
 
 // ---------- Invitaciones: alertapatas.es/?r=CODIGO (js/invitar.js, SQL 23) ----------
 // Se guarda en el aparato para apuntarlo cuando la persona cree su cuenta y entre.

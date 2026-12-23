@@ -9,7 +9,7 @@
 // avisa dos veces de la misma búsqueda (ni más de 5 veces al día a nadie).
 //
 // Secretos (en Supabase → Edge Functions → Secrets):
-//   RESEND_API_KEY     → ya está (la usa también enviar-aviso)
+//   RESEND_API_KEY     → ya está (la usa también procesar-avisos)
 //   VAPID_PUBLIC_KEY   → clave pública de las notificaciones (también está en js/comunidad.js)
 //   VAPID_PRIVATE_KEY  → clave privada de las notificaciones (NUNCA en el código)
 
@@ -43,11 +43,11 @@ async function emailDeUsuario(id: string): Promise<string | null> {
 
 // Foto de perfil de la mascota (siempre pública), válida 7 días. Las fichas guardan
 // «perfil: true/false» en cada foto; en las antiguas (sin esa marca) es la primera.
-type Foto = { ruta: string; perfil?: boolean };
+type Foto = { ruta: string; perfil?: boolean; visibilidad?: string };
 async function fotoPublica(fotos: Foto[] | null): Promise<string | null> {
   const lista = fotos ?? [];
   const foto = lista.some((f) => f && "perfil" in f) ? lista.find((f) => f.perfil) : lista[0];
-  if (!foto) return null;
+  if (!foto || !["todos", "busqueda"].includes(foto.visibilidad ?? "")) return null;
   const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(foto.ruta, 7 * 24 * 3600);
   return data?.signedUrl ?? null;
 }

@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     classId: CLASE,
     state: "ACTIVE",
     hexBackgroundColor: "#e30613",   // rojo de emergencia, el mismo de la placa para puerta
-    logo: { sourceUri: { uri: WEB + "/iconos/icono-192.png" }, contentDescription: texto("AlertaPatas", "AlertaPatas") },
+    logo: { sourceUri: { uri: WEB + "/iconos/icono-maskable-512.png?v=5" }, contentDescription: texto("AlertaPatas", "AlertaPatas") },
     cardTitle: texto("AlertaPatas", "AlertaPatas"),
     header: texto("Tarjeta de emergencia", "Emergency card"),
     subheader: texto("Si me pasa algo", "If something happens to me"),

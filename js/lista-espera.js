@@ -12,8 +12,8 @@
   const form = document.getElementById("form-lista-espera");
   if (!form) return;
   const caja = document.getElementById("aviso-lista-espera");
-  const SUPABASE_URL = "https://upioadobazfwtvhiyegp.supabase.co";
-  const CLAVE_PUBLICA = "sb_publishable_y5MUb9E-G7GFDnnA2HlaKw_kzDBowGo";
+  const SUPABASE_URL = AP_CONFIG.url;
+  const CLAVE_PUBLICA = AP_CONFIG.clave;
 
   function error(texto) {
     caja.textContent = texto;
