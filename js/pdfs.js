@@ -299,9 +299,9 @@ async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6") {
   doc.text("Cartel de emergencia para casa · "+tamano,105,16,{align:"center"});
   doc.setFont("helvetica","normal");doc.setFontSize(10);color(doc,"texto",COLOR.gris);
   doc.text("Imprime al 100 % (sin \"ajustar a la página\") y recorta por la línea de puntos. Mejor si lo plastificas.",105,22,{align:"center"});
-  lineaDeCorte(doc);rectSuave(doc,x0-.5,y0-.5,W+1,H+1,6.3*k,"S");sinRayas(doc);
+  lineaDeCorte(doc);rectSuave(doc,x0-.5,y0-.5,W+1,H+1,10.3*k,"S");sinRayas(doc);
 
-  color(doc,"relleno",rojo);rectSuave(doc,x0,y0,W,H,6*k,"F");
+  color(doc,"relleno",rojo);rectSuave(doc,x0,y0,W,H,10*k,"F");
   dibujarLogo(doc,X(30),Y(7),45*k,COLOR.blanco,COLOR.blanco);
   doc.setFont("helvetica","bold"); color(doc,"texto",COLOR.blanco);
   centrado("En caso de",52.5,20.5,90,14);

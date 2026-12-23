@@ -974,7 +974,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .pieza--placa::before { top: -1.2em; width: 1.4em; height: 1.4em; margin-left: -0.7em; }
 .pieza--placa .pieza__simbolo { width: 7.2em; }
 .pieza__web { font-weight: 800; font-size: 1.05em; letter-spacing: -0.02em; }
-.pieza--cartel { display: block; width: auto; height: 14em; border-radius: calc(0.5em * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: 0 6px 18px rgba(20, 33, 61, 0.18); }
+.pieza--cartel { display: block; width: auto; height: 14em; border-radius: calc(1.1em * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: 0 6px 18px rgba(20, 33, 61, 0.18); }
 
 /* Franja negra con 3 garantías */
 .franja { background: #14213d; color: #fbf7f0; border-block: var(--grosor) solid var(--linea); }
@@ -1065,9 +1065,9 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 @media (max-width: 899px) { .portada__movil { width: 220px; } .portada__movil .movil__pantalla { min-height: 200px; } }
 section[id] { scroll-margin-top: 76px; }
 
-/* Ejemplo del mismo cartel PDF, sin QR funcional. */
+/* Ejemplo del mismo cartel PDF, sin QR funcional. El dibujo llega hasta el borde: las esquinas las pone esta regla. */
 .cartel-ejemplo { margin: 0; width: min(100%, 260px); flex: none; text-align: center; }
-.cartel-ejemplo img { display: block; width: 100%; height: auto; border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: var(--sombra); }
+.cartel-ejemplo img { display: block; width: 100%; height: auto; border-radius: calc(24px * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: var(--sombra); }
 .cartel-ejemplo figcaption { margin-top: 8px; color: var(--gris); font-size: .82rem; }
 
 
