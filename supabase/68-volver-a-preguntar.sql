@@ -2,6 +2,7 @@
 --   · Cuando no queda nadie más, se vuelve a preguntar a quien ya respondió y dejó esa mascota
 --     sin saber que era la última opción (una vez por ronda, a todas esas personas a la vez).
 --   · A cada contacto se le dice si no hay nadie más para una mascota.
+--   · Quien elige a sus contactos ve si reciben los avisos por email y en el móvil.
 -- Se pega entero en Supabase, SQL Editor, DESPUÉS del 67 y ANTES de publicar la web. Se puede repetir.
 begin;
 
@@ -454,5 +455,19 @@ AS $function$
   from por_correo i
   order by i.agrupacion,i.prioridad,i.persona nulls first;
 $function$;
+
+-- Cómo recibe los avisos cada contacto que ha aceptado: por email y con notificaciones en el móvil.
+-- Solo para quien eligió a esos contactos, y sin direcciones ni aparatos: únicamente sí o no.
+create or replace function public.canales_contactos_v2()
+returns table(persona_id uuid,email boolean,movil boolean) language sql stable security definer set search_path = '' as $$
+  select pc.id,
+    case when pc.usuario_id is null then nullif(btrim(pc.email),'') is not null
+      else exists(select 1 from auth.users u where u.id=pc.usuario_id and u.email_confirmed_at is not null and nullif(u.email,'') is not null) end,
+    exists(select 1 from public.suscripciones_push s where s.usuario_id=pc.usuario_id)
+  from public.personas_confianza pc
+  where pc.propietario_id=auth.uid() and pc.estado='aceptada';
+$$;
+revoke all on function public.canales_contactos_v2() from public,anon;
+grant execute on function public.canales_contactos_v2() to authenticated;
 
 commit;

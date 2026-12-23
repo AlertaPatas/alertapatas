@@ -441,6 +441,13 @@
     "Los avisos se han enviado correctamente.": "The alerts have been sent.",
     "Foto ampliada": "Enlarged photo",
     "Cerrar la foto": "Close the photo",
+    "Recibe los avisos por email y con notificaciones en el móvil.": "Gets alerts by email and as phone notifications.",
+    "Recibe los avisos con notificaciones en el móvil.": "Gets alerts as phone notifications.",
+    "Solo recibe los avisos por email. Pídele que active las notificaciones en Ajustes: las verá antes.": "Only gets alerts by email. Ask them to turn on notifications in Settings: they'll see them sooner.",
+    "Solo recibe los avisos por email. Para recibir notificaciones en el móvil necesita crear una cuenta.": "Only gets alerts by email. To get phone notifications they need to create an account.",
+    "Ahora mismo no podemos avisarle. Revisa su email.": "We can't alert them right now. Check their email.",
+    "Si aceptas, esa persona verá si recibes sus avisos por email o también con notificaciones en el móvil.": "If you accept, that person will see whether you get their alerts by email or also as phone notifications.",
+    "Llamar": "Call",
     "Ampliar foto": "Enlarge photo",
     "No hemos podido abrir la foto. Recarga la página e inténtalo de nuevo.": "We couldn't open the photo. Reload the page and try again.",
     "Mi kit de protección": "My protection kit",
@@ -1369,8 +1376,8 @@
     "Ahora no": "Not now",
     "Notificaciones": "Notifications",
     "Recibir notificaciones en este dispositivo": "Get notifications on this device",
-    "Te avisamos aunque AlertaPatas esté cerrada: alertas de tus mascotas, de las que te confían y de la Comunidad (si lo eliges allí). Se activan en cada móvil u ordenador por separado.":
-      "We alert you even when AlertaPatas is closed: alerts about your pets, the pets entrusted to you and the Community (if you choose it there). They're turned on separately on each phone or computer.",
+    "Te avisamos aunque AlertaPatas esté cerrada: alertas de tus mascotas, de las que te confían y de la Comunidad (si lo eliges allí). Se activan en cada móvil u ordenador por separado. Si eres contacto de confianza de alguien, esa persona ve si las tienes activadas.":
+      "We alert you even when AlertaPatas is closed: alerts about your pets, the pets entrusted to you and the Community (if you choose it there). They're turned on separately on each phone or computer. If you're someone's trusted contact, that person can see whether you have them on.",
     "Listo: ya no te enviaremos notificaciones a este dispositivo. Las alertas te siguen llegando por email.":
       "Done: we won't send notifications to this device any more. Alerts still reach you by email.",
     "No se han podido desactivar las notificaciones. Inténtalo otra vez.": "Notifications couldn't be turned off. Please try again.",
@@ -2002,6 +2009,7 @@
     [/^Volvemos a preguntarte porque la situación ha cambiado y nadie cuida ahora de (.+?)\.( Esto es un simulacro: no ha pasado nada\.)?$/,
       (m, n, s) => "We're asking you again because things have changed and no one is looking after " + n.replace(/ y (?=[^ ]+$)/, " and ") + " right now." + (s ? " This is a drill: nothing has happened." : "")],
     [/^(\d+) de (\d+) mascotas con ayuda aceptada\. (.+)$/, (m, a, b, r) => a + " of " + b + " pets with accepted help. " + traducir(r)],
+    [/^Escribir por WhatsApp a (.+)$/, (m, n) => "Message " + n + " on WhatsApp"],
     [/^Ampliar foto: (.+)$/, (m, n) => "Enlarge photo: " + traducir(n)],
     [/^No hay respuesta de (.+)\. Habla con esa persona y comprueba que su email es correcto\.$/, (m, n) => "No reply from " + n.replace(/ y (?=[^ ]+$)/, " and ") + ". Talk to them and check that their email is correct."],
     [/^Aceptada por (.+)$/, (m, n) => "Accepted by " + n],

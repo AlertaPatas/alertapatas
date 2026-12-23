@@ -22,7 +22,7 @@ function diasDesde(fecha) { return Math.floor((Date.now() - new Date(fecha)) / 8
 async function cargarPruebas() {
   if (!usuarioId) return;   // js/mi-cuenta.js
   const { data, error } = await bd.from("avisos")
-    .select("id, creado_en, terminado_en, cadena_agotada_en, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en, repregunta)")
+    .select("id, creado_en, terminado_en, cadena_agotada_en, avisos_cadena(persona_id, nombre, paso, respuesta, avisado_en, respondido_en, repregunta)")
     .eq("propietario_id", usuarioId).eq("tipo", "accidente").eq("es_prueba", true).is("solicitud_publica",null)
     .order("creado_en", { ascending: false }).limit(1);
   if (error) return;   // sin la columna (SQL 30 aún sin aplicar) o sin conexión: no se enseña
@@ -74,10 +74,14 @@ function pintarProbarPlan() {
   const dias = diasDesde(ultimaPrueba.creado_en);
   estado.textContent = dias === 0 ? "Tu última prueba fue hoy." : dias === 1 ? "Tu última prueba fue ayer." : "Tu última prueba fue hace " + dias + " días.";
   const pasos = (ultimaPrueba.avisos_cadena || []).sort((a, b) => a.paso - b.paso);
+  const ultimo = new Map(pasos.map((p) => [p.persona_id, p]));
   pasos.forEach((p) => {
     const li = document.createElement("li");
     li.textContent = resultadoDeContacto(p);
     li.className = p.respuesta === "me_encargo" ? "bien" : p.respuesta ? "" : "mal";
+    const botones = !p.respuesta && ultimo.get(p.persona_id) === p && botonesContactar(p.persona_id,   // js/confianza.js
+      "He probado mi plan de emergencia en AlertaPatas y no hay respuesta tuya. ¿Te llegó el aviso?");
+    if (botones) li.append(botones);
     lista.append(li);
   });
   lista.hidden = !pasos.length;

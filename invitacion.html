@@ -40,6 +40,8 @@
       <button id="reintentar-invitacion" class="boton boton--secundario" type="button" hidden>Volver a intentar</button>
       <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
+      <p id="nota-canales" class="grupo__nota nota-visible" hidden>Si aceptas, esa persona verá si recibes sus avisos por email o también con notificaciones en el móvil.</p>
+
       <!-- Si NO ha entrado en su cuenta: puede aceptar solo con su email (SQL 20) -->
       <div id="sin-cuenta" hidden>
         <form id="form-sin-cuenta" class="formulario">
@@ -133,6 +135,7 @@
         return;
       }
       document.getElementById("titulo").textContent = "¡Hola " + inv.persona_nombre + "!";
+      document.getElementById("nota-canales").hidden = false;
       // inv.mascotas: "Luna, Rayo, Toby" (SQL 11). Lo convertimos en "Luna, Rayo y Toby"
       const nombres = (inv.mascotas || "").split(", ").filter(Boolean);
       const cuales = nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1] : nombres[0];

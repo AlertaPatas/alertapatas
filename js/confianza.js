@@ -92,6 +92,8 @@ async function cargarPersonas() {
     planDatos.contactos = true;
     personas = data;
     pintarPersonas();
+    if (typeof alertaActiva !== "undefined" && alertaActiva) pintarAlertaActiva();   // sus teléfonos (js/estoy-bien.js)
+    cargarCanalesContactos(turno);
     return true;
   } catch (error) {
     if (turno !== turnoContactos) return false;
@@ -106,6 +108,48 @@ document.getElementById("contactos-reintentar").addEventListener("click", async 
   try { await cargarPersonas(); }
   finally { boton.disabled = false; }
 });
+
+// Cómo recibe los avisos cada contacto que ha aceptado: { id: { email, movil } } (SQL 68). null = no se sabe.
+let canalesContactos = null;
+async function cargarCanalesContactos(turno) {
+  let nuevos = null;
+  try {
+    const { data, error } = await bd.rpc("canales_contactos_v2");
+    if (!error && Array.isArray(data)) nuevos = Object.fromEntries(data.map(c => [c.persona_id, c]));
+  } catch { /* sin conexión: no se enseña */ }
+  if (turno !== turnoContactos) return;
+  canalesContactos = nuevos;
+  document.querySelectorAll("#lista-personas [data-canales]").forEach(el => ponerCanales(el, personas.find(p => p.id === el.dataset.canales)));
+}
+function ponerCanales(el, p) {
+  const c = p && canalesContactos?.[p.id];
+  el.hidden = !c;
+  if (!c) return;
+  el.dataset.estado = c.movil ? "todo" : c.email ? "email" : "sin";
+  el.textContent = c.movil && c.email ? "Recibe los avisos por email y con notificaciones en el móvil."
+    : c.movil ? "Recibe los avisos con notificaciones en el móvil."
+    : c.email && p.usuario_id ? "Solo recibe los avisos por email. Pídele que active las notificaciones en Ajustes: las verá antes."
+    : c.email ? "Solo recibe los avisos por email. Para recibir notificaciones en el móvil necesita crear una cuenta."
+    : "Ahora mismo no podemos avisarle. Revisa su email.";
+}
+
+// «Llamar» y «WhatsApp» para un contacto que no ha respondido. null si no guardaste su teléfono.
+function botonesContactar(personaId, mensaje) {
+  const p = personas.find(x => x.id === personaId);
+  const numero = p && telefonoParaWhatsApp(p.telefono);
+  if (!numero) return null;
+  const fila = crear("div", "contactar");
+  const llamar = crear("a", "boton boton--pequeno boton--secundario i i-telefono", "Llamar");
+  llamar.href = "tel:+" + numero;
+  llamar.setAttribute("aria-label", "Llamar a " + p.nombre);
+  const whatsapp = crear("a", "boton boton--pequeno boton--secundario i i-whatsapp", "WhatsApp");
+  whatsapp.href = "https://wa.me/" + numero + "?text=" + encodeURIComponent("Hola, " + p.nombre + ". " + mensaje);
+  whatsapp.target = "_blank";
+  whatsapp.rel = "noopener";
+  whatsapp.setAttribute("aria-label", "Escribir por WhatsApp a " + p.nombre);
+  fila.append(llamar, whatsapp);
+  return fila;
+}
 
 function pintarPersonas() {
   const lista = document.getElementById("lista-personas");
@@ -138,6 +182,12 @@ function pintarPersonas() {
       : crear("span", "estado", "Invitación pendiente");
     cabecera.append(texto, estado);
     tarjeta.append(cabecera);
+    if (p.estado === "aceptada") {
+      const canales = crear("p", "persona__canales");
+      canales.dataset.canales = p.id;
+      ponerCanales(canales, p);
+      tarjeta.append(canales);
+    }
 
     // Qué mascotas cuida: se marca y desmarca al momento
     if (mascotas.length) {

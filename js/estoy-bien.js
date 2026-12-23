@@ -23,7 +23,7 @@ async function cargarAlertaActiva(id = avisoEnSeguimiento) {
   const revision = ++revisionAlerta;
   let respuesta;
   try { let consulta = bd.from("avisos")
-    .select("id, creado_en, resuelto_en, resuelto_por, cadena_agotada_en, ronda_cadena, es_prueba, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en, sin_entrega_en, ronda,mascotas_renunciadas, repregunta)")
+    .select("id, creado_en, resuelto_en, resuelto_por, cadena_agotada_en, ronda_cadena, es_prueba, avisos_cadena(persona_id, nombre, paso, respuesta, avisado_en, respondido_en, sin_entrega_en, ronda,mascotas_renunciadas, repregunta)")
     .eq("propietario_id", usuarioId).eq("tipo", "accidente").is("terminado_en", null);
     if (id) consulta = consulta.eq("id", id);
     respuesta = await consulta.order("creado_en", { ascending: false }).limit(30); }
@@ -164,10 +164,17 @@ function pintarAlertaActiva() {
     li.textContent = "No hay pasos de contacto registrados para este aviso.";
     lista.append(li);
   }
+  // Una persona puede salir dos veces (segunda pregunta): los botones, solo en su última línea
+  const ultimo = new Map(pasos.filter(p => p.ronda === alertaActiva.ronda_cadena).map(p => [p.persona_id, p]));
+  const hacenFalta = !(resumen ? !resumen.total || resumen.completa : alertaActiva.resuelto_en);
   pasos.forEach((p) => {
     const li = document.createElement("li");
     li.textContent = lineaDeContacto(p, encargado, prueba);
     li.classList.toggle("alerta-activa__encargado", p.respuesta === "me_encargo");
+    const botones = hacenFalta && !p.respuesta && ultimo.get(p.persona_id) === p && botonesContactar(p.persona_id, prueba   // js/confianza.js
+      ? "Estoy probando mi plan de emergencia en AlertaPatas y falta tu respuesta. ¿Te ha llegado el aviso? Es solo una prueba."
+      : "Te hemos enviado un aviso urgente de AlertaPatas. ¿Puedes abrirlo y decir si puedes encargarte de mis mascotas?");
+    if (botones) li.append(botones);
     lista.append(li);
   });
 }
