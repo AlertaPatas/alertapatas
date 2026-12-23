@@ -126,6 +126,7 @@ async function pintarFotos() {
       }, { once: true });
       img.src = enlaces[f.ruta];
       img.alt = "Foto de " + ficha.nombre;
+      ampliable(img, ficha.nombre);   // js/visor-fotos.js
       img.hidden = false;
       document.getElementById("emoji-especie").hidden = true;
       return;
@@ -138,7 +139,7 @@ async function pintarFotos() {
     img.alt = f.descripcion || "Foto de " + ficha.nombre;
     const pie = document.createElement("figcaption");
     pie.textContent = pieDeFoto(f);
-    figura.append(img, pie);
+    figura.append(ampliable(img, pie.textContent), pie);
     document.getElementById("otras-fotos").append(figura);
   });
 }

@@ -160,7 +160,7 @@ function actualizarPlan() {
   document.getElementById("bloque-kit").hidden = !kitListo || (!mascotas.length && !tieneProductos);
   document.getElementById("kit-detalles").classList.toggle("kit-solo-productos", !mascotas.length);
   document.getElementById("kit-vacio").hidden = kitListo && !!mascotas.length;
-  document.getElementById("kit-vacio-texto").textContent = kitListo ? (tieneProductos ? "Puedes gestionar tus productos. Añade una mascota para preparar su protección." : "Añade primero a tu mascota para preparar tus identificadores.") : "No hemos podido cargar tu kit. Vuelve a intentarlo.";
+  document.getElementById("kit-vacio-texto").textContent = kitListo ? (tieneProductos ? "Puedes gestionar tus productos. Añade una mascota para preparar su protección." : "Añade primero a tu mascota para preparar su placa, tu tarjeta y el cartel.") : "No hemos podido cargar tus placas. Vuelve a intentarlo.";
   document.getElementById("kit-vacio-boton").hidden = false;
   document.getElementById("kit-vacio-boton").textContent = kitListo ? "Añadir mascota" : "Reintentar";
   document.getElementById("resumen-cuidadores").textContent = resumenContactos(personas, planDatos.contactos);
@@ -192,7 +192,7 @@ function actualizarPlan() {
   const avisoCobertura = document.getElementById("plan-cobertura-parcial");
   avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
   ponerTextoPlan("estado-plan-sub", planListo
-    ? "Prueba tu plan para comprobar que tus contactos reciben el aviso y saben qué hacer."
+    ? "Tienes hecho lo esencial."
     : "Pasos esenciales completados: " + hechos + " de 3");
   progreso.value = hechos;
   boton.hidden = planListo || !!soloCuidador;

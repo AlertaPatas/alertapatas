@@ -237,7 +237,7 @@ function tarjetaDeAviso(a) {
   if (a.propietario_id===usuarioId) {
     const entregas=crear("div","");
     tarjeta.append(entregas);
-    insertarResumenEntregas(entregas,a.id);
+    insertarResumenEntregas(entregas,a.id,{soloProblemas:true});   // en Alertas, solo si algo ha fallado
   }
   const aportaciones = (a.aportaciones_emergencia_v2 || []).slice().sort((x,y)=>new Date(x.creado_en)-new Date(y.creado_en));
   if (aportaciones.length) {

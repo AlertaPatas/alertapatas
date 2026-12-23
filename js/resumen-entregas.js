@@ -1,66 +1,44 @@
-/* Resumen de solicitudes a proveedores, nunca prueba de recepción o ayuda. */
-function lineasResumenEntregas(datos) {
+/*
+  resumen-entregas.js: una sola frase sobre si los avisos han salido, y solo lo que sirve para algo.
+  «Salir» no prueba que se hayan leído: lo que confirma la ayuda es la respuesta de cada contacto.
+*/
+const ENTREGAS_PROBLEMA = "Algún email no ha podido salir. Comprueba que el email de tus contactos está bien escrito y, si es urgente, llámales por teléfono.";
+const ENTREGAS_RETRASO = "Algún aviso está tardando más de lo normal. Seguimos intentándolo: si es urgente, llama por teléfono a tus contactos.";
+const ENTREGAS_EN_CURSO = "Estamos enviando los avisos…";
+const ENTREGAS_BIEN = "Los avisos se han enviado correctamente.";
+
+// { texto, estado } o null si no hay nada que contar
+function fraseEntregas(datos) {
   if (!datos || !Array.isArray(datos.fases) || !Array.isArray(datos.canales)) return null;
-  const lineas = [];
-  const n = (cantidad,uno,varios) => cantidad+" "+(cantidad===1?uno:varios);
-  const fases = {inicio:"Aviso inicial",seguimiento:"Seguimiento",cierre:"Aviso de cierre"};
-  const etiquetas = {email:"Email",push:"Notificaciones al móvil"};
-  for (const [clave,titulo] of Object.entries(fases)) {
-    const fase = datos.fases.find(f=>f.fase===clave);
-    if (!fase) continue;
-    const partes = [];
-    if (fase.por_planificar) partes.push(n(fase.por_planificar,"aviso en preparación","avisos en preparación"));
-    if (fase.sin_planificar) partes.push(n(fase.sin_planificar,"aviso caducado sin enviar","avisos caducados sin enviar"));
-    if (fase.sin_entregas) partes.push(n(fase.sin_entregas,"aviso sin nadie a quien enviarlo","avisos sin nadie a quien enviarlos"));
-    for (const canal of datos.canales.filter(c=>c.fase===clave && etiquetas[c.canal])) {
-      const estados = [["aceptadas","enviado","enviados"],["pendientes","en camino","en camino"],["con_retraso","con retraso (seguimos intentándolo)","con retraso (seguimos intentándolo)"],
-        ["detenidas","caducado sin enviar","caducados sin enviar"],["fallidas","fallido","fallidos"],["omitidas","no necesario","no necesarios"]];
-      // «pendientes» incluye los que llevan retraso: se cuentan una sola vez
-      const cuenta = {...canal,pendientes:(canal.pendientes||0)-(canal.con_retraso||0)};
-      const detalle = estados.filter(([k])=>cuenta[k]>0).map(([k,uno,varios])=>n(cuenta[k],uno,varios));
-      if (detalle.length) partes.push(etiquetas[canal.canal]+": "+detalle.join(", "));
-    }
-    lineas.push(titulo+" · "+(partes.length?partes.join(". "):"Nada que enviar"));
-  }
-  return lineas.length?lineas:["No hay información de envío registrada para este aviso."];
+  const suma = (lista, campo) => lista.reduce((n, x) => n + (x[campo] || 0), 0);
+  const emails = datos.canales.filter((c) => c.canal === "email");
+  if (suma(emails, "fallidas") || suma(datos.canales, "detenidas") || suma(datos.fases, "sin_planificar")) return { texto: ENTREGAS_PROBLEMA, estado: "problema" };
+  if (suma(datos.canales, "con_retraso")) return { texto: ENTREGAS_RETRASO, estado: "problema" };
+  if (suma(datos.canales, "pendientes") || suma(datos.fases, "por_planificar")) return { texto: ENTREGAS_EN_CURSO, estado: "en_curso" };
+  return suma(datos.canales, "aceptadas") ? { texto: ENTREGAS_BIEN, estado: "bien" } : null;
 }
-function insertarResumenEntregas(contenedor,id) {
-  if (!contenedor || !id || contenedor.dataset.avisoResumen===id) return;
-  contenedor.dataset.avisoResumen=id;
-  const cuenta=usuarioId;
-  const detalles=document.createElement("details");
-  detalles.className="resumen-entregas";
-  const titulo=document.createElement("summary");
-  titulo.textContent="Estado de los envíos";
-  const estado=document.createElement("p");
-  estado.setAttribute("role","status");
-  const lista=document.createElement("ul");
-  const nota=document.createElement("p");
-  nota.textContent="«Enviado» significa que el aviso ha salido, no que lo hayan leído. Lo que confirma la ayuda es la respuesta de tus contactos.";
-  const boton=document.createElement("button");
-  boton.type="button";
-  boton.className="boton boton--secundario boton--pequeno";
-  boton.textContent="Actualizar estado";
-  async function consultar() {
-    if (boton.disabled || usuarioId!==cuenta) return;
-    boton.disabled=true;
-    lista.replaceChildren();
-    estado.textContent="Consultando envíos…";
-    try {
-      const r=await bd.rpc("resumen_entregas_aviso_v2",{p_aviso:id});
-      if (usuarioId!==cuenta || contenedor.dataset.avisoResumen!==id || !detalles.isConnected) return;
-      const lineas=!r.error && lineasResumenEntregas(r.data);
-      if (!lineas) throw Error();
-      for (const texto of lineas) {
-        const li=document.createElement("li");li.textContent=texto;lista.append(li);
-      }
-      estado.textContent="Estado consultado: "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-    } catch {
-      estado.textContent="No hemos podido comprobar los envíos. Vuelve a intentarlo.";
-    } finally { boton.disabled=false; }
-  }
-  detalles.addEventListener("toggle",()=>{if(detalles.open) consultar();});
-  boton.addEventListener("click",consultar);
-  detalles.append(titulo,estado,lista,nota,boton);
-  contenedor.replaceChildren(detalles);
+
+// Se llama cada vez que se repinta la alerta: vuelve a consultar como mucho cada 15 segundos.
+async function insertarResumenEntregas(contenedor, id, { soloProblemas = false } = {}) {
+  if (!contenedor || !id) return;
+  if (contenedor.dataset.avisoResumen !== id) { contenedor.replaceChildren(); contenedor.dataset.consultado = "0"; }
+  contenedor.dataset.avisoResumen = id;
+  if (Date.now() - Number(contenedor.dataset.consultado) < 15000) return;
+  contenedor.dataset.consultado = String(Date.now());
+  const cuenta = usuarioId;
+  let frase;
+  try {
+    const r = await bd.rpc("resumen_entregas_aviso_v2", { p_aviso: id });
+    if (r.error) return;   // sin conexión: se queda lo último que sabíamos
+    frase = fraseEntregas(r.data);
+  } catch { return; }
+  if (usuarioId !== cuenta || contenedor.dataset.avisoResumen !== id) return;
+  if (!frase || (soloProblemas && frase.estado !== "problema")) return contenedor.replaceChildren();
+  if (contenedor.firstChild?.textContent === frase.texto) return;
+  const p = document.createElement("p");
+  p.className = "resumen-entregas";
+  p.dataset.estado = frase.estado;
+  p.setAttribute("role", "status");
+  p.textContent = frase.texto;
+  contenedor.replaceChildren(p);
 }

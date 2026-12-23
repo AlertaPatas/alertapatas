@@ -382,7 +382,7 @@ async function pintarMascotas() {
       const img = document.createElement("img");
       img.src = portada;
       img.alt = "Foto de " + m.nombre;
-      icono.append(img);
+      icono.append(ampliable(img, m.nombre));   // js/visor-fotos.js
     } else {
       icono.textContent = emojiDeEspecie(m.especie);
     }
@@ -997,21 +997,22 @@ function confirmarBorrarFoto(foto, texto) {
   });
 }
 
-// La imagen, dentro de un botón: al tocarla se elige otra foto que la sustituye.
-// Con ratón, «Cambiar foto» aparece al pasar por encima; en el móvil se ve siempre.
-function crearImagenCambiable(foto, alt) {
-  const boton = document.createElement("button");
-  boton.type = "button";
-  boton.className = "foto__cambiar";
-  boton.title = "Toca para cambiar esta foto por otra";
-  boton.setAttribute("aria-label", "Cambiar esta foto por otra");
+// La imagen: al tocarla se ve ampliada (js/visor-fotos.js). Para sustituirla está «Cambiar foto».
+function crearImagenAmpliable(foto, alt) {
+  const caja = document.createElement("div");
+  caja.className = "foto__imagen";
   const img = document.createElement("img");
   img.src = foto.vista || "";
   img.alt = alt;
-  const etiqueta = document.createElement("span");
-  etiqueta.className = "foto__cambiar-texto";
-  etiqueta.textContent = "Cambiar foto";
-  boton.append(img, etiqueta);
+  caja.append(ampliable(img, alt));
+  return caja;
+}
+function crearBotonCambiar(foto) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "enlace";
+  boton.textContent = "Cambiar foto";
+  boton.setAttribute("aria-label", "Cambiar esta foto por otra");
   boton.addEventListener("click", () => {
     fotoACambiar = foto;
     entradaCambiar.click();
@@ -1047,8 +1048,8 @@ function pintarFotos({ animar = false } = {}) {
     quien.title = "La foto de perfil la ve todo el mundo: sirve para reconocer a tu mascota.";
     const pie = document.createElement("div");
     pie.className = "foto__pie";
-    pie.append(quien, crearBotonBorrar(perfil));
-    caja.append(crearImagenCambiable(perfil, "Foto de perfil"), pie);
+    pie.append(quien, crearBotonCambiar(perfil), crearBotonBorrar(perfil));
+    caja.append(crearImagenAmpliable(perfil, "Foto de perfil"), pie);
     huecoPerfil.append(caja);
   }
   document.getElementById("boton-anadir-perfil").hidden = !!perfil || !caben;
@@ -1071,9 +1072,9 @@ function pintarFotos({ animar = false } = {}) {
 
     const pie = document.createElement("div");
     pie.className = "foto__pie";
-    pie.append(crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }), crearBotonBorrar(foto));
+    pie.append(crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }), crearBotonCambiar(foto), crearBotonBorrar(foto));
 
-    caja.append(crearImagenCambiable(foto, foto.descripcion || "Imagen " + (i + 1)));
+    caja.append(crearImagenAmpliable(foto, foto.descripcion || "Imagen " + (i + 1)));
     // Solo una foto de la mascota puede ser la de perfil
     if (foto.tipo === "mascota") {
       const estrella = document.createElement("button");
@@ -1524,7 +1525,7 @@ async function recuperarRutaCuenta(evento) {
         else await abrirFicha(mascota || null);
       } catch {
         if (rutaCuenta !== destino) return;
-        mostrarAviso(aviso,"No hemos podido abrir esta ficha. Inténtalo desde Tu plan.","error");
+        mostrarAviso(aviso,"No hemos podido abrir esta ficha. Inténtalo desde Inicio.","error");
         rutaCuenta = {...destino,ficha:null};
         history.replaceState({apCuenta:rutaCuenta},"",direccionCuenta(rutaCuenta.pestana));
       }

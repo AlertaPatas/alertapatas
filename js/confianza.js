@@ -351,7 +351,7 @@ async function cargarCuidadas() {
       const img = document.createElement("img");
       img.src = foto;
       img.alt = "Foto de " + m.nombre;
-      icono.append(img);
+      icono.append(ampliable(img, m.nombre));   // js/visor-fotos.js
     } else {
       icono.textContent = emojiDeEspecie(m.especie);
     }
@@ -506,7 +506,7 @@ formContactoFicha.addEventListener("submit", async (e) => {
     document.getElementById("contacto-ficha-listo-titulo").textContent="Contacto guardado";
     document.getElementById("contacto-ficha-listo-nota").textContent=mascotaId
       ? "Ya puedes enviarle la invitación."
-      : "Guarda primero la ficha de tu mascota. Después podrás enviarle la invitación desde Tu plan.";
+      : "Guarda primero la ficha de tu mascota. Después podrás enviarle la invitación desde Inicio.";
     const invitar=document.getElementById("contacto-ficha-invitar");
     invitar.replaceChildren(...(mascotaId?botonesInvitar(nueva):[]));
     document.getElementById("contacto-ficha-datos").hidden=true;
@@ -623,7 +623,7 @@ async function verFicha(m) {
     const img = crear("img");
     img.src = enlaces[f.ruta];
     img.alt = esPerfil ? "Foto de " + m.nombre : f.descripcion || "Foto de " + m.nombre;
-    caja.append(img, crear("figcaption", "", esPerfil ? "Foto de perfil" : pieDeFoto(f)));
+    caja.append(ampliable(img, esPerfil ? m.nombre : pieDeFoto(f)), crear("figcaption", "", esPerfil ? "Foto de perfil" : pieDeFoto(f)));
     fotos.append(caja);
   });
 

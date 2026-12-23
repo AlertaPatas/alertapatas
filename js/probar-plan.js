@@ -56,8 +56,9 @@ function pintarProbarPlan() {
   cobertura.hidden = true;
   const entregas=document.getElementById("probar-plan-entregas");
   entregas.hidden=true;
-  boton.disabled = false;
+  boton.hidden = !document.getElementById("probar-plan-confirmar").hidden;
   boton.className = "boton boton--secundario";
+  document.getElementById("probar-plan-titulo").textContent = "Prueba tu plan";
 
   if (!ultimaPrueba) {
     estado.textContent = "Comprueba que tus contactos reciben el aviso y saben qué hacer. Te recomendamos probarlo cada 6 meses.";
@@ -65,7 +66,7 @@ function pintarProbarPlan() {
   }
   if (!ultimaPrueba.terminado_en) {
     estado.textContent = "Tienes una prueba en marcha: la ves arriba del todo.";
-    boton.disabled = true;
+    boton.hidden = true;
     return;
   }
   entregas.hidden=false;
@@ -80,7 +81,7 @@ function pintarProbarPlan() {
     lista.append(li);
   });
   lista.hidden = !pasos.length;
-  const callados = pasos.filter((p) => !p.respuesta).map((p) => p.nombre);
+  const callados = [...new Set(pasos.filter((p) => !p.respuesta).map((p) => p.nombre))];
   const alguienSeEncarga = pasos.some((p) => p.respuesta === "me_encargo");
   const resumenCobertura = resumirCoberturaAviso(ultimaPrueba.cobertura);
   if (resumenCobertura) {
@@ -90,13 +91,14 @@ function pintarProbarPlan() {
   }
   if (resumenCobertura ? !resumenCobertura.completa : callados.length || !alguienSeEncarga) {
     consejo.hidden = false;
-    consejo.textContent = resumenCobertura ? (resumenCobertura.total === 0 ? "Cuando tengas mascotas registradas, podrás volver a probar tu plan." : "Revisa las mascotas sin ayuda en tu simulacro.") : callados.length
-      ? "No hay respuesta registrada. Consulta el estado de los envíos."
+    consejo.textContent = resumenCobertura ? (resumenCobertura.total === 0 ? "Cuando tengas mascotas registradas, podrás volver a probar tu plan." : "Habla con tus contactos o añade a alguien más para las mascotas sin ayuda.") : callados.length
+      ? "No hay respuesta de " + listaConY(callados) + ". Habla con esa persona y comprueba que su email es correcto."
       : "Nadie dijo que se encargaría. Habla con tus contactos o añade a alguien más.";
   }
   if (dias < DIAS_ENTRE_PRUEBAS) {
     const proxima = new Date(new Date(ultimaPrueba.creado_en).getTime() + DIAS_ENTRE_PRUEBAS * 86400000);
-    boton.disabled = true;
+    boton.hidden = true;   // sin botón apagado ni invitación a probar: solo la fecha
+    document.getElementById("probar-plan-titulo").textContent = "Resultado de tu prueba";
     estado.textContent += " Podrás repetirla el " + proxima.toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + ".";
   } else if (dias >= DIAS_RECORDAR_PRUEBA) {
     estado.textContent += " Toca volver a probarlo.";
@@ -120,7 +122,7 @@ document.getElementById("probar-plan-empezar").addEventListener("click", async (
   document.getElementById("probar-plan-confirmar").hidden = true;
   document.getElementById("probar-plan-boton").hidden = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "Simulacro registrado. Puedes consultar el estado de los envíos.");
+  mostrarAviso(aviso, "Prueba en marcha. Aquí verás lo que responde cada contacto.");
   await Promise.all([cargarAlertaActiva(), cargarPruebas()]);   // js/estoy-bien.js
   document.getElementById("alerta-activa").scrollIntoView({ behavior: "smooth", block: "start" });
 });

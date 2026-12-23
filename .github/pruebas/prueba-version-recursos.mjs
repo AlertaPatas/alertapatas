@@ -17,7 +17,7 @@ for(const sitio of ['v2.alertapatas.es','redesign-v2.alertapatas.pages.dev','abc
 }
 assert.doesNotMatch(leer('_headers'),/^\/\*\n\s+X-Robots-Tag: noindex/m);
 assert.doesNotMatch(leer('robots.txt'),/^Disallow: \/$/m);
-const propios=new Set(['admin.js','alerta.js','activar.js','app.js','asistente.js','avisos.js','comunidad.js','conexion.js','config.js','confianza.js','encargos.js','estoy-bien.js','idioma.js','mi-cuenta.js','movil.js','pdf-plan.js','pdfs.js','perdida.js','placa.js','plan.js','probar-plan.js','propietarios.js','publica.js','resumen-entregas.js','tarjeta.js','vista-cartel.js']);
+const propios=new Set(['admin.js','alerta.js','activar.js','app.js','asistente.js','avisos.js','comunidad.js','conexion.js','config.js','confianza.js','encargos.js','estoy-bien.js','idioma.js','mi-cuenta.js','movil.js','pdf-plan.js','pdfs.js','perdida.js','placa.js','plan.js','probar-plan.js','propietarios.js','publica.js','resumen-entregas.js','tarjeta.js','visor-fotos.js','vista-cartel.js']);
 for(const archivo of readdirSync(raiz).filter(x=>x.endsWith('.html'))){
   const html=leer(archivo);
   for(const [,ruta] of html.matchAll(/(?:src|href)="([^"]+)"/g)){

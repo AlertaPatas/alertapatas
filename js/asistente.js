@@ -124,7 +124,7 @@ protegerPaso(formPaso1, async () => {
   if (Object.keys(cambios).length || intentoMascotaAsistente) {
     const {data,error}=await bd.rpc("guardar_cambios_mascota_v2",{p_id:mascotaAsistente.id,p_base:base,p_cambios:cambios});
     if (error || !data) throw error || Error();
-    if (!data.ok) return mostrarAviso(aviso,"La ficha ha cambiado en otro dispositivo. Sal del asistente y revisa la ficha guardada en Tu plan.","error");
+    if (!data.ok) return mostrarAviso(aviso,"La ficha ha cambiado en otro dispositivo. Sal del asistente y revisa la ficha guardada en Inicio.","error");
     mascotaAsistente={id:mascotaAsistente.id,nombre:data.ficha.nombre,especie:data.ficha.especie};
     formPaso1.nombre.value=mascotaAsistente.nombre;
     formPaso1.especie.value=mascotaAsistente.especie;
