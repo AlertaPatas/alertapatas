@@ -78,7 +78,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
       ? "Se ha activado el modo búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
       : dueno + " está buscando a " + nombre + ". Te avisamos porque eres su contacto de confianza: si ves a " + nombre + " o sabes algo, avisa a su familia.";
   } else if (aviso.tipo === "en_casa") {
-    asunto = "🏠 " + nombre + " ya está en casa";
+    asunto = nombre + " ya está en casa";
     titulo = "¡" + nombre + " ya está en casa!";
     intro = paraPropietario
       ? "Se ha desactivado el modo búsqueda de " + nombre + " porque ya ha vuelto a casa. Sus contactos de confianza ya lo saben."
@@ -99,8 +99,8 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
       : "Alguien ha escaneado el cartel de emergencia de la casa de " + dueno + " para avisar de que puede haber una emergencia en su casa. Sus mascotas pueden necesitar ayuda.";
   } else {
     asunto = paraPropietario
-      ? "🐾 ¡Alguien ha encontrado a " + nombre + "!"
-      : "🐾 Han encontrado a " + nombre + ", la mascota de " + dueno;
+      ? "¡Alguien ha encontrado a " + nombre + "!"
+      : "Han encontrado a " + nombre + ", la mascota de " + dueno;
     titulo = "¡Alguien ha encontrado a " + nombre + "!";
     intro = paraPropietario
       ? "Una persona ha encontrado a " + nombre + " y te ha dejado este aviso."
@@ -108,19 +108,19 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
   }
 
   const filas: string[] = [];
-  if (aviso.mensaje) filas.push(fila("💬", "Mensaje", limpio(aviso.mensaje).replace(/\n/g, "<br>")));
-  if (aviso.lugar) filas.push(fila("📍", "Dónde", limpio(aviso.lugar)));
+  if (aviso.mensaje) filas.push(fila("mensaje", "Mensaje", limpio(aviso.mensaje).replace(/\n/g, "<br>")));
+  if (aviso.lugar) filas.push(fila("ubicacion", "Dónde", limpio(aviso.lugar)));
   if (aviso.telefono) {
     const tel = aviso.telefono.replace(/[^\d+]/g, "");
-    filas.push(fila("📞", "Teléfono de contacto", enlace("tel:" + tel, limpio(aviso.telefono))));
+    filas.push(fila("telefono", "Teléfono de contacto", enlace("tel:" + tel, limpio(aviso.telefono))));
     const wa = numeroWhatsApp(aviso.telefono);
-    if (wa) filas.push(fila("💬", "WhatsApp", enlace("https://wa.me/" + wa, "Escribir por WhatsApp ↗")));
+    if (wa) filas.push(fila("whatsapp", "WhatsApp", enlace("https://wa.me/" + wa, "Escribir por WhatsApp ↗")));
   }
   if (aviso.latitud != null && aviso.longitud != null) {
     const mapa = "https://www.google.com/maps/search/?api=1&query=" + aviso.latitud + "," + aviso.longitud;
-    filas.push(fila("🗺️", "Ubicación", enlace(mapa, "Ver en el mapa ↗")));
+    filas.push(fila("mapa", "Ubicación", enlace(mapa, "Ver en el mapa ↗")));
   }
-  filas.push(fila("🕒", "Cuándo", hora(aviso.creado_en)));
+  filas.push(fila("reloj", "Cuándo", hora(aviso.creado_en)));
 
   const urgente = aviso.tipo === "accidente" || aviso.tipo === "casa";
   const perdida = aviso.tipo === "perdida";
@@ -130,8 +130,8 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     : emergenciaPropia ? WEB + "/mi-cuenta.html#alerta-activa" : WEB + "/mi-cuenta.html#bloque-avisos";
   const html = emailHtml({
     preencabezado: intro,
-    pegatina: urgente ? "🚨 Alerta urgente" : perdida ? "🚨 Modo búsqueda"
-      : aviso.tipo === "busqueda_quitada" ? "Modo búsqueda desactivado" : "🐾 ¡Buenas noticias!",
+    pegatina: urgente ? "Alerta urgente" : perdida ? "Modo búsqueda"
+      : aviso.tipo === "busqueda_quitada" ? "Modo búsqueda desactivado" : "Buenas noticias",
     colorPegatina: urgente || perdida ? COLOR.alerta : finBusqueda && aviso.tipo !== "en_casa" ? COLOR.gris : COLOR.verde,
     titulo,
     intro,

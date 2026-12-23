@@ -17,7 +17,7 @@ for(const sitio of ['v2.alertapatas.es','redesign-v2.alertapatas.pages.dev','abc
 }
 assert.doesNotMatch(leer('_headers'),/^\/\*\n\s+X-Robots-Tag: noindex/m);
 assert.doesNotMatch(leer('robots.txt'),/^Disallow: \/$/m);
-const propios=new Set(['admin.js','alerta.js','activar.js','app.js','asistente.js','avisos.js','comunidad.js','conexion.js','config.js','confianza.js','estoy-bien.js','idioma.js','mi-cuenta.js','movil.js','pdf-plan.js','pdfs.js','perdida.js','placa.js','plan.js','probar-plan.js','propietarios.js','publica.js','resumen-entregas.js','tarjeta.js','vista-cartel.js']);
+const propios=new Set(['admin.js','alerta.js','activar.js','app.js','asistente.js','avisos.js','comunidad.js','conexion.js','config.js','confianza.js','encargos.js','estoy-bien.js','idioma.js','mi-cuenta.js','movil.js','pdf-plan.js','pdfs.js','perdida.js','placa.js','plan.js','probar-plan.js','propietarios.js','publica.js','resumen-entregas.js','tarjeta.js','vista-cartel.js']);
 for(const archivo of readdirSync(raiz).filter(x=>x.endsWith('.html'))){
   const html=leer(archivo);
   for(const [,ruta] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
@@ -25,6 +25,6 @@ for(const archivo of readdirSync(raiz).filter(x=>x.endsWith('.html'))){
     if(!['estilos.css','/estilos.css'].includes(path)&&!(/^\/?js\//.test(path)&&propios.has(path.split('/').at(-1))))continue;
     assert.equal(query,'v='+version,archivo+': '+ruta);
   }
-  assert.doesNotMatch(html,/modoPruebas|Simulacro V2|En V2|entorno de pruebas/i);
+  assert.doesNotMatch(html,/modoPruebas|Simulacro V2|\bV2\b|entorno de pruebas/i);
 }
 console.log('Publicación: versión coherente, base de datos según la dirección y sin textos de pruebas.');

@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.5">
+  <link rel="stylesheet" href="estilos.css?v=2.6">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -95,6 +95,9 @@
         Lo primero: cómo está tu plan de emergencia y un solo botón con lo siguiente que hay que hacer
         (lo pinta js/plan.js). Debajo, quién cuida de tus mascotas y tus mascotas. -->
       <div class="apartado" id="apartado-plan">
+        <!-- Mascotas de otra persona que cuidas mientras dura su emergencia (js/encargos.js) -->
+        <div id="encargos" class="encargos" role="region" aria-label="Mascotas que cuidas ahora" hidden></div>
+
         <!-- Alerta activa de tu tarjeta de emergencia: cómo va el aviso en cadena y «Estoy bien» (js/estoy-bien.js) -->
         <section class="alerta-activa" id="alerta-activa" hidden>
           <p class="alerta-cabecera__etiqueta" id="alerta-activa-etiqueta">Alerta activa</p>
@@ -1109,25 +1112,26 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.5"></script>
-  <script src="js/conexion.js?v=2.5"></script>
+  <script src="/js/config.js?v=2.6"></script>
+  <script src="js/conexion.js?v=2.6"></script>
   <script src="js/especies.js"></script>
-  <script src="js/pdfs.js?v=2.5"></script>
-  <script src="js/resumen-entregas.js?v=2.5"></script>
-  <script src="js/avisos.js?v=2.5"></script>
-  <script src="js/confianza.js?v=2.5"></script>
-  <script src="js/comunidad.js?v=2.5"></script>
-  <script src="/js/idioma.js?v=2.5"></script>
-  <script src="/js/app.js?v=2.5"></script>
-  <script src="js/mi-cuenta.js?v=2.5"></script>
-  <script src="js/vista-cartel.js?v=2.5"></script>
-  <script src="js/plan.js?v=2.5"></script>
-  <script src="js/asistente.js?v=2.5"></script>
-  <script src="js/movil.js?v=2.5"></script>
-  <script src="js/pdf-plan.js?v=2.5"></script>
-  <script src="js/estoy-bien.js?v=2.5"></script>
-  <script src="js/probar-plan.js?v=2.5"></script>
-  <script src="js/propietarios.js?v=2.5"></script>
+  <script src="js/pdfs.js?v=2.6"></script>
+  <script src="js/resumen-entregas.js?v=2.6"></script>
+  <script src="js/avisos.js?v=2.6"></script>
+  <script src="js/confianza.js?v=2.6"></script>
+  <script src="js/comunidad.js?v=2.6"></script>
+  <script src="/js/idioma.js?v=2.6"></script>
+  <script src="/js/app.js?v=2.6"></script>
+  <script src="js/mi-cuenta.js?v=2.6"></script>
+  <script src="js/vista-cartel.js?v=2.6"></script>
+  <script src="js/plan.js?v=2.6"></script>
+  <script src="js/asistente.js?v=2.6"></script>
+  <script src="js/movil.js?v=2.6"></script>
+  <script src="js/pdf-plan.js?v=2.6"></script>
+  <script src="js/estoy-bien.js?v=2.6"></script>
+  <script src="js/encargos.js?v=2.6"></script>
+  <script src="js/probar-plan.js?v=2.6"></script>
+  <script src="js/propietarios.js?v=2.6"></script>
   <script src="js/invitar.js"></script>
 </body>
 </html>

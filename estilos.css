@@ -1238,6 +1238,19 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .alerta-activa .boton { background: #ffffff; color: #14213d; width: 100%; }
 .alerta-activa__nota { font-size: 0.85rem; opacity: 0.9; margin: 10px 0 0 !important; }
 
+/* ===== «Te estás encargando de…»: mascotas de otra persona mientras dura su emergencia (js/encargos.js) ===== */
+.encargos { display: grid; gap: 14px; margin: 12px 0 20px; }
+.encargos[hidden] { display: none; }
+.encargo { padding: 20px; border-radius: 18px; corner-shape: var(--curva-continua); background: var(--lila); color: var(--sobre-lila); text-align: left; }
+.encargo h2 { color: inherit; margin: 4px 0 6px; text-align: left; overflow-wrap: anywhere; }
+.encargo p { margin: 0 0 12px; }
+.encargo--prueba { background: var(--amarillo); color: var(--sobre-color); }
+.encargo--pendiente:not(.encargo--prueba) { background: var(--alerta); color: var(--sobre-alerta); }
+.encargo__acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.encargo__acciones .boton { flex: 1 1 200px; text-align: center; }
+.encargo--pendiente .boton, .encargo--prueba .boton { background: #ffffff; color: #14213d; }
+.encargo .encargo__dejar { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: inherit; }
+
 /* ===== Página para responder a una alerta (alerta.html, js/alerta.js) ===== */
 .alerta-cabecera { margin: 8px 0 20px; padding: 20px; border-radius: 18px; corner-shape: var(--curva-continua); background: var(--alerta); color: var(--sobre-alerta); }
 .alerta-cabecera h1 { color: inherit; margin: 4px 0 8px; }
@@ -1549,7 +1562,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 
 .banda-copia { background: #ffe4c7; color: #14213d; padding: 8px 12px; text-align: center; font-size: 0.75rem; font-weight: 600; }
 
-/* Contraste funcional V2: distinguir campos y estados sin depender del tema.
+/* Contraste funcional distinguir campos y estados sin depender del tema.
    El naranja de marca se conserva como relleno; el texto usa su propio token.
    Las superficies lila ya no heredan la tinta de los fondos amarillo/verde. */
 .formulario :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
@@ -1566,7 +1579,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .menu-quien__opcion::before { border-color: var(--borde-control); }
 .quien--busqueda, .necesario { border: 1px solid var(--borde-control); }
 
-/* V2.1: navegación y presentación progresiva. Todas las superficies usan la paleta semántica. */
+/* navegación y presentación progresiva. Todas las superficies usan la paleta semántica. */
 #panel > .contenedor { width: min(940px, 92%); }
 #apartado-plan > .bloque { margin-top: 24px; }
 #apartado-plan .estado-plan { margin-top: 12px; }
@@ -1654,7 +1667,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .mascotas-aceptar label { display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; }
 .mascotas-aceptar input { width:20px; height:20px; flex:none; }
 
-/* V2.2 · Sistema visual: superficies, navegación, jerarquía y accesibilidad.
+/* Sistema visual: superficies, navegación, jerarquía y accesibilidad.
    La identidad propia (naranja rescate y rojo de emergencia) no depende del tema. */
 @media screen {
   .cabecera { background: var(--superficie); }
@@ -1773,7 +1786,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* V2.2 · Pantallas de QR: prioridad a las acciones; sin navegación ni marketing que distraiga. */
+/* Pantallas de QR: prioridad a las acciones; sin navegación ni marketing que distraiga. */
 @media screen {
   .publica { padding: 18px 0 48px; }
   .publica > .contenedor { width: min(540px, calc(100% - 32px)); }
@@ -1828,7 +1841,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   .invitacion-publica .formulario { text-align: left; }
 }
 
-/* V2.2 · Identificador personal: emergencia y hallazgo nunca comparten la acción. */
+/* Identificador personal: emergencia y hallazgo nunca comparten la acción. */
 @media screen {
   .elegir-aviso { display: grid; gap: 12px; margin: 20px 0; }
   .opcion-aviso { display: grid; grid-template-columns: 44px minmax(0, 1fr) 12px;
@@ -1850,7 +1863,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 }
 
 
-/* Curvatura continua V2.2
+/* Curvatura continua
    corner-shape: squircle = superellipse(2), mejora progresiva del navegador.
    Los motores que aún no lo reconocen conservan los radios originales, el foco,
    las sombras y el área táctil. No usamos clip-path ni máscaras sobre controles.
@@ -1864,7 +1877,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   }
 }
 
-/* V2.3 · Jerarquía de urgencias, ficha sin navegación superpuesta y ajustes coherentes. */
+/* Jerarquía de urgencias, ficha sin navegación superpuesta y ajustes coherentes. */
 @media screen {
   #apartado-plan #bloque-busquedas-activas { margin: 12px 0 24px; }
   #titulo-busquedas-activas { text-align: left; font-size: clamp(1.2rem, 2.5vw, 1.45rem); color: var(--error-texto); }
@@ -1910,7 +1923,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   body:has(#boton-admin) #form-mascota .ficha-seccion { scroll-margin-top: 160px; }
 }
 
-/* V2.3 — Mi kit: primero lo utilizable, después los productos físicos. */
+/* Mi kit: primero lo utilizable, después los productos físicos. */
 #apartado-kit > #bloque-kit { padding: 0; border: 0; background: transparent; box-shadow: none; }
 #kit-detalles { gap: 16px; }
 #kit-detalles .kit-intro { margin: 0 0 2px; color: var(--gris); }
@@ -1937,7 +1950,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 #kit-detalles #kit-retirados .kit-mascota { margin-bottom: 8px; }
 #ventana-revocar-producto .boton { min-height: 48px; }
 
-/* V2.3 · QR retirado: estado inequívoco, sin acciones de vinculación o contacto. */
+/* QR retirado: estado inequívoco, sin acciones de vinculación o contacto. */
 .publica .producto-retirado, .publica #no-existe.producto-retirado {
   display: grid; justify-items: center; gap: 16px; padding: clamp(20px, 5vw, 36px);
   text-align: center; color: var(--texto); background: var(--superficie);
@@ -1968,7 +1981,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   margin-top: 6px; border-radius: 14px; corner-shape: var(--curva-continua);
 }
 
-/* V2.3 · Acceso: controles táctiles, lectura del estado y contraseña visible a petición. */
+/* Acceso: controles táctiles, lectura del estado y contraseña visible a petición. */
 .boton-ver-contrasena {
   justify-self: end; min-height: 44px; margin-top: -12px; padding: 8px 4px; background: transparent;
   border: 0; color: var(--texto-accion); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
@@ -1991,7 +2004,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 
 #estado-perfil:empty { display: none; }
 
-/* V2.3: invitaciones separadas de las acciones de administración. */
+/* invitaciones separadas de las acciones de administración. */
 .persona__invitacion:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
 .persona__invitacion .boton { min-height: 44px; font-size: .9rem; }
 .persona__invitacion:not([hidden]) + .persona__acciones { border-top: 1px solid var(--borde); padding-top: 12px; }

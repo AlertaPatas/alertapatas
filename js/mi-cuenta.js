@@ -193,6 +193,7 @@ async function empezar() {
   if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
   elegirPestana(pestanaDeLaDireccion(), { subir: false, historial: "reemplazar" });
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
+  if (typeof vigilarEncargos === "function") vigilarEncargos();   // «Te estás encargando de…» (js/encargos.js)
   if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)
   if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)

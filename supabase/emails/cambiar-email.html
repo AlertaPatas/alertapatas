@@ -16,8 +16,8 @@
 <title>Confirma tu nuevo email en AlertaPatas</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* Estilo «Pegatina» de AlertaPatas. Los colores son los mismos que en estilos.css */
-  body { margin:0; padding:0; background:#fbf7f0; }
+  /* Los colores son los mismos que en estilos.css */
+  body { margin:0; padding:0; background:#f3f4f6; }
   .titulo { font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
   .texto { font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
   a.boton:hover { opacity:0.9; }
@@ -27,24 +27,24 @@
   }
   /* Modo oscuro (Apple Mail, iPhone, Outlook para Mac…). Mismos colores que la web en oscuro */
   @media (prefers-color-scheme: dark) {
-    body, .fondo { background:#000000 !important; }
-    .tarjeta { background:#1c1c1e !important; box-shadow:none !important; }
-    .fuerte, .h1 { color:#f5f5f7 !important; }
-    .suave { color:#a1a1aa !important; }
-    .enlace { color:#f5f5f7 !important; }
-    .caja { background:#2c2c2e !important; }
+    body, .fondo { background:#101725 !important; }
+    .tarjeta { background:#202c40 !important; border-color:#30425d !important; box-shadow:none !important; }
+    .fuerte, .h1 { color:#f2f4f8 !important; }
+    .suave { color:#b7c1d0 !important; }
+    .enlace { color:#f2f4f8 !important; }
+    .caja { background:#162133 !important; }
     .boton-celda { background:#ff9142 !important; }
-    a.boton { color:#000000 !important; }
+    a.boton { color:#0f1628 !important; }
   }
   /* Outlook.com en modo oscuro */
-  [data-ogsc] .fuerte, [data-ogsc] .h1 { color:#f5f5f7 !important; }
-  [data-ogsc] .suave { color:#a1a1aa !important; }
+  [data-ogsc] .fuerte, [data-ogsc] .h1 { color:#f2f4f8 !important; }
+  [data-ogsc] .suave { color:#b7c1d0 !important; }
 </style>
 </head>
-<body class="fondo" style="margin:0; padding:0; background:#fbf7f0;">
+<body class="fondo" style="margin:0; padding:0; background:#f3f4f6;">
   <!-- Texto que se ve en la bandeja de entrada, al lado del asunto -->
-  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">Confirma el cambio para seguir recibiendo las alertas de tus mascotas.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="fondo" style="background:#fbf7f0;">
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">Confirma tu dirección para recibir las alertas de tus mascotas.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="fondo" style="background:#f3f4f6;">
     <tr><td align="center" style="padding:28px 14px 36px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;">
 
@@ -53,15 +53,15 @@
           <a href="https://alertapatas.es" class="titulo fuerte" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:28px; font-weight:800; color:#14213d; text-decoration:none; letter-spacing:-0.5px;"><img src="https://alertapatas.es/img/logo-email.png" width="42" height="29" alt="" style="display:inline-block; width:42px; height:29px; border:0; vertical-align:-4px; margin-right:8px;">AlertaPatas</a>
         </td></tr>
 
-        <!-- Tarjeta blanca con borde negro y sombra dura (la «pegatina») -->
-        <tr><td class="tarjeta" style="background:#ffffff; border-radius:20px; box-shadow:0 1px 3px rgba(20,33,61,0.08), 0 10px 30px rgba(20,33,61,0.08); padding:34px 32px;">
+        <!-- Tarjeta blanca con borde fino y sombra suave -->
+        <tr><td class="tarjeta" style="background:#ffffff; border:1px solid #dce1e8; border-radius:20px; box-shadow:0 1px 2px rgba(20,33,61,0.045), 0 4px 16px rgba(20,33,61,0.045); padding:34px 32px;">
 
           <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-            <td class="pegatina texto" style="background:#34c38f; border-radius:999px; padding:5px 14px; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; font-weight:700; color:#14213d;">{{ if .Email }}✉️ Cambio de email{{ else }}✉️ Confirma tu email{{ end }}</td>
+            <td class="pegatina texto" style="background:#34c38f; border-radius:999px; padding:5px 14px; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; font-weight:700; color:#14213d;">{{ if .Email }}Cambio de email{{ else }}Confirma tu email{{ end }}</td>
           </tr></table>
 
           <h1 class="titulo h1 fuerte" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:29px; line-height:1.15; font-weight:800; color:#14213d; margin:18px 0 12px;">{{ if .Email }}Confirma tu nuevo email{{ else }}Confirma tu email para no perder la búsqueda{{ end }}</h1>
-          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:17px; line-height:1.55; color:#5b6178; margin:0 0 26px;">{{ if .Email }}Has pedido cambiar el email de tu cuenta de <strong class="fuerte" style="color:#14213d;">{{ .Email }}</strong> a <strong class="fuerte" style="color:#14213d;">{{ .NewEmail }}</strong>. Pulsa el botón para confirmarlo y seguir recibiendo las alertas de tus mascotas.{{ else }}La búsqueda de tu mascota ya está en marcha. Pulsa el botón para confirmar <strong class="fuerte" style="color:#14213d;">{{ .NewEmail }}</strong>: así podrás entrar desde cualquier móvil u ordenador y no perderás tu cuenta.{{ end }}</p>
+          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:17px; line-height:1.55; color:#5b6375; margin:0 0 26px;">{{ if .Email }}Has pedido cambiar el email de tu cuenta de <strong class="fuerte" style="color:#14213d;">{{ .Email }}</strong> a <strong class="fuerte" style="color:#14213d;">{{ .NewEmail }}</strong>. Pulsa el botón para confirmarlo y seguir recibiendo las alertas de tus mascotas.{{ else }}La búsqueda de tu mascota ya está en marcha. Pulsa el botón para confirmar <strong class="fuerte" style="color:#14213d;">{{ .NewEmail }}</strong>: así podrás entrar desde cualquier móvil u ordenador y no perderás tu cuenta.{{ end }}</p>
 
           <!-- Botón -->
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;"><tr>
@@ -70,15 +70,15 @@
             </td>
           </tr></table>
 
-          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:14px; line-height:1.5; color:#5b6178; margin:0 0 22px;">⏱️ El botón funciona durante 1 hora y solo una vez.</p>
+          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:14px; line-height:1.5; color:#5b6375; margin:0 0 22px;">El botón funciona durante 1 hora y solo una vez.</p>
 
-          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.5; color:#5b6178; margin:0; word-break:break-all;">¿El botón no funciona? Copia y pega esta dirección en tu navegador:<br><a href="{{ .ConfirmationURL }}" class="enlace" style="color:#14213d;">{{ .ConfirmationURL }}</a></p>
+          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.5; color:#5b6375; margin:0; word-break:break-all;">¿El botón no funciona? Copia y pega esta dirección en tu navegador:<br><a href="{{ .ConfirmationURL }}" class="enlace" style="color:#14213d;">{{ .ConfirmationURL }}</a></p>
         </td></tr>
 
         <!-- Pie -->
-        <tr><td class="texto suave" style="padding:26px 8px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.55; color:#5b6178; text-align:center;">
-          Si no has pedido este cambio, no pulses el botón. Por seguridad, entra en alertapatas.es y cambia tu contraseña.<br><br>
-          <strong class="fuerte" style="color:#14213d;">AlertaPatas</strong> · Tu mascota, protegida pase lo que pase<br>
+        <tr><td class="texto suave" style="padding:26px 8px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.55; color:#5b6375; text-align:center;">
+          {{ if .Email }}Si no has pedido este cambio, no pulses el botón. Por seguridad, entra en alertapatas.es y cambia tu contraseña.{{ else }}Si no has creado ninguna búsqueda en AlertaPatas, ignora este email.{{ end }}<br><br>
+          <strong class="fuerte" style="color:#14213d;">AlertaPatas</strong> · Si te pasa algo, tu mascota no se queda sola<br>
           <a href="https://alertapatas.es" class="enlace" style="color:#14213d; text-decoration:underline; font-weight:700;">alertapatas.es</a>
         </td></tr>
 

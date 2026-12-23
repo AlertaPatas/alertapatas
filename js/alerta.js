@@ -100,10 +100,10 @@ function pintarPrueba() {
   document.querySelector(".emergencia").hidden = true;
   document.getElementById("alerta-etiqueta").textContent = "Prueba · No ha pasado nada";
   document.getElementById("alerta-titulo").textContent = terminada ? "Prueba terminada"
-    : alerta.respuesta === "me_encargo" ? "Gracias, " + alerta.contacto
+    : alerta.respuesta === "me_encargo" ? (nombresAceptadas() ? "En esta prueba te encargas de " + nombresAceptadas() : "Gracias, " + alerta.contacto)
     : dueno + " está probando su plan de emergencia";
   document.getElementById("alerta-intro").textContent = terminada ? "El simulacro ha terminado. No hace falta que hagas nada."
-    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo aparecen las mascotas que has aceptado.")
+    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Así lo verías en una emergencia real, hasta que " + dueno + " termine la prueba. Si tienes cuenta, también aparece en «Tu plan».")
     : resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
     : "Esto es un simulacro. Responde como lo harías en una emergencia real.";
   const puedeResponder = !resuelta && !terminada && !alerta.respuesta && (!alerta.cobertura_individual || (alerta.mascotas || []).length > 0);
@@ -140,6 +140,11 @@ function pintarSinAccion(){
   document.getElementById("estado-alerta").hidden=true;
   document.getElementById("invitar-cuenta").hidden=true;
 }
+// «Luna y Toby»: las que has aceptado cuidar y a las que no has renunciado
+function nombresAceptadas() {
+  const n = (alerta.mascotas || []).filter(m => !alerta.cobertura_individual || m.aceptada === true).map(m => m.nombre);
+  return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " y " + n[n.length - 1];
+}
 function pintarEstado() {
   if(sinAccionPersonal(alerta))return pintarSinAccion();
   if (alerta.es_prueba) return pintarPrueba();
@@ -148,8 +153,9 @@ function pintarEstado() {
   // SQL 29: la dueña puede decir «Estoy bien» después de que alguien se encargue
   const porDueno = !!alerta.terminado_en || alerta.resuelto_por === "propietario";
   const yoMeEncargo = alerta.respuesta === "me_encargo";
+  const aceptadas = nombresAceptadas();
   document.getElementById("alerta-titulo").textContent = porDueno ? dueno + " está bien"
-    : yoMeEncargo ? "Gracias, " + alerta.contacto
+    : yoMeEncargo ? (aceptadas ? "Te estás encargando de " + aceptadas : "Gracias, " + alerta.contacto)
     : resuelta ? "Hay ayuda aceptada para las mascotas"
     : dueno + " necesita tu ayuda";
   document.getElementById("alerta-etiqueta").textContent = resuelta ? "Respuestas registradas" : yoMeEncargo ? "Respuesta registrada" : "Alerta urgente";
@@ -159,7 +165,7 @@ function pintarEstado() {
     : porDueno
     ? dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : yoMeEncargo
-    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo tienes las mascotas que has aceptado cuidar.")
+    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Es un cuidado temporal, hasta que " + dueno + " diga que está bien. Abajo tienes lo que hace falta saber. Puedes volver aquí desde el email o, si tienes cuenta, desde «Tu plan».")
     : resuelta
     ? "Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : "Alguien ha usado la tarjeta de emergencia de " + dueno + " para avisar de que le ha pasado algo. Te eligió para cuidar de sus mascotas.";
@@ -314,4 +320,6 @@ async function renunciarAyuda(){
 }
 document.getElementById("boton-renunciar-ayuda").addEventListener("click",renunciarAyuda);
 
-cargar();
+cargar().then(ok => {   // desde «Ya no puedo encargarme» de Mi cuenta (js/encargos.js)
+  if (ok && location.hash === "#renunciar-ayuda") document.getElementById("renunciar-ayuda").scrollIntoView({ block: "center" });
+});

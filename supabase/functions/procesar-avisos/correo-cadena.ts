@@ -21,17 +21,17 @@ function hora(fecha: string): string {
 
 function filasDelAviso(aviso: AvisoCadena): string[] {
   const filas: string[] = [];
-  if (aviso.mensaje) filas.push(fila("💬", "Qué ha pasado", limpio(aviso.mensaje).replace(/\n/g, "<br>")));
-  if (aviso.lugar) filas.push(fila("📍", "Dónde está", limpio(aviso.lugar)));
+  if (aviso.mensaje) filas.push(fila("mensaje", "Qué ha pasado", limpio(aviso.mensaje).replace(/\n/g, "<br>")));
+  if (aviso.lugar) filas.push(fila("ubicacion", "Dónde está", limpio(aviso.lugar)));
   if (aviso.telefono) {
     const tel = aviso.telefono.replace(/[^\d+]/g, "");
-    filas.push(fila("📞", "Teléfono de quien avisa", enlace("tel:" + tel, limpio(aviso.telefono))));
+    filas.push(fila("telefono", "Teléfono de quien avisa", enlace("tel:" + tel, limpio(aviso.telefono))));
   }
   if (aviso.latitud != null && aviso.longitud != null) {
     const mapa = "https://www.google.com/maps/search/?api=1&query=" + aviso.latitud + "," + aviso.longitud;
-    filas.push(fila("🗺️", "Ubicación", enlace(mapa, "Ver en el mapa ↗")));
+    filas.push(fila("mapa", "Ubicación", enlace(mapa, "Ver en el mapa ↗")));
   }
-  filas.push(fila("🕒", "Cuándo", hora(aviso.creado_en)));
+  filas.push(fila("reloj", "Cuándo", hora(aviso.creado_en)));
   return filas;
 }
 
@@ -49,7 +49,7 @@ export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string,
       "Te ha elegido para cuidar de sus mascotas. Dinos si puedes encargarte.";
   const html = emailHtml({
     preencabezado: intro,
-    pegatina: "🚨 Alerta urgente",
+    pegatina: "Alerta urgente",
     colorPegatina: COLOR.alerta,
     titulo,
     intro,
@@ -122,7 +122,7 @@ export function cierre(evento: "me_encargo" | "estoy_bien", avisoId: string, due
     return { asunto: asunto.slice(0, 200), html, texto: [titulo, "", intro].join("\n"), notificacion };
   }
   if (evento === "estoy_bien") {
-    asunto = "💚 " + dueno + " está bien";
+    asunto = dueno + " está bien";
     titulo = dueno + " está bien";
     intro = seEncargaba
       ? dueno + " nos ha confirmado que está bien y la emergencia ha terminado. Poneos de acuerdo para que sus mascotas vuelvan a casa. ¡Gracias por encargarte!"
@@ -139,7 +139,7 @@ export function cierre(evento: "me_encargo" | "estoy_bien", avisoId: string, due
   const url = WEB + "/mi-cuenta.html#bloque-avisos";
   const html = emailHtml({
     preencabezado: intro,
-    pegatina: "💚 Todo en orden",
+    pegatina: "Todo en orden",
     colorPegatina: COLOR.verde,
     titulo,
     intro,
@@ -166,7 +166,7 @@ export function informacionNueva(aviso: AvisoCadena, dueno: string, token: strin
   return {
     asunto: ("🚨 " + titulo).slice(0, 200),
     html: emailHtml({
-      preencabezado: intro, pegatina: "🚨 Alerta urgente", colorPegatina: COLOR.alerta, titulo, intro,
+      preencabezado: intro, pegatina: "Alerta urgente", colorPegatina: COLOR.alerta, titulo, intro,
       cuerpo: caja(filasDelAviso(aviso)), boton: { texto: boton, url },
       nota: "Si alguien está en peligro, llama al <strong class=\"fuerte\" style=\"color:#14213d;\">112</strong>.",
       pie: token ? "Recibes este email porque eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas."
