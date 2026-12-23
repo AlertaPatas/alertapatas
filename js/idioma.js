@@ -142,6 +142,35 @@
   // ---------- 2. Frases fijas ----------
   const TEXTOS = {
     // Envío real de avisos (SQL 67)
+    "Ahora mismo no se puede avisar de objetos encontrados. Inténtalo más tarde.": "Found items can't be reported right now. Please try again later.",
+    "Ej.: En la recepción de un comercio": "E.g. At a shop's front desk",
+    "Si crees que esta búsqueda es falsa o contiene información inapropiada, avísanos. Revisaremos tu denuncia.": "If you think this search is fake or contains inappropriate information, let us know. We'll review your report.",
+    "Búsqueda falsa": "Fake search",
+    "Enviar denuncia": "Send report",
+    "contactar con soporte": "contact support",
+    "¿Prefieres tener cuenta? Podrás consultar las fichas que te hayan compartido.": "Prefer to have an account? You'll be able to view the profiles shared with you.",
+    "Cuando quieras, crea tu cuenta gratis con este mismo email: podrás consultar las fichas que te hayan compartido.": "Whenever you like, create your free account with this same email: you'll be able to view the profiles shared with you.",
+    "No hemos podido cargar todas tus mascotas. Comprueba tu conexión e inténtalo de nuevo.": "We couldn't load all your pets. Check your connection and try again.",
+    "Te han elegido como contacto de confianza. Puedes ver toda su información. Si ya no puedes ayudar a alguna mascota en caso de emergencia, puedes renunciar a tus permisos. Avisaremos a quien te invitó.": "You've been chosen as a trusted contact. You can see all their information. If you can no longer help a pet in an emergency, you can give up your authorisations. We'll let the person who invited you know.",
+    "Añadir mascota": "Add pet",
+    "No hemos podido actualizar tus alertas. Comprueba tu conexión.": "We couldn't update your alerts. Check your connection.",
+    "Aviso de emergencia cerrado": "Emergency alert closed",
+    "Ver avisos anteriores": "See earlier alerts",
+    "No hemos podido cargar tus ajustes de la Comunidad. Reintenta para consultar tus zonas.": "We couldn't load your Community settings. Try again to see your areas.",
+    "Pulsa «Copiar» y, en tu correo (Gmail, Outlook…), abre Contactos, crea uno nuevo y pega la dirección. Esto puede ayudar a que las alertas no terminen en spam. Y si alguna vez encuentras un email nuestro en spam, márcalo como «No es spam».": "Press “Copy” and, in your email app (Gmail, Outlook…), open Contacts, create a new one and paste the address. This can help keep alerts out of spam. And if you ever find one of our emails in spam, mark it as “Not spam”.",
+    "Elige a alguien de confianza. Tendrá que aceptar tu invitación. Puedes añadir más personas después.": "Choose someone you trust. They'll need to accept your invitation. You can add more people later.",
+    "Si te pasa algo, quien te ayude puede escanearla y avisaremos a tus contactos de confianza. Imprímela, recórtala y guárdala en la cartera. El PDF trae también dos llaveros.": "If something happens to you, whoever helps you can scan it and we'll alert your trusted contacts. Print it, cut it out and keep it in your wallet. The PDF also includes two keyrings.",
+    "Si la compartes con alguien (tu pareja, tu familia…), invita a esa persona: podrá ver y editar su ficha y elegir sus propios contactos de confianza. Solo quien tiene la titularidad puede invitar o retirar accesos y eliminar la ficha.": "If you share your pet with someone (your partner, your family…), invite them: they'll be able to view and edit the profile and choose their own trusted contacts. Only the main owner can invite people, remove access and delete the profile.",
+    ". Cambia en cuanto tocas algo de la ficha. En modo búsqueda se añaden el aviso, tu mensaje, la zona aproximada y lo marcado": ". It updates as soon as you change anything in the profile. Search mode adds the alert, your message, the approximate area and anything marked",
+    "La ficha ha cambiado": "The profile has changed",
+    "Guardar mis cambios": "Save my changes",
+    "Conservar los datos guardados": "Keep the saved details",
+    "pulsa «Guardar fondo de pantalla». Después, en Fotos, ábrela, toca Compartir y «Usar como fondo de pantalla».": "press “Save wallpaper”. Then open it in Photos, tap Share and “Use as Wallpaper”.",
+    "Ej.: Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!": "E.g. Easily frightened: please don't run after them. Thank you!",
+    "Ej.: Se ha visto por el polideportivo. Se asusta con facilidad: por favor, no corras detrás.": "E.g. Seen near the sports centre. Easily frightened: please don't run after them.",
+    "Código no válido": "Invalid code",
+    "No pasa nada si no puedes. Registra tu respuesta para que se pueda buscar otra ayuda.": "It's fine if you can't. Record your answer so that other help can be found.",
+    "Puede que el enlace esté incompleto. Pide a quien te lo mandó que te lo vuelva a enviar.": "The link may be incomplete. Ask whoever sent it to send it again.",
     "Avisaremos a su familia por email y con una notificación en el móvil.": "We'll alert their family by email and with a notification on their phone.",
     "Enviar aviso": "Send alert",
     "Avisaremos a sus contactos de confianza para que alguien se ocupe de sus mascotas.": "We'll alert their trusted contacts so that someone can look after their pets.",
@@ -1836,6 +1865,10 @@
   const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone", "Alguien": "Someone" }[x] || x);
 
   const FRASES = [
+    [/^(\p{Extended_Pictographic}\uFE0F?) (.+)$/u, (m, e, n) => e + " " + (TEXTOS[n] || n)],   // «🐰 Conejo»
+    [/^Código: (.+) · Activo$/, (m, c) => "Code: " + c + " · Active"],
+    [/^Alertas: (\d+) sin leer$/, (m, n) => "Alerts: " + n + " unread"],
+    [/^(.+) ya no puede cuidar de (.+)\. Elige a otra persona$/, (m, a, b) => a + " can no longer care for " + b + ". Choose someone else"],
     [/^Yo cuido de (.+)$/, (m, n) => "I can care for " + n],
     [/^(\d+) ha(?:n)? aceptado · (\d+) pendientes?$/, (m, a, b) => a + " accepted · " + b + " pending"],
     [/^(.+) te ha elegido como contacto de confianza para (.+)\. Al aceptar, confirmas que puedes ayudar si le pasa algo\.$/, (m, a, b) => a + " has chosen you as a trusted contact for " + b.replace(/^cuidar de /, "looking after ").replace(/^sus mascotas$/, "their pets") + ". By accepting, you confirm that you can help if something happens to them."],
