@@ -65,7 +65,7 @@ export function prepararCorreo(datos: Datos) {
     boton: enBusqueda ? { texto: "Ver a " + mascota.nombre + " y la zona", url: enlace } : undefined,
     pie: "Recibes este email porque eres miembro de la Comunidad AlertaPatas. " +
       "Puedes cambiar tus zonas o darte de baja cuando quieras en " +
-      enlaceWeb(WEB + "/mi-cuenta#bloque-comunidad", "Mi cuenta") + ".",
+      enlaceWeb(WEB + "/mi-cuenta#bloque-comunidad", "tu cuenta") + ".",
   });
 
   const texto = [n.titulo, "", intro, "",

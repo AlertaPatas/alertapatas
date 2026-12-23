@@ -275,7 +275,7 @@ function mostrarCuentaExistente(emailRegistrado) {
   document.getElementById("cuenta-existente-titulo").textContent = emailRegistrado ? "Ya tienes una cuenta" : "Continúa desde tu cuenta";
   document.getElementById("cuenta-existente-texto").textContent = emailRegistrado
     ? "Entra con tu email y activa la búsqueda desde la ficha de tu mascota."
-    : "Tu cuenta ya tiene una mascota. No cambiaremos su ficha. Confirma tu email para añadir otra o gestiona la búsqueda desde Mi cuenta.";
+    : "Tu cuenta ya tiene una mascota. No cambiaremos su ficha. Confirma tu email para añadir otra o gestiona la búsqueda desde tu cuenta.";
   const enlace = document.getElementById("cuenta-existente-enlace");
   enlace.href = emailRegistrado ? "entrar.html?volver=mi-cuenta.html" : "mi-cuenta.html";
   enlace.textContent = emailRegistrado ? "Entrar en mi cuenta" : "Ir a mi cuenta";

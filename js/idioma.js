@@ -3,6 +3,7 @@
   y el botón/para cambiar entre modo claro y oscuro.
 
   · El español es el idioma por defecto. La web está escrita en español.
+  · Las páginas que se abren al escanear un QR salen en inglés si el móvil está en otro idioma.
   · Si la persona elige inglés, lo recordamos en su navegador (localStorage)
     y este archivo cambia cada texto de la página por su traducción.
   · Las traducciones están abajo, en TEXTOS (frases fijas) y FRASES (frases
@@ -18,7 +19,13 @@
 */
 (function () {
   const GUARDADO = "alertapatas-idioma";
-  const idioma = localStorage.getItem(GUARDADO) === "en" ? "en" : "es";
+  // Si la persona ha elegido idioma, manda su elección. Si no, español, salvo en las
+  // páginas que se abren al escanear un QR (/p/, /t/ y /c/): ahí, si el móvil no está
+  // en español ni en catalán, gallego, euskera, asturiano o aragonés, salen en inglés.
+  const elegido = localStorage.getItem(GUARDADO);
+  const esPaginaQR = /^\/[ptc]\//.test(location.pathname);
+  const entiendeEspanol = /^(es|ca|gl|eu|ast|an)(-|$)/i.test(navigator.language || "es");
+  const idioma = elegido === "en" || (elegido !== "es" && esPaginaQR && !entiendeEspanol) ? "en" : "es";
 
   // ---------- 1. El botón de la banderita (al final de todas las páginas) ----------
   const BANDERA_ES = '<svg aria-hidden="true" width="22" height="15" viewBox="0 0 750 500"><rect width="750" height="500" fill="#c60b1e"/><rect y="125" width="750" height="250" fill="#ffc400"/></svg>';
@@ -998,7 +1005,7 @@
     "Si se pierde · Placa para mascota y modo búsqueda": "If they get lost · Pet tag and search mode",
     "Si hay una emergencia en casa · Placa para puerta": "If there's an emergency at home · Door sign",
     "Entrar · AlertaPatas": "Log in · AlertaPatas",
-    "Mi cuenta · AlertaPatas": "My account · AlertaPatas",
+    "Cuenta · AlertaPatas": "Account · AlertaPatas",
     "Nueva contraseña · AlertaPatas": "New password · AlertaPatas",
     "Invitación · AlertaPatas": "Invitation · AlertaPatas",
     "¡Gracias! · AlertaPatas": "Thank you! · AlertaPatas",
@@ -1096,7 +1103,9 @@
 
     // Página de inicio
     "Entrar": "Log in",
-    "Mi cuenta": "My account",
+    "Cuenta": "Account",
+    "Tu cuenta ya tiene una mascota. No cambiaremos su ficha. Confirma tu email para añadir otra o gestiona la búsqueda desde tu cuenta.": "Your account already has a pet. We won't change their profile. Confirm your email to add another one, or manage the search from your account.",
+    "Puedes gestionar tu propia búsqueda desde tu cuenta.": "You can manage your own search from your account.",
     "Apúntate": "Sign up",
     "Crear cuenta": "Sign up",
     "Crea tu cuenta gratis": "Create your free account",
