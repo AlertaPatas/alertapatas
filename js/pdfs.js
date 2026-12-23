@@ -89,23 +89,21 @@ function color(doc, tipo, c) {
   if (tipo === "texto") doc.setTextColor(...c);
 }
 
-// Rectángulo con las esquinas de la web («squircle», como los iconos de Apple): la curva entra poco a
-// poco en el lado recto. "r" es lo redonda que se ve; la curva ocupa algo más, para verse igual de suave.
+// Rectángulo con las esquinas de un iPhone: la curva entra poco a poco en el lado recto.
+// "r" es el radio. Los números son la curva de Apple medida en radios: [distancia por el borde, separación del borde].
 // Con modo null solo deja el trazo preparado (para recortar una foto).
+const ESQUINA_IPHONE = [[1.52866, 0], [1.08849, 0], [0.86841, 0], [0.66993, 0.0655], [0.63149, 0.07491], [0.37282, 0.16906],
+  [0.16906, 0.37282], [0.07491, 0.63149], [0, 0.86841], [0, 1.08849], [0, 1.52866]];
 function rectSuave(doc, x, y, w, h, r, modo) {
-  const e = Math.min(r * 1.6, w / 2, h / 2), PASOS = 20;
-  const curva = [];   // un cuarto de superelipse |x|⁴ + |y|⁴ = 1, de (0,1) a (1,0)
-  for (let i = 0; i <= PASOS; i++) {
-    const t = i / PASOS * Math.PI / 2;
-    curva.push([Math.sqrt(Math.sin(t)), Math.sqrt(Math.cos(t))]);
-  }
-  const puntos = [
-    ...curva.map(([a, b]) => [x + w - e + e * a, y + e - e * b]),               // arriba a la derecha
-    ...curva.map(([a, b]) => [x + w - e + e * b, y + h - e + e * a]),           // abajo a la derecha
-    ...curva.map(([a, b]) => [x + e - e * a, y + h - e + e * b]),               // abajo a la izquierda
-    ...curva.map(([a, b]) => [x + e - e * b, y + e - e * a]),                   // arriba a la izquierda
-  ];
-  doc.path([...puntos.map((c, i) => ({ op: i ? "l" : "m", c })), { op: "h" }]);
+  const R = Math.min(r, Math.min(w, h) / 2 / ESQUINA_IPHONE[0][0]);
+  const trazo = [];
+  // Cada esquina: su punto, y hacia dónde se va por el lado de antes (ax, ay) y por el de después (bx, by)
+  [[x + w, y, -1, 0, 0, 1], [x + w, y + h, 0, -1, -1, 0], [x, y + h, 1, 0, 0, -1], [x, y, 0, 1, 1, 0]].forEach(([ex, ey, ax, ay, bx, by], i) => {
+    const p = ESQUINA_IPHONE.map(([a, b]) => [ex + R * (a * ax + b * bx), ey + R * (a * ay + b * by)]);
+    trazo.push({ op: i ? "l" : "m", c: p[0] }, { op: "c", c: [...p[1], ...p[2], ...p[3]] }, { op: "l", c: p[4] },
+      { op: "c", c: [...p[5], ...p[6], ...p[7]] }, { op: "c", c: [...p[8], ...p[9], ...p[10]] });
+  });
+  doc.path([...trazo, { op: "h" }]);
   if (modo === "F") doc.fill(); else if (modo === "S") doc.stroke(); else if (modo === "FD") doc.fillStroke();
 }
 
