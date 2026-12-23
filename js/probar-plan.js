@@ -22,7 +22,7 @@ function diasDesde(fecha) { return Math.floor((Date.now() - new Date(fecha)) / 8
 async function cargarPruebas() {
   if (!usuarioId) return;   // js/mi-cuenta.js
   const { data, error } = await bd.from("avisos")
-    .select("id, creado_en, terminado_en, cadena_agotada_en, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en)")
+    .select("id, creado_en, terminado_en, cadena_agotada_en, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en, repregunta)")
     .eq("propietario_id", usuarioId).eq("tipo", "accidente").eq("es_prueba", true).is("solicitud_publica",null)
     .order("creado_en", { ascending: false }).limit(1);
   if (error) return;   // sin la columna (SQL 30 aún sin aplicar) o sin conexión: no se enseña
@@ -35,6 +35,7 @@ async function cargarPruebas() {
 
 // Para cada contacto avisado: qué hizo y cuánto tardó
 function resultadoDeContacto(p) {
+  if (p.repregunta) p = { ...p, nombre: p.nombre + " (segunda pregunta)" };
   if (p.respuesta === "me_encargo") return p.nombre + ": respondió en " + minutosEntre(p.avisado_en, p.respondido_en) + " min y se encargaría";
   if (p.respuesta === "no_puedo") return p.nombre + ": respondió en " + minutosEntre(p.avisado_en, p.respondido_en) + " min que no podría";
   return p.nombre + ": no respondió";

@@ -23,7 +23,8 @@ function prepararEncargo(paso, alerta) {
     return mias.length ? { ...e, estado: "cuidando", mascotas: mias } : null;
   }
   if (!alerta || alerta.resuelto_en || alerta.solicitud_sustituida || !(alerta.mascotas || []).length) return null;
-  return { ...e, estado: "pendiente", mascotas: alerta.mascotas.map(m => m.nombre) };
+  return { ...e, estado: "pendiente", mascotas: alerta.mascotas.map(m => m.nombre),
+    repregunta: alerta.repregunta === true, solas: alerta.mascotas.filter(m => m.sin_alternativa === true).map(m => m.nombre) };
 }
 
 async function cargarEncargos() {
@@ -44,7 +45,7 @@ async function cargarEncargos() {
   } catch { return; }   // sin conexión: se queda lo último que sabíamos
   if (revision !== revisionEncargos) return;
   const anteriores = encargos;
-  encargos = nuevos.filter(Boolean);
+  encargos = nuevos.filter(Boolean).sort((a, b) => (b.estado === "pendiente") - (a.estado === "pendiente"));   // lo que espera respuesta, primero
   pintarEncargos();
   if (typeof pintarAvisos === "function" && JSON.stringify(anteriores) !== JSON.stringify(encargos)) pintarAvisos();   // botón en «Alertas»
   const acabados = anteriores.filter(e => e.estado === "cuidando" && !encargos.some(n => n.id === e.id));
@@ -81,6 +82,10 @@ function tarjetaDeEncargo(e) {
     : "No es una mascota tuya: es de " + e.persona + ". Este apartado desaparecerá cuando diga que está bien."));
   if (!pendiente && !e.prueba && (!e.mascotas || e.mascotas.length > 1))
     caja.lastChild.textContent = "No son mascotas tuyas: son de " + e.persona + ". Este apartado desaparecerá cuando diga que está bien.";
+  if (pendiente && e.repregunta)
+    caja.lastChild.textContent = "Volvemos a preguntarte porque la situación ha cambiado y nadie cuida ahora de " + nombres + ".";
+  if (pendiente && e.solas.length)
+    caja.append(crear("p", "encargo__solas", "No hay ningún otro contacto disponible para " + listaNombres(e.solas) + "."));
   const acciones = crear("div", "encargo__acciones");
   if (e.mascotas) {
     const ver = crear("a", "boton", pendiente ? "Responder" : "Ver qué " + (e.mascotas.length === 1 ? "necesita" : "necesitan"));

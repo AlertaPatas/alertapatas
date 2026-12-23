@@ -1245,6 +1245,7 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .encargo h2 { color: inherit; margin: 4px 0 6px; text-align: left; overflow-wrap: anywhere; }
 .encargo p { margin: 0 0 12px; }
 .encargo--prueba { background: var(--amarillo); color: var(--sobre-color); }
+.encargo__solas { font-weight: 700; }
 .encargo--pendiente:not(.encargo--prueba) { background: var(--alerta); color: var(--sobre-alerta); }
 .encargo__acciones { display: flex; flex-wrap: wrap; gap: 10px; }
 .encargo__acciones .boton { flex: 1 1 200px; text-align: center; }
@@ -1265,6 +1266,8 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .alerta-responder { display: grid; gap: 10px; margin: 8px 0 24px; }
 .alerta-responder h2 { margin: 0 0 4px; }
 .alerta-estado { font-weight: 600; }
+/* «No hay ningún otro contacto disponible para…» (SQL 68) */
+.ultima-opcion { margin: 0; padding: 12px 14px; border-left: 4px solid var(--alerta); border-radius: 8px; background: var(--fondo); color: var(--texto); font-weight: 600; }
 .alerta-mascota h3 { margin-top: 0; }
 #cuidados > h2 { margin-top: 28px; }
 
