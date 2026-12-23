@@ -41,14 +41,20 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "Ya se lo he dicho a mi familia. ¿Para qué más?",
-            "acceptedAnswer": { "@type": "Answer", "text": "¡Genial! El plan hace que se enteren al momento aunque tú no puedas avisar, y que tengan a mano su comida, sus medicinas y su veterinario." } },
+          { "@type": "Question", "name": "¿Qué es AlertaPatas y en qué me ayuda?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Es el plan de emergencia para tu mascota. Si te pasa algo, avisamos a tus contactos de confianza y les decimos qué necesita. También te ayuda si se pierde o si hay una emergencia en casa." } },
           { "@type": "Question", "name": "¿Cuánto cuesta?",
             "acceptedAnswer": { "@type": "Answer", "text": "Crear tu plan es gratis y sin datos de pago: ficha de cuidados completa, un contacto de confianza y los diseños para imprimir. Lo básico seguirá siendo gratis." } },
+          { "@type": "Question", "name": "Ya se lo he dicho a mi familia. ¿Para qué más?",
+            "acceptedAnswer": { "@type": "Answer", "text": "¡Genial! El plan hace que se enteren al momento aunque tú no puedas avisar, y que tengan a mano su comida, sus medicinas y su veterinario." } },
+          { "@type": "Question", "name": "Ya tiene microchip. ¿Para qué más?",
+            "acceptedAnswer": { "@type": "Answer", "text": "El microchip solo se lee con un lector especial. La placa la lee cualquier móvil, al momento. Se complementan. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan." } },
           { "@type": "Question", "name": "¿Quién ve mis datos?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. La ficha completa solo la ven tus contactos de confianza. Todo se guarda en Europa y lo borras cuando quieras." } },
+            "acceptedAnswer": { "@type": "Answer", "text": "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. La ficha completa solo la ven tus contactos de confianza. Todo se guarda en Europa y lo eliminas cuando quieras." } },
           { "@type": "Question", "name": "¿Hay que instalar una app?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador de cualquier móvil." } }
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador de cualquier móvil." } },
+          { "@type": "Question", "name": "¿Qué incluye el kit?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Una tarjeta para la cartera, dos llaveros, una placa para cada mascota y un cartel para tu puerta. Los descargas e imprimes gratis. Muy pronto habrá versiones resistentes y listas para usar: apúntate a la lista y te avisamos." } }
         ]
       }
     ]
@@ -61,7 +67,7 @@
   <!-- Conecta esta página con su archivo de diseño -->
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.5">
+  <link rel="stylesheet" href="estilos.css?v=2.6">
   <!-- Icono de la pestaña del navegador (el símbolo de AlertaPatas) -->
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
@@ -142,50 +148,38 @@
         <p class="seccion__sub">Tu plan cubre las tres situaciones.</p>
 
         <div class="situaciones__rejilla">
-          <article class="situacion situacion--verde">
-            <div class="situacion__cabeza">
+          <article class="situacion">
+            <div class="situacion__imagen situacion__imagen--naranja" aria-hidden="true" data-sin-traducir><span class="pieza pieza--tarjeta"><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span><span class="pieza pieza--llavero"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span></div>
+            <div class="situacion__texto">
+              <p class="situacion__producto">Tarjeta y llavero de emergencia</p>
               <h3>…te pasa algo a ti?</h3>
-              <svg class="situacion__dibujo" width="64" height="46" viewBox="0 0 64 46" aria-hidden="true"><rect x="2" y="4" width="58" height="38" rx="7" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="8" y="12" width="14" height="14" fill="#14213d"/><rect x="28" y="13" width="24" height="4" rx="2" fill="#14213d"/><rect x="28" y="22" width="16" height="4" rx="2" fill="#14213d"/><rect x="8" y="31" width="44" height="4" rx="2" fill="#e30613"/></svg>
+              <p>Quien te atienda escanea tu tarjeta o tu llavero. Tus contactos de confianza se enteran al momento y saben qué necesita tu mascota.</p>
+              <p class="situacion__lema">«Tu mascota en buenas manos»</p>
+              <a href="#demo" class="situacion__enlace" data-demo="pestana-accidente">Ver cómo funciona →</a>
             </div>
-            <p class="situacion__producto">Tarjeta y llavero de emergencia</p>
-            <p>Quien te atiende escanea tu tarjeta o tu llavero de emergencia y tus contactos de confianza se enteran al momento. Saben qué come, qué medicinas toma y quién es su veterinario.</p>
-            <ul class="situacion__ventajas">
-              <li>Comida y medicinas</li>
-              <li>Su veterinario</li>
-            </ul>
-            <p class="situacion__lema">«Tu mascota en buenas manos»</p>
-            <a href="#demo" class="situacion__enlace">Ver cómo funciona →</a>
           </article>
 
-          <article class="situacion situacion--lila">
-            <div class="situacion__cabeza">
+          <article class="situacion">
+            <div class="situacion__imagen situacion__imagen--azul" aria-hidden="true" data-sin-traducir><span class="pieza pieza--placa"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__web">AlertaPatas.es</span></span></div>
+            <div class="situacion__texto">
+              <p class="situacion__producto">Placa para mascota</p>
               <h3>…se pierde?</h3>
-              <svg class="situacion__dibujo" width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="31" r="24" fill="#ffc069" stroke="#14213d" stroke-width="2.5"/><circle cx="29" cy="9" r="4" fill="none" stroke="#14213d" stroke-width="2.5"/><rect x="18" y="20" width="9" height="9" fill="#14213d"/><rect x="31" y="20" width="9" height="9" fill="#14213d"/><rect x="18" y="33" width="9" height="9" fill="#14213d"/><rect x="32" y="34" width="3" height="3" fill="#14213d"/><rect x="37" y="34" width="3" height="3" fill="#14213d"/><rect x="32" y="39" width="8" height="3" fill="#14213d"/></svg>
+              <p>Quien la encuentre escanea su placa y te avisa, sin instalar nada. La Comunidad AlertaPatas de tu zona ayuda a buscar.</p>
+              <p class="situacion__lema">«Vuelve por patas»</p>
+              <a href="#demo" class="situacion__enlace" data-demo="pestana-pierde">Ver cómo funciona →</a>
             </div>
-            <p class="situacion__producto">Placa para mascota</p>
-            <p>Quien la encuentre escanea su placa con el móvil y te llega una alerta con el lugar en el mapa. Y la Comunidad AlertaPatas de tu zona ayuda a buscar.</p>
-            <ul class="situacion__ventajas">
-              <li>Sin instalar apps</li>
-              <li>Mapa al momento</li>
-            </ul>
-            <p class="situacion__lema">«Vuelve por patas»</p>
           </article>
 
-
-          <article class="situacion situacion--amarillo">
-            <div class="situacion__cabeza">
+          <article class="situacion">
+            <div class="situacion__imagen situacion__imagen--roja" aria-hidden="true" data-sin-traducir><img class="pieza--cartel" src="/img/cartel-emergencia-ejemplo.svg" width="595" height="839" loading="lazy" alt=""></div>
+            <div class="situacion__texto">
+              <p class="situacion__producto">Cartel de emergencia para casa</p>
               <h3>…hay una emergencia en casa?</h3>
-              <svg class="situacion__dibujo" width="50" height="60" viewBox="0 0 50 60" aria-hidden="true"><rect x="3" y="3" width="44" height="54" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="10" y="11" width="30" height="7" rx="3" fill="#e30613"/><circle cx="18" cy="32" r="5" fill="#14213d"/><circle cx="32" cy="32" r="5" fill="#14213d"/><rect x="10" y="44" width="30" height="4" rx="2" fill="#14213d"/></svg>
+              <p>Los bomberos y tus vecinos sabrán cuántas mascotas puede haber dentro, aunque tú no estés.</p>
+              <p class="situacion__lema">¡Ponlos a salvo!</p>
+              <a href="#demo" class="situacion__enlace" data-demo="pestana-casa">Ver cómo funciona →</a>
             </div>
-            <p class="situacion__producto">Cartel de emergencia para casa</p>
-            <p>Bomberos y vecinos sabrán cuántas mascotas podría haber dentro, para poder salvarlas aunque tú no estés.</p>
-            <ul class="situacion__ventajas">
-              <li>Sin nombres ni datos</li>
-              <li>Imprímelo gratis</li>
-            </ul>
-            <p class="situacion__lema">¡Ponlos a salvo!</p>
           </article>
-
         </div>
       </div>
     </section>
@@ -199,32 +193,32 @@
         <p class="seccion__sub">Elige una situación:</p>
 
         <div class="demo__pestanas" role="tablist" aria-label="Situaciones">
-          <button type="button" role="tab" id="pestana-accidente" aria-controls="panel-accidente" aria-selected="true" class="demo__pestana" data-color="verde">Te pasa algo a ti</button>
-          <button type="button" role="tab" id="pestana-pierde" aria-controls="panel-pierde" aria-selected="false" tabindex="-1" class="demo__pestana" data-color="lila">Se pierde tu mascota</button>
-          <button type="button" role="tab" id="pestana-casa" aria-controls="panel-casa" aria-selected="false" tabindex="-1" class="demo__pestana" data-color="amarillo">Emergencia en casa</button>
+          <button type="button" role="tab" id="pestana-accidente" aria-controls="panel-accidente" aria-selected="true" class="demo__pestana">Te pasa algo a ti</button>
+          <button type="button" role="tab" id="pestana-pierde" aria-controls="panel-pierde" aria-selected="false" tabindex="-1" class="demo__pestana">Se pierde tu mascota</button>
+          <button type="button" role="tab" id="pestana-casa" aria-controls="panel-casa" aria-selected="false" tabindex="-1" class="demo__pestana">Emergencia en casa</button>
         </div>
 
         <!-- Los 3 paneles ocupan el mismo sitio: así la página no salta al cambiar de pestaña -->
         <div class="demo__paneles">
-        <div class="demo__panel demo__panel--lila" role="tabpanel" id="panel-pierde" aria-labelledby="pestana-pierde" hidden>
+        <div class="demo__panel" role="tabpanel" id="panel-pierde" aria-labelledby="pestana-pierde" hidden>
           <div class="movil" aria-hidden="true">
             <div class="movil__pantalla">
-              <svg class="demo__mapa" viewBox="0 0 226 150" width="226" height="150">
-                <path d="M0 40 H226 M0 105 H226 M60 0 V150 M150 0 V150" stroke="#ffffff" stroke-width="9"/>
-                <rect x="160" y="10" width="56" height="38" rx="6" fill="#cfe6bf"/>
-                <circle cx="108" cy="78" r="55" fill="#dbe6ff" fill-opacity="0.45" stroke="#ff7a1a" stroke-width="2" stroke-dasharray="5 4"/>
-                <g transform="translate(66 52)"><circle cx="0" cy="-6" r="4.5" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/><path d="M-7 7 a7 7 0 0 1 14 0 z" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/></g><g transform="translate(146 46)"><circle cx="0" cy="-6" r="4.5" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/><path d="M-7 7 a7 7 0 0 1 14 0 z" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/></g><g transform="translate(152 110)"><circle cx="0" cy="-6" r="4.5" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/><path d="M-7 7 a7 7 0 0 1 14 0 z" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/></g><g transform="translate(72 118)"><circle cx="0" cy="-6" r="4.5" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/><path d="M-7 7 a7 7 0 0 1 14 0 z" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/></g><g transform="translate(140 84)"><circle cx="0" cy="-6" r="4.5" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/><path d="M-7 7 a7 7 0 0 1 14 0 z" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/></g>
-                <g transform="translate(16 134)"><circle cx="0" cy="-6" r="4" fill="#ffffff" stroke="#14213d" stroke-width="1.5"/><path d="M-6 6 a6 6 0 0 1 12 0 z" fill="#ffffff" stroke="#14213d" stroke-width="1.5"/></g><g transform="translate(208 136)"><circle cx="0" cy="-6" r="4" fill="#ffffff" stroke="#14213d" stroke-width="1.5"/><path d="M-6 6 a6 6 0 0 1 12 0 z" fill="#ffffff" stroke="#14213d" stroke-width="1.5"/></g>
-                <rect x="88" y="44" width="40" height="15" rx="7.5" fill="#ffffff" stroke="#14213d" stroke-width="1.6"/>
-                <text x="108" y="55.5" text-anchor="middle" font-size="10" font-weight="700" font-family="DM Sans, sans-serif" fill="#14213d">Lua</text>
-                <g transform="translate(108 80)"><circle r="15" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/><g transform="translate(-10 -10) scale(.84)" fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/></g></g>
-              </svg>
-              <p class="demo__leyenda"><svg width="12" height="13" viewBox="-7 -11 14 18" aria-hidden="true"><circle cx="0" cy="-6" r="4.5" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/><path d="M-7 7 a7 7 0 0 1 14 0 z" fill="#34c38f" stroke="#14213d" stroke-width="1.6"/></svg> Miembros de la Comunidad avisados</p>
+              <p class="movil__hora">9:41</p>
               <div class="noti">
-                <p class="noti__app">ALERTAPATAS · ahora</p>
-                <p class="noti__titulo">Se busca a Lua cerca de ti</p>
-                <p class="noti__texto">Mediana, color canela. Vista por última vez a 600 m.</p>
+                <img class="noti__icono" src="/iconos/icono-192.png?v=5" alt="" width="34" height="34" loading="lazy">
+                <div>
+                  <p class="noti__app">AlertaPatas · ahora</p>
+                  <p class="noti__titulo">Se busca a Lua cerca de ti</p>
+                  <p class="noti__texto">Mediana, color canela. Vista por última vez a 600 m.</p>
+                </div>
               </div>
+              <svg class="demo__mapa" viewBox="0 0 226 150" width="226" height="150">
+                <path d="M-5 44 L231 30 M-5 112 L231 104 M58 -5 L66 155 M152 -5 L158 155 M-5 80 L62 76" stroke="#ffffff" stroke-width="8" fill="none"/><path d="M168 38 L226 34 V96 L164 100 Z" fill="#d6ead0"/>
+                <circle cx="108" cy="78" r="56" fill="#ff7a1a" fill-opacity="0.14" stroke="#ff7a1a" stroke-width="1.5"/>
+                <g transform="translate(108 78)"><circle r="17" fill="#ff7a1a" stroke="#fff" stroke-width="3"/><g transform="translate(-10 -10) scale(.84)" fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/></g></g>
+                <g transform="translate(70 48)"><circle r="8" fill="#1f9d72" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(146 60)"><circle r="8" fill="#1f9d72" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(92 120)"><circle r="8" fill="#1f9d72" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(18 128)"><circle r="8" fill="#9aa3b2" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(206 130)"><circle r="8" fill="#9aa3b2" stroke="#fff" stroke-width="2.5"/></g>
+              </svg>
+              <p class="demo__leyenda"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="#1f9d72"/></svg> Miembros de la Comunidad avisados</p>
               <p class="movil__accion">Ver a Lua y la zona</p>
             </div>
           </div>
@@ -239,16 +233,28 @@
           </div>
         </div>
 
-        <div class="demo__panel demo__panel--verde" role="tabpanel" id="panel-accidente" aria-labelledby="pestana-accidente">
+        <div class="demo__panel" role="tabpanel" id="panel-accidente" aria-labelledby="pestana-accidente">
           <div class="movil" aria-hidden="true">
             <div class="movil__pantalla">
-              <p class="movil__hora">09:41</p>
+              <p class="movil__hora">9:41</p>
               <div class="noti">
-                <p class="noti__app">ALERTAPATAS · ahora</p>
-                <p class="noti__titulo">Alex necesita tu ayuda con Lua</p>
-                <p class="noti__texto">Han escaneado su tarjeta de emergencia. Lua está sola en casa.</p>
+                <img class="noti__icono" src="/iconos/icono-192.png?v=5" alt="" width="34" height="34" loading="lazy">
+                <div>
+                  <p class="noti__app">AlertaPatas · ahora</p>
+                  <p class="noti__titulo">Alex necesita tu ayuda con Lua</p>
+                  <p class="noti__texto">Han escaneado su tarjeta de emergencia. Lua está sola en casa.</p>
+                </div>
               </div>
-              <p class="movil__accion">Ver la ficha de Lua</p>
+              <div class="movil__ficha">
+                <p class="movil__mascota"><img src="/img/emojis/1f436.svg" alt="" width="26" height="26" loading="lazy">Lua</p>
+                <dl>
+                  <div><dt>Comida</dt><dd>Pienso, 2 veces al día</dd></div>
+                  <div><dt>Medicinas</dt><dd>1 pastilla por la noche</dd></div>
+                  <div><dt>Veterinario</dt><dd>Clínica del barrio</dd></div>
+                </dl>
+              </div>
+              <p class="movil__accion">Me encargo yo</p>
+              <p class="movil__accion movil__accion--suave">No puedo</p>
             </div>
           </div>
           <div class="demo__explicacion">
@@ -257,13 +263,13 @@
               <li>Tus contactos de confianza reciben el aviso al momento.</li>
               <li>Ven lo que Lua necesita: comida, medicinas y su veterinario.</li>
             </ol>
-            <p class="demo__lema">Si te pasa algo a ti, puedes avisar a alguien de confianza para que ayude a tu mascota.</p>
+            <p class="demo__lema">Se enteran aunque tú no puedas avisar.</p>
           </div>
         </div>
 
-        <div class="demo__panel demo__panel--amarillo" role="tabpanel" id="panel-casa" aria-labelledby="pestana-casa" hidden>
+        <div class="demo__panel" role="tabpanel" id="panel-casa" aria-labelledby="pestana-casa" hidden>
           <figure class="cartel-ejemplo">
-            <img src="/img/cartel-emergencia-ejemplo.svg" width="595" height="842" loading="lazy" alt="Cartel de emergencia para casa de ejemplo: 2 perros, 1 gato, ¡Ponlos a salvo!, 112.">
+            <img src="/img/cartel-emergencia-ejemplo.svg" width="595" height="839" loading="lazy" alt="Cartel de emergencia para casa de ejemplo: 2 perros, 1 gato, avisa a los bomberos, 112.">
             <figcaption>Ejemplo sin QR · Personalízalo con tus mascotas</figcaption>
           </figure>
           <div class="demo__explicacion">
@@ -272,7 +278,7 @@
               <li>Bomberos y vecinos ven el cartel de emergencia para casa.</li>
               <li>Saben cuántas mascotas podría haber dentro. Sin nombres ni datos tuyos.</li>
             </ol>
-            <p class="demo__lema">Descárgala gratis e imprímela en un minuto.</p>
+            <p class="demo__lema">Descárgalo gratis e imprímelo en un minuto.</p>
           </div>
         </div>
 
@@ -332,11 +338,10 @@
           <h3>¿Cómo funciona la Comunidad?</h3>
           <div class="como-comunidad__dentro">
             <svg class="como-comunidad__mapa" viewBox="0 0 300 200" width="300" height="200" role="img" aria-label="Mapa con tres zonas elegidas por un miembro: casa, parque y trabajo, cada una con su radio. Una mascota perdida dentro de la zona del parque activa la alerta.">
-              <rect width="300" height="200" rx="14" fill="#eef3e4"/>
-              <path d="M0 62 H300 M0 140 H300 M92 0 V200 M210 0 V200" stroke="#ffffff" stroke-width="10"/>
-              <circle cx="70" cy="150" r="44" fill="#34c38f" fill-opacity="0.22" stroke="#0f5c45" stroke-width="2" stroke-dasharray="6 4"/><rect x="40" y="97" width="60" height="16" rx="8" fill="#ffffff" stroke="#14213d" stroke-width="1.5"/><text x="70" y="109" text-anchor="middle" font-size="10" font-weight="700" font-family="DM Sans, sans-serif" fill="#14213d">Casa</text><circle cx="170" cy="70" r="52" fill="#34c38f" fill-opacity="0.22" stroke="#0f5c45" stroke-width="2" stroke-dasharray="6 4"/><rect x="140" y="11" width="60" height="16" rx="8" fill="#ffffff" stroke="#14213d" stroke-width="1.5"/><text x="170" y="23" text-anchor="middle" font-size="10" font-weight="700" font-family="DM Sans, sans-serif" fill="#14213d">Parque</text><circle cx="250" cy="158" r="34" fill="#34c38f" fill-opacity="0.22" stroke="#0f5c45" stroke-width="2" stroke-dasharray="6 4"/><rect x="220" y="117" width="60" height="16" rx="8" fill="#ffffff" stroke="#14213d" stroke-width="1.5"/><text x="250" y="129" text-anchor="middle" font-size="10" font-weight="700" font-family="DM Sans, sans-serif" fill="#14213d">Trabajo</text>
-              <g transform="translate(186 86)"><circle r="15" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/><g transform="translate(-10 -10) scale(.84)" fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/></g></g>
-              <g transform="translate(200 52) scale(.75)" fill="#ffffff" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></g>
+              <rect width="300" height="200" fill="#e9edf1"/>
+              <path d="M-5 66 L305 52 M-5 142 L305 134 M96 -5 L104 205 M214 -5 L208 205" stroke="#ffffff" stroke-width="10" fill="none"/>
+              <circle cx="62" cy="142" r="40" fill="#1f9d72" fill-opacity="0.14" stroke="#1f9d72" stroke-width="1.5"/><rect x="30" y="94" width="64" height="20" rx="10" fill="#ffffff"/><text x="62" y="108" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter, sans-serif" fill="#14213d">Casa</text><circle cx="166" cy="82" r="52" fill="#1f9d72" fill-opacity="0.14" stroke="#1f9d72" stroke-width="1.5"/><rect x="134" y="20" width="64" height="20" rx="10" fill="#ffffff"/><text x="166" y="34" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter, sans-serif" fill="#14213d">Parque</text><circle cx="250" cy="152" r="34" fill="#1f9d72" fill-opacity="0.14" stroke="#1f9d72" stroke-width="1.5"/><rect x="218" y="110" width="64" height="20" rx="10" fill="#ffffff"/><text x="250" y="124" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter, sans-serif" fill="#14213d">Trabajo</text>
+              <g transform="translate(166 88)"><circle r="17" fill="#ff7a1a" stroke="#fff" stroke-width="3"/><g transform="translate(-10 -10) scale(.84)" fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/></g></g>
             </svg>
             <ol class="como-comunidad__pasos">
               <li><span><strong>Eliges tus zonas</strong> (casa, parque, trabajo…) y hasta qué distancia quieres enterarte.</span></li>
@@ -356,18 +361,26 @@
       </div>
     </section>
 
-    <!-- ========== 7. LAS DUDAS DE SIEMPRE (las 4 más importantes) ==========
+    <!-- ========== 7. LAS DUDAS DE SIEMPRE (solo las que ayudan a decidirse; el uso de la web, en ayuda.html) ==========
       Si cambias estas preguntas, cambia también las del bloque "FAQPage" del <head>. -->
     <section class="dudas" id="dudas">
       <div class="contenedor contenedor--estrecho">
         <h2>Lo que más nos preguntan</h2>
         <details class="pregunta">
-          <summary>Ya se lo he dicho a mi familia. ¿Para qué más?</summary>
-          <p>¡Genial! El plan hace que se enteren al momento aunque tú no puedas avisar, y que tengan a mano su comida, sus medicinas y su veterinario.</p>
+          <summary>¿Qué es AlertaPatas y en qué me ayuda?</summary>
+          <p>Es el plan de emergencia para tu mascota. Si te pasa algo, avisamos a tus contactos de confianza y les decimos qué necesita. También te ayuda si se pierde o si hay una emergencia en casa.</p>
         </details>
         <details class="pregunta">
           <summary>¿Cuánto cuesta?</summary>
           <p>Crear tu plan es gratis y sin datos de pago: ficha de cuidados completa, un contacto de confianza y los diseños para imprimir. Lo básico seguirá siendo gratis.</p>
+        </details>
+        <details class="pregunta">
+          <summary>Ya se lo he dicho a mi familia. ¿Para qué más?</summary>
+          <p>¡Genial! El plan hace que se enteren al momento aunque tú no puedas avisar, y que tengan a mano su comida, sus medicinas y su veterinario.</p>
+        </details>
+        <details class="pregunta">
+          <summary>Ya tiene microchip. ¿Para qué más?</summary>
+          <p>El microchip solo se lee con un lector especial. La placa la lee cualquier móvil, al momento. Se complementan. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan.</p>
         </details>
         <details class="pregunta">
           <summary>¿Quién ve mis datos?</summary>
@@ -376,6 +389,10 @@
         <details class="pregunta">
           <summary>¿Hay que instalar una app?</summary>
           <p>No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador de cualquier móvil.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Qué incluye el kit?</summary>
+          <p>Una tarjeta para la cartera, dos llaveros, una placa para cada mascota y un cartel para tu puerta. Los descargas e imprimes gratis. Muy pronto habrá versiones resistentes y listas para usar: apúntate a la lista y te avisamos.</p>
         </details>
         <p class="dudas__mas"><a href="preguntas.html">Ver todas las preguntas →</a></p>
       </div>
@@ -391,15 +408,15 @@
         <h2>Tu kit AlertaPatas</h2>
         <ul class="kit__objetos">
           <li>
-            <svg width="56" height="62" viewBox="0 0 76 84" aria-hidden="true"><circle cx="38" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="48" r="32" fill="#dbe6ff" stroke="currentColor" stroke-width="3"/><rect x="22" y="32" width="13" height="13" fill="#14213d"/><rect x="41" y="32" width="13" height="13" fill="#14213d"/><rect x="22" y="51" width="13" height="13" fill="#14213d"/><rect x="42" y="59" width="12" height="5" fill="#14213d"/></svg>
+            <span class="kit__pieza" aria-hidden="true" data-sin-traducir><span class="pieza pieza--placa"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__web">AlertaPatas.es</span></span></span>
             <span>Para su collar</span>
           </li>
           <li>
-            <svg width="62" height="62" viewBox="0 0 76 76" aria-hidden="true"><rect x="3" y="14" width="70" height="48" rx="8" fill="#34c38f" stroke="currentColor" stroke-width="3"/><rect x="10" y="23" width="18" height="18" fill="#14213d"/><rect x="34" y="25" width="30" height="5" rx="2" fill="#14213d"/><rect x="10" y="48" width="54" height="5" rx="2" fill="#e30613"/></svg>
+            <span class="kit__pieza" aria-hidden="true" data-sin-traducir><span class="pieza pieza--tarjeta"><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span></span>
             <span>Para tu cartera</span>
           </li>
           <li>
-            <svg width="52" height="62" viewBox="0 0 76 84" aria-hidden="true"><rect x="10" y="4" width="56" height="76" rx="7" fill="#e30613" stroke="currentColor" stroke-width="3"/><rect x="18" y="11" width="40" height="5" rx="2.5" fill="#fff"/><path d="M20 38 V30 a18 10 0 0 1 36 0 V38 Z" fill="#fff" stroke="#14213d" stroke-width="2"/><rect x="18" y="44" width="11" height="12" rx="2" fill="#fff" stroke="#14213d" stroke-width="2"/><rect x="32.5" y="44" width="11" height="12" rx="2" fill="#fff" stroke="#14213d" stroke-width="2"/><rect x="47" y="44" width="11" height="12" rx="2" fill="#fff" stroke="#14213d" stroke-width="2"/><rect x="14" y="62" width="48" height="13" rx="3" fill="#fff"/><rect x="18" y="65" width="7" height="7" fill="#14213d"/><rect x="45" y="65" width="13" height="7" rx="2" fill="#e30613"/></svg>
+            <span class="kit__pieza" aria-hidden="true" data-sin-traducir><img class="pieza--cartel" src="/img/cartel-emergencia-ejemplo.svg" width="595" height="839" loading="lazy" alt=""></span>
             <span>Para tu puerta</span>
           </li>
         </ul>
@@ -455,22 +472,22 @@
 
   <script>
     // Si alguien llega aquí desde un enlace de email de Supabase (confirmar cuenta,
-    // nueva contraseña…), le pasamos a "Mi cuenta", que sabe leer ese enlace.
+    // nueva contraseña…), le pasamos a "Cuenta" (mi-cuenta.html), que sabe leer ese enlace.
     if (location.hash.includes("access_token") || location.hash.includes("error_description") ||
         new URLSearchParams(location.search).has("code")) {
       location.replace("mi-cuenta.html" + location.search + location.hash);
     }
-    // Si ya ha entrado antes, el botón dice "Mi cuenta" en vez de "Entrar"
+    // Si ya ha entrado antes, el botón dice "Cuenta" en vez de "Entrar"
     if (localStorage.getItem("sb-upioadobazfwtvhiyegp-auth-token")) {
       const enlace = document.getElementById("enlace-cuenta");
-      enlace.textContent = "Mi cuenta";
+      enlace.textContent = "Cuenta";
       enlace.href = "mi-cuenta.html";
       document.getElementById("enlace-crear").hidden = true;   // ya tiene cuenta
     }
   </script>
-  <script src="/js/idioma.js?v=2.5"></script>
-  <script src="/js/app.js?v=2.5"></script>
-  <script src="/js/config.js?v=2.5"></script>
+  <script src="/js/idioma.js?v=2.6"></script>
+  <script src="/js/app.js?v=2.6"></script>
+  <script src="/js/config.js?v=2.6"></script>
   <script src="/js/lista-espera.js"></script>
   <script src="/js/portada.js"></script>
   <script src="/js/mapa-perdidas.js"></script>

@@ -11,6 +11,15 @@ assert.ok(real.html.includes("https://alertapatas.es/alerta.html?c="+base.token)
 assert.match(real.notificacion.url,/^\/alerta\.html\?c=/);
 assert.doesNotMatch(real.asunto+real.html+real.notificacion.titulo,/prueba|simulacro/i);
 assert.match(prepararMensaje({...base,aviso:{...aviso,es_prueba:true}}).asunto,/prueba/i);
+// SQL 68: se dice cuándo no queda nadie más, y la segunda pregunta explica por qué llega
+assert.doesNotMatch(real.html,/ningún otro contacto/);
+const ultima=prepararMensaje({...base,sin_alternativa:["Lua","Toby"]});
+for(const t of [ultima.html,ultima.texto,ultima.notificacion.cuerpo]) assert.match(t,/ningún otro contacto disponible para Lua y Toby/);
+assert.doesNotMatch(ultima.html,/avisaremos enseguida a otra persona/);
+const segunda=prepararMensaje({...base,repregunta:true,sin_alternativa:["Toby"]});
+assert.match(segunda.texto,/Volvemos a preguntarte/);assert.match(segunda.texto,/disponible para Toby/);
+assert.match(prepararMensaje({...base,repregunta:true,sin_alternativa:["Toby"],aviso:{...aviso,es_prueba:true}}).texto,/Esto es una prueba.*Volvemos a preguntarte/s);
+assert.match(prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_respuesta",token:null,repreguntados:["Luis"]}).texto,/vuelto a preguntar a Luis por si ahora puede ayudar/);
 // Quien comparte la mascota no recibe el enlace personal ni los datos del accidente
 const familia=prepararMensaje({...base,alcance:"copropietario",token:null});
 assert.doesNotMatch(JSON.stringify(familia),/600111222|Se ha caído|Calle Mayor|alerta\.html|Ana/);

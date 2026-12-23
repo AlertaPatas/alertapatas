@@ -2,7 +2,8 @@
 <!-- sitemap.xml: la lista de páginas públicas que queremos que Google encuentre -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://alertapatas.es/</loc><lastmod>2026-12-17</lastmod></url>
-  <url><loc>https://alertapatas.es/preguntas</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://alertapatas.es/preguntas</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://alertapatas.es/ayuda</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://alertapatas.es/perdida</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://alertapatas.es/entrar</loc></url>
   <url><loc>https://alertapatas.es/privacidad</loc></url>

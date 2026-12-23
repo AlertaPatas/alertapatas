@@ -3,6 +3,7 @@
   y el botón/para cambiar entre modo claro y oscuro.
 
   · El español es el idioma por defecto. La web está escrita en español.
+  · Las páginas que se abren al escanear un QR salen en inglés si el móvil está en otro idioma.
   · Si la persona elige inglés, lo recordamos en su navegador (localStorage)
     y este archivo cambia cada texto de la página por su traducción.
   · Las traducciones están abajo, en TEXTOS (frases fijas) y FRASES (frases
@@ -18,9 +19,15 @@
 */
 (function () {
   const GUARDADO = "alertapatas-idioma";
-  const idioma = localStorage.getItem(GUARDADO) === "en" ? "en" : "es";
+  // Si la persona ha elegido idioma, manda su elección. Si no, español, salvo en las
+  // páginas que se abren al escanear un QR (/p/, /t/ y /c/): ahí, si el móvil no está
+  // en español ni en catalán, gallego, euskera, asturiano o aragonés, salen en inglés.
+  const elegido = localStorage.getItem(GUARDADO);
+  const esPaginaQR = /^\/[ptc]\//.test(location.pathname);
+  const entiendeEspanol = /^(es|ca|gl|eu|ast|an)(-|$)/i.test(navigator.language || "es");
+  const idioma = elegido === "en" || (elegido !== "es" && esPaginaQR && !entiendeEspanol) ? "en" : "es";
 
-  // ---------- 1. El botón de la banderita (en todas las páginas) ----------
+  // ---------- 1. El botón de la banderita (al final de todas las páginas) ----------
   const BANDERA_ES = '<svg aria-hidden="true" width="22" height="15" viewBox="0 0 750 500"><rect width="750" height="500" fill="#c60b1e"/><rect y="125" width="750" height="250" fill="#ffc400"/></svg>';
   const BANDERA_EN = '<svg aria-hidden="true" width="22" height="15" viewBox="0 0 60 30"><clipPath id="bandera-uk"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#bandera-uk)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>';
 
@@ -35,21 +42,32 @@
       [...cabecera.children].forEach((hijo) => { if (!hijo.classList.contains("logo")) caja.append(hijo); });
       cabecera.append(caja);
     }
+    ponerBotonTema(caja);
+    ponerBotonIdioma();
+  }
+
+  // El idioma va al final de la página: en el pie, junto a Instagram, o al
+  // terminar el contenido en las páginas sin pie. Enseña el idioma AL QUE cambia,
+  // escrito en ese idioma, para que lo entienda quien lo necesita.
+  function ponerBotonIdioma() {
     const boton = document.createElement("button");
     boton.type = "button";
     boton.id = "boton-idioma";
     boton.className = "boton-idioma";
-    // Muestra el idioma que se ve ahora; al pulsarlo, cambia al otro
-    boton.innerHTML = idioma === "en" ? BANDERA_EN + "<span>EN</span>" : BANDERA_ES + "<span>ES</span>";
-    boton.setAttribute("aria-label", idioma === "en" ? "Language: English. Cambiar a español" : "Idioma: español. Switch to English");
-    boton.setAttribute("lang", idioma === "en" ? "en" : "es");
+    boton.innerHTML = idioma === "en" ? BANDERA_ES + "<span>Español</span>" : BANDERA_EN + "<span>English</span>";
+    boton.setAttribute("aria-label", idioma === "en" ? "Español. Cambiar a español" : "English. Switch to English");
+    boton.setAttribute("lang", idioma === "en" ? "es" : "en");
     boton.dataset.sinTraducir = "";
     boton.addEventListener("click", () => {
       localStorage.setItem(GUARDADO, idioma === "en" ? "es" : "en");
       location.reload();
     });
-    caja.prepend(boton);
-    ponerBotonTema(caja);
+    const linea = document.createElement("div");
+    linea.className = "idioma-final";
+    linea.append(boton);
+    const pie = document.querySelector(".pie__dentro");
+    if (pie) pie.insertBefore(linea, pie.querySelector(".pie__pequeno"));
+    else (document.querySelector("main") || document.body).append(linea);
   }
 
   // ---------- 1b. El botón/para cambiar entre modo claro y oscuro ----------
@@ -215,6 +233,11 @@
     "Ha caducado o la invitación ha cambiado. Abre otra vez la invitación que te mandaron.": "It has expired or the invitation has changed. Open the invitation you were sent again.",
     "Ya te hemos enviado varios emails. Mira en tu bandeja y en spam, o inténtalo dentro de una hora.": "We've already sent you several emails. Check your inbox and spam, or try again in an hour.",
     "Copia de la web. No avisa en emergencias reales: usa alertapatas.es.": "Copy of the website. It does not alert anyone in real emergencies: use alertapatas.es.",
+    "El aviso sigue abierto hasta que lo cierres.": "The alert stays open until you close it.",
+    "Buscando ayuda para las restantes.": "Looking for help for the others.",
+    "Ha terminado la búsqueda automática de ayuda.": "The automatic search for help has ended.",
+    "¿Puedes encargarte de las mascotas indicadas?": "Can you look after the pets listed?",
+    "No quedan contactos nuevos a quienes avisar. Hemos vuelto a preguntar a quien todavía puede ayudar.": "There are no new contacts to alert. We've asked again anyone who may still be able to help.",
     "Quedan mascotas sin ayuda y no hay más contactos a quienes avisar.": "Some pets still need help and there are no more contacts to alert.",
     "Imprímelo gratis": "Print it for free",
     "Denunciar esta búsqueda": "Report this search",
@@ -251,6 +274,12 @@
     "No hemos podido confirmar la prioridad. Reintenta o cancela y recarga.": "We couldn't confirm the priority. Retry or cancel and reload.",
     "¿Han cambiado tus circunstancias?": "Have your circumstances changed?",
     "Puedes dejar de encargarte de una mascota en esta emergencia sin dejar de ser su contacto de confianza.": "You can stop taking responsibility for a pet in this emergency without losing your trusted contact role.",
+    "Cuidado temporal": "Temporary care",
+    "Mascotas que cuidas ahora": "Pets you're looking after now",
+    "Ver qué necesita": "See what they need",
+    "Ver qué necesitan": "See what they need",
+    "Responder": "Reply",
+    "Ver las mascotas que cuidas": "See the pets you're looking after",
     "Ya no puedo encargarme": "I can no longer help",
     "Selecciona las mascotas de las que ya no puedes encargarte.": "Select the pets you can no longer help.",
     "Cambio confirmado. Buscaremos otra ayuda si hay contactos disponibles.": "Change confirmed. We will look for other help if contacts are available.",
@@ -414,7 +443,52 @@
     "Indica tu teléfono o tu correo para que la persona que lo perdió pueda contactar contigo.": "Enter your phone or email so the owner can contact you.",
     "Objeto perdido · No se ha activado el plan de emergencia.": "Lost item · The emergency plan was not activated.",
     "Escribir por email": "Send an email",
-    "Mi kit": "My kit",
+    "Habla con tus contactos o añade a alguien más para las mascotas sin ayuda.": "Talk to your contacts or add someone else for the pets without help.",
+    "Tu plan de emergencia": "Your emergency plan",
+    "Ir a Kit": "Go to Kit",
+    "No es posible volver a vincularlo desde aquí. Si es tuyo, consulta «Kit» en tu cuenta.": "It cannot be linked again here. If it is yours, check “Kit” in your account.",
+    "Guarda primero la ficha de tu mascota. Después podrás enviarle la invitación desde «Plan».": "Save your pet profile first. Then you can send the invitation from “Plan”.",
+    "No hemos podido abrir esta ficha. Inténtalo desde «Plan».": "We couldn't open this profile. Try again from “Plan”.",
+    "La ficha ha cambiado en otro dispositivo. Sal del asistente y revisa la ficha guardada en «Plan».": "The profile has changed on another device. Leave the assistant and check the saved profile in “Plan”.",
+    "Tienes hecho lo esencial.": "You've done the essentials.",
+    "Resultado de tu prueba": "Your test result",
+    "Prueba en marcha. Aquí verás lo que responde cada contacto.": "Test under way. You'll see each contact's reply here.",
+    "Algún email no ha podido salir. Comprueba que el email de tus contactos está bien escrito y, si es urgente, llámales por teléfono.": "An email could not be sent. Check that your contacts' email addresses are correct and, if it's urgent, phone them.",
+    "Algún aviso está tardando más de lo normal. Seguimos intentándolo: si es urgente, llama por teléfono a tus contactos.": "An alert is taking longer than usual. We keep trying: if it's urgent, phone your contacts.",
+    "Estamos enviando los avisos…": "We're sending the alerts…",
+    "Los avisos se han enviado correctamente.": "The alerts have been sent.",
+    "Foto ampliada": "Enlarged photo",
+    "Cerrar la foto": "Close the photo",
+    "Recibe los avisos por email y con notificaciones en el móvil.": "Gets alerts by email and as phone notifications.",
+    "Recibe los avisos con notificaciones en el móvil.": "Gets alerts as phone notifications.",
+    "Solo recibe los avisos por email. Pídele que active las notificaciones en Ajustes: las verá antes.": "Only gets alerts by email. Ask them to turn on notifications in Settings: they'll see them sooner.",
+    "Solo recibe los avisos por email. Para recibir notificaciones en el móvil necesita crear una cuenta.": "Only gets alerts by email. To get phone notifications they need to create an account.",
+    "Ahora mismo no podemos avisarle. Revisa su email.": "We can't alert them right now. Check their email.",
+    "Si aceptas, esa persona verá si recibes sus avisos por email o también con notificaciones en el móvil.": "If you accept, that person will see whether you get their alerts by email or also as phone notifications.",
+    "Llamar": "Call",
+    "¿De qué tamaño lo quieres?": "What size do you want?",
+    "A6, para la puerta (recomendado)": "A6, for the door (recommended)",
+    "10,5 × 14,8 cm, como una postal.": "10.5 × 14.8 cm, like a postcard.",
+    "A5, para verlo desde más lejos": "A5, to be seen from further away",
+    "14,8 × 21 cm, como media hoja.": "14.8 × 21 cm, half a sheet of paper.",
+    "Placa de": "Tag for",
+    "Imprimir mi teléfono en la placa": "Print my phone number on the tag",
+    "Podrán llamarte aunque no sepan usar el QR. Cualquiera que vea la placa podrá leerlo y, si cambias de número, tendrás que imprimirla otra vez.": "People can call you even if they can't use the QR code. Anyone who sees the tag can read it and, if you change your number, you'll need to print it again.",
+    "Para poder imprimirlo, guarda antes tu teléfono en Ajustes.": "To print it, save your phone number in Settings first.",
+    "En papel es provisional. Plastifícala para que aguante mejor.": "A paper tag is temporary. Laminate it so it lasts longer.",
+    "Descargar placa (PDF)": "Download tag (PDF)",
+    "Cartel para buscar a": "Lost poster for",
+    "¿En qué zona se perdió?": "What area did they go missing in?",
+    "(saldrá en el cartel)": "(it will be on the poster)",
+    "Ej.: Parque del Retiro, Madrid": "E.g.: Hyde Park, London",
+    "Saldrá en el cartel. No pongas la dirección de tu casa.": "It will be on the poster. Don't write your home address.",
+    "No pongas la dirección de tu casa.": "Don't write your home address.",
+    "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona.": "It won't show a phone number, because the profile is in someone else's account.",
+    "Saldrá sin teléfono, porque en su ficha elegiste no enseñarlo nunca.": "It won't show a phone number, because you chose never to show it in their profile.",
+    "Saldrá sin teléfono. Si quieres que te llamen, guárdalo antes en Ajustes.": "It won't show a phone number. If you want people to call you, save it in Settings first.",
+    "Cartel de emergencia para casa de ejemplo: 2 perros, 1 gato, avisa a los bomberos, 112.": "Sample home emergency poster: 2 dogs, 1 cat, tell the firefighters, 112.",
+    "Ampliar foto": "Enlarge photo",
+    "No hemos podido abrir la foto. Recarga la página e inténtalo de nuevo.": "We couldn't open the photo. Reload the page and try again.",
     "Mi kit de protección": "My protection kit",
     "Mis herramientas de protección": "My protection tools",
     "Mi tarjeta de emergencia": "My emergency card",
@@ -536,7 +610,7 @@
     // Ficha de la mascota: poco a la vista y «Añadir más detalles»
     "Lo básico": "The basics",
     "Su foto": "Their photo",
-    "Sale en su ficha, en el cartel de búsqueda y en las alertas. Toca la foto para cambiarla.": "It appears on their profile, on the missing poster and in alerts. Tap the photo to change it.",
+    "Sale en su ficha, en el cartel de búsqueda y en las alertas. Toca la foto para ampliarla.": "It appears on their profile, on the missing poster and in alerts. Tap the photo to enlarge it.",
     "Lo que necesita si te pasa algo": "What they need if something happens to you",
     "Es lo que verán tus contactos de confianza. Con esto, cualquiera puede cuidarla unos días.": "This is what your trusted contacts will see. With it, anyone can look after them for a few days.",
     "🍖 Comida": "🍖 Food",
@@ -931,12 +1005,58 @@
     "Si se pierde · Placa para mascota y modo búsqueda": "If they get lost · Pet tag and search mode",
     "Si hay una emergencia en casa · Placa para puerta": "If there's an emergency at home · Door sign",
     "Entrar · AlertaPatas": "Log in · AlertaPatas",
-    "Mi cuenta · AlertaPatas": "My account · AlertaPatas",
+    "Cuenta · AlertaPatas": "Account · AlertaPatas",
     "Nueva contraseña · AlertaPatas": "New password · AlertaPatas",
     "Invitación · AlertaPatas": "Invitation · AlertaPatas",
     "¡Gracias! · AlertaPatas": "Thank you! · AlertaPatas",
     "AlertaPatas · Placa": "AlertaPatas · Tag",
     "AlertaPatas · Tarjeta de emergencia": "AlertaPatas · Emergency card",
+
+    // Portada: «¿Y si un día…?» y «Así funciona»
+    "Quien te atienda escanea tu tarjeta o tu llavero. Tus contactos de confianza se enteran al momento y saben qué necesita tu mascota.": "Whoever helps you scans your card or key ring. Your trusted contacts find out right away and know what your pet needs.",
+    "Quien la encuentre escanea su placa y te avisa, sin instalar nada. La Comunidad AlertaPatas de tu zona ayuda a buscar.": "Whoever finds them scans their tag and alerts you, with nothing to install. The AlertaPatas Community in your area helps search.",
+    "Los bomberos y tus vecinos sabrán cuántas mascotas puede haber dentro, aunque tú no estés.": "Firefighters and your neighbours will know how many pets may be inside, even if you're not there.",
+    "Se enteran aunque tú no puedas avisar.": "They find out even if you can't alert them yourself.",
+    "Descárgalo gratis e imprímelo en un minuto.": "Download it for free and print it in a minute.",
+    "Medicinas": "Medicines",
+    "Pienso, 2 veces al día": "Dry food, twice a day",
+    "1 pastilla por la noche": "1 tablet at night",
+    "Clínica del barrio": "Local clinic",
+    "AlertaPatas · ahora": "AlertaPatas · now",
+
+    // Ayuda (ayuda.html) y preguntas nuevas de la portada
+    "Pulsa «Se ha perdido» en tu mascota y marca en el mapa dónde se vio por última vez. Avisamos a tus contactos de confianza y a la Comunidad AlertaPatas de la zona. La placa enseña tu mensaje y puedes imprimir un cartel de búsqueda. Cuando vuelva a casa, lo desactivas.": "Tap “Missing” on your pet and mark on the map where they were last seen. We alert your trusted contacts and the AlertaPatas Community nearby. The tag shows your message and you can print a lost pet poster. When they come home, you turn it off.",
+    "Sí: perros, gatos, conejos, aves, reptiles y muchas más. Cada una tiene su ficha, su placa y sus contactos de confianza.": "Yes: dogs, cats, rabbits, birds, reptiles and many more. Each one has their own profile, tag and trusted contacts.",
+    "Tu cuenta": "Your account",
+    "¿Qué es AlertaPatas y en qué me ayuda?": "What is AlertaPatas and how does it help me?",
+    "Es el plan de emergencia para tu mascota. Si te pasa algo, avisamos a tus contactos de confianza y les decimos qué necesita. También te ayuda si se pierde o si hay una emergencia en casa.": "It's your pet's emergency plan. If something happens to you, we alert your trusted contacts and tell them what your pet needs. It also helps if your pet goes missing or there's an emergency at home.",
+    "¿Qué incluye el kit?": "What's in the kit?",
+    "Una tarjeta para la cartera, dos llaveros, una placa para cada mascota y un cartel para tu puerta. Los descargas e imprimes gratis. Muy pronto habrá versiones resistentes y listas para usar: apúntate a la lista y te avisamos.": "A card for your wallet, two key rings, a tag for each pet and a sign for your door. Download and print them for free. Tough, ready-to-use versions are coming soon: join the list and we'll let you know.",
+    "El microchip solo se lee con un lector especial. La placa la lee cualquier móvil, al momento. Se complementan. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan.": "A microchip can only be read with a special scanner. Any phone can read the tag, right away. They work well together. And neither of them alerts anyone if something happens to you: that's what your plan is for.",
+    "Se guardan en servidores de la Unión Europea y solo se usan para proteger a tus mascotas. No los vendemos. Puedes eliminar tu cuenta cuando quieras.": "It's stored on servers in the European Union and only used to protect your pets. We don't sell it. You can delete your account whenever you like.",
+    "Por qué tener un plan": "Why have a plan",
+    "Tu privacidad": "Your privacy",
+    "¿En qué orden se avisa a mis contactos?": "In what order are my contacts alerted?",
+    "En el orden de prioridad que hayas puesto. Si alguna mascota sigue sin ayuda confirmada, avisamos al siguiente contacto. En Ajustes eliges cuánto esperamos entre uno y otro.": "In the priority order you've set. If any pet still has no confirmed help, we alert the next contact. In Settings you choose how long we wait between one and the next.",
+    "¿Cómo compruebo que mi plan funciona?": "How do I check that my plan works?",
+    "Cuando tu plan esté listo, pulsa «Probar tu plan». Tus contactos recibirán un aviso marcado como prueba y verás qué responde cada uno.": "Once your plan is ready, tap “Test your plan”. Your contacts will get an alert marked as a test and you'll see how each one replies.",
+    "¿Cómo imprimo la tarjeta, los llaveros y la placa?": "How do I print the card, key rings and tag?",
+    "Descárgalos en Kit e imprímelos al 100 %, sin «ajustar a la página». Recorta las dos caras juntas, dobla por la línea naranja y pégalas. Plastifícalos para que duren más y prueba el QR con tu móvil antes de usarlos.": "Download them in Kit and print them at 100%, without “fit to page”. Cut out both sides together, fold along the orange line and glue them. Laminate them so they last longer and test the QR code with your phone before using them.",
+    "Cuántas mascotas viven en casa y de qué tipo, para que los bomberos lo sepan. También lleva el 112 y, si quieres, un QR para avisarte. No lleva nombres ni datos personales. Puedes imprimirlo en A6 o en A5.": "How many pets live in your home and what kind, so firefighters know. It also shows 112 and, if you like, a QR code to alert you. It has no names or personal details. You can print it in A6 or A5.",
+    "¿Sale mi teléfono en el cartel de búsqueda?": "Is my phone number on the lost pet poster?",
+    "Sale si lo tienes guardado en Ajustes, la ficha es tuya y no has elegido «Nunca» en ella. Antes de descargarlo te decimos si saldrá.": "It is if you've saved it in Settings, the profile is yours and you haven't chosen “Never” in it. We tell you before you download it.",
+    "Por email y en el apartado Alertas de tu cuenta. Si activas las notificaciones, también en el móvil. En iPhone, antes tienes que añadir AlertaPatas a la pantalla de inicio.": "By email and in the Alerts section of your account. If you turn on notifications, on your phone too. On iPhone, you first need to add AlertaPatas to your home screen.",
+    "¿Cómo elimino mi cuenta?": "How do I delete my account?",
+    "En Ajustes, abajo del todo. Se eliminan tu cuenta y las fichas que solo están en ella. Las mascotas compartidas se conservan en las otras cuentas.": "In Settings, right at the bottom. Your account and the profiles that exist only in it are deleted. Shared pets stay in the other accounts.",
+    "Tu kit": "Your kit",
+    "Alertas y notificaciones": "Alerts and notifications",
+    "Ayuda": "Help",
+    "Cómo usar AlertaPatas en el día a día.": "How to use AlertaPatas day to day.",
+    "Ver la ayuda": "See the help page",
+    "Volver a mi cuenta": "Back to my account",
+    "¿Necesitas ayuda?": "Need help?",
+    "Resolvemos las dudas más habituales sobre tu plan, tu kit y las alertas.": "Answers to the most common questions about your plan, your kit and alerts.",
+    "Ayuda · AlertaPatas": "Help · AlertaPatas",
 
     // Preguntas frecuentes (preguntas.html)
     "Preguntas frecuentes": "Frequently asked questions",
@@ -979,7 +1099,7 @@
     "¿Y el NFC?": "What about NFC?",
     "Los diseños gratis para imprimir llevan código QR, que se lee con la cámara de cualquier móvil. Algunos productos de la Colección AlertaPatas podrán llevar también un chip NFC: bastará con acercar el móvil.": "The free printable designs have a QR code, which any phone camera can read. Some products in the AlertaPatas Collection will also have an NFC chip: you'll just need to hold your phone close.",
     "Si cambio de teléfono, ¿tengo que reimprimir la placa?": "If I change my phone number, do I need to reprint the tag?",
-    "No. La placa solo lleva un código. Cambias tus datos en tu cuenta y la placa enseña lo nuevo al momento.": "No. The tag only holds a code. Update your details in your account and the tag shows the new ones straight away.",
+    "No, salvo que hayas elegido imprimir tu teléfono en ella. El QR siempre es el mismo: cambias tus datos en tu cuenta y la placa enseña lo nuevo al momento.": "No, unless you chose to print your phone number on it. The QR code stays the same: update your details in your account and the tag shows the new ones straight away.",
     "¿Qué pone la placa para puerta?": "What does the door plaque say?",
     "Que dentro hay mascotas y cuántas de cada tipo, para que bomberos y vecindario lo sepan en una emergencia. También lleva el 112 y un QR a nuestra web. Sin nombres ni datos personales, para que tu casa siga segura.": "That there are pets inside and how many of each kind, so firefighters and neighbours know in an emergency. It also shows 112 and a QR code to our website. No names or personal details, so your home stays safe.",
     "¿Para qué sirve la tarjeta de emergencia?": "What is the emergency card for?",
@@ -995,7 +1115,9 @@
 
     // Página de inicio
     "Entrar": "Log in",
-    "Mi cuenta": "My account",
+    "Cuenta": "Account",
+    "Tu cuenta ya tiene una mascota. No cambiaremos su ficha. Confirma tu email para añadir otra o gestiona la búsqueda desde tu cuenta.": "Your account already has a pet. We won't change their profile. Confirm your email to add another one, or manage the search from your account.",
+    "Puedes gestionar tu propia búsqueda desde tu cuenta.": "You can manage your own search from your account.",
     "Apúntate": "Sign up",
     "Crear cuenta": "Sign up",
     "Crea tu cuenta gratis": "Create your free account",
@@ -1341,8 +1463,8 @@
     "Ahora no": "Not now",
     "Notificaciones": "Notifications",
     "Recibir notificaciones en este dispositivo": "Get notifications on this device",
-    "Te avisamos aunque AlertaPatas esté cerrada: alertas de tus mascotas, de las que te confían y de la Comunidad (si lo eliges allí). Se activan en cada móvil u ordenador por separado.":
-      "We alert you even when AlertaPatas is closed: alerts about your pets, the pets entrusted to you and the Community (if you choose it there). They're turned on separately on each phone or computer.",
+    "Te avisamos aunque AlertaPatas esté cerrada: alertas de tus mascotas, de las que te confían y de la Comunidad (si lo eliges allí). Se activan en cada móvil u ordenador por separado. Si eres contacto de confianza de alguien, esa persona ve si las tienes activadas.":
+      "We alert you even when AlertaPatas is closed: alerts about your pets, the pets entrusted to you and the Community (if you choose it there). They're turned on separately on each phone or computer. If you're someone's trusted contact, that person can see whether you have them on.",
     "Listo: ya no te enviaremos notificaciones a este dispositivo. Las alertas te siguen llegando por email.":
       "Done: we won't send notifications to this device any more. Alerts still reach you by email.",
     "No se han podido desactivar las notificaciones. Inténtalo otra vez.": "Notifications couldn't be turned off. Please try again.",
@@ -1919,8 +2041,13 @@
     [/^Cuando estés bien, pulsa el botón: cerraremos la alerta y avisaremos a (.+)\.$/, (m, n) => "When you're fine, press the button: we'll close the alert and let " + n + " know."],
     [/^(.+) nos ha confirmado que está bien y la emergencia ha terminado\. Poneos de acuerdo para que sus mascotas vuelvan a casa\. ¡Gracias por encargarte!$/, (m, n) => n + " has confirmed they're fine and the emergency is over. Arrange together for their pets to get back home. Thanks for stepping in!"],
     // «Probar tu plan»
+    [/^Tu última prueba fue (hoy|ayer)\.( .+)?$/, (m, d, r) => "Your last test was " + (d === "hoy" ? "today" : "yesterday") + "." + (r ? " " + traducir(r.trim()) : "")],
+    [/^Podrás repetirla el (\d+) de (.+)\.$/, (m, d, mes) => "You can repeat it on " + d + " " + ({ enero: "January", febrero: "February", marzo: "March", abril: "April", mayo: "May", junio: "June", julio: "July", agosto: "August", septiembre: "September", octubre: "October", noviembre: "November", diciembre: "December" }[mes] || mes) + "."],
+    [/^Tu última prueba fue hace (\d+) días\. (Podrás .+)$/, (m, n, r) => "Your last test was " + n + " days ago. " + traducir(r)],
+    [/^(\d+) de (\d+) mascotas con ayuda aceptada\.$/, (m, a, b) => a + " of " + b + " pets with accepted help."],
     [/^Tu última prueba fue hace (\d+) días\.(.*)$/, (m, n, r) => "Your last test was " + n + " days ago." + r],
     [/^ Podrás repetirla el (.+)\.$/, (m, f) => " You can repeat it on " + f + "."],
+    [/^(.+) \(segunda pregunta\): (.+)$/, (m, n, r) => traducir(n + ": " + r).replace(n + ":", n + " (asked again):")],
     [/^(.+): respondió en (\d+) min y se encargaría$/, (m, n, t) => n + ": replied in " + t + " min and would step in"],
     [/^(.+): respondió en (\d+) min que no podría$/, (m, n, t) => n + ": replied in " + t + " min that they couldn't"],
     [/^(.+): no respondió$/, (m, n) => n + ": didn't reply"],
@@ -1933,6 +2060,18 @@
     [/^Has empezado la prueba (.+)\. Tus contactos la reciben como una emergencia, marcada como prueba\.$/, (m, t) => "You started the test " + t + ". Your contacts get it like an emergency, marked as a test."],
     [/^Habla con (.+) para que sepa qué hacer cuando le llegue un aviso, y comprueba que su email es correcto\.$/, (m, n) => "Talk to " + n + " so they know what to do when an alert arrives, and check their email is correct."],
     [/^(.+) está probando su plan de emergencia$/, (m, n) => n + " is testing their emergency plan"],
+    // «Te estás encargando de…» (js/encargos.js y alerta.html)
+    [/^Te estás encargando de mascotas de (.+)$/, (m, n) => "You're looking after pets that belong to " + n],
+    [/^Te estás encargando de (.+)$/, (m, n) => "You're looking after " + n.replace(/ y (?=[^ ]+$)/, " and ")],
+    [/^En esta prueba te encargas de (.+)$/, (m, n) => "In this test you're looking after " + n.replace(/ y (?=[^ ]+$)/, " and ")],
+    [/^¿Puedes encargarte de (.+)\? Responde para que sepamos si hay que avisar a otra persona\.$/, (m, n) => "Can you look after " + n.replace(/ y (?=[^ ]+$)/, " and ") + "? Reply so we know whether to alert someone else."],
+    [/^No es una mascota tuya: es de (.+)\. Este apartado desaparecerá cuando diga que está bien\.$/, (m, n) => "This isn't your pet: it belongs to " + n + ". This section will disappear when they say they're OK."],
+    [/^No son mascotas tuyas: son de (.+)\. Este apartado desaparecerá cuando diga que está bien\.$/, (m, n) => "These aren't your pets: they belong to " + n + ". This section will disappear when they say they're OK."],
+    [/^Así verías las mascotas de (.+) en una emergencia real\. Este apartado desaparecerá cuando termine la prueba\.$/, (m, n) => "This is how you'd see " + n + "'s pets in a real emergency. This section will disappear when the test ends."],
+    [/^La prueba de (.+) ha terminado\. Gracias por participar\.$/, (m, n) => n + "'s test has ended. Thank you for taking part."],
+    [/^La emergencia de (.+) ha terminado\. Poneos de acuerdo para que sus mascotas vuelvan a casa\.$/, (m, n) => n + "'s emergency is over. Arrange between you for their pets to go back home."],
+    [/^Es un cuidado temporal, hasta que (.+) diga que está bien\. Abajo tienes lo que hace falta saber\. Puedes volver aquí desde el email o, si tienes cuenta, desde «Plan»\.$/, (m, n) => "This is temporary, until " + n + " says they're OK. Below is what you need to know. You can come back here from the email or, if you have an account, from “Plan”."],
+    [/^Así lo verías en una emergencia real, hasta que (.+) termine la prueba\. Si tienes cuenta, también aparece en «Plan»\.$/, (m, n) => "This is how it would look in a real emergency, until " + n + " ends the test. If you have an account, it also appears in “Plan”."],
     [/^Gracias, (.+)$/, (m, n) => "Thank you, " + n],
     // Ficha completa configurable
     [/^Para que su ficha esté completa falta: (.+)\. Puedes guardarla igualmente y terminarla después\.$/, (m, f) => "To complete their profile, it still needs: " + f + ". You can save it anyway and finish it later."],
@@ -1949,6 +2088,22 @@
     [/^Guardado\. Descarga la placa para puerta otra vez e imprímela: ahora sale sin QR\.$/, () => "Saved. Download the door plaque again and print it: it now has no QR code."],
     [/^Guardado\. Descarga la placa para puerta otra vez e imprímela: ahora lleva QR\.$/, () => "Saved. Download the door plaque again and print it: it now has a QR code."],
     // Aviso en cadena (js/alerta.js, js/confianza.js)
+    [/^Ahora mismo no hay ningún otro contacto disponible para (.+)\. Si tampoco puedes, dínoslo: así se verá que hace falta buscar otra ayuda\.$/,
+      (m, n) => "Right now no other contact is available for " + n.replace(/ y (?=[^ ]+$)/, " and ") + ". If you can't either, let us know: that way it will be clear that other help is needed."],
+    [/^Ahora mismo no hay ningún otro contacto disponible para (.+)\. Si continúas, se quedarán? sin cuidador hasta que alguien acepte\. Volveremos a preguntar a quien todavía pueda ayudar\. ¿Seguro que ya no puedes encargarte\?$/,
+      (m, n) => "Right now no other contact is available for " + n.replace(/ y (?=[^ ]+$)/, " and ") + ". If you continue, no one will be looking after them until someone accepts. We'll ask again anyone who may still be able to help. Are you sure you can no longer help?"],
+    [/^No hay ningún otro contacto disponible para (.+)\.$/, (m, n) => "No other contact is available for " + n.replace(/ y (?=[^ ]+$)/, " and ") + "."],
+    [/^Volvemos a preguntarte porque la situación ha cambiado y nadie cuida ahora de (.+?)\.( Esto es un simulacro: no ha pasado nada\.)?$/,
+      (m, n, s) => "We're asking you again because things have changed and no one is looking after " + n.replace(/ y (?=[^ ]+$)/, " and ") + " right now." + (s ? " This is a drill: nothing has happened." : "")],
+    [/^(\d+) de (\d+) mascotas con ayuda aceptada\. (.+)$/, (m, a, b, r) => a + " of " + b + " pets with accepted help. " + traducir(r)],
+    [/^Escribir por WhatsApp a (.+)$/, (m, n) => "Message " + n + " on WhatsApp"],
+    [/^Saldrá tu teléfono: (.+)\.$/, (m, n) => "Your phone number will be on it: " + n + "."],
+    [/^Ampliar foto: (.+)$/, (m, n) => "Enlarge photo: " + traducir(n)],
+    [/^No hay respuesta de (.+)\. Habla con esa persona y comprueba que su email es correcto\.$/, (m, n) => "No reply from " + n.replace(/ y (?=[^ ]+$)/, " and ") + ". Talk to them and check that their email is correct."],
+    [/^Aceptada por (.+)$/, (m, n) => "Accepted by " + n],
+    [/^(.+): registró una aceptación(?: \((\d+) min\))?$/, (m, n, t) => n + ": accepted" + (t ? " (" + t + " min)" : "")],
+    [/^(.+): ha renunciado a parte o toda su ayuda$/, (m, n) => n + ": has withdrawn some or all of their help"],
+    [/^(.+): le hemos vuelto a preguntar y aún no ha respondido$/, (m, n) => n + ": we've asked again and they haven't replied yet"],
     [/^(.+) necesita tu ayuda$/, (m, n) => n + " needs your help"],
     [/^Se eliminará la ficha de (.+) y sus fotos, también para las personas que la comparten o tienen acceso a sus cuidados\. No se puede deshacer\.$/, (m,n) => n + "’s profile and photos will be deleted for everyone with shared access or care access. This cannot be undone."],
     [/^Todas las copias del QR descargable de (.+) dejarán de funcionar\. Descarga e imprime la nueva placa\.$/, (m, n) => "All downloaded copies of " + n + "’s QR code will stop working. Download and print the new tag."],

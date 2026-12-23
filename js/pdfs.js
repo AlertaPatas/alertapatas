@@ -1,7 +1,7 @@
 /*
   pdfs.js: crea los PDF para imprimir desde "Mi cuenta"
-    1. Cartel de emergencia para casa (rojo y blanco, logo, QR a la web y 112)
-    2. Placa para el collar de cada mascota (delante el nombre, detrás el QR)
+    1. Cartel de emergencia para casa (rojo y blanco, en A6 o A5)
+    2. Placa para el collar de cada mascota (cuadrada; delante el logo y, si se quiere, el teléfono; detrás el QR)
     3. Tarjeta y llavero del propietario (con QR, para la cartera, las llaves o la mochila)
     4. Cartel de búsqueda (A4 con foto, para imprimir y repartir si se pierde)
   Usa dos librerías que solo se cargan al pulsar el botón (así la página va rápida):
@@ -12,7 +12,7 @@
 const DOMINIO = AP_CONFIG.web;          // a dónde llevan los QR
 const COLOR = {
   tinta: [20, 33, 61], naranja: [255, 122, 26], naranjaOscuro: [184, 78, 0], amarillo: [255, 192, 105],
-  menta: [60, 207, 165], crema: [255, 248, 239], blanco: [255, 255, 255], gris: [91, 97, 120],
+  naranjaSuave: [255, 240, 227], crema: [255, 248, 239], blanco: [255, 255, 255], gris: [91, 97, 120],
 };
 
 // ---------- Cargar las librerías la primera vez ----------
@@ -48,6 +48,40 @@ function nuevoPDF() {
   return new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
 }
 
+// ---------- La letra de la web (Inter), para que los PDF se parezcan a ella ----------
+// "Inter" tiene normal y negrita; "InterTitulo", la más gruesa. Incluye alfabeto latino, griego y cirílico.
+const LETRAS_WEB = [["inter-400.ttf", "Inter", "normal"], ["inter-700.ttf", "Inter", "bold"], ["inter-800.ttf", "InterTitulo", "normal"]];
+let letrasWeb = null;
+async function usarLetraWeb(doc) {
+  if (!letrasWeb) letrasWeb = Promise.all(LETRAS_WEB.map(async ([archivo]) => {
+    const respuesta = await fetch("/fonts/" + archivo);
+    if (!respuesta.ok) throw new Error("Fuente no disponible");
+    return enBinario(await respuesta.arrayBuffer());
+  })).catch(error => { letrasWeb = null; throw error; });
+  (await letrasWeb).forEach((binario, i) => {
+    const [archivo, familia, estilo] = LETRAS_WEB[i];
+    doc.addFileToVFS(archivo, binario);
+    doc.addFont(archivo, familia, estilo);
+  });
+}
+function enBinario(datos) {
+  const bytes = new Uint8Array(datos);
+  let binario = "";
+  for (let i = 0; i < bytes.length; i += 8192) binario += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return binario;
+}
+// Quita los emojis y pone «?» en las letras que Inter no tiene, para no imprimir símbolos sin sentido
+function textoWeb(doc, valor) {
+  doc.setFont("Inter", "normal");
+  const glifo = (c) => doc.getFont().metadata.characterToGlyph(c.codePointAt(0));
+  return [...textoCartelImprimible(valor)].map((c) => /\s/u.test(c) || glifo(c) ? c : "?").join("");
+}
+
+// Nombre de una mascota para el nombre del archivo: sin tildes ni símbolos, que dan problemas en algunos móviles
+function nombreDeArchivo(nombre) {
+  return nombre.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "mascota";
+}
+
 // ---------- Ayudas de dibujo ----------
 function color(doc, tipo, c) {
   if (tipo === "relleno") doc.setFillColor(...c);
@@ -55,17 +89,42 @@ function color(doc, tipo, c) {
   if (tipo === "texto") doc.setTextColor(...c);
 }
 
+// Rectángulo con las esquinas de un iPhone: la curva entra poco a poco en el lado recto.
+// "r" es el radio. Los números son la curva de Apple medida en radios: [distancia por el borde, separación del borde].
+// Con modo null solo deja el trazo preparado (para recortar una foto).
+const ESQUINA_IPHONE = [[1.52866, 0], [1.08849, 0], [0.86841, 0], [0.66993, 0.0655], [0.63149, 0.07491], [0.37282, 0.16906],
+  [0.16906, 0.37282], [0.07491, 0.63149], [0, 0.86841], [0, 1.08849], [0, 1.52866]];
+function rectSuave(doc, x, y, w, h, r, modo) {
+  const R = Math.min(r, Math.min(w, h) / 2 / ESQUINA_IPHONE[0][0]);
+  const trazo = [];
+  // Cada esquina: su punto, y hacia dónde se va por el lado de antes (ax, ay) y por el de después (bx, by)
+  [[x + w, y, -1, 0, 0, 1], [x + w, y + h, 0, -1, -1, 0], [x, y + h, 1, 0, 0, -1], [x, y, 0, 1, 1, 0]].forEach(([ex, ey, ax, ay, bx, by], i) => {
+    const p = ESQUINA_IPHONE.map(([a, b]) => [ex + R * (a * ax + b * bx), ey + R * (a * ay + b * by)]);
+    trazo.push({ op: i ? "l" : "m", c: p[0] }, { op: "c", c: [...p[1], ...p[2], ...p[3]] }, { op: "l", c: p[4] },
+      { op: "c", c: [...p[5], ...p[6], ...p[7]] }, { op: "c", c: [...p[8], ...p[9], ...p[10]] });
+  });
+  doc.path([...trazo, { op: "h" }]);
+  if (modo === "F") doc.fill(); else if (modo === "S") doc.stroke(); else if (modo === "FD") doc.fillStroke();
+}
+
 // Dibuja un QR de "tam" mm con la esquina de arriba a la izquierda en (x, y)
+// (el tamaño incluye una zona blanca libre de cuatro cuadros a cada lado)
 function dibujarQR(doc, texto, x, y, tam, c = COLOR.tinta) {
+  color(doc, "relleno", COLOR.blanco);
+  rectSuave(doc, x, y, tam, tam, tam * 0.08, "F");
+  const qr = window.qrcode(0, "M");
+  qr.addData(texto);
+  qr.make();
+  const borde = tam * 4 / (qr.getModuleCount() + 8);
+  dibujarQRSinMargen(doc, texto, x + borde, y + borde, tam - 2 * borde, c);
+}
+// Solo los cuadros: el fondo claro de alrededor lo tiene que poner quien lo usa
+function dibujarQRSinMargen(doc, texto, x, y, tam, c = COLOR.tinta) {
   const qr = window.qrcode(0, "M");
   qr.addData(texto);
   qr.make();
   const n = qr.getModuleCount();
-  // El tamaño incluye una zona blanca libre de cuatro módulos a cada lado.
-  const celda = tam / (n + 8);
-  color(doc, "relleno", COLOR.blanco);
-  doc.rect(x, y, tam, tam, "F");
-  x += 4 * celda; y += 4 * celda;
+  const celda = tam / n;
   color(doc, "relleno", c);
   for (let fila = 0; fila < n; fila++) {
     for (let col = 0; col < n; col++) {
@@ -140,30 +199,9 @@ function lineaDeCorte(doc) {
 }
 function sinRayas(doc) { doc.setLineDashPattern([], 0); }
 
-function pieDePagina(doc, texto) {
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  color(doc, "texto", COLOR.gris);
-  doc.text(texto, 105, 287, { align: "center" });
-}
-
 // ======================================================
 // 1. CARTEL DE EMERGENCIA PARA CASA
 // ======================================================
-// Esquinas continuas: dos controles coincidentes en el vértice mantienen
-// curvatura cero al entrar y salir de cada tramo recto (continuidad G2).
-function rectCurvaCartel(doc,x,y,w,h,r,c) {
-  color(doc,"relleno",c);
-  doc.path([
-    {op:"m",c:[x+r,y]}, {op:"l",c:[x+w-r,y]},
-    {op:"c",c:[x+w,y,x+w,y,x+w,y+r]},
-    {op:"l",c:[x+w,y+h-r]}, {op:"c",c:[x+w,y+h,x+w,y+h,x+w-r,y+h]},
-    {op:"l",c:[x+r,y+h]}, {op:"c",c:[x,y+h,x,y+h,x,y+h-r]},
-    {op:"l",c:[x,y+r]}, {op:"c",c:[x,y,x,y,x+r,y]},
-    {op:"h"}
-  ]).fill();
-}
-
 // Familia de pictogramas de rescate: trazos originales en una cuadrícula de 48,
 // un solo color y peso óptico uniforme. Los puntos representan ojos, no adornos.
 const PICTOGRAMAS_CARTEL = {
@@ -234,9 +272,13 @@ function dibujarPictogramaCartel(doc,esp,cx,cy,tam,c) {
   doc.restoreGraphicsState();
 }
 
+// Tamaños del cartel, en milímetros. El dibujo está pensado en A6 y el A5 es el mismo, más grande.
+const TAMANOS_CARTEL = { A6: [105, 148], A5: [148, 210] };
+
 // enlace: QR de la casa o null si se eligió «sin QR». Todo el cartel es vectorial.
-async function pdfCartelPuerta(mascotas, enlace = null) {
+async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6") {
   if (!mascotas.length) throw Error("No hay mascotas");
+  if (!TAMANOS_CARTEL[tamano]) throw Error("Tamaño de cartel desconocido");
   await cargarLibrerias();
   const doc = nuevoPDF();
   const rojo = [178, 30, 45], papel = [255, 253, 250];
@@ -249,240 +291,253 @@ async function pdfCartelPuerta(mascotas, enlace = null) {
     grupos=grupos.slice(0,5).concat({esp:"otro",n,texto:n===1?"otra mascota":"otras mascotas"});
   }
 
-  // Margen A4 para impresoras domésticas; sin contornos negros ni adornos.
-  rectCurvaCartel(doc,8,8,194,281,11,rojo);
-  dibujarLogo(doc,60,18,90,COLOR.blanco,COLOR.blanco);
-  doc.setFont("helvetica","bold"); color(doc,"texto",COLOR.blanco);
-  textoQueQuepa(doc,"En caso de",105,46,170,34);
-  textoQueQuepa(doc,"EMERGENCIA",105,65,170,53);
+  // El cartel va centrado en una hoja A4, a tamaño real, con su línea de corte.
+  const [W,H]=TAMANOS_CARTEL[tamano], k=W/105, x0=(210-W)/2, y0=(297-H)/2+(tamano==="A6"?0:4);
+  const X=v=>x0+v*k, Y=v=>y0+v*k;
+  const centrado=(t,x,y,ancho,tam)=>textoQueQuepa(doc,t,X(x),Y(y),ancho*k,tam*k);
+  doc.setFont("helvetica","bold");doc.setFontSize(12);color(doc,"texto",COLOR.tinta);
+  doc.text("Cartel de emergencia para casa · "+tamano,105,16,{align:"center"});
+  doc.setFont("helvetica","normal");doc.setFontSize(10);color(doc,"texto",COLOR.gris);
+  doc.text("Imprime al 100 % (sin \"ajustar a la página\") y recorta por la línea de puntos. Mejor si lo plastificas.",105,22,{align:"center"});
+  lineaDeCorte(doc);rectSuave(doc,x0-.5,y0-.5,W+1,H+1,6.3*k,"S");sinRayas(doc);
 
-  rectCurvaCartel(doc,16,82,178,136,9,papel);
+  color(doc,"relleno",rojo);rectSuave(doc,x0,y0,W,H,6*k,"F");
+  dibujarLogo(doc,X(30),Y(7),45*k,COLOR.blanco,COLOR.blanco);
+  doc.setFont("helvetica","bold"); color(doc,"texto",COLOR.blanco);
+  centrado("En caso de",52.5,20.5,90,14);
+  centrado("EMERGENCIA",52.5,30.5,93,33);
+
+  color(doc,"relleno",papel);rectSuave(doc,X(6),Y(38.5),93*k,66*k,5*k,"F");
   color(doc,"texto",COLOR.tinta);
-  textoQueQuepa(doc,mascotas.length===1?"EN ESTA CASA VIVE":"EN ESTA CASA VIVEN",105,96,164,22);
+  centrado(mascotas.length===1?"EN ESTA CASA VIVE":"EN ESTA CASA VIVEN",52.5,45,86,11);
 
   // Una imagen por especie, siempre acompañada de cantidad y nombre.
   // Hasta tres especies: mucha presencia; de cuatro a seis: rejilla compacta.
+  const pocos=grupos.length<=3;
+  const cols=pocos?grupos.length:grupos.length<=4?2:3;
+  // Todos los nombres, del mismo tamaño: el que necesite el más largo
+  const anchoCol=86/cols, tamNombre=pocos?[17,14,11.5][cols-1]:cols===2?10:8.5;
+  doc.setFontSize(10);
+  const masLargo=Math.max(...grupos.map(g=>doc.getTextWidth(g.texto.toUpperCase())))/10;
+  const tamTexto=Math.max(6,Math.min(tamNombre,(anchoCol-3)/masLargo));
   grupos.forEach((g,i)=>{
-    const pocos=grupos.length<=3;
-    const cols=pocos?grupos.length:grupos.length<=4?2:3;
     const fila=Math.floor(i/cols),col=i%cols;
     const enFila=Math.min(cols,grupos.length-fila*cols);
-    const ancho=164/cols,x=105+(col-(enFila-1)/2)*ancho;
+    const x=52.5+(col-(enFila-1)/2)*anchoCol;
+    const icono=(cx,cy,t)=>dibujarPictogramaCartel(doc,g.esp,X(cx),Y(cy),t*k,rojo);
     if (pocos) {
-      dibujarPictogramaCartel(doc,g.esp,x,122,grupos.length===3?27:30,rojo);
-      color(doc,"texto",rojo);
-      textoQueQuepa(doc,String(g.n),x,148,ancho-6,grupos.length===3?58:64);
-      color(doc,"texto",COLOR.tinta);
-      textoQueQuepa(doc,g.texto.toUpperCase(),x,174,ancho-6,grupos.length===1?34:grupos.length===2?25:20);
+      icono(x-8.5,63,cols===3?14:17);
+      color(doc,"texto",rojo); centrado(String(g.n),x+8.5,63,14,cols===3?36:42);
+      color(doc,"texto",COLOR.tinta); centrado(g.texto.toUpperCase(),x,79,anchoCol-3,tamTexto);
     } else {
-      const cy=119+fila*40;
-      dibujarPictogramaCartel(doc,g.esp,x-12,cy,20,rojo);
-      color(doc,"texto",rojo);
-      textoQueQuepa(doc,String(g.n),x+12,cy,23,40);
-      color(doc,"texto",COLOR.tinta);
-      textoQueQuepa(doc,g.texto.toUpperCase(),x,cy+18,ancho-5,cols===2?18:15);
+      const cy=56+fila*18.5;
+      icono(x-6.5,cy,11);
+      color(doc,"texto",rojo); centrado(String(g.n),x+6.5,cy,12,24);
+      color(doc,"texto",COLOR.tinta); centrado(g.texto.toUpperCase(),x,cy+9,anchoCol-3,tamTexto);
     }
   });
-  color(doc,"linea",[226,218,216]);doc.setLineWidth(.3);
-  doc.line(32,187,178,187);
+  color(doc,"linea",[226,218,216]);doc.setLineWidth(.2*k);
+  doc.line(X(14),Y(89.5),X(91),Y(89.5));
   color(doc,"texto",rojo);
-  textoQueQuepa(doc,mascotas.length===1?"¡PONLO A SALVO!":"¡PONLOS A SALVO!",105,202,164,29);
+  centrado("AVISA A LOS BOMBEROS",52.5,97,84,18);
 
   // QR independiente del 112. El espacio en blanco incluye cuatro módulos
   // de margen interno; alto contraste, sin decoración ni logo sobre el código.
+  color(doc,"texto",COLOR.blanco);
   if (enlace) {
-    dibujarQR(doc,enlace,18,231,36,COLOR.tinta);
-    doc.setFont("helvetica","bold");color(doc,"texto",COLOR.blanco);doc.setFontSize(18);
-    doc.text("Escanea el QR",61,240,{baseline:"middle"});
-    doc.setFont("helvetica","normal");doc.setFontSize(13);
-    doc.text("para avisar a su familia",61,250,{baseline:"middle"});
-    doc.setFontSize(11);doc.text("alertapatas.es",61,260,{baseline:"middle"});
+    dibujarQR(doc,enlace,X(6),Y(109),34*k,COLOR.tinta);
+    centrado("Emergencias: 112",71.5,113.5,56,17);
+    color(doc,"linea",[236,177,183]);doc.setLineWidth(.25*k);doc.line(X(45),Y(121),X(98),Y(121));
+    centrado("Escanea el QR",71.5,128,54,15);
+    doc.setFont("helvetica","normal");
+    centrado("para avisar a su familia",71.5,134.5,54,11);
+    centrado("alertapatas.es",71.5,140.5,54,9);
   } else {
-    doc.setFont("helvetica","bold");color(doc,"texto",COLOR.blanco);doc.setFontSize(22);
-    doc.text("AlertaPatas.es",20,245,{baseline:"middle"});
-    doc.setFont("helvetica","normal");doc.setFontSize(13);
-    doc.text("Protección de mascotas",20,256,{baseline:"middle"});
+    centrado("Emergencias",52.5,113,90,14);
+    centrado("112",52.5,124.5,90,46);
+    doc.setFont("helvetica","normal");
+    centrado("AlertaPatas.es",52.5,138,90,11);
   }
-  color(doc,"linea",[236,177,183]);doc.setLineWidth(.35);doc.line(141,232,141,268);
-  color(doc,"texto",COLOR.blanco);doc.setFont("helvetica","normal");doc.setFontSize(13);
-  doc.text("Emergencias",168,237,{align:"center",baseline:"middle"});
-  doc.setFont("helvetica","bold");textoQueQuepa(doc,"112",168,256,43,43);
   doc.save("cartel-emergencia-casa-alertapatas.pdf");
 }
 
 // ======================================================
 // 2. PLACA PARA EL COLLAR (una por mascota)
 // ======================================================
-function dibujarPlaca(doc, m, cx, cy, d, dx) {
-  const r = d / 2;
-  if (!m.codigo_placa) throw Error("Falta código de mascota");
-  const enlace = DOMINIO + "/p/" + m.codigo_placa;
-
-  // --- Delante: el nombre ---
-  lineaDeCorte(doc); doc.circle(cx, cy, r + 1.5, "S"); sinRayas(doc);
-  color(doc, "relleno", COLOR.naranja); doc.circle(cx, cy, r, "F");
-  dibujarSimbolo(doc, cx, cy - r * 0.55, r * 0.62, COLOR.tinta);
-  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.tinta);
-  textoQueQuepa(doc, m.nombre.toUpperCase(), cx, cy + r * 0.02, d * 0.78, d * 1.1);
-  doc.setFont("helvetica", "normal");
-  textoQueQuepa(doc, "AlertaPatas", cx, cy + r * 0.6, d * 0.5, d * 0.28);
-
-  // --- Detrás: el QR ---
-  const bx = cx + dx;
-  lineaDeCorte(doc); doc.circle(bx, cy, r + 1.5, "S"); sinRayas(doc);
-  color(doc, "relleno", COLOR.blanco); color(doc, "linea", COLOR.tinta); doc.setLineWidth(0.6);
-  doc.circle(bx, cy, r, "FD");
-  const lado = d * 0.69;                                   // cabe dentro del círculo
-  dibujarQR(doc, enlace, bx - lado / 2, cy - lado / 2 + r * 0.04, lado);
-  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.tinta);
-  textoQueQuepa(doc, "ESCANEA", bx, cy - r * 0.78, d * 0.50, d * 0.22);
-  doc.setFont("helvetica", "normal");
-  textoQueQuepa(doc, m.codigo_placa, bx, cy + r * 0.8, d * 0.4, d * 0.2);
+// Las dos caras van pegadas por un lado: se recorta todo junto y se dobla por la línea naranja.
+function lineaDeDoblar(doc, x, y1, y2, nota = "doblar") {
+  color(doc, "linea", COLOR.naranjaOscuro); doc.setLineWidth(0.3); doc.setLineDashPattern([2, 1.2], 0);
+  doc.line(x, y1, x, y2); sinRayas(doc);
+  doc.setFont("Inter", "normal"); doc.setFontSize(8); color(doc, "texto", COLOR.naranjaOscuro);
+  doc.text(nota, x, y2 + 4, { align: "center" });
 }
 
-async function pdfPlaca(m) {
+// Cara cuadrada de "d" mm con una pestaña arriba para la anilla
+const PESTANA = 5, AGUJERO = 2.2;   // radios en milímetros
+function siluetaPlaca(doc, x, y, d, c) {
+  const cx = x + d / 2, py = y - 1.4;
+  lineaDeCorte(doc); rectSuave(doc, x - 0.3, y - 0.3, d + 0.6, d + 0.6, d * 0.2, "S"); doc.circle(cx, py, PESTANA + 0.3, "S"); sinRayas(doc);
+  color(doc, "relleno", c);
+  rectSuave(doc, x, y, d, d, d * 0.2, "F"); doc.circle(cx, py, PESTANA, "F");
+  color(doc, "relleno", COLOR.blanco); doc.circle(cx, py, AGUJERO, "F");
+  color(doc, "linea", [120, 120, 120]); doc.setLineWidth(0.2); doc.circle(cx, py, AGUJERO, "S");
+}
+// (x, y) es la esquina de arriba a la izquierda de la cara de delante
+function dibujarPlaca(doc, m, x, y, d, telefono) {
+  if (!m.codigo_placa) throw Error("Falta código de mascota");
+
+  // --- Delante: el logo en grande, la web y, si se ha elegido, el teléfono ---
+  const cx = x + d / 2;
+  siluetaPlaca(doc, x, y, d, COLOR.naranja);
+  dibujarSimbolo(doc, cx, y + d * (telefono ? 0.36 : 0.43), d * (telefono ? 0.6 : 0.7), COLOR.tinta);
+  color(doc, "texto", COLOR.tinta); doc.setFont("Inter", "bold");
+  textoQueQuepa(doc, "AlertaPatas.es", cx, y + d * (telefono ? 0.655 : 0.79), d * (telefono ? 0.6 : 0.74), d);
+  if (telefono) {
+    doc.setFont("InterTitulo", "normal");
+    textoQueQuepa(doc, telefono, cx, y + d * 0.82, d * 0.84, d * 0.5);
+  }
+
+  // --- Detrás: solo el QR, tan grande como cabe ---
+  const bx = x + d + d / 2, lado = d * 0.8;               // solo los cuadros; alrededor queda claro
+  siluetaPlaca(doc, x + d, y, d, COLOR.naranjaSuave);
+  dibujarQRSinMargen(doc, DOMINIO + "/p/" + m.codigo_placa, bx - lado / 2, y + d * 0.1, lado);
+
+  lineaDeDoblar(doc, x + d, y - 2, y + d + 3);
+}
+
+// telefono: el número que se imprime delante, o null
+async function pdfPlaca(m, telefono = null) {
   await cargarLibrerias();
   const doc = nuevoPDF();
-  color(doc, "texto", COLOR.tinta); doc.setFont("helvetica", "bold"); doc.setFontSize(22);
-  textoQueQuepa(doc, "Placa de " + m.nombre, 105, 22, 185, 22);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
+  await usarLetraWeb(doc);
+  telefono = telefono ? textoWeb(doc, telefono) : null;
+  const nombre = textoWeb(doc, m.nombre);
+  color(doc, "texto", COLOR.tinta); doc.setFont("InterTitulo", "normal");
+  textoQueQuepa(doc, nombre ? "Placa de " + nombre : "Placa para mascota", 105, 22, 185, 22);
+  doc.setFont("Inter", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
   doc.text([
-    "A la izquierda, la cara de delante; a la derecha, la de detrás. Están a tamaño real: imprime al 100 %",
-    "(sin \"ajustar a la página\"). Recorta por la línea de puntos y pega una cara con la otra.",
-    "Preferiblemente 32 o 38 mm. Comprueba la lectura del QR antes de usarlo.",
-    "El QR lleva a la ficha de tu mascota.",
-  ], 105, 32, { align: "center", lineHeightFactor: 1.5 });
+    "1. Imprime al 100 % (sin \"ajustar a la página\"): las dos medidas están a tamaño real.",
+    "2. Recorta las dos caras juntas, dobla por la línea naranja y pégalas.",
+    "3. Plastifícala: el papel se moja y se rompe. Después haz el agujero para la anilla.",
+    "4. Escanea el QR con el móvil antes de ponérsela.",
+  ], 105, 33, { align: "center", lineHeightFactor: 1.55 });
 
-  [[25, 72], [32, 120], [38, 178]].forEach(([d, y]) => {
-    dibujarPlaca(doc, m, 70, y, d, 70);
-    doc.setFontSize(10); color(doc, "texto", COLOR.gris);
-    doc.text(d + " mm", 105, y, { align: "center", baseline: "middle" });
+  [[32, 75], [38, 135]].forEach(([d, y]) => {
+    dibujarPlaca(doc, m, 105 - d, y, d, telefono);
+    doc.setFont("Inter", "normal"); doc.setFontSize(10); color(doc, "texto", COLOR.gris);
+    doc.text(d + " mm", 105 - d - 8, y + d / 2, { align: "right", baseline: "middle" });
   });
 
-  pieDePagina(doc, "AlertaPatas · El diseño es vectorial: también sirve para grabarlo con láser.");
-  doc.save("placa-" + m.nombre.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, "-") + ".pdf");
+  doc.setFont("Inter", "bold"); doc.setFontSize(10.5); color(doc, "texto", COLOR.tinta);
+  doc.text("La placa de papel es provisional. Revísala a menudo y cámbiala si se estropea.", 105, 196, { align: "center" });
+  doc.save("placa-" + nombreDeArchivo(nombre) + ".pdf");
 }
 
 // ======================================================
 // 3. TARJETA Y LLAVERO DEL PROPIETARIO (en el mismo PDF)
-//    Tarjeta de 85,6 × 54 mm para la cartera y llavero de 38 × 64 mm para las
-//    llaves o la mochila. Llevan el QR de /t/CODIGO. No llevan el nombre ni ningún dato:
-//    el nombre solo sale en el título del PDF, para saber de quién es.
+//    Tarjeta de 85,6 × 54 mm para la cartera y dos llaveros de 40 × 70 mm. Llevan el QR de /t/CODIGO.
+//    No llevan el nombre ni ningún dato: el nombre solo sale en el título de la hoja.
 // ======================================================
 async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   await cargarLibrerias();
   const doc = nuevoPDF();
-  const enlace = DOMINIO + "/t/" + codigoTarjeta;
-
-  color(doc, "texto", COLOR.tinta); doc.setFont("helvetica", "bold"); doc.setFontSize(22);
   if (!codigoTarjeta) throw Error("Falta código de tarjeta");
-  textoQueQuepa(doc, nombre ? "Tarjeta y llavero de " + nombre : "Tu tarjeta y tu llavero AlertaPatas", 105, 20, 185, 22);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
+  await usarLetraWeb(doc);
+  nombre = textoWeb(doc, nombre);
+
+  color(doc, "texto", COLOR.tinta); doc.setFont("InterTitulo", "normal");
+  textoQueQuepa(doc, nombre ? "Tarjeta y llavero de " + nombre : "Tu tarjeta y tu llavero de emergencia", 105, 22, 185, 22);
+  doc.setFont("Inter", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
   doc.text([
-    "Imprime al 100 % (sin \"ajustar a la página\"). Recorta por la línea de puntos y pega las dos caras.",
-    "Mejor si lo plastificas. Elige lo que prefieras: la tarjeta para la cartera o el llavero.",
-  ], 105, 29, { align: "center", lineHeightFactor: 1.5 });
+    "1. Imprime al 100 % (sin \"ajustar a la página\").",
+    "2. Recorta las dos caras juntas, dobla por la línea naranja y pégalas.",
+    "3. Plastifícalos y haz el agujero de los llaveros.",
+  ], 105, 33, { align: "center", lineHeightFactor: 1.55 });
 
-  // Tarjeta para la cartera: se dobla por la línea naranja
-  subtitulo(doc, "Tarjeta para la cartera (dobla por la línea naranja)", 50);
-  dibujarTarjeta(doc, enlace, codigoTarjeta, 58);
-
-  // Dos llaveros (llaves y mochila): delante y detrás de cada uno
-  subtitulo(doc, "Dos llaveros, para las llaves y la mochila (haz el agujero en el círculo)", 137);
-  const W = 38, H = 64;
-  dibujarLlavero(doc, enlace, 14, 14 + W + 6, 145, W, H);
-  dibujarLlavero(doc, enlace, 210 - 14 - 2 * W - 6, 210 - 14 - W, 145, W, H);
-
-  pieDePagina(doc, "AlertaPatas · Permite pedir ayuda o registrar un objeto encontrado.");
+  subtitulo(doc, "Tarjeta para la cartera", 60);
+  dibujarTarjeta(doc, codigoTarjeta, 105 - 85.6, 68);
+  subtitulo(doc, "Dos llaveros: para las llaves y la mochila", 146);
+  dibujarLlavero(doc, codigoTarjeta, 18, 154);
+  dibujarLlavero(doc, codigoTarjeta, 112, 154);
   doc.save("tarjeta-y-llavero-alertapatas.pdf");
 }
 
 function subtitulo(doc, texto, y) {
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); color(doc, "texto", COLOR.tinta);
+  doc.setFont("Inter", "bold"); doc.setFontSize(12); color(doc, "texto", COLOR.tinta);
   doc.text(texto, 105, y, { align: "center" });
 }
-
-// Tarjeta de 85,6 × 54 mm (como una tarjeta de crédito): delante a la izquierda, detrás a la derecha
-function dibujarTarjeta(doc, enlace, codigoTarjeta, y) {
-  const W = 85.6, H = 54, x1 = (210 - 2 * W) / 2, x2 = x1 + W;
-  // --- Delante ---
-  color(doc, "relleno", COLOR.tinta); doc.roundedRect(x1, y, W, H, 3, 3, "F");
-  doc.rect(x1 + W - 4, y, 4, H, "F");
-  dibujarLogo(doc, x1 + 6, y + 5, 38, COLOR.blanco);
-  doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.amarillo); doc.setFontSize(15);
-  doc.text("SI ME PASA ALGO...", x1 + 6, y + 21);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(8.6); color(doc, "texto", COLOR.blanco);
-  doc.text(doc.splitTextToSize(
-    "...hay mascotas en casa que dependen de mí y necesitan que alguien las cuide. " +
-    "Por favor, escanea el código del reverso para avisar a mis contactos de confianza.", W - 12),
-    x1 + 6, y + 29, { lineHeightFactor: 1.35 });
-
-  // --- Detrás ---
-  color(doc, "relleno", COLOR.crema); doc.rect(x2, y, 4, H, "F");
-  doc.roundedRect(x2, y, W, H, 3, 3, "F");
-  color(doc, "relleno", COLOR.blanco); doc.roundedRect(x2 + 4, y + 5, 40, 40, 2, 2, "F");
-  dibujarQR(doc, enlace, x2 + 6, y + 7, 36);
-  color(doc, "texto", COLOR.naranjaOscuro); doc.setFont("helvetica", "bold"); doc.setFontSize(10);
-  doc.text("1. ¿Es urgente?", x2 + 48, y + 11);
-  color(doc, "texto", COLOR.tinta); doc.setFontSize(13); doc.text("Llama al 112", x2 + 48, y + 17);
-  color(doc, "texto", COLOR.naranjaOscuro); doc.setFontSize(10); doc.text("2. Escanea el QR", x2 + 48, y + 26);
-  doc.setFont("helvetica", "normal"); color(doc, "texto", COLOR.tinta); doc.setFontSize(7.5);
-  doc.text(doc.splitTextToSize("si me pasa algo o encuentras mis cosas.", 34), x2 + 48, y + 31);
-  color(doc, "texto", COLOR.gris); doc.setFontSize(6.5);
-  textoQueQuepa(doc, DOMINIO.replace("https://", "") + "/t/" + codigoTarjeta, x2 + W / 2, y + 50, W - 8, 6.5);
-
-  // Líneas de corte y de doblez
-  lineaDeCorte(doc); doc.rect(x1 - 1, y - 1, 2 * W + 2, H + 2, "S");
-  color(doc, "linea", COLOR.naranja); doc.line(x2, y - 6, x2, y + H + 6); sinRayas(doc);
-  doc.setFontSize(8); color(doc, "texto", COLOR.naranjaOscuro);
-  doc.text("doblar", x2, y + H + 10, { align: "center" });
-
+function caraConCorte(doc, x, y, w, h, r, c) {
+  lineaDeCorte(doc); rectSuave(doc, x - 0.3, y - 0.3, w + 0.6, h + 0.6, r, "S"); sinRayas(doc);
+  color(doc, "relleno", c); rectSuave(doc, x, y, w, h, r, "F");
+}
+// Número en un círculo naranja, como los pasos de la web
+function pasoNumerado(doc, n, x, y, r) {
+  color(doc, "relleno", COLOR.naranja); doc.circle(x, y, r, "F");
+  doc.setFont("Inter", "bold"); doc.setFontSize(r * 4); color(doc, "texto", COLOR.tinta);
+  doc.text(String(n), x, y, { align: "center", baseline: "middle" });
 }
 
-function dibujarLlavero(doc, enlace, x1, x2, y, W, H) {
-  const agujero = (x) => {
-    color(doc, "relleno", COLOR.blanco); doc.circle(x + W / 2, y + 6, 2.6, "F");
-    lineaDeCorte(doc); doc.circle(x + W / 2, y + 6, 2.6, "S"); sinRayas(doc);
-  };
-
+// Tarjeta de 85,6 × 54 mm (como una tarjeta de crédito)
+function dibujarTarjeta(doc, codigo, x, y) {
+  const W = 85.6, H = 54, R = 5, x2 = x + W;
   // --- Delante ---
-  color(doc, "relleno", COLOR.tinta); doc.roundedRect(x1, y, W, H, 5, 5, "F");
-  agujero(x1);
-  dibujarLogo(doc, x1 + 4, y + 15, W - 8, COLOR.blanco);
-  doc.setFont("helvetica", "bold");
-  color(doc, "texto", COLOR.amarillo); doc.setFontSize(11.5);
-  doc.text(["SI ME PASA", "ALGO..."], x1 + W / 2, y + 32, { align: "center", lineHeightFactor: 1.15 });
-  doc.setFont("helvetica", "normal"); doc.setFontSize(6.6); color(doc, "texto", COLOR.blanco);
-  doc.text(doc.splitTextToSize(
-    "...hay mascotas en casa que dependen de mí. Escanea el QR del otro lado para avisar a mis contactos de confianza.", W - 6),
-    x1 + W / 2, y + 44, { align: "center", lineHeightFactor: 1.3 });
+  caraConCorte(doc, x, y, W, H, R, COLOR.tinta);
+  dibujarLogo(doc, x + 8, y + 8, 36, COLOR.blanco);
+  doc.setFont("InterTitulo", "normal"); doc.setFontSize(19);
+  color(doc, "texto", COLOR.naranja); doc.text("Si me pasa algo,", x + 8, y + 30);
+  color(doc, "texto", COLOR.blanco); doc.text(["mis mascotas", "necesitan ayuda."], x + 8, y + 38, { lineHeightFactor: 1.15 });
 
   // --- Detrás ---
-  color(doc, "relleno", COLOR.crema); doc.roundedRect(x2, y, W, H, 5, 5, "F");
-  agujero(x2);
-  color(doc, "relleno", COLOR.blanco); doc.roundedRect(x2 + 4, y + 11, W - 8, W - 8, 2, 2, "F");
-  dibujarQR(doc, enlace, x2 + 5.5, y + 12.5, W - 11);
-  color(doc, "texto", COLOR.naranjaOscuro); doc.setFont("helvetica", "bold"); doc.setFontSize(8.5);
-  doc.text("¿Urgente? Llama al 112", x2 + W / 2, y + 46.5, { align: "center" });
-  doc.setFont("helvetica", "normal"); doc.setFontSize(6.4); color(doc, "texto", COLOR.tinta);
-  doc.text(["Escanea el QR si me pasa", "algo o encuentras mis llaves", "o mi mochila."], x2 + W / 2, y + 50.5, { align: "center", lineHeightFactor: 1.2 });
-  color(doc, "texto", COLOR.gris); doc.setFont("helvetica", "bold"); doc.setFontSize(6);
-  doc.text("alertapatas.es", x2 + W / 2, y + 60, { align: "center" });   // el código entero no cabe: ya va en el QR
+  caraConCorte(doc, x2, y, W, H, R, COLOR.naranjaSuave);
+  color(doc, "relleno", COLOR.blanco); rectSuave(doc, x2 + 6, y + 6, 42, 42, 4, "F");
+  dibujarQRSinMargen(doc, DOMINIO + "/t/" + codigo, x2 + 10.5, y + 10.5, 33);
+  const tx = x2 + 53;
+  pasoNumerado(doc, 1, tx + 2.5, y + 11.5, 2.5);
+  pasoNumerado(doc, 2, tx + 2.5, y + 21, 2.5);
+  doc.setFont("Inter", "bold"); doc.setFontSize(10); color(doc, "texto", COLOR.tinta);
+  doc.text("Llama al 112", tx + 6.5, y + 11.5, { baseline: "middle" });
+  doc.text("Escanea", tx + 6.5, y + 21, { baseline: "middle" });
+  doc.setFont("Inter", "normal"); doc.setFontSize(8.2);
+  doc.text(["Avisará a mis", "contactos de", "confianza."], tx + 6.5, y + 26.5, { lineHeightFactor: 1.25 });
+  doc.text(["¿La has encontrado?", "Escanéala también."], tx, y + 41.5, { lineHeightFactor: 1.25 });   // sirve para recuperarla
 
-  // Líneas de corte alrededor de cada cara
-  lineaDeCorte(doc);
-  doc.roundedRect(x1 - 0.8, y - 0.8, W + 1.6, H + 1.6, 5.5, 5.5, "S");
-  doc.roundedRect(x2 - 0.8, y - 0.8, W + 1.6, H + 1.6, 5.5, 5.5, "S");
-  sinRayas(doc);
-  doc.setFontSize(8); color(doc, "texto", COLOR.gris);
-  doc.text("delante", x1 + W / 2, y + H + 6, { align: "center" });
-  doc.text("detrás", x2 + W / 2, y + H + 6, { align: "center" });
+  lineaDeDoblar(doc, x2, y - 4, y + H + 4);
+}
+
+function dibujarLlavero(doc, codigo, x, y) {
+  const W = 40, H = 70, R = 5, x2 = x + W;
+  const agujero = (cx) => {
+    color(doc, "relleno", COLOR.blanco); doc.circle(cx, y + 6, 2.5, "F");
+    color(doc, "linea", [120, 120, 120]); doc.setLineWidth(0.2); doc.circle(cx, y + 6, 2.5, "S");
+  };
+  // --- Delante ---
+  caraConCorte(doc, x, y, W, H, R, COLOR.tinta); agujero(x + W / 2);
+  dibujarSimbolo(doc, x + W / 2, y + 23, 23, COLOR.naranja);
+  doc.setFont("InterTitulo", "normal"); doc.setFontSize(12.5);
+  color(doc, "texto", COLOR.naranja); doc.text("Si me pasa algo,", x + W / 2, y + 45, { align: "center" });
+  color(doc, "texto", COLOR.blanco); doc.text(["mis mascotas", "necesitan", "ayuda."], x + W / 2, y + 50.5, { align: "center", lineHeightFactor: 1.2 });
+
+  // --- Detrás ---
+  caraConCorte(doc, x2, y, W, H, R, COLOR.naranjaSuave); agujero(x2 + W / 2);
+  color(doc, "relleno", COLOR.blanco); rectSuave(doc, x2 + 4, y + 11, 32, 32, 3.5, "F");
+  dibujarQRSinMargen(doc, DOMINIO + "/t/" + codigo, x2 + 7.5, y + 14.5, 25);
+  pasoNumerado(doc, 1, x2 + 7.5, y + 48, 2.1);
+  pasoNumerado(doc, 2, x2 + 7.5, y + 54.2, 2.1);
+  doc.setFont("Inter", "bold"); doc.setFontSize(9.5); color(doc, "texto", COLOR.tinta);
+  doc.text("Llama al 112", x2 + 11.5, y + 48, { baseline: "middle" });
+  doc.text("Escanea el QR", x2 + 11.5, y + 54.2, { baseline: "middle" });
+  doc.setFont("Inter", "normal"); doc.setFontSize(7.6);
+  doc.text("¿Lo has encontrado?", x2 + W / 2, y + 61.5, { align: "center" });
+  doc.text("Escanéalo también.", x2 + W / 2, y + 64.9, { align: "center" });
+
+  lineaDeDoblar(doc, x2, y - 4, y + H + 3);
 }
 
 // ======================================================
 // 4. CARTEL DE BÚSQUEDA (solo con el modo búsqueda activado)
 //    Solo lleva datos públicos (los marcados con 👀 Público en la ficha).
-//    datos = { mascota, telefono, foto } · foto es un enlace a la imagen (o null)
+//    datos = { mascota, telefono, foto, lugar } · foto es un enlace a la imagen (o null);
+//    lugar es la zona que ha escrito la familia (o nada)
 // ======================================================
 
 // Convierte una foto en un cuadrado recortado por el centro (como una foto de perfil)
@@ -508,9 +563,7 @@ async function cargarFuentesCartel(doc) {
     const archivo = "cartel-" + estilo + ".ttf";
     const respuesta = await fetch("/fonts/" + archivo);
     if (!respuesta.ok) throw new Error("Fuente no disponible");
-    const bytes = new Uint8Array(await respuesta.arrayBuffer());
-    let binario = "";
-    for(let i=0;i<bytes.length;i+=8192) binario += String.fromCharCode(...bytes.subarray(i,i+8192));
+    const binario = enBinario(await respuesta.arrayBuffer());
     return {estilo,archivo,binario};
   })).catch(error => { fuentesCartel = null; throw error; });
   for (const f of await fuentesCartel) {
@@ -523,11 +576,12 @@ function textoCartelImprimible(valor) {
   return String(valor || "").normalize("NFC").replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D\u20E3]/gu,"").trim();
 }
 
-async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
+async function pdfCartelBusqueda({ mascota: m, telefono, foto, lugar }) {
   await cargarLibrerias();
   const doc = nuevoPDF();
   m = {...m};
   for (const campo of ["nombre","raza","senas","mensaje_perdida"]) m[campo] = textoCartelImprimible(m[campo]);
+  lugar = textoCartelImprimible(lugar);
   if (!m.nombre) throw new Error("CARTEL_TEXTO_NO_COMPATIBLE");
   // El cartel es de búsqueda: vale lo Público y lo marcado «Modo búsqueda» (SQL 31)
   const publico = (campo) => ["todos", "busqueda"].includes((m.visibilidad || {})[campo]);
@@ -536,7 +590,7 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
   const enlace = DOMINIO + "/p/" + codigo;
 
   const textos = [m.nombre,m.nombre.toUpperCase(),m.raza && publico("raza") ? m.raza : "",
-    m.senas && publico("senas") ? m.senas : "",m.mensaje_perdida,telefono];
+    m.senas && publico("senas") ? m.senas : "",m.mensaje_perdida,telefono,lugar];
   const unicode = textos.some(t => /[^\u0020-\u007e\u00a0-\u00ff\r\n\t€‘’“”–—…]/u.test(String(t || "")));
   const fuente = unicode ? await cargarFuentesCartel(doc) : "helvetica";
   if (unicode) {
@@ -555,14 +609,14 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
   // Fondo y marco
   color(doc, "relleno", COLOR.crema); doc.rect(0, 0, 210, 297, "F");
   color(doc, "linea", COLOR.naranja); doc.setLineWidth(3);
-  doc.roundedRect(8, 8, 194, 281, 8, 8, "S");
+  rectSuave(doc, 8, 8, 194, 281, 8, "S");
 
   // Franja de arriba: ¿HAS VISTO A ...?
-  color(doc, "relleno", COLOR.naranja); doc.roundedRect(8, 8, 194, 50, 8, 8, "F");
-  doc.rect(8, 40, 194, 18, "F");
+  color(doc, "relleno", COLOR.naranja); rectSuave(doc, 8, 8, 194, 46, 8, "F");
+  doc.rect(8, 36, 194, 18, "F");
   doc.setFont(fuente, "bold"); color(doc, "texto", COLOR.tinta);   // azul noche: sobre naranja se lee mucho mejor que el blanco
-  textoQueQuepa(doc, "¿HAS VISTO A", 105, 22, 170, 26);
-  textoQueQuepa(doc, m.nombre.toUpperCase() + "?", 105, 43, 180, 60);
+  textoQueQuepa(doc, "¿HAS VISTO A", 105, 19, 170, 24);
+  textoQueQuepa(doc, m.nombre.toUpperCase() + "?", 105, 39, 180, 58);
 
   // Primero preparamos los textos, para saber cuánto sitio le queda a la foto
   const datos = [nombreDeEspecie(m.especie)];
@@ -583,15 +637,15 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
     ? new Date(m.perdida_desde).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) : null;
   const ALTO_LINEA = 5.5;
   const altoTextos = 10 + (senas.length ? 4 + senas.length * ALTO_LINEA : 0) +
-    (fecha ? 9 : 0) + (mensaje.length ? 4 + mensaje.length * ALTO_LINEA : 0);
+    (fecha ? 9 : 0) + (lugar ? 9 : 0) + (mensaje.length ? 4 + mensaje.length * ALTO_LINEA : 0);
 
   // Foto (o una huella grande si no hay foto pública): tan grande como quepa
-  const fy = 68, finTextos = 206;
+  const fy = 63, finTextos = 197;
   const lado = Math.max(60, Math.min(112, finTextos - fy - 10 - altoTextos));
   const fx = 105 - lado / 2;
   const imagen = foto ? await fotoCuadrada(foto) : null;
   color(doc, "relleno", COLOR.blanco); color(doc, "linea", COLOR.tinta); doc.setLineWidth(1.5);
-  doc.roundedRect(fx - 3, fy - 3, lado + 6, lado + 6, 5, 5, "FD");
+  rectSuave(doc, fx - 3, fy - 3, lado + 6, lado + 6, 5, "FD");
   if (imagen) doc.addImage(imagen, "JPEG", fx, fy, lado, lado);
   else dibujarHuella(doc, 105, fy + lado / 2, lado * 0.55, COLOR.naranja);
 
@@ -612,38 +666,46 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
     textoQueQuepa(doc, "Se busca desde el " + fecha, 105, y, 170, 15);
     y += 3;
   }
+  if (lugar) {
+    y += 6;
+    doc.setFont(fuente, "bold"); color(doc, "texto", COLOR.naranjaOscuro);
+    textoQueQuepa(doc, "Zona: " + lugar, 105, y, 176, 17);
+    y += 3;
+  }
   if (mensaje.length) { doc.setFont(fuente, "italic"); color(doc, "texto", COLOR.gris); parrafo(mensaje); }
 
-  // Caja de abajo: QR + teléfono
-  const cy = 214, alto = 38;
+  // Caja de abajo: QR + teléfono, grandes para que se lean en la calle
+  const cy = 203, alto = 60, tx = 80, ancho = 107;
   color(doc, "relleno", COLOR.blanco); color(doc, "linea", COLOR.tinta); doc.setLineWidth(1.2);
-  doc.roundedRect(20, cy, 170, alto, 5, 5, "FD");
-  dibujarQR(doc, enlace, 24, cy + 4, alto - 8);
-  const tx = 24 + alto - 8 + 7;
-  doc.setFont(fuente, "bold"); color(doc, "texto", COLOR.naranjaOscuro); doc.setFontSize(17);
-  doc.text("ESCANEA EL QR", tx, cy + 11);
-  doc.setFont(fuente, "normal"); color(doc, "texto", COLOR.tinta); doc.setFontSize(11);
-  doc.text("y avisa a su familia al momento, desde donde estés.", tx, cy + 18);
+  rectSuave(doc, 16, cy, 178, alto, 5, "FD");
+  dibujarQR(doc, enlace, 18, cy + 1, alto - 2);
+  const linea = (texto, dy, tam, estilo, c) => {
+    doc.setFont(fuente, estilo); color(doc, "texto", c);
+    textoQueQuepa(doc, texto, tx + ancho / 2, cy + dy, ancho, tam);
+  };
   if (telefono) {
-    doc.setFont(fuente, "bold"); doc.setFontSize(20);
-    doc.text("o llama al " + telefono, tx, cy + 30);
+    linea("LLAMA AL", 9, 18, "bold", COLOR.naranjaOscuro);
+    linea(telefono, 23, 46, "bold", COLOR.tinta);
+    linea("O ESCANEA EL QR", 40, 18, "bold", COLOR.naranjaOscuro);
+    linea("y avisa a su familia al momento", 49, 14, "normal", COLOR.tinta);
   } else {
-    doc.setFontSize(9.5); color(doc, "texto", COLOR.gris);
-    doc.text(DOMINIO.replace("https://", "") + "/p/" + codigo, tx, cy + 29);
+    linea("ESCANEA EL QR", 18, 32, "bold", COLOR.naranjaOscuro);
+    linea("y avisa a su familia al momento", 32, 16, "normal", COLOR.tinta);
+    linea(DOMINIO.replace("https://", "") + "/p/" + codigo, 45, 12, "bold", COLOR.gris);
   }
 
   // Pie
-  color(doc, "relleno", COLOR.tinta); doc.roundedRect(8, 258, 194, 31, 8, 8, "F");
-  doc.rect(8, 258, 194, 12, "F");
-  doc.setFont(fuente, "bold"); color(doc, "texto", COLOR.blanco); doc.setFontSize(16);
-  doc.text("¡Gracias por ayudar a que vuelva a casa!", 105, 268, { align: "center", baseline: "middle" });
+  color(doc, "relleno", COLOR.tinta); rectSuave(doc, 8, 268, 194, 21, 8, "F");
+  doc.rect(8, 268, 194, 10, "F");
+  doc.setFont(fuente, "bold"); color(doc, "texto", COLOR.blanco); doc.setFontSize(14);
+  doc.text("¡Gracias por ayudar a que vuelva a casa!", 105, 275, { align: "center", baseline: "middle" });
   // Logo + "· www.alertapatas.es", centrado
   const anchoMarca = 34;
   doc.setFont(fuente, "normal"); doc.setFontSize(10);
   const web = "  ·  www.alertapatas.es", anchoWeb = doc.getTextWidth(web);
   const x0 = 105 - (anchoMarca + anchoWeb) / 2;
-  color(doc, "texto", COLOR.amarillo); doc.text(web, x0 + anchoMarca, 280, { baseline: "middle" });
-  dibujarLogo(doc, x0, 280 - altoLogo(anchoMarca) / 2, anchoMarca, COLOR.blanco);
+  color(doc, "texto", COLOR.amarillo); doc.text(web, x0 + anchoMarca, 283, { baseline: "middle" });
+  dibujarLogo(doc, x0, 283 - altoLogo(anchoMarca) / 2, anchoMarca, COLOR.blanco);
 
   doc.save("cartel-busqueda-" + m.nombre.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, "-") + ".pdf");
 }

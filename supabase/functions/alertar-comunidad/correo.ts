@@ -29,7 +29,7 @@ export function prepararNotificacion({ tipo, mascota, distanciaKm }: Datos) {
   if (tipo === "en_casa") {
     return {
       titulo: "🏠 ¡" + mascota.nombre + " ya está en casa!",
-      cuerpo: "Gracias por estar pendiente. Juntos lo hacemos posible 💛",
+      cuerpo: "Gracias por estar pendiente. Juntos lo hacemos posible.",
       url: "/mi-cuenta",
       etiqueta: "comunidad-" + mascota.codigo_placa,
     };
@@ -50,22 +50,22 @@ export function prepararCorreo(datos: Datos) {
 
   const intro = tipo === "en_casa"
     ? "Hace poco te avisamos de que " + mascota.nombre + " se había perdido cerca de ti. ¡Ya ha vuelto a casa! " +
-      "Gracias por formar parte de la Comunidad AlertaPatas: hoy por ti, mañana por mí 💛"
+      "Gracias por formar parte de la Comunidad AlertaPatas: hoy por ti, mañana por mí."
     : mascota.nombre + " se ha perdido " + distanciaEnTexto(datos.distanciaKm) + " y su familia está buscando por la zona. " +
       "Si ves a " + mascota.nombre + ", entra en su página: verás su foto, la zona aproximada y un botón para avisar a su familia al momento."
 
   const enBusqueda = tipo === "busqueda";
   const html = emailHtml({
-    preencabezado: enBusqueda ? "Si ves a " + mascota.nombre + ", avisa a su familia con un toque." : "Gracias por estar pendiente 💛",
-    pegatina: enBusqueda ? "🔎 Se busca cerca de ti" : "🏠 ¡Ya está en casa!",
+    preencabezado: enBusqueda ? "Si ves a " + mascota.nombre + ", avisa a su familia con un toque." : "Gracias por estar pendiente.",
+    pegatina: enBusqueda ? "Se busca cerca de ti" : "¡Ya está en casa!",
     colorPegatina: enBusqueda ? COLOR.amarillo : COLOR.verde,
     fotoArriba: foto && enBusqueda ? fotoRedonda(foto, "Foto de " + nombre) : undefined,
-    titulo: n.titulo,
+    titulo: enBusqueda ? "Se busca a " + mascota.nombre : "¡" + mascota.nombre + " ya está en casa!",   // sin emoji: el del asunto es solo para la bandeja
     intro,
     boton: enBusqueda ? { texto: "Ver a " + mascota.nombre + " y la zona", url: enlace } : undefined,
     pie: "Recibes este email porque eres miembro de la Comunidad AlertaPatas. " +
       "Puedes cambiar tus zonas o darte de baja cuando quieras en " +
-      enlaceWeb(WEB + "/mi-cuenta#bloque-comunidad", "Mi cuenta") + ".",
+      enlaceWeb(WEB + "/mi-cuenta#bloque-comunidad", "tu cuenta") + ".",
   });
 
   const texto = [n.titulo, "", intro, "",

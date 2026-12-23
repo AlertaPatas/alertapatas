@@ -8,7 +8,7 @@ import { COLOR, WEB, emailHtml } from "./plantilla.ts";
 export function prepararCorreoConfianza(persona: string | null, mascota: string | null) {
   const quien = persona || "Uno de tus contactos de confianza";
   const nombre = mascota || "una de tus mascotas";
-  const asunto = "🤝 " + quien + " ya no puede cuidar de " + nombre;
+  const asunto = quien + " ya no puede cuidar de " + nombre;
   const titulo = nombre + " necesita otro contacto de confianza";
   const intro = quien + " nos ha pedido dejar de ser contacto de confianza de " + nombre +
     ". ¡Gracias por el tiempo que ha estado ahí! Para que " + nombre +
@@ -16,7 +16,7 @@ export function prepararCorreoConfianza(persona: string | null, mascota: string 
 
   const html = emailHtml({
     preencabezado: "Elige a otra persona para que " + nombre + " siga en buenas manos.",
-    pegatina: "🤝 Contactos de confianza",
+    pegatina: "Contactos de confianza",
     colorPegatina: COLOR.lila,
     titulo,
     intro,

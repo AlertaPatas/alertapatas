@@ -64,7 +64,7 @@ function traducirError(error) {
   if (m.includes("DENUNCIA_CONFIRMA_EMAIL")) return "Confirma tu email para registrar una denuncia.";
   if (m.includes("DENUNCIA_MOTIVO")) return "Selecciona un motivo.";
   if (m.includes("DENUNCIA_NO_DISPONIBLE")) return "Esta búsqueda ya no está disponible.";
-  if (m.includes("DENUNCIA_PROPIA")) return "Puedes gestionar tu propia búsqueda desde Mi cuenta.";
+  if (m.includes("DENUNCIA_PROPIA")) return "Puedes gestionar tu propia búsqueda desde tu cuenta.";
   if (m.includes("DENUNCIA_LIMITE")) return "Has registrado varias denuncias hoy. Contacta con soporte si necesitas ayuda.";
   if (m.includes("DIFUSION_CONFIRMA_EMAIL")) return "Confirma tu email para volver a avisar a la Comunidad. Puedes continuar la búsqueda sin avisar a la Comunidad.";
   if (m.includes("DIFUSION_LIMITE_DIARIO")) return "Ya se han solicitado tres difusiones en las últimas 24 horas. Puedes continuar la búsqueda sin avisar a la Comunidad o volver a intentarlo más tarde.";

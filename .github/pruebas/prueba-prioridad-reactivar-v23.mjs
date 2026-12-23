@@ -17,15 +17,16 @@ resultado={data:original,error:null};await assert.rejects(ctx.guardarPrioridadCo
 resultado={data:null,error:Error("ORDEN_CONTACTOS_CAMBIADO")};await assert.rejects(ctx.guardarPrioridadConfirmada(["marta","luis","pedro"],original),/ORDEN_CONTACTOS_CAMBIADO/);
 // Test real helper rendering/renunciation with fictitious RPC and persistent refresh.
 const alerta=archivo("alerta.js");const els=new Map();const get=id=>{if(!els.has(id))els.set(id,{hidden:false,disabled:false});return els.get(id)};
-let estado=[],peticiones=[],ok=true,confirmada=true,confirmar=true;
-const c=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[{value:"lua"}]},aviso:{},token:"test",alerta:{renunciadas:[]},respuestaEnCurso:false,confirm:()=>confirmar,estadoPublico:(_a,m,t)=>estado.push([m,t]),traducirError:e=>e.message,
+let estado=[],peticiones=[],ok=true,confirmada=true,confirmar=true,pregunta="";
+const c=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[{value:"lua"}]},aviso:{},token:"test",alerta:{renunciadas:[]},respuestaEnCurso:false,confirm:m=>{pregunta=m;return confirmar},estadoPublico:(_a,m,t)=>estado.push([m,t]),traducirError:e=>e.message,
 bd:{rpc:async(n,a)=>{peticiones.push({n,a});if(!ok)throw Error("red");return {data:["lua"],error:null}}},cargar:async()=>{c.alerta.renunciadas=confirmada?["lua"]:[];return true;}});
-vm.runInContext(alerta.slice(alerta.indexOf("async function renunciarAyuda()"),alerta.indexOf('document.getElementById("boton-renunciar-ayuda").addEventListener')),c);
+vm.runInContext(alerta.slice(alerta.indexOf("const juntarNombres"),alerta.indexOf("function pintarUltimaOpcion()"))+alerta.slice(alerta.indexOf("async function renunciarAyuda()"),alerta.indexOf('document.getElementById("boton-renunciar-ayuda").addEventListener')),c);
 await c.renunciarAyuda();assert.equal(peticiones[0].n,"renunciar_ayuda_v2");assert.match(estado.at(-1)[0],/Cambio confirmado/);
 confirmada=false;await c.renunciarAyuda();assert.match(estado.at(-1)[0],/No hemos podido confirmar/);
 ok=false;confirmada=true;await c.renunciarAyuda();assert.match(estado.at(-1)[0],/Cambio confirmado/);
-confirmar=false;await c.renunciarAyuda();assert.equal(peticiones.length,3);
-console.log("Prioridad y renuncia: 10 comprobaciones simuladas correctas");
+confirmar=false;await c.renunciarAyuda();assert.equal(peticiones.length,3);assert.doesNotMatch(pregunta,/ningún otro contacto/);
+c.alerta.mascotas=[{id:"lua",nombre:"Lua",aceptada:true,sin_alternativa:true}];await c.renunciarAyuda();assert.match(pregunta,/ningún otro contacto disponible para Lua\. .*se quedará sin cuidador/);
+console.log("Prioridad y renuncia: 12 comprobaciones simuladas correctas");
 const lateEls=new Map();const getLate=id=>{if(!lateEls.has(id))lateEls.set(id,{textContent:"",hidden:false,classList:{toggle(){}}});return lateEls.get(id)};
 const late=vm.createContext({AP_CONFIG:{modoPruebas:false},alerta:{cobertura_individual:true,terminado_en:null,respuesta:null,mascotas:[],ofrecidas_atendidas:["Lua"],es_prueba:false},document:{getElementById:getLate,querySelector:getLate}});
 vm.runInContext(alerta.slice(alerta.indexOf("function sinAccionPersonal("),alerta.indexOf("function pintarEstado()")),late);

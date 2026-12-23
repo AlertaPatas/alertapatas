@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.5">
+  <link rel="stylesheet" href="estilos.css?v=2.6">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -39,6 +39,8 @@
       <p id="texto" class="texto-suave"></p>
       <button id="reintentar-invitacion" class="boton boton--secundario" type="button" hidden>Volver a intentar</button>
       <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+
+      <p id="nota-canales" class="grupo__nota nota-visible" hidden>Si aceptas, esa persona verá si recibes sus avisos por email o también con notificaciones en el móvil.</p>
 
       <!-- Si NO ha entrado en su cuenta: puede aceptar solo con su email (SQL 20) -->
       <div id="sin-cuenta" hidden>
@@ -71,8 +73,8 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.5"></script>
-  <script src="js/conexion.js?v=2.5"></script>
+  <script src="/js/config.js?v=2.6"></script>
+  <script src="js/conexion.js?v=2.6"></script>
   <script>
     const aviso = document.getElementById("aviso");
     const codigo = new URLSearchParams(location.search).get("codigo") || "";
@@ -133,6 +135,7 @@
         return;
       }
       document.getElementById("titulo").textContent = "¡Hola " + inv.persona_nombre + "!";
+      document.getElementById("nota-canales").hidden = false;
       // inv.mascotas: "Luna, Rayo, Toby" (SQL 11). Lo convertimos en "Luna, Rayo y Toby"
       const nombres = (inv.mascotas || "").split(", ").filter(Boolean);
       const cuales = nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1] : nombres[0];
@@ -204,7 +207,7 @@
       document.getElementById("reintentar-invitacion").hidden = false;
     });
   </script>
-  <script src="/js/idioma.js?v=2.5"></script>
-  <script src="/js/app.js?v=2.5"></script>
+  <script src="/js/idioma.js?v=2.6"></script>
+  <script src="/js/app.js?v=2.6"></script>
 </body>
 </html>

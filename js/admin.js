@@ -290,7 +290,7 @@ const INTRO_GRUPOS = {
   "Suscripción": "Precio y prueba gratis.",
   "Gratis y suscripción": "Lo que tiene cada cuenta según su plan.",
   "Invitaciones": "El premio por invitar a alguien.",
-  "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Tu plan» cuente como hecho. " +
+  "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Plan» cuente como hecho. " +
     "En la ficha salen marcados como «Necesario». Nunca impiden guardarla.",
   "Fichas de mascotas": "Límites de cada ficha.",
   "Placa y tarjeta": "Frenos contra abusos al escanear.",

@@ -100,11 +100,12 @@ function pintarPrueba() {
   document.querySelector(".emergencia").hidden = true;
   document.getElementById("alerta-etiqueta").textContent = "Prueba · No ha pasado nada";
   document.getElementById("alerta-titulo").textContent = terminada ? "Prueba terminada"
-    : alerta.respuesta === "me_encargo" ? "Gracias, " + alerta.contacto
+    : alerta.respuesta === "me_encargo" ? (nombresAceptadas() ? "En esta prueba te encargas de " + nombresAceptadas() : "Gracias, " + alerta.contacto)
     : dueno + " está probando su plan de emergencia";
   document.getElementById("alerta-intro").textContent = terminada ? "El simulacro ha terminado. No hace falta que hagas nada."
-    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo aparecen las mascotas que has aceptado.")
+    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Así lo verías en una emergencia real, hasta que " + dueno + " termine la prueba. Si tienes cuenta, también aparece en «Plan».")
     : resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
+    : textoRepregunta() ? textoRepregunta() + " Esto es un simulacro: no ha pasado nada."
     : "Esto es un simulacro. Responde como lo harías en una emergencia real.";
   const puedeResponder = !resuelta && !terminada && !alerta.respuesta && (!alerta.cobertura_individual || (alerta.mascotas || []).length > 0);
   document.getElementById("responder").hidden = !puedeResponder;
@@ -140,6 +141,25 @@ function pintarSinAccion(){
   document.getElementById("estado-alerta").hidden=true;
   document.getElementById("invitar-cuenta").hidden=true;
 }
+const juntarNombres = n => n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " y " + n[n.length - 1];
+// «Luna y Toby»: las que has aceptado cuidar y a las que no has renunciado
+function nombresAceptadas() {
+  return juntarNombres((alerta.mascotas || []).filter(m => !alerta.cobertura_individual || m.aceptada === true).map(m => m.nombre));
+}
+// Las mascotas para las que ahora mismo no hay ningún otro contacto disponible (SQL 68)
+function nombresSinAlternativa(ids) {
+  return juntarNombres((alerta.mascotas || []).filter(m => m.sin_alternativa === true && (!ids || ids.includes(m.id))).map(m => m.nombre));
+}
+function pintarUltimaOpcion() {
+  const p = document.getElementById("ultima-opcion"), solas = nombresSinAlternativa();
+  p.hidden = !solas || document.getElementById("responder").hidden;
+  p.textContent = p.hidden ? "" : "Ahora mismo no hay ningún otro contacto disponible para " + solas + ". Si tampoco puedes, dínoslo: así se verá que hace falta buscar otra ayuda.";
+}
+// Ya respondiste, pero la situación ha cambiado y nadie cuida de estas mascotas
+function textoRepregunta() {
+  return alerta.repregunta && !alerta.respuesta && !alerta.resuelto_en && !alerta.terminado_en
+    ? "Volvemos a preguntarte porque la situación ha cambiado y nadie cuida ahora de " + juntarNombres((alerta.mascotas || []).map(m => m.nombre)) + "." : "";
+}
 function pintarEstado() {
   if(sinAccionPersonal(alerta))return pintarSinAccion();
   if (alerta.es_prueba) return pintarPrueba();
@@ -148,8 +168,9 @@ function pintarEstado() {
   // SQL 29: la dueña puede decir «Estoy bien» después de que alguien se encargue
   const porDueno = !!alerta.terminado_en || alerta.resuelto_por === "propietario";
   const yoMeEncargo = alerta.respuesta === "me_encargo";
+  const aceptadas = nombresAceptadas();
   document.getElementById("alerta-titulo").textContent = porDueno ? dueno + " está bien"
-    : yoMeEncargo ? "Gracias, " + alerta.contacto
+    : yoMeEncargo ? (aceptadas ? "Te estás encargando de " + aceptadas : "Gracias, " + alerta.contacto)
     : resuelta ? "Hay ayuda aceptada para las mascotas"
     : dueno + " necesita tu ayuda";
   document.getElementById("alerta-etiqueta").textContent = resuelta ? "Respuestas registradas" : yoMeEncargo ? "Respuesta registrada" : "Alerta urgente";
@@ -159,9 +180,10 @@ function pintarEstado() {
     : porDueno
     ? dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : yoMeEncargo
-    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo tienes las mascotas que has aceptado cuidar.")
+    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Es un cuidado temporal, hasta que " + dueno + " diga que está bien. Abajo tienes lo que hace falta saber. Puedes volver aquí desde el email o, si tienes cuenta, desde «Plan».")
     : resuelta
     ? "Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
+    : textoRepregunta() ? textoRepregunta()
     : "Alguien ha usado la tarjeta de emergencia de " + dueno + " para avisar de que le ha pasado algo. Te eligió para cuidar de sus mascotas.";
 
   const puedeResponder = !resuelta && !alerta.terminado_en && !alerta.respuesta && (!alerta.cobertura_individual || (alerta.mascotas || []).length > 0);
@@ -191,6 +213,7 @@ async function cargar() {
     errorConsulta.hidden = true;
     document.getElementById("contenido").hidden = false;
     pintarEstado();
+    pintarUltimaOpcion();
     pintarSeleccionMascotas();
     pintarRenuncia();
     pintarDatos();
@@ -299,7 +322,10 @@ async function renunciarAyuda(){
   if(respuestaEnCurso||panel.hidden||!alerta)return;
   const ids=[...document.querySelectorAll("#lista-renunciar-ayuda input:checked")].map(e=>e.value);
   if(!ids.length)return estadoPublico(aviso,"Selecciona las mascotas de las que ya no puedes encargarte.","error");
-  if(!confirm("¿Ya no puedes encargarte de las mascotas seleccionadas? Buscaremos otra persona si hay contactos disponibles. Esta acción no elimina tu autorización de la ficha."))return;
+  const solas=nombresSinAlternativa(ids),varias=(alerta.mascotas||[]).filter(m=>m.sin_alternativa===true&&ids.includes(m.id)).length>1;
+  if(!confirm(solas
+    ?"Ahora mismo no hay ningún otro contacto disponible para "+solas+". Si continúas, "+(varias?"se quedarán":"se quedará")+" sin cuidador hasta que alguien acepte. Volveremos a preguntar a quien todavía pueda ayudar. ¿Seguro que ya no puedes encargarte?"
+    :"¿Ya no puedes encargarte de las mascotas seleccionadas? Buscaremos otra persona si hay contactos disponibles. Esta acción no elimina tu autorización de la ficha."))return;
   respuestaEnCurso=true;boton.disabled=true;
   try{
     let resultado;
@@ -314,4 +340,6 @@ async function renunciarAyuda(){
 }
 document.getElementById("boton-renunciar-ayuda").addEventListener("click",renunciarAyuda);
 
-cargar();
+cargar().then(ok => {   // desde «Ya no puedo encargarme» de Mi cuenta (js/encargos.js)
+  if (ok && location.hash === "#renunciar-ayuda") document.getElementById("renunciar-ayuda").scrollIntoView({ block: "center" });
+});

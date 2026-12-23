@@ -37,7 +37,7 @@ const controles={};
 let pintadas=0;
 const carga=vm.createContext({
   usuarioId:'qa',planDatos:{contactos:true},personas:[{id:'previo'}],
-  document:{getElementById:id=>controles[id]??=( {addEventListener(){}} )},
+  document:{getElementById:id=>controles[id]??=( {addEventListener(){}} ),querySelectorAll:()=>[]},
   bd:{from(){const q={select(){return q},eq(){return q},order(){return q},then(resolve,reject){consultas.push({resolve,reject})}};return q}},
   pintarPersonas(){pintadas++}
 });

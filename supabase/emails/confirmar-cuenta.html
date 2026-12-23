@@ -2,7 +2,7 @@
 <!--
   Plantilla de Supabase: confirmar la cuenta nueva
   Dónde se pega: Supabase → Authentication → Emails → Templates → «Confirm sign up»
-  Asunto (Subject): Activa tu cuenta de AlertaPatas 🐾
+  Asunto (Subject): Activa tu cuenta de AlertaPatas
   Pega TODO este archivo en «Message body» (también este comentario, no molesta).
 -->
 <html lang="es" xmlns="http://www.w3.org/1999/xhtml">
@@ -11,11 +11,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>Activa tu cuenta de AlertaPatas 🐾</title>
+<title>Activa tu cuenta de AlertaPatas</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* Estilo «Pegatina» de AlertaPatas. Los colores son los mismos que en estilos.css */
-  body { margin:0; padding:0; background:#fbf7f0; }
+  /* Los colores son los mismos que en estilos.css */
+  body { margin:0; padding:0; background:#f3f4f6; }
   .titulo { font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
   .texto { font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
   a.boton:hover { opacity:0.9; }
@@ -25,24 +25,24 @@
   }
   /* Modo oscuro (Apple Mail, iPhone, Outlook para Mac…). Mismos colores que la web en oscuro */
   @media (prefers-color-scheme: dark) {
-    body, .fondo { background:#000000 !important; }
-    .tarjeta { background:#1c1c1e !important; box-shadow:none !important; }
-    .fuerte, .h1 { color:#f5f5f7 !important; }
-    .suave { color:#a1a1aa !important; }
-    .enlace { color:#f5f5f7 !important; }
-    .caja { background:#2c2c2e !important; }
+    body, .fondo { background:#101725 !important; }
+    .tarjeta { background:#202c40 !important; border-color:#30425d !important; box-shadow:none !important; }
+    .fuerte, .h1 { color:#f2f4f8 !important; }
+    .suave { color:#b7c1d0 !important; }
+    .enlace { color:#f2f4f8 !important; }
+    .caja { background:#162133 !important; }
     .boton-celda { background:#ff9142 !important; }
-    a.boton { color:#000000 !important; }
+    a.boton { color:#0f1628 !important; }
   }
   /* Outlook.com en modo oscuro */
-  [data-ogsc] .fuerte, [data-ogsc] .h1 { color:#f5f5f7 !important; }
-  [data-ogsc] .suave { color:#a1a1aa !important; }
+  [data-ogsc] .fuerte, [data-ogsc] .h1 { color:#f2f4f8 !important; }
+  [data-ogsc] .suave { color:#b7c1d0 !important; }
 </style>
 </head>
-<body class="fondo" style="margin:0; padding:0; background:#fbf7f0;">
+<body class="fondo" style="margin:0; padding:0; background:#f3f4f6;">
   <!-- Texto que se ve en la bandeja de entrada, al lado del asunto -->
   <div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">Solo falta un paso: pulsa el botón y tu cuenta estará lista.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="fondo" style="background:#fbf7f0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="fondo" style="background:#f3f4f6;">
     <tr><td align="center" style="padding:28px 14px 36px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;">
 
@@ -51,15 +51,15 @@
           <a href="https://alertapatas.es" class="titulo fuerte" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:28px; font-weight:800; color:#14213d; text-decoration:none; letter-spacing:-0.5px;"><img src="https://alertapatas.es/img/logo-email.png" width="42" height="29" alt="" style="display:inline-block; width:42px; height:29px; border:0; vertical-align:-4px; margin-right:8px;">AlertaPatas</a>
         </td></tr>
 
-        <!-- Tarjeta blanca con borde negro y sombra dura (la «pegatina») -->
-        <tr><td class="tarjeta" style="background:#ffffff; border-radius:20px; box-shadow:0 1px 3px rgba(20,33,61,0.08), 0 10px 30px rgba(20,33,61,0.08); padding:34px 32px;">
+        <!-- Tarjeta blanca con borde fino y sombra suave -->
+        <tr><td class="tarjeta" style="background:#ffffff; border:1px solid #dce1e8; border-radius:20px; box-shadow:0 1px 2px rgba(20,33,61,0.045), 0 4px 16px rgba(20,33,61,0.045); padding:34px 32px;">
 
           <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-            <td class="pegatina texto" style="background:#ffc069; border-radius:999px; padding:5px 14px; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; font-weight:700; color:#14213d;">¡Ya casi está!</td>
+            <td class="pegatina texto" style="background:#ffc069; border-radius:999px; padding:5px 14px; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; font-weight:700; color:#14213d;">Activa tu cuenta</td>
           </tr></table>
 
           <h1 class="titulo h1 fuerte" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:29px; line-height:1.15; font-weight:800; color:#14213d; margin:18px 0 12px;">Te damos la bienvenida a AlertaPatas</h1>
-          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:17px; line-height:1.55; color:#5b6178; margin:0 0 26px;">Solo falta un paso: pulsa el botón para activar tu cuenta y empezar a proteger a tu mascota.</p>
+          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:17px; line-height:1.55; color:#5b6375; margin:0 0 26px;">Solo falta un paso: pulsa el botón para activar tu cuenta y preparar el plan de emergencia de tu mascota.</p>
 
           <!-- Botón -->
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;"><tr>
@@ -68,41 +68,41 @@
             </td>
           </tr></table>
 
-          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:14px; line-height:1.5; color:#5b6178; margin:0 0 22px;">⏱️ El botón funciona durante 1 hora y solo una vez. Si caduca, entra en alertapatas.es y pide otro email de activación.</p>
-          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:14px; line-height:1.5; color:#5b6178; margin:0 0 22px;">📇 Añade alertas@alertapatas.es a tus contactos: así las alertas de AlertaPatas nunca irán a spam.</p>
+          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:14px; line-height:1.5; color:#5b6375; margin:0 0 22px;">El botón funciona durante 1 hora y solo una vez. Si caduca, entra en alertapatas.es y pide otro email de activación.</p>
+          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:14px; line-height:1.5; color:#5b6375; margin:0 0 22px;">Añade alertas@alertapatas.es a los contactos de tu correo: así es más fácil que nuestras alertas no acaben en spam.</p>
 
           <!-- Lo que se encuentra al entrar -->
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="caja" style="background:#f5f1ea; border-radius:14px; margin:0 0 24px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="caja" style="background:#edf0f3; border-radius:14px; margin:0 0 24px;">
             <tr><td style="padding:18px 18px 12px;">
-              <p class="titulo fuerte" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:18px; font-weight:800; color:#14213d; margin:0 0 6px;">Lo que te espera dentro</p>
+              <p class="titulo fuerte" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:18px; font-weight:800; color:#14213d; margin:0 0 6px;">Lo que puedes preparar</p>
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td valign="top" style="padding:7px 12px 7px 0; font-size:22px; line-height:1;">🔑</td>
-                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6178;"><strong class="fuerte" style="color:#14213d;">Tarjeta de emergencia</strong><br>Si a ti te pasa algo, tus contactos de confianza reciben la alerta y saben cómo cuidar de tu mascota.</td>
+                <td valign="top" width="36" style="padding:9px 14px 9px 0;"><img src="https://alertapatas.es/img/email/tarjeta.png" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border:0;"></td>
+                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6375;"><strong class="fuerte" style="color:#14213d;">Tarjeta de emergencia</strong><br>Si te pasa algo, avisa a tus contactos de confianza y les explica cómo cuidar de tu mascota.</td>
               </tr>
               <tr>
-                <td valign="top" style="padding:7px 12px 7px 0; font-size:22px; line-height:1;">🐶</td>
-                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6178;"><strong class="fuerte" style="color:#14213d;">Placa para mascota</strong><br>Si se pierde, quien la encuentre avisa a tu familia al momento.</td>
+                <td valign="top" width="36" style="padding:9px 14px 9px 0;"><img src="https://alertapatas.es/img/email/mascota.png" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border:0;"></td>
+                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6375;"><strong class="fuerte" style="color:#14213d;">Placa para mascota</strong><br>Si se pierde, quien la encuentre puede avisarte con el móvil.</td>
               </tr>
               <tr>
-                <td valign="top" style="padding:7px 12px 7px 0; font-size:22px; line-height:1;">🏠</td>
-                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6178;"><strong class="fuerte" style="color:#14213d;">Cartel de emergencia para casa</strong><br>Si hay una emergencia en casa, saben que dentro hay mascotas.</td>
+                <td valign="top" width="36" style="padding:9px 14px 9px 0;"><img src="https://alertapatas.es/img/email/casa.png" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border:0;"></td>
+                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6375;"><strong class="fuerte" style="color:#14213d;">Cartel de emergencia para casa</strong><br>Si pasa algo en casa, quien llegue sabrá que dentro hay mascotas.</td>
               </tr>
               <tr>
-                <td valign="top" style="padding:7px 12px 7px 0; font-size:22px; line-height:1;">🤝</td>
-                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6178;"><strong class="fuerte" style="color:#14213d;">Comunidad AlertaPatas</strong><br>Hoy por ti, mañana por mí.</td>
+                <td valign="top" width="36" style="padding:9px 14px 9px 0;"><img src="https://alertapatas.es/img/email/comunidad.png" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border:0;"></td>
+                <td class="texto suave" style="padding:7px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:15px; line-height:1.45; color:#5b6375;"><strong class="fuerte" style="color:#14213d;">Comunidad AlertaPatas</strong><br>Avisa a quien vive cerca cuando se pierde una mascota. Hoy por ti, mañana por mí.</td>
               </tr>
               </table>
             </td></tr>
           </table>
 
-          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.5; color:#5b6178; margin:0; word-break:break-all;">¿El botón no funciona? Copia y pega esta dirección en tu navegador:<br><a href="{{ .ConfirmationURL }}" class="enlace" style="color:#14213d;">{{ .ConfirmationURL }}</a></p>
+          <p class="texto suave" style="font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.5; color:#5b6375; margin:0; word-break:break-all;">¿El botón no funciona? Copia y pega esta dirección en tu navegador:<br><a href="{{ .ConfirmationURL }}" class="enlace" style="color:#14213d;">{{ .ConfirmationURL }}</a></p>
         </td></tr>
 
         <!-- Pie -->
-        <tr><td class="texto suave" style="padding:26px 8px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.55; color:#5b6178; text-align:center;">
-          Recibes este email porque alguien ha creado una cuenta en AlertaPatas con esta dirección. Si no has sido tú, ignóralo: sin activar, la cuenta no sirve para nada.<br><br>
-          <strong class="fuerte" style="color:#14213d;">AlertaPatas</strong> · Tu mascota, protegida pase lo que pase<br>
+        <tr><td class="texto suave" style="padding:26px 8px 0; font-family:Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:13px; line-height:1.55; color:#5b6375; text-align:center;">
+          Recibes este email porque alguien ha creado una cuenta en AlertaPatas con esta dirección. Si no has sido tú, ignora este email: la cuenta no se activará.<br><br>
+          <strong class="fuerte" style="color:#14213d;">AlertaPatas</strong> · Si te pasa algo, tu mascota no se queda sola<br>
           <a href="https://alertapatas.es" class="enlace" style="color:#14213d; text-decoration:underline; font-weight:700;">alertapatas.es</a>
         </td></tr>
 

@@ -1,7 +1,7 @@
 // mensajes.ts: elige el email y la notificación de cada entrega. No envía nada.
 // Los textos de siempre están en correo.ts, correo-cadena.ts, correo-confianza.ts y notificacion.ts.
 import { prepararCorreo, type Aviso } from "./correo.ts";
-import { alertaContacto, cierre, informacionNueva } from "./correo-cadena.ts";
+import { alertaContacto, cierre, informacionNueva, lista } from "./correo-cadena.ts";
 import { prepararCorreoConfianza } from "./correo-confianza.ts";
 import { prepararNotificacion } from "./notificacion.ts";
 import { COLOR, WEB, emailHtml } from "./plantilla.ts";
@@ -11,6 +11,8 @@ export type Contexto = {
   tipo_evento: "nuevo" | "paso" | "sin_respuesta" | "me_encargo" | "estoy_bien" | "cobertura_perdida" | "aportacion";
   email: string | null; movil: { endpoint: string; p256dh: string; auth: string } | null;
   token: string | null; se_encargaba: boolean; propietario: string | null; espera: number;
+  // SQL 68: mascotas sin ningún otro contacto disponible, si es la segunda pregunta y a quién se ha vuelto a preguntar
+  sin_alternativa?: string[] | null; repregunta?: boolean; repreguntados?: string[] | null;
   mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
   aviso: Aviso & { id: string; es_prueba: boolean; resuelto_por: string | null };
 };
@@ -18,8 +20,6 @@ export type Notificacion = { titulo: string; cuerpo: string; url: string; etique
 export type Mensaje = { asunto: string; html: string; texto: string; notificacion: Notificacion };
 
 const CUENTA = "/mi-cuenta.html#bloque-avisos";
-const lista = (nombres: string[]) =>
-  nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres.at(-1) : nombres[0];
 
 // Un aviso corto con botón a la cuenta
 function sencillo(c: Contexto, titulo: string, intro: string, etiqueta: string, color: string, ruta = CUENTA): Mensaje {
@@ -63,6 +63,7 @@ function paraPropietario(c: Contexto): Mensaje | null {
   if (c.tipo_evento === "sin_respuesta") {
     return sencillo(c, "Todavía falta ayuda para tus mascotas",
       "Hemos avisado a tus contactos de confianza y no hay ayuda confirmada para todas tus mascotas. " +
+      (c.repreguntados?.length ? "Hemos vuelto a preguntar a " + lista(c.repreguntados) + (c.repreguntados.length > 1 ? " por si ahora pueden ayudar. " : " por si ahora puede ayudar. ") : "") +
       "Si puedes, llama a alguien directamente.", "Hace falta ayuda", COLOR.alerta, "/mi-cuenta.html#alerta-activa");
   }
   if (c.tipo_evento === "cobertura_perdida") {
@@ -80,7 +81,8 @@ function paraContacto(c: Contexto): Mensaje | null {
   if (c.tipo_evento === "nuevo") return null;
   if (!c.token || !/^[a-f0-9]{64}$/i.test(c.token)) throw Error("SIN_ENLACE");
   if (c.tipo_evento === "paso" || c.tipo_evento === "sin_respuesta") {
-    return alertaContacto(c.aviso, dueno, c.token, c.espera, c.tipo_evento === "sin_respuesta");
+    return alertaContacto(c.aviso, dueno, c.token, c.espera, c.tipo_evento === "sin_respuesta",
+      { solas: c.sin_alternativa ?? [], repregunta: !!c.repregunta });
   }
   if (c.tipo_evento === "aportacion") return informacionNueva(c.aviso, dueno, c.token);
   if (c.tipo_evento === "me_encargo" || c.tipo_evento === "estoy_bien") {

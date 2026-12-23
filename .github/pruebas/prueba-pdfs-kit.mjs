@@ -17,7 +17,16 @@ ctx.logo={simbolo:get('logo-simbolo'),nombre:get('logo-nombre')};
 vm.runInContext('trazosLogo=logo',ctx);
 vm.runInContext(fs.readFileSync(path.join(root,"js/especies.js"),"utf8"),ctx);
 ctx.nuevoPDF=()=>{const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});doc.save=n=>fs.writeFileSync(path.join(salida,n),Buffer.from(doc.output('arraybuffer')));return doc};
+ctx.fetch=async url=>{
+  const bytes=fs.readFileSync(path.join(root,url));
+  return {ok:true,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+};
 await ctx.pdfPlaca({nombre:'Nube prueba',codigo_placa:'PRUEBA01'});
+await ctx.pdfPlaca({nombre:'Łucja 🐶',codigo_placa:'PRUEBA01'},'600 111 222');
+for (const n of ['placa-nube-prueba.pdf','placa-ucja.pdf']) if(!fs.existsSync(path.join(salida,n))) throw Error('Falta '+n);
+await ctx.pdfCartelPuerta([{especie:'perro'}],null,'A5');
+let tamanoMalo=false;try{await ctx.pdfCartelPuerta([{especie:'perro'}],null,'A3')}catch{tamanoMalo=true}
+if(!tamanoMalo) throw Error('Tamaño de cartel no comprobado');
 await ctx.pdfTarjetaYLlavero('PRUEBA02','Usuario ficticio de prueba');
 await ctx.pdfCartelPuerta([{especie:'perro'},{especie:'perro'}],'https://alertapatas.es/c/PRUEBA03');
 const cartel=path.join(salida,'cartel-emergencia-casa-alertapatas.pdf');
@@ -41,8 +50,8 @@ for (const [nombre,especies] of carteles) {
 }
 const leerCartel=n=>fs.readFileSync(path.join(salida,n),'latin1');
 for (const [archivo,frases] of [
-  ['cartel-dos-perros.pdf',['PONLOS A SALVO!','PERROS']],
-  ['cartel-un-gato-sin-qr.pdf',['PONLO A SALVO!','EN ESTA CASA VIVE','GATO']],
+  ['cartel-dos-perros.pdf',['AVISA A LOS BOMBEROS','PERROS']],
+  ['cartel-un-gato-sin-qr.pdf',['AVISA A LOS BOMBEROS','EN ESTA CASA VIVE','GATO']],
   ['cartel-tres-especies.pdf',['PERROS','GATO','CANARIOS']],
   ['cartel-seis-especies.pdf',['PERRO','GATO','CONEJO','HÁMSTER','SERPIENTE','PEZ']],
   ['cartel-mas-de-seis-especies.pdf',['OTRAS MASCOTAS']],
@@ -63,12 +72,8 @@ if(!vacio)throw Error('El cartel no debe permitir cero mascotas');
 
 console.log(salida);
 ctx.nombreDeEspecie=()=> 'Gato';
-ctx.fetch=async url=>{
-  const bytes=fs.readFileSync(path.join(root,url));
-  return {ok:true,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
-};
 const base={nombre:'Луна 🐾',especie:'gato',codigo_compartir:'PRUEBA03',perdida_desde:'2026-12-01',mensaje_perdida:'Necesita medicación cada 12 horas',visibilidad:{}};
-await ctx.pdfCartelBusqueda({mascota:base,telefono:null,foto:null});
+await ctx.pdfCartelBusqueda({mascota:base,telefono:null,foto:null,lugar:'Parque del Retiro'});
 if(!fs.existsSync(path.join(salida,'cartel-busqueda--.pdf'))) throw Error('Cartel Unicode ausente');
 let rechazado=false;
 try { await ctx.pdfCartelBusqueda({mascota:{...base,mensaje_perdida:'Necesita medicación. '.repeat(60)},telefono:null,foto:null}); } catch(e) { rechazado=e.message==='CARTEL_TEXTO_LARGO'; }

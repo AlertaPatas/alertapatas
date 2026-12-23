@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.5">
+  <link rel="stylesheet" href="estilos.css?v=2.6">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <link rel="manifest" href="/manifest.webmanifest?v=6">
@@ -118,6 +118,11 @@
         <p class="icono-grande i i-solo i-sirena" aria-hidden="true"></p>
         <h1>Ya estamos buscando a <span class="perdida-nombre"></span></h1>
         <p id="hecho-texto" class="texto-suave"></p>
+        <div class="formulario perdida__zona" data-sin-aviso>
+          <label>¿En qué zona se perdió? <small>(saldrá en el cartel)</small>
+            <input type="text" id="cartel-zona" maxlength="60" autocomplete="off" placeholder="Ej.: Parque del Retiro, Madrid"></label>
+          <p class="grupo__nota nota-visible">No pongas la dirección de tu casa.</p>
+        </div>
         <div class="botones botones--centro perdida__acciones">
           <button type="button" id="boton-compartir" class="boton boton--grande i i-compartir">Compartir su ficha</button>
           <button type="button" id="boton-cartel" class="boton boton--secundario i i-imprimir">Descargar el cartel (PDF)</button>
@@ -132,12 +137,12 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.5"></script>
-  <script src="js/conexion.js?v=2.5"></script>
+  <script src="/js/config.js?v=2.6"></script>
+  <script src="js/conexion.js?v=2.6"></script>
   <script src="js/especies.js"></script>
-  <script src="js/pdfs.js?v=2.5"></script>
-  <script src="js/perdida.js?v=2.5"></script>
-  <script src="/js/idioma.js?v=2.5"></script>
-  <script src="/js/app.js?v=2.5"></script>
+  <script src="js/pdfs.js?v=2.6"></script>
+  <script src="js/perdida.js?v=2.6"></script>
+  <script src="/js/idioma.js?v=2.6"></script>
+  <script src="/js/app.js?v=2.6"></script>
 </body>
 </html>

@@ -193,6 +193,7 @@ async function empezar() {
   if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
   elegirPestana(pestanaDeLaDireccion(), { subir: false, historial: "reemplazar" });
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
+  if (typeof vigilarEncargos === "function") vigilarEncargos();   // «Te estás encargando de…» (js/encargos.js)
   if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)
   if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
@@ -381,7 +382,7 @@ async function pintarMascotas() {
       const img = document.createElement("img");
       img.src = portada;
       img.alt = "Foto de " + m.nombre;
-      icono.append(img);
+      icono.append(ampliable(img, m.nombre));   // js/visor-fotos.js
     } else {
       icono.textContent = emojiDeEspecie(m.especie);
     }
@@ -584,6 +585,25 @@ async function descargarKit(boton, generar) {
     return false;
   } finally { boton.disabled = false; }
 }
+// Antes de descargar la placa se pregunta si se imprime el teléfono. Devuelve null si se cancela.
+async function elegirOpcionesPlaca(m) {
+  const ventana = document.getElementById("ventana-placa");
+  const casilla = document.getElementById("placa-con-telefono");
+  const telefono = formPerfil.telefono.value.trim();
+  document.getElementById("ventana-placa-nombre").textContent = m.nombre;
+  document.getElementById("placa-telefono-numero").textContent = telefono;
+  casilla.checked = false;
+  casilla.disabled = !telefono;
+  document.getElementById("placa-telefono-nota").textContent = telefono
+    ? "Podrán llamarte aunque no sepan usar el QR. Cualquiera que vea la placa podrá leerlo y, si cambias de número, tendrás que imprimirla otra vez."
+    : "Para poder imprimirlo, guarda antes tu teléfono en Ajustes.";
+  ventana.returnValue = "";
+  const descargar = await new Promise((resolver) => {
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "descargar"), { once: true });   // Esc = cancelar
+    ventana.showModal();
+  });
+  return descargar ? { telefono: casilla.checked && telefono ? telefono : null } : null;
+}
 function pintarBotonesPlacas() {
   const caja = document.getElementById("botones-placas");
   caja.replaceChildren();
@@ -606,7 +626,10 @@ function pintarBotonesPlacas() {
     placa.type = "button";
     placa.className = "boton boton--secundario i i-documento";
     placa.textContent = "Descargar QR (PDF)";
-    placa.addEventListener("click", () => descargarKit(placa, () => pdfPlaca(m)));
+    placa.addEventListener("click", async () => {
+      const opciones = await elegirOpcionesPlaca(m);
+      if (opciones) descargarKit(placa, () => pdfPlaca(m, opciones.telefono));
+    });
     const detalle = document.createElement("button");
     detalle.type = "button";
     detalle.className = "boton boton--secundario";
@@ -655,14 +678,36 @@ async function compartirPerdida(m, deOtraPersona = false) {
 }
 
 // Prepara los datos del cartel de búsqueda: su foto de perfil (si no tiene, sale una huella) y el teléfono público
+// Pregunta la zona que saldrá en el cartel y dice si llevará el teléfono. Devuelve null si se cancela.
+const zonasCartel = new Map();   // para no tener que escribirla otra vez al repetir la descarga
+async function elegirZonaCartel(m, telefono) {
+  const ventana = document.getElementById("ventana-cartel-busqueda");
+  const campo = document.getElementById("cartel-zona");
+  document.getElementById("ventana-cartel-nombre").textContent = m.nombre;
+  campo.value = zonasCartel.get(m.id) || "";
+  document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
+    : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
+    : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste no enseñarlo nunca."
+    : "Saldrá sin teléfono. Si quieres que te llamen, guárdalo antes en Ajustes.";
+  ventana.returnValue = "";
+  const descargar = await new Promise((resolver) => {
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "descargar"), { once: true });   // Esc = cancelar
+    ventana.showModal();
+  });
+  if (!descargar) return null;
+  zonasCartel.set(m.id, campo.value.trim());
+  return campo.value.trim();
+}
 async function descargarCartelBusqueda(m, boton) {
+  const telefono = m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
+  const lugar = await elegirZonaCartel(m, telefono);
+  if (lugar === null) return;
   boton.disabled = true;
   try {
     const perfil = fotoDePerfil(m.fotos);
     const fotoPublica = perfil && ["todos","busqueda"].includes(perfil.visibilidad) ? perfil : null;
     const enlaces = fotoPublica ? await enlacesDeFotos([fotoPublica.ruta]) : {};
-    const telefono = m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
-    await pdfCartelBusqueda({ mascota: m, telefono, foto: fotoPublica ? enlaces[fotoPublica.ruta] : null });
+    await pdfCartelBusqueda({ mascota: m, telefono, lugar, foto: fotoPublica ? enlaces[fotoPublica.ruta] : null });
   } catch(error) {
     mostrarAviso(aviso, error?.message === "CARTEL_TEXTO_NO_COMPATIBLE"
       ? "El cartel no admite algunos caracteres del texto. No hemos creado un cartel incorrecto. Revisa el nombre y el mensaje."
@@ -996,21 +1041,22 @@ function confirmarBorrarFoto(foto, texto) {
   });
 }
 
-// La imagen, dentro de un botón: al tocarla se elige otra foto que la sustituye.
-// Con ratón, «Cambiar foto» aparece al pasar por encima; en el móvil se ve siempre.
-function crearImagenCambiable(foto, alt) {
-  const boton = document.createElement("button");
-  boton.type = "button";
-  boton.className = "foto__cambiar";
-  boton.title = "Toca para cambiar esta foto por otra";
-  boton.setAttribute("aria-label", "Cambiar esta foto por otra");
+// La imagen: al tocarla se ve ampliada (js/visor-fotos.js). Para sustituirla está «Cambiar foto».
+function crearImagenAmpliable(foto, alt) {
+  const caja = document.createElement("div");
+  caja.className = "foto__imagen";
   const img = document.createElement("img");
   img.src = foto.vista || "";
   img.alt = alt;
-  const etiqueta = document.createElement("span");
-  etiqueta.className = "foto__cambiar-texto";
-  etiqueta.textContent = "Cambiar foto";
-  boton.append(img, etiqueta);
+  caja.append(ampliable(img, alt));
+  return caja;
+}
+function crearBotonCambiar(foto) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "enlace";
+  boton.textContent = "Cambiar foto";
+  boton.setAttribute("aria-label", "Cambiar esta foto por otra");
   boton.addEventListener("click", () => {
     fotoACambiar = foto;
     entradaCambiar.click();
@@ -1046,8 +1092,8 @@ function pintarFotos({ animar = false } = {}) {
     quien.title = "La foto de perfil la ve todo el mundo: sirve para reconocer a tu mascota.";
     const pie = document.createElement("div");
     pie.className = "foto__pie";
-    pie.append(quien, crearBotonBorrar(perfil));
-    caja.append(crearImagenCambiable(perfil, "Foto de perfil"), pie);
+    pie.append(quien, crearBotonCambiar(perfil), crearBotonBorrar(perfil));
+    caja.append(crearImagenAmpliable(perfil, "Foto de perfil"), pie);
     huecoPerfil.append(caja);
   }
   document.getElementById("boton-anadir-perfil").hidden = !!perfil || !caben;
@@ -1070,9 +1116,9 @@ function pintarFotos({ animar = false } = {}) {
 
     const pie = document.createElement("div");
     pie.className = "foto__pie";
-    pie.append(crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }), crearBotonBorrar(foto));
+    pie.append(crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }), crearBotonCambiar(foto), crearBotonBorrar(foto));
 
-    caja.append(crearImagenCambiable(foto, foto.descripcion || "Imagen " + (i + 1)));
+    caja.append(crearImagenAmpliable(foto, foto.descripcion || "Imagen " + (i + 1)));
     // Solo una foto de la mascota puede ser la de perfil
     if (foto.tipo === "mascota") {
       const estrella = document.createElement("button");
@@ -1350,8 +1396,11 @@ function pintarPlaca() {
 formMascota.addEventListener("change", (e) => { if (e.target.name === "placa" || e.target.name === "nombre") pintarPlaca(); });
 document.getElementById("boton-placa-pdf").addEventListener("click", async e => {
   if (!fichaAbierta || e.currentTarget.disabled) return;
-  const boton = e.currentTarget; boton.disabled = true;
-  try { await pdfPlaca(fichaAbierta); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
+  const boton = e.currentTarget, m = fichaAbierta;
+  const opciones = await elegirOpcionesPlaca(m);
+  if (!opciones) return;
+  boton.disabled = true;
+  try { await pdfPlaca(m, opciones.telefono); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
   finally { boton.disabled = false; }
 });   // js/pdfs.js
 
@@ -1523,7 +1572,7 @@ async function recuperarRutaCuenta(evento) {
         else await abrirFicha(mascota || null);
       } catch {
         if (rutaCuenta !== destino) return;
-        mostrarAviso(aviso,"No hemos podido abrir esta ficha. Inténtalo desde Tu plan.","error");
+        mostrarAviso(aviso,"No hemos podido abrir esta ficha. Inténtalo desde «Plan».","error");
         rutaCuenta = {...destino,ficha:null};
         history.replaceState({apCuenta:rutaCuenta},"",direccionCuenta(rutaCuenta.pestana));
       }
@@ -1951,7 +2000,8 @@ botonCartelPdf.addEventListener("click", () => {
   }
   return descargarKit(botonCartelPdf, () => {
     if (cartelQr !== "ninguno" && !codigoCartel) throw Error("Falta código del cartel");
-    return pdfCartelPuerta(incluidas, cartelQr === "ninguno" ? null : DOMINIO + "/c/" + codigoCartel);
+    return pdfCartelPuerta(incluidas, cartelQr === "ninguno" ? null : DOMINIO + "/c/" + codigoCartel,
+      document.querySelector('input[name="cartel_tamano"]:checked').value);
   });
 });
 // No se puede descargar una versión intermedia mientras cambia la configuración.

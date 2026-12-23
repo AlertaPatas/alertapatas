@@ -3,15 +3,15 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const ctx=vm.createContext({});
 vm.runInContext(readFileSync(new URL('../../js/resumen-entregas.js',import.meta.url),'utf8'),ctx);
-const lineas=ctx.lineasResumenEntregas({fases:[{fase:'cierre',sin_planificar:1},{fase:'inicio'},{fase:'seguimiento',sin_entregas:1}],canales:[
-  {fase:'inicio',canal:'email',aceptadas:2,fallidas:1,pendientes:3,con_retraso:2},
-  {fase:'seguimiento',canal:'push',detenidas:1,omitidas:1}
-]});
-assert.equal(lineas.length,3);
-assert.match(lineas[0],/^Aviso inicial · Email: 2 enviados, 1 en camino, 2 con retraso \(seguimos intentándolo\), 1 fallido$/);
-assert.match(lineas[1],/^Seguimiento.*1 aviso sin nadie a quien enviarlo.*1 caducado sin enviar.*1 no necesario$/);
-assert.match(lineas[2],/^Aviso de cierre.*1 aviso caducado sin enviar/);
-assert.doesNotMatch(lineas.join(' '),/recibid|atendid|entregad|leíd/);
-assert.match(ctx.lineasResumenEntregas({fases:[],canales:[]})[0],/No hay información/);
-assert.equal(ctx.lineasResumenEntregas(null),null);
-console.log('Resumen de envíos: inicio, seguimiento y cierre separados; enviado no equivale a recepción; historial ausente y consulta fallida diferenciados.');
+const frase=(fases,canales)=>ctx.fraseEntregas({fases,canales});
+const bien={fase:'inicio',canal:'email',aceptadas:2,fallidas:0,pendientes:0,con_retraso:0,detenidas:0,omitidas:1};
+assert.equal(frase([{fase:'seguimiento',sin_entregas:3}],[bien]).estado,'bien','un paso sin destinatarios no es un problema');
+assert.equal(frase([],[{...bien,fallidas:1}]).estado,'problema');
+assert.equal(frase([],[bien,{...bien,canal:'push',fallidas:1}]).estado,'bien','un móvil retirado no alarma si el email ha salido');
+assert.equal(frase([],[{...bien,canal:'push',detenidas:1}]).estado,'problema');
+assert.equal(frase([{fase:'cierre',sin_planificar:1}],[bien]).estado,'problema');
+assert.equal(frase([],[{...bien,pendientes:3,con_retraso:2}]).estado,'problema');
+assert.equal(frase([{fase:'inicio',por_planificar:1}],[]).estado,'en_curso');
+assert.equal(frase([],[]),null);assert.equal(ctx.fraseEntregas(null),null);
+assert.doesNotMatch(frase([],[bien]).texto,/recibid|atendid|entregad|leíd/);
+console.log('Resumen de envíos: una frase; problema, retraso, en curso y enviado diferenciados; enviado no equivale a recepción.');

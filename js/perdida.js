@@ -275,7 +275,7 @@ function mostrarCuentaExistente(emailRegistrado) {
   document.getElementById("cuenta-existente-titulo").textContent = emailRegistrado ? "Ya tienes una cuenta" : "Continúa desde tu cuenta";
   document.getElementById("cuenta-existente-texto").textContent = emailRegistrado
     ? "Entra con tu email y activa la búsqueda desde la ficha de tu mascota."
-    : "Tu cuenta ya tiene una mascota. No cambiaremos su ficha. Confirma tu email para añadir otra o gestiona la búsqueda desde Mi cuenta.";
+    : "Tu cuenta ya tiene una mascota. No cambiaremos su ficha. Confirma tu email para añadir otra o gestiona la búsqueda desde tu cuenta.";
   const enlace = document.getElementById("cuenta-existente-enlace");
   enlace.href = emailRegistrado ? "entrar.html?volver=mi-cuenta.html" : "mi-cuenta.html";
   enlace.textContent = emailRegistrado ? "Entrar en mi cuenta" : "Ir a mi cuenta";
@@ -333,7 +333,8 @@ document.getElementById("boton-cartel").addEventListener("click", async (e) => {
     }
     let telefono = m._telefono ?? form.telefono.value.trim();
     if (m.telefono_en_placa === "nunca") telefono = null;
-    await pdfCartelBusqueda({ mascota: m, telefono: telefono || null, foto: enlace });   // js/pdfs.js
+    await pdfCartelBusqueda({ mascota: m, telefono: telefono || null, foto: enlace,
+      lugar: document.getElementById("cartel-zona").value.trim() });   // js/pdfs.js
   } catch(error) {
     mostrarAviso(aviso,error?.message === "CARTEL_TEXTO_NO_COMPATIBLE"
       ? "El cartel no admite algunos caracteres del texto. No hemos creado un cartel incorrecto. Revisa el nombre y el mensaje."

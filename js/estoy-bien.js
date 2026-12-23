@@ -23,7 +23,7 @@ async function cargarAlertaActiva(id = avisoEnSeguimiento) {
   const revision = ++revisionAlerta;
   let respuesta;
   try { let consulta = bd.from("avisos")
-    .select("id, creado_en, resuelto_en, resuelto_por, cadena_agotada_en, ronda_cadena, es_prueba, avisos_cadena(nombre, paso, respuesta, avisado_en, respondido_en, sin_entrega_en, ronda,mascotas_renunciadas)")
+    .select("id, creado_en, resuelto_en, resuelto_por, cadena_agotada_en, ronda_cadena, es_prueba, avisos_cadena(persona_id, nombre, paso, respuesta, avisado_en, respondido_en, sin_entrega_en, ronda,mascotas_renunciadas, repregunta)")
     .eq("propietario_id", usuarioId).eq("tipo", "accidente").is("terminado_en", null);
     if (id) consulta = consulta.eq("id", id);
     respuesta = await consulta.order("creado_en", { ascending: false }).limit(30); }
@@ -73,6 +73,7 @@ function lineaDeContacto(p, encargado, prueba) {
   if (p.sin_entrega_en && !alertaActiva.resuelto_en) return p.nombre + ": no hemos podido enviarle el aviso. Revisa su email o llama por teléfono";
   if (resumirCoberturaAviso(alertaActiva.cobertura)?.total === 0) return p.nombre + ": ya no se solicita ayuda para este aviso";
   if (alertaActiva.resuelto_en && (!alertaActiva.cobertura?.individual || resumirCoberturaAviso(alertaActiva.cobertura)?.completa)) return p.nombre + ": ya no se necesita su respuesta";
+  if (p.repregunta && !ventanaAyudaVencida(alertaActiva)) return p.nombre + ": le hemos vuelto a preguntar y aún no ha respondido";
   if (alertaActiva.cadena_agotada_en || ventanaAyudaVencida(alertaActiva)) return p.nombre + ": sin respuesta registrada";
   return p.nombre + ": aún no ha respondido";
 }
@@ -83,6 +84,13 @@ function resumirCoberturaAviso(cobertura) {
   const confirmadas = cobertura.mascotas.filter(m => m.estado === "confirmada").length;
   const revision = cobertura.mascotas.some(m => m.estado === "revision");
   return {total, confirmadas, revision, completa: total > 0 && total === confirmadas};
+}
+// Se ha vuelto a preguntar a alguien porque no queda nadie más y sigue dentro de su tiempo de respuesta (SQL 68)
+function esperandoRepregunta(a) {
+  const espera = (Number(document.getElementById("espera-cadena")?.value) || 15) * 60000;
+  return !a.resuelto_en && !ventanaAyudaVencida(a)
+    && (a.avisos_cadena || []).some(p => p.repregunta && p.ronda === a.ronda_cadena && !p.respuesta && !p.sin_entrega_en
+      && Date.now() - new Date(p.avisado_en) < espera);
 }
 function ventanaAyudaVencida(a) { return Date.now() - new Date(a.creado_en) >= 72 * 3600 * 1000; }
 function pintarCoberturaAviso(cobertura) {
@@ -98,7 +106,7 @@ function pintarCoberturaAviso(cobertura) {
     : resumen.revision ? (vencida ? "Se ha perdido una confirmación y ha terminado la búsqueda automática de ayuda." : "Se ha perdido una confirmación. El sistema revisará las autorizaciones y buscará alternativas.")
     : !resumen.total ? (cobertura.eliminadas ? "Las fichas de las mascotas de este aviso se han eliminado. No se busca más ayuda para ellas. El aviso personal sigue abierto." : "No había mascotas registradas al iniciar el aviso.")
     : resumen.confirmadas + " de " + resumen.total + " mascotas con ayuda aceptada."
-      + (resumen.completa ? " El aviso sigue abierto hasta que lo cierres." : vencida ? " Ha terminado la búsqueda automática de ayuda." : cobertura.agotada ? " Quedan mascotas sin ayuda y no hay más contactos a quienes avisar." : " Buscando ayuda para las restantes.");
+      + (resumen.completa ? " El aviso sigue abierto hasta que lo cierres." : vencida ? " Ha terminado la búsqueda automática de ayuda." : esperandoRepregunta(alertaActiva) ? " No quedan contactos nuevos a quienes avisar. Hemos vuelto a preguntar a quien todavía puede ayudar." : cobertura.agotada ? " Quedan mascotas sin ayuda y no hay más contactos a quienes avisar." : " Buscando ayuda para las restantes.");
   if (!resumen) return;
   if (resumen.total && cobertura.eliminadas) {
     document.getElementById("alerta-cobertura-resumen").textContent += " Las fichas eliminadas no se incluyen.";
@@ -110,8 +118,8 @@ function pintarCoberturaAviso(cobertura) {
     nombre.textContent = m.nombre;
     const estado = document.createElement("span");
     estado.className = "cobertura-estado";
-    estado.dataset.estado = (cobertura.agotada || vencida) && !["confirmada","revision"].includes(m.estado) ? "sin-ayuda" : m.estado;
-    estado.textContent = m.estado === "confirmada" ? "Aceptada por " + m.cuidador : m.estado === "revision" ? "Confirmación perdida" : vencida ? "Ayuda no confirmada" : cobertura.agotada ? "Sin ayuda disponible" : m.estado === "reactivada" ? "Buscando nueva ayuda" : "Ayuda pendiente";
+    estado.dataset.estado = ((cobertura.agotada && !esperandoRepregunta(alertaActiva)) || vencida) && !["confirmada","revision"].includes(m.estado) ? "sin-ayuda" : m.estado;
+    estado.textContent = m.estado === "confirmada" ? "Aceptada por " + m.cuidador : m.estado === "revision" ? "Confirmación perdida" : vencida ? "Ayuda no confirmada" : esperandoRepregunta(alertaActiva) ? "Buscando nueva ayuda" : cobertura.agotada ? "Sin ayuda disponible" : m.estado === "reactivada" ? "Buscando nueva ayuda" : "Ayuda pendiente";
     li.append(nombre,estado);
     lista.append(li);
   });
@@ -138,7 +146,7 @@ function pintarAlertaActiva() {
     : "Alguien ha avisado de que te ha pasado algo, " + haceCuanto(alertaActiva.creado_en) + ".";
   document.getElementById("alerta-activa-titulo").textContent = prueba
     ? (resumen ? resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : resumen.revision ? "Se ha perdido una confirmación" : "Ayuda pendiente para tus mascotas" : encargado ? "Prueba: " + encargado.nombre + " ha respondido" : "Probando tu plan")
-    : resumen ? (resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : alertaActiva.cobertura.agotada&&!resumen.revision ? "Quedan mascotas sin ayuda disponible" : "Buscando ayuda para tus mascotas") : encargado ? "Hay respuestas registradas"
+    : resumen ? (resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : alertaActiva.cobertura.agotada&&!resumen.revision&&!esperandoRepregunta(alertaActiva) ? "Quedan mascotas sin ayuda disponible" : "Buscando ayuda para tus mascotas") : encargado ? "Hay respuestas registradas"
     : "Se ha usado tu tarjeta de emergencia";
   if (resumen?.total === 0) {
     document.getElementById("alerta-activa-titulo").textContent = "Aviso abierto · Sin mascotas asociadas";
@@ -156,10 +164,17 @@ function pintarAlertaActiva() {
     li.textContent = "No hay pasos de contacto registrados para este aviso.";
     lista.append(li);
   }
+  // Una persona puede salir dos veces (segunda pregunta): los botones, solo en su última línea
+  const ultimo = new Map(pasos.filter(p => p.ronda === alertaActiva.ronda_cadena).map(p => [p.persona_id, p]));
+  const hacenFalta = !(resumen ? !resumen.total || resumen.completa : alertaActiva.resuelto_en);
   pasos.forEach((p) => {
     const li = document.createElement("li");
     li.textContent = lineaDeContacto(p, encargado, prueba);
     li.classList.toggle("alerta-activa__encargado", p.respuesta === "me_encargo");
+    const botones = hacenFalta && !p.respuesta && ultimo.get(p.persona_id) === p && botonesContactar(p.persona_id, prueba   // js/confianza.js
+      ? "Estoy probando mi plan de emergencia en AlertaPatas y falta tu respuesta. ¿Te ha llegado el aviso? Es solo una prueba."
+      : "Te hemos enviado un aviso urgente de AlertaPatas. ¿Puedes abrirlo y decir si puedes encargarte de mis mascotas?");
+    if (botones) li.append(botones);
     lista.append(li);
   });
 }

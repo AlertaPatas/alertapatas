@@ -183,6 +183,13 @@ function tarjetaDeAviso(a) {
     });
     acciones.append(seguimiento);
   }
+  // Emergencia de otra persona: responder o ver las mascotas que cuidas (js/encargos.js)
+  const encargo = esEmergenciaAbierta(a) && typeof encargos !== "undefined" && encargos.find(e => e.id === a.id && e.mascotas);
+  if (encargo) {
+    const ir = crear("a", "boton boton--pequeno", encargo.estado === "pendiente" ? "Responder" : "Ver las mascotas que cuidas");
+    ir.href = enlaceEncargo(encargo);
+    acciones.append(ir);
+  }
   if (a.telefono) {
     const llamar = crear("a", "boton boton--pequeno i i-telefono", "Llamar al " + a.telefono);
     llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
@@ -230,7 +237,7 @@ function tarjetaDeAviso(a) {
   if (a.propietario_id===usuarioId) {
     const entregas=crear("div","");
     tarjeta.append(entregas);
-    insertarResumenEntregas(entregas,a.id);
+    insertarResumenEntregas(entregas,a.id,{soloProblemas:true});   // en Alertas, solo si algo ha fallado
   }
   const aportaciones = (a.aportaciones_emergencia_v2 || []).slice().sort((x,y)=>new Date(x.creado_en)-new Date(y.creado_en));
   if (aportaciones.length) {
@@ -404,7 +411,7 @@ function conectarCanal() {
   if (canalAvisos) bd.removeChannel(canalAvisos);
   canalAvisos = bd.channel("avisos-nuevos")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "avisos" }, avisoNuevo)
-    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "avisos" }, () => cargarAvisos())
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "avisos" }, () => { cargarAvisos(); if (typeof cargarEncargos === "function") cargarEncargos(); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "aportaciones_emergencia_v2" }, () => cargarAvisos())
     .subscribe();
 }
@@ -434,6 +441,7 @@ function escucharAvisos() {
 async function avisoNuevo(cambio) {
   if (avisosConocidos.has(cambio.new.id)) return;     // ya lo teníamos
   avisosConocidos.add(cambio.new.id);
+  if (typeof cargarEncargos === "function") cargarEncargos();   // js/encargos.js
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
   const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Tienes una alerta nueva";
