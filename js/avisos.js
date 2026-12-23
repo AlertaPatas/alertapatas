@@ -20,32 +20,32 @@ const TEXTO_AVISO = {
   traspaso_mascota: a => a.propietario_id === usuarioId
     ? "Ahora gestionas la ficha de " + (a.mascotas?.nombre || "tu mascota")
     : "Ha cambiado la persona que gestiona la ficha de " + (a.mascotas?.nombre || "la mascota"),
-  objeto_encontrado: () => "Han encontrado un objeto tuyo · Registro de prueba",
+  objeto_encontrado: () => "Han encontrado un objeto tuyo",
   encontrada: (a) => "Han visto o encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
-  accidente: (a) => a.terminado_en ? "Aviso de emergencia cerrado" : a.solicitud_publica
-    ? (a.propietario_id === usuarioId ? "Se ha usado tu tarjeta de emergencia · Prueba" : "Aviso de tarjeta de emergencia · Prueba") : a.es_prueba   // «Probar tu plan» (SQL 30)
+  accidente: (a) => a.terminado_en && !a.es_prueba ? "Aviso de emergencia cerrado" : a.es_prueba   // «Probar tu plan» (SQL 30)
     ? (a.propietario_id === usuarioId ? "Has probado tu plan de emergencia"
       : "Prueba: " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " ha probado su plan de emergencia. No ha pasado nada")
     : a.propietario_id === usuarioId
-    ? "Alguien ha usado tu tarjeta de emergencia: se ha registrado un aviso de prueba"
+    ? "Alguien ha usado tu tarjeta de emergencia: estamos avisando a tus contactos de confianza"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
   perdida: (a) => (a.creado_por === usuarioId
-    ? "Has activado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + " · Registro de prueba"
+    ? "Has activado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : (a.mascotas ? a.mascotas.nombre : "Una mascota") + " se ha perdido" + deQuien(a)),
   // Fin del modo búsqueda (SQL 33)
   en_casa: (a) => (a.creado_por === usuarioId
-    ? (a.mascotas ? a.mascotas.nombre : "Tu mascota") + " ya está en casa · Registro de prueba"
+    ? (a.mascotas ? a.mascotas.nombre : "Tu mascota") + " ya está en casa"
     : "¡" + (a.mascotas ? a.mascotas.nombre : "La mascota") + " ya está en casa!" + deQuien(a)),
   busqueda_quitada: (a) => (a.creado_por === usuarioId
-    ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + " · Registro de prueba"
+    ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : "Ya no se busca a " + (a.mascotas ? a.mascotas.nombre : "la mascota") + deQuien(a)),
   casa: (a) => a.propietario_id === usuarioId
-    ? "Alguien ha escaneado la placa de tu puerta: puede pasar algo en casa"
+    ? "Alguien ha avisado con tu cartel de emergencia: puede pasar algo en casa"
     : "Puede pasar algo en casa de " + (a.propietarios ? a.propietarios.nombre : "alguien que confía en ti"),
-  // En "mensaje" va el nombre del contacto de confianza
+  // En "mensaje" va el nombre del contacto de confianza. Si cuidaba de varias mascotas
+  // hay un solo aviso, sin mascota, y sus nombres van en "lugar" (SQL 67)
   confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
-    (a.mascotas ? a.mascotas.nombre : "tu mascota") + ". Elige a otra persona",
+    (a.mascotas ? a.mascotas.nombre : a.lugar || "tus mascotas") + ". Elige a otra persona",
 };
 
 async function cargarAvisos() {
@@ -128,7 +128,7 @@ function pintarBusquedasEnAlertas() {
 // La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
 function tarjetaDeAviso(a) {
   const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
-    (esEmergenciaAbierta(a) && !AP_CONFIG.modoPruebas && !a.es_prueba ? " aviso-item--urgente" : ""));
+    (esEmergenciaAbierta(a) && !a.es_prueba ? " aviso-item--urgente" : ""));
   tarjeta.dataset.avisoId = a.id;
   // Cabecera: título, estado de lectura y acción de apartar.
   const cabecera = crear("div", "aviso-item__cabecera");
@@ -160,14 +160,13 @@ function tarjetaDeAviso(a) {
   }
   cabecera.append(derecha);
   tarjeta.append(cabecera);
-  if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", AP_CONFIG.modoPruebas || a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
-  if (a.es_prueba && a.tipo !== "accidente" && a.tipo !== "objeto_encontrado") tarjeta.append(crear("p","grupo__nota","Registro de prueba."));
+  if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
     { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
 
   if (a.mensaje && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "aviso-item__mensaje",
     a.tipo === "traspaso_mascota" ? a.mensaje : "«" + a.mensaje + "»"));
-  if (a.lugar) tarjeta.append(crear("p", "i i-ubicacion", a.lugar));
+  if (a.lugar && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "i i-ubicacion", a.lugar));
 
   if (a.tipo === "objeto_encontrado") {
     tarjeta.append(crear("p", "objeto-aviso-nota", "Objeto perdido · No se ha activado el plan de emergencia."));
@@ -228,7 +227,7 @@ function tarjetaDeAviso(a) {
   }
   if (acciones.children.length) tarjeta.append(acciones);
   if (cajaMapa) tarjeta.append(cajaMapa);
-  if (a.propietario_id===usuarioId && AP_CONFIG.modoPruebas) {
+  if (a.propietario_id===usuarioId) {
     const entregas=crear("div","");
     tarjeta.append(entregas);
     insertarResumenEntregas(entregas,a.id);

@@ -119,7 +119,6 @@ async function dibujarFondoMovil() {
   ctx.fillStyle = "#ff7a1a"; ctx.fill(new Path2D(logo.simbolo), "evenodd");
   ctx.fillStyle = "#ffffff"; ctx.fill(new Path2D(logo.nombre));
   ctx.restore();
-  if (AP_CONFIG.modoPruebas) escribir(ctx, en ? "TEST V2 · NOT FOR REAL EMERGENCIES" : "PRUEBA V2 · NO USAR EN EMERGENCIAS", 2350, 29, "700", "#ffffff", 940);
 
   return new Promise((ok) => lienzo.toBlob(ok, "image/png"));
 }
@@ -127,8 +126,8 @@ async function dibujarFondoMovil() {
 async function guardarFondoMovil() {
   if (!fondoMovil || codigoFondoMovil !== codigoTarjeta) return;
   const archivo = new File([fondoMovil], "fondo-tarjeta-de-emergencia.png", { type: "image/png" });
-  const clave = claveTarjetaLista();
-  const marcarPreparada = () => { ponerMarca(clave); actualizarPlan(); };
+  const codigoPreparado = codigoFondoMovil;
+  const marcarPreparada = () => marcarTarjetaPreparada(codigoPreparado);   // js/plan.js
   // En el móvil, «Compartir» deja guardarla directamente en Fotos o en la galería
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
     try { await navigator.share({ files: [archivo] }); marcarPreparada(); return; }

@@ -307,10 +307,6 @@ async function pdfCartelPuerta(mascotas, enlace = null) {
   color(doc,"texto",COLOR.blanco);doc.setFont("helvetica","normal");doc.setFontSize(13);
   doc.text("Emergencias",168,237,{align:"center",baseline:"middle"});
   doc.setFont("helvetica","bold");textoQueQuepa(doc,"112",168,256,43,43);
-  if (AP_CONFIG.modoPruebas) {
-    doc.setFont("helvetica","bold");color(doc,"texto",COLOR.blanco);
-    textoQueQuepa(doc,"PRUEBA V2 · NO USAR EN EMERGENCIAS",105,280,178,11);
-  }
   doc.save("cartel-emergencia-casa-alertapatas.pdf");
 }
 
@@ -329,7 +325,7 @@ function dibujarPlaca(doc, m, cx, cy, d, dx) {
   doc.setFont("helvetica", "bold"); color(doc, "texto", COLOR.tinta);
   textoQueQuepa(doc, m.nombre.toUpperCase(), cx, cy + r * 0.02, d * 0.78, d * 1.1);
   doc.setFont("helvetica", "normal");
-  textoQueQuepa(doc, AP_CONFIG.modoPruebas ? "PRUEBA V2" : "AlertaPatas", cx, cy + r * 0.6, d * 0.5, d * 0.28);
+  textoQueQuepa(doc, "AlertaPatas", cx, cy + r * 0.6, d * 0.5, d * 0.28);
 
   // --- Detrás: el QR ---
   const bx = cx + dx;
@@ -363,7 +359,7 @@ async function pdfPlaca(m) {
     doc.text(d + " mm", 105, y, { align: "center", baseline: "middle" });
   });
 
-  pieDePagina(doc, AP_CONFIG.modoPruebas ? "PRUEBA V2 · No usar en emergencias reales." : "AlertaPatas · El diseño es vectorial: también sirve para grabarlo con láser.");
+  pieDePagina(doc, "AlertaPatas · El diseño es vectorial: también sirve para grabarlo con láser.");
   doc.save("placa-" + m.nombre.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, "-") + ".pdf");
 }
 
@@ -397,7 +393,7 @@ async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   dibujarLlavero(doc, enlace, 14, 14 + W + 6, 145, W, H);
   dibujarLlavero(doc, enlace, 210 - 14 - 2 * W - 6, 210 - 14 - W, 145, W, H);
 
-  pieDePagina(doc, AP_CONFIG.modoPruebas ? "PRUEBA V2 · No usar en emergencias reales." : "AlertaPatas · Permite pedir ayuda o registrar un objeto encontrado.");
+  pieDePagina(doc, "AlertaPatas · Permite pedir ayuda o registrar un objeto encontrado.");
   doc.save("tarjeta-y-llavero-alertapatas.pdf");
 }
 
@@ -420,7 +416,6 @@ function dibujarTarjeta(doc, enlace, codigoTarjeta, y) {
     "...hay mascotas en casa que dependen de mí y necesitan que alguien las cuide. " +
     "Por favor, escanea el código del reverso para avisar a mis contactos de confianza.", W - 12),
     x1 + 6, y + 29, { lineHeightFactor: 1.35 });
-  if (AP_CONFIG.modoPruebas) { color(doc, "texto", COLOR.amarillo); doc.setFontSize(7); doc.text("PRUEBA V2 · NO USAR EN EMERGENCIAS", x1 + 6, y + 49); }
 
   // --- Detrás ---
   color(doc, "relleno", COLOR.crema); doc.rect(x2, y, 4, H, "F");
@@ -472,7 +467,7 @@ function dibujarLlavero(doc, enlace, x1, x2, y, W, H) {
   doc.setFont("helvetica", "normal"); doc.setFontSize(6.4); color(doc, "texto", COLOR.tinta);
   doc.text(["Escanea el QR si me pasa", "algo o encuentras mis llaves", "o mi mochila."], x2 + W / 2, y + 50.5, { align: "center", lineHeightFactor: 1.2 });
   color(doc, "texto", COLOR.gris); doc.setFont("helvetica", "bold"); doc.setFontSize(6);
-  doc.text(AP_CONFIG.modoPruebas ? "PRUEBA V2" : "alertapatas.es", x2 + W / 2, y + 60, { align: "center" });   // el código entero no cabe: ya va en el QR
+  doc.text("alertapatas.es", x2 + W / 2, y + 60, { align: "center" });   // el código entero no cabe: ya va en el QR
 
   // Líneas de corte alrededor de cada cara
   lineaDeCorte(doc);
@@ -645,7 +640,7 @@ async function pdfCartelBusqueda({ mascota: m, telefono, foto }) {
   // Logo + "· www.alertapatas.es", centrado
   const anchoMarca = 34;
   doc.setFont(fuente, "normal"); doc.setFontSize(10);
-  const web = AP_CONFIG.modoPruebas ? "  ·  PRUEBA V2 · NO USAR EN EMERGENCIAS" : "  ·  www.alertapatas.es", anchoWeb = doc.getTextWidth(web);
+  const web = "  ·  www.alertapatas.es", anchoWeb = doc.getTextWidth(web);
   const x0 = 105 - (anchoMarca + anchoWeb) / 2;
   color(doc, "texto", COLOR.amarillo); doc.text(web, x0 + anchoMarca, 280, { baseline: "middle" });
   dibujarLogo(doc, x0, 280 - altoLogo(anchoMarca) / 2, anchoMarca, COLOR.blanco);

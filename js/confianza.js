@@ -249,6 +249,7 @@ formPersona.addEventListener("submit", async (e) => {
   const datos = {};
   ["nombre", "relacion", "email", "telefono"].forEach(campo => datos[campo] = formPersona[campo].value.trim() || null);
   if (!datos.nombre) return mostrarAviso(aviso, "Escribe su nombre.", "error");
+  if (!telefonoOpcionalValido(datos.telefono)) { formPersona.telefono.focus(); return mostrarAviso(aviso, AVISO_TELEFONO, "error"); }
   const elegidas = [...document.querySelectorAll("#persona-mascotas-lista input:checked")].map(c => c.value);
   if (mascotas.length && !elegidas.length) return mostrarAviso(aviso, "Selecciona al menos una mascota para tu contacto de confianza.", "error");
   // No usar una lista incompleta si la primera consulta de mascotas falló.
@@ -481,6 +482,10 @@ formContactoFicha.addEventListener("submit", async (e) => {
   if(!datos.nombre) {
     mostrarAviso(cajaError,"Escribe su nombre.","error");
     return formContactoFicha.nombre.focus();
+  }
+  if(!telefonoOpcionalValido(datos.telefono)) {
+    mostrarAviso(cajaError,AVISO_TELEFONO,"error");
+    return formContactoFicha.telefono.focus();
   }
   solicitudContactoFicha ||= crypto.randomUUID();
   const mascotaId=editandoId, turno=aperturaFicha;
@@ -771,6 +776,11 @@ function editarPersona(p, tarjeta) {
       nombre: form.nombre.value.trim(), relacion: form.relacion.value.trim() || null,
       email: form.email.value.trim() || null, telefono: form.telefono.value.trim() || null,
     };
+    if (datos.telefono !== (p.telefono || null) && !telefonoOpcionalValido(datos.telefono)) {
+      guardar.disabled = false;
+      form.telefono.focus();
+      return mostrarAviso(aviso, AVISO_TELEFONO, "error");
+    }
     const cambioEmail = (datos.email || "").toLowerCase() !== (p.email || "").trim().toLowerCase();
     if (cambioEmail && p.estado === "aceptada" && !confirm("Si cambias el email, esta persona dejará de ser un contacto confirmado y tendrás que enviarle una nueva invitación. ¿Continuar?")) {
       guardar.disabled = false;

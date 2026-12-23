@@ -2,21 +2,25 @@
 function lineasResumenEntregas(datos) {
   if (!datos || !Array.isArray(datos.fases) || !Array.isArray(datos.canales)) return null;
   const lineas = [];
+  const n = (cantidad,uno,varios) => cantidad+" "+(cantidad===1?uno:varios);
   const fases = {inicio:"Aviso inicial",seguimiento:"Seguimiento",cierre:"Aviso de cierre"};
   const etiquetas = {email:"Email",push:"Notificaciones al móvil"};
   for (const [clave,titulo] of Object.entries(fases)) {
     const fase = datos.fases.find(f=>f.fase===clave);
     if (!fase) continue;
     const partes = [];
-    if (fase.por_planificar) partes.push(fase.por_planificar+" eventos por preparar");
-    if (fase.sin_planificar) partes.push(fase.sin_planificar+" eventos sin programar para envío");
-    if (fase.sin_entregas) partes.push(fase.sin_entregas+" eventos sin canales de envío");
+    if (fase.por_planificar) partes.push(n(fase.por_planificar,"aviso en preparación","avisos en preparación"));
+    if (fase.sin_planificar) partes.push(n(fase.sin_planificar,"aviso caducado sin enviar","avisos caducados sin enviar"));
+    if (fase.sin_entregas) partes.push(n(fase.sin_entregas,"aviso sin nadie a quien enviarlo","avisos sin nadie a quien enviarlos"));
     for (const canal of datos.canales.filter(c=>c.fase===clave && etiquetas[c.canal])) {
-      const estados = [["aceptadas","aceptadas por el proveedor"],["pendientes","pendientes de procesamiento"],["detenidas","fuera de la ventana de prueba"],["fallidas","fallidas"],["omitidas","omitidas"]];
-      const detalle = estados.filter(([k])=>canal[k]>0).map(([k,t])=>canal[k]+" "+t);
+      const estados = [["aceptadas","enviado","enviados"],["pendientes","en camino","en camino"],["con_retraso","con retraso (seguimos intentándolo)","con retraso (seguimos intentándolo)"],
+        ["detenidas","caducado sin enviar","caducados sin enviar"],["fallidas","fallido","fallidos"],["omitidas","no necesario","no necesarios"]];
+      // «pendientes» incluye los que llevan retraso: se cuentan una sola vez
+      const cuenta = {...canal,pendientes:(canal.pendientes||0)-(canal.con_retraso||0)};
+      const detalle = estados.filter(([k])=>cuenta[k]>0).map(([k,uno,varios])=>n(cuenta[k],uno,varios));
       if (detalle.length) partes.push(etiquetas[canal.canal]+": "+detalle.join(", "));
     }
-    lineas.push(titulo+" · "+(partes.length?partes.join(". "):"Sin solicitudes de envío registradas"));
+    lineas.push(titulo+" · "+(partes.length?partes.join(". "):"Nada que enviar"));
   }
   return lineas.length?lineas:["No hay información de envío registrada para este aviso."];
 }
@@ -32,7 +36,7 @@ function insertarResumenEntregas(contenedor,id) {
   estado.setAttribute("role","status");
   const lista=document.createElement("ul");
   const nota=document.createElement("p");
-  nota.textContent="Son solicitudes de envío, no personas. Que un proveedor acepte un envío no confirma su recepción ni que tus mascotas tengan ayuda.";
+  nota.textContent="«Enviado» significa que el aviso ha salido, no que lo hayan leído. Lo que confirma la ayuda es la respuesta de tus contactos.";
   const boton=document.createElement("button");
   boton.type="button";
   boton.className="boton boton--secundario boton--pequeno";

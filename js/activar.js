@@ -23,7 +23,7 @@ function falloConsulta() {
 }
 function mostrarActivado() {
   form.hidden = true;
-  poner("Producto vinculado", "Ya está asociado a tu cuenta de pruebas. No lo uses en emergencias reales.");
+  poner("Producto vinculado", "Ya está asociado a tu cuenta y listo para usar.");
   document.getElementById("hecho").hidden = false;
   document.getElementById("titulo").focus();
 }

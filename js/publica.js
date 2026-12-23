@@ -92,7 +92,7 @@ function prepararAvisoPublico(form, aviso, enviar, alRegistrar, opciones = {}) {
       const { error } = await enviar(ubicacionPendiente);
       if (error) {
         if (!incierto && ["PGRST202","42883"].includes(error.code)) {
-          estadoPublico(aviso, "Esta función aún no está disponible en esta versión de pruebas.", "error");
+          estadoPublico(aviso, "Esta función no está disponible en este momento. Inténtalo de nuevo en unos minutos.", "error");
           return;
         }
         // Si hubo una respuesta perdida, un rechazo posterior no confirma el primer envío.
@@ -106,7 +106,7 @@ function prepararAvisoPublico(form, aviso, enviar, alRegistrar, opciones = {}) {
       cambiosGuardados(form);
       form.hidden = true;
       if (alRegistrar) alRegistrar();
-      estadoPublico(aviso, (opciones.exito || "Aviso de prueba registrado. No podemos confirmar aquí la recepción de las notificaciones.")
+      estadoPublico(aviso, (opciones.exito || "Aviso registrado. Ya estamos avisando a las personas que pueden ayudar. ¡Gracias!")
         + (deseaUbicacion && !ubicacionPendiente ? " No hemos podido incluir tu ubicación." : ""), "ok");
     } catch {
       mostrarIncertidumbre();

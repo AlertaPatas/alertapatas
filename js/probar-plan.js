@@ -59,7 +59,7 @@ function pintarProbarPlan() {
   boton.className = "boton boton--secundario";
 
   if (!ultimaPrueba) {
-    estado.textContent = "Simula el registro de una alerta y revisa cómo responde tu red de protección.";
+    estado.textContent = "Comprueba que tus contactos reciben el aviso y saben qué hacer. Te recomendamos probarlo cada 6 meses.";
     return;
   }
   if (!ultimaPrueba.terminado_en) {
@@ -67,10 +67,8 @@ function pintarProbarPlan() {
     boton.disabled = true;
     return;
   }
-  if (AP_CONFIG.modoPruebas) {
-    entregas.hidden=false;
-    insertarResumenEntregas(entregas,ultimaPrueba.id);
-  }
+  entregas.hidden=false;
+  insertarResumenEntregas(entregas,ultimaPrueba.id);
   const dias = diasDesde(ultimaPrueba.creado_en);
   estado.textContent = dias === 0 ? "Tu última prueba fue hoy." : dias === 1 ? "Tu última prueba fue ayer." : "Tu última prueba fue hace " + dias + " días.";
   const pasos = (ultimaPrueba.avisos_cadena || []).sort((a, b) => a.paso - b.paso);

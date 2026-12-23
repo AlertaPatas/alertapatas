@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.4">
+  <link rel="stylesheet" href="estilos.css?v=2.5">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -67,7 +67,7 @@
     </nav>
     <div class="contenedor contenedor--estrecho">
 
-      <h1 id="saludo">Hola, <span id="saludo-nombre"></span></h1>
+      <h1 id="saludo"><span id="saludo-hola">Hola</span> <span id="saludo-nombre"></span></h1>
       <!-- Mensajes («Ficha guardada», «Alerta nueva»…): flotan encima de la barra de abajo,
            así se ven estés donde estés de la página. Se cierran solos o al tocarlos. -->
       <div class="aviso-flotante">
@@ -106,7 +106,7 @@
           <ol id="alerta-activa-cadena" class="alerta-activa__cadena"></ol>
           <div id="alerta-resumen-entregas"></div>
           <button type="button" id="boton-estoy-bien" class="boton">Estoy bien, yo me ocupo</button>
-          <p class="alerta-activa__nota" id="alerta-activa-nota">Cierra el simulacro cuando quieras. Consulta el estado de los envíos por separado.</p>
+          <p class="alerta-activa__nota" id="alerta-activa-nota">Cuando estés bien, pulsa el botón y avisaremos a tus contactos.</p>
         </section>
 
         <p id="alerta-consulta-error" class="aviso aviso--error" role="status" hidden>No hemos podido consultar tus alertas. Comprueba tu conexión y recarga la página.</p>
@@ -120,7 +120,7 @@
           <p class="estado-plan__etiqueta">Tu plan de protección</p>
           <h2 id="estado-plan-titulo"></h2>
           <p id="estado-plan-sub"></p>
-          <p id="plan-cobertura-parcial" class="nota-cobertura" hidden>Tus mascotas tienen contactos asignados, pero no todos ellos pueden atenderlas a todas. La cobertura conjunta todavía no está verificada; el plan de pruebas no se considera completo.</p>
+          <p id="plan-cobertura-parcial" class="nota-cobertura" hidden>Tus mascotas tienen contactos asignados, pero no todos ellos pueden atenderlas a todas. Asigna al menos un contacto a cada mascota para completar el plan.</p>
           <progress id="estado-plan-progreso" value="0" max="3" aria-label="Pasos esenciales completados"></progress>
           <button type="button" id="estado-plan-boton" class="boton" hidden></button>
           <button type="button" id="estado-plan-pdf" class="boton boton--secundario" hidden>Descargar el plan en PDF</button>
@@ -134,7 +134,7 @@
             <p id="probar-plan-consejo" class="grupo__nota nota-visible" hidden></p>
             <button type="button" id="probar-plan-boton" class="boton boton--secundario">Probar tu plan</button>
             <div id="probar-plan-confirmar" class="probar-plan__confirmar" hidden>
-              <p>Se registra un simulacro identificado como prueba. Los envíos externos solo están permitidos en una sesión de pruebas autorizada. Puedes terminarlo con «Terminar la prueba».</p>
+              <p>Avisaremos a tus contactos como en una emergencia de verdad: uno a uno y con tu tiempo de espera, pero todo marcado como prueba. Lo verás aquí en directo y lo terminas con «Terminar la prueba».</p>
               <button type="button" id="probar-plan-empezar" class="boton">Empezar la prueba</button>
               <button type="button" id="probar-plan-cancelar" class="boton boton--secundario">Ahora no</button>
             </div>
@@ -374,7 +374,7 @@
           <p id="avisos-error-carga" class="aviso aviso--error" role="status" hidden>No hemos podido actualizar tus alertas. Comprueba tu conexión.</p>
           <button type="button" class="boton boton--secundario" id="avisos-reintentar" hidden>Volver a intentar</button>
           <section id="avisos-abiertos" hidden aria-labelledby="avisos-abiertos-titulo">
-            <h2 id="avisos-abiertos-titulo">Emergencias y pruebas abiertas</h2>
+            <h2 id="avisos-abiertos-titulo">Emergencias abiertas</h2>
             <div id="lista-avisos-abiertos" class="avisos"></div>
             <p id="avisos-limite-abiertas" class="grupo__nota" hidden>Hay muchos avisos abiertos. Se muestran hasta 100, además de los del historial cargado.</p>
           </section>
@@ -550,11 +550,17 @@
           </div>
         </section>
 
+        <!-- ========== SESIONES ABIERTAS ========== -->
+        <section class="bloque" id="bloque-sesiones">
+          <h2>Sesiones abiertas</h2>
+          <p class="grupo__nota nota-visible">Si has perdido un móvil o entraste desde un ordenador que no es tuyo, puedes cerrar tu sesión en todos a la vez.</p>
+          <button type="button" id="boton-salir-todos" data-descarta class="boton boton--pequeno boton--secundario">Cerrar sesión en todos los dispositivos</button>
+        </section>
+
         <!-- ========== 4. BORRAR CUENTA (RGPD) ========== -->
         <section class="bloque peligro" id="bloque-borrar">
           <h2>Eliminar mi cuenta</h2>
           <p class="texto-suave">Se eliminarán tu cuenta y las fichas que solo están en ella. Las mascotas compartidas y sus fotos se conservarán en las otras cuentas. No se puede deshacer.</p>
-          <button type="button" id="boton-salir-todos" data-descarta class="enlace">Cerrar sesión en todos los dispositivos</button>
           <button id="boton-borrar-cuenta" data-descarta class="enlace enlace--peligro">Quiero eliminar mi cuenta</button>
         </section>
 
@@ -593,7 +599,7 @@
 
         <div class="asistente__pantalla" data-paso="3" hidden>
           <h2>Lleva encima tu tarjeta de emergencia</h2>
-          <p class="grupo__nota">La tarjeta permite iniciar un aviso cuando te ocurre algo. Esta tarjeta es solo para simulacros; no la uses en emergencias reales.
+          <p class="grupo__nota">Si te pasa algo, quien te ayude puede escanearla y avisaremos a tus contactos de confianza.
             Imprímela, recórtala y guárdala en la cartera. El PDF trae también dos llaveros.</p>
           <div class="botones botones--columna">
             <button type="button" class="boton" id="asistente-tarjeta">Descargar mi tarjeta de emergencia</button>
@@ -882,7 +888,7 @@
         </div>
         <label class="opcion interruptor">
           <input type="checkbox" name="avisar_comunidad" checked>
-          <span><strong>Incluir a la Comunidad de la zona (solo registro de prueba)</strong></span>
+          <span><strong>Avisar a la Comunidad de la zona</strong></span>
         </label>
         <p id="nota-avisar-comunidad" class="grupo__nota nota-visible">Los miembros solo verán una zona aproximada, nunca el sitio exacto.</p>
         <label id="busqueda-mensaje">Mensaje para quien encuentre a <span class="busqueda-nombre"></span> <small>(opcional)</small>
@@ -1103,25 +1109,25 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.4"></script>
-  <script src="js/conexion.js?v=2.4"></script>
+  <script src="/js/config.js?v=2.5"></script>
+  <script src="js/conexion.js?v=2.5"></script>
   <script src="js/especies.js"></script>
-  <script src="js/pdfs.js?v=2.4"></script>
-  <script src="js/resumen-entregas.js?v=2.4"></script>
-  <script src="js/avisos.js?v=2.4"></script>
-  <script src="js/confianza.js?v=2.4"></script>
-  <script src="js/comunidad.js?v=2.4"></script>
-  <script src="/js/idioma.js?v=2.4"></script>
-  <script src="/js/app.js?v=2.4"></script>
-  <script src="js/mi-cuenta.js?v=2.4"></script>
-  <script src="js/vista-cartel.js?v=2.4"></script>
-  <script src="js/plan.js?v=2.4"></script>
-  <script src="js/asistente.js?v=2.4"></script>
-  <script src="js/movil.js?v=2.4"></script>
-  <script src="js/pdf-plan.js?v=2.4"></script>
-  <script src="js/estoy-bien.js?v=2.4"></script>
-  <script src="js/probar-plan.js?v=2.4"></script>
-  <script src="js/propietarios.js?v=2.4"></script>
+  <script src="js/pdfs.js?v=2.5"></script>
+  <script src="js/resumen-entregas.js?v=2.5"></script>
+  <script src="js/avisos.js?v=2.5"></script>
+  <script src="js/confianza.js?v=2.5"></script>
+  <script src="js/comunidad.js?v=2.5"></script>
+  <script src="/js/idioma.js?v=2.5"></script>
+  <script src="/js/app.js?v=2.5"></script>
+  <script src="js/mi-cuenta.js?v=2.5"></script>
+  <script src="js/vista-cartel.js?v=2.5"></script>
+  <script src="js/plan.js?v=2.5"></script>
+  <script src="js/asistente.js?v=2.5"></script>
+  <script src="js/movil.js?v=2.5"></script>
+  <script src="js/pdf-plan.js?v=2.5"></script>
+  <script src="js/estoy-bien.js?v=2.5"></script>
+  <script src="js/probar-plan.js?v=2.5"></script>
+  <script src="js/propietarios.js?v=2.5"></script>
   <script src="js/invitar.js"></script>
 </body>
 </html>

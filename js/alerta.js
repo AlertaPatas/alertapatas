@@ -35,7 +35,7 @@ function pintarDatos() {
     const dd = crearEn(dl, "dd", "");
     if (valor instanceof Node) dd.append(valor); else dd.textContent = valor;
   };
-  if (!alerta.es_prueba || alerta.origen_qr) fila(alerta.origen_qr ? "Qué se ha registrado (prueba)" : "Qué ha pasado", alerta.mensaje);   // en una prueba ya lo dice la cabecera
+  if (!alerta.es_prueba) fila("Qué ha pasado", alerta.mensaje);   // en una prueba ya lo dice la cabecera
   fila("Dónde está", alerta.lugar);
   if (alerta.telefono) {
     const a = document.createElement("a");
@@ -101,7 +101,7 @@ function pintarPrueba() {
   document.getElementById("alerta-etiqueta").textContent = "Prueba · No ha pasado nada";
   document.getElementById("alerta-titulo").textContent = terminada ? "Prueba terminada"
     : alerta.respuesta === "me_encargo" ? "Gracias, " + alerta.contacto
-    : alerta.origen_qr ? "Aviso de prueba de la tarjeta de " + dueno : dueno + " está probando su plan de emergencia";
+    : dueno + " está probando su plan de emergencia";
   document.getElementById("alerta-intro").textContent = terminada ? "El simulacro ha terminado. No hace falta que hagas nada."
     : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo aparecen las mascotas que has aceptado.")
     : resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
@@ -125,7 +125,7 @@ function sinAccionPersonal(a){
     (a.solicitud_sustituida || !(a.mascotas||[]).length);
 }
 function pintarSinAccion(){
-  const prueba=AP_CONFIG.modoPruebas||alerta.es_prueba;
+  const prueba=!!alerta.es_prueba;
   const atendidas=Array.isArray(alerta.ofrecidas_atendidas)?alerta.ofrecidas_atendidas:[];
   document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--prueba",prueba);
   document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta",!prueba);
@@ -142,7 +142,7 @@ function pintarSinAccion(){
 }
 function pintarEstado() {
   if(sinAccionPersonal(alerta))return pintarSinAccion();
-  if (AP_CONFIG.modoPruebas || alerta.es_prueba) return pintarPrueba();
+  if (alerta.es_prueba) return pintarPrueba();
   const dueno = alerta.propietario || "Esta persona";
   const resuelta = !!alerta.resuelto_en;
   // SQL 29: la dueña puede decir «Estoy bien» después de que alguien se encargue

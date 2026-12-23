@@ -63,7 +63,7 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, codigoTarjeta, 
   planLetra(doc, 23, true, COLOR.blanco);
   doc.text("Plan de emergencia", PLAN_MARGEN, 25);
   planLetra(doc, 10, true, COLOR.blanco);
-  doc.text(AP_CONFIG.modoPruebas ? "PRUEBA V2 · NO USAR EN EMERGENCIAS REALES" : "Documento privado · Para mis contactos de confianza", PLAN_MARGEN, 33);
+  doc.text("Documento privado · Para mis contactos de confianza", PLAN_MARGEN, 33);
   let y = 50;
   if (nombre) y = planFila(doc,"Responsable del plan",nombre,PLAN_MARGEN,y,PLAN_ANCHO);
   y = planTexto(doc,"Actualizado el " + new Date().toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}) + " · " + mascotas.length + (uno ? " mascota" : " mascotas"),y);
@@ -108,7 +108,7 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, codigoTarjeta, 
     planLetra(doc,11,true);
     doc.text("Tarjeta de emergencia del propietario",PLAN_MARGEN+42,y+10);
     planLetra(doc,10);
-    doc.text(doc.splitTextToSize(AP_CONFIG.modoPruebas?"QR de prueba. No utilizar en emergencias reales.":"Escanea el QR con la cámara para registrar un aviso.",PLAN_ANCHO-48),PLAN_MARGEN+42,y+18,{lineHeightFactor:1.3});
+    doc.text(doc.splitTextToSize("Escanea el QR con la cámara para registrar un aviso.",PLAN_ANCHO-48),PLAN_MARGEN+42,y+18,{lineHeightFactor:1.3});
     planLetra(doc,12,true,PLAN_ROJO);
     doc.text("¿Es urgente? Llama al 112",PLAN_MARGEN+42,y+35);
   }
@@ -116,7 +116,7 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, codigoTarjeta, 
   for(let i=1;i<=paginas;i++){
     doc.setPage(i); doc.setDrawColor(...PLAN_LINEA); doc.line(PLAN_MARGEN,280,210-PLAN_MARGEN,280);
     planLetra(doc,8.5,true,PLAN_GRIS);
-    doc.text(AP_CONFIG.modoPruebas?"PRUEBA V2 · Documento privado":"Documento privado · Comparte solo con tus contactos de confianza",PLAN_MARGEN,287);
+    doc.text("Documento privado · Comparte solo con tus contactos de confianza",PLAN_MARGEN,287);
     doc.text(i+"/"+paginas,210-PLAN_MARGEN,287,{align:"right"});
   }
   const archivo=uno?"plan-de-emergencia-"+mascotas[0].nombre.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi,"-"):"plan-de-emergencia";

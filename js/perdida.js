@@ -290,7 +290,7 @@ function mostrarHecho(m, email, telefono = null) {
   document.querySelectorAll(".perdida-nombre").forEach((el) => (el.textContent = m.nombre));
   document.getElementById("hecho-email").textContent = email;
   document.getElementById("hecho-texto").textContent =
-    (m.avisar_comunidad ? "La zona se ha registrado para pruebas de la Comunidad. " : "") +
+    (m.avisar_comunidad ? "Avisamos a la Comunidad de la zona. " : "") +
     "Ahora comparte su ficha en tus grupos y redes: quien vea a " + m.nombre + " podrá avisarte al momento.";
   window.scrollTo(0, 0);
   if (telefono !== null) return;

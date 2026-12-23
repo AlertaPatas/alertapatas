@@ -495,7 +495,7 @@ async function cargarDenuncias() {
     for (const d of data) {
       const fila = document.createElement("section"), titulo = document.createElement("h3"), nota = document.createElement("p");
       titulo.textContent = d.nombre + (d.bloqueada ? " · Difusión retirada" : "");
-      nota.textContent = d.pendientes + " pendientes" + (d.motivos.length ? " · " + [...new Set(d.motivos.map(m => MOTIVOS_DENUNCIA[m]))].join(", ") : "");
+      nota.textContent = d.pendientes + (d.pendientes === 1 ? " pendiente" : " pendientes") + (d.motivos.length ? " · " + [...new Set(d.motivos.map(m => MOTIVOS_DENUNCIA[m]))].join(", ") : "");
       fila.append(titulo,nota);
       if (!d.bloqueada) {
         const ver = document.createElement("a");

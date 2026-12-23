@@ -17,7 +17,14 @@ const SEXOS = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 
 async function empezar() {
   const data = await consultarQR("ver_placa", codigo);
-  if (!data) return;
+  if (!data) {
+    // Enlace compartido (no una placa): la familia ya ha terminado o retirado la búsqueda
+    if (new URLSearchParams(location.search).has("desde")) {
+      document.getElementById("no-existe-titulo").textContent = "Esta búsqueda ya no está disponible";
+      document.getElementById("no-existe-texto").textContent = "Puede que la mascota ya esté en casa o que su familia haya dejado de compartirla.";
+    }
+    return;
+  }
   ficha = data;
   pintar();
   // Si está perdida, el dueño recibe un aviso de que alguien ha escaneado la placa.

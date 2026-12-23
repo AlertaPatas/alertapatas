@@ -660,13 +660,13 @@ async function guardarNuevoSitio(m, latitud, longitud, avisar = true, falloComun
     .update({ busqueda_latitud: latitud, busqueda_longitud: longitud, avisar_comunidad: avisar }).eq("id", m.id);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, "Hecho. Buscamos a " + m.nombre + " por la nueva zona" +
-    (avisar ? ". Zona registrada; no se han enviado avisos externos en V2." : ".") +
+    (avisar ? ". Avisamos a la Comunidad de esa zona." : ".") +
     (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : ""));
   cargarMascotas();   // está en js/mi-cuenta.js
 }
 
 // ---------- 3. "BUSCAR POR AQUÍ" (desde un aviso con ubicación, js/avisos.js) ----------
 async function buscarPorAqui(mascota, latitud, longitud) {
-  if (!confirm("¿Buscar a " + mascota.nombre + " por aquí?\n\nSe registrará esta nueva zona. En V2 no se enviarán notificaciones externas.")) return;
+  if (!confirm("¿Buscar a " + mascota.nombre + " por aquí?\n\nCambiaremos la zona de búsqueda y avisaremos a la Comunidad que esté cerca.")) return;
   await guardarNuevoSitio(mascota, redondear(latitud), redondear(longitud), true);
 }

@@ -668,7 +668,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 /* ========== BOTONES DE TEMA (sol/luna) Y DE IDIOMA (bandera ES / EN) ========== */
 .boton-tema {
   display: inline-grid; place-items: center; flex-shrink: 0;
-  width: 40px; height: 40px; padding: 0; cursor: pointer;
+  width: 44px; height: 44px; padding: 0; cursor: pointer;
   color: var(--texto); background: var(--superficie);
   border: 2px solid var(--borde); border-radius: 50%; corner-shape: round;
 }
@@ -677,7 +677,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
   font: 700 0.9rem/1 var(--letra-texto); color: var(--texto);
   background: var(--superficie); border: 2px solid var(--borde); border-radius: 999px; corner-shape: var(--curva-continua);
-  padding: 7px 10px; min-height: 40px; cursor: pointer;
+  padding: 7px 10px; min-height: 44px; cursor: pointer;
 }
 .boton-idioma svg { border-radius: 3px; corner-shape: var(--curva-continua); outline: 1px solid rgba(0, 0, 0, 0.2); }
 .boton-idioma:hover { background: var(--suave); }
@@ -1547,7 +1547,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .placa-detalle .grupo__nota { margin: 0; }
 .placa-activada { font-weight: 600; margin: 0; }
 
-.banda-v2 { background: #ffe4c7; color: #14213d; padding: 8px 12px; text-align:center; font-size: .75rem; font-weight: 600; }
+.banda-copia { background: #ffe4c7; color: #14213d; padding: 8px 12px; text-align: center; font-size: 0.75rem; font-weight: 600; }
 
 /* Contraste funcional V2: distinguir campos y estados sin depender del tema.
    El naranja de marca se conserva como relleno; el texto usa su propio token.
@@ -2101,28 +2101,28 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 /* En pantalla amplia, la navegación ocupa su propia columna, nunca el contenido.
    En móvil se conserva la barra inferior y el espacio de seguridad al desplazarse. */
 @media screen and (min-width: 1000px) {
-  #panel {
+  main#panel {
     display:grid; grid-template-columns: minmax(192px, 220px) minmax(0, 1fr);
     gap:clamp(20px,3vw,40px); align-items:start;
     width:min(1120px,calc(100% - 48px)); margin-inline:auto; padding:32px 0 64px;
   }
-  #panel > .contenedor { width:100%; min-width:0; margin:0; }
-  #panel #barra-pestanas {
+  main#panel > .contenedor { width:100%; min-width:0; margin:0; }
+  main#panel #barra-pestanas {
     position:sticky; top:96px; bottom:auto; left:auto; right:auto; z-index:5;
     width:100%; max-width:none; margin:0; align-self:start;
     grid-template-columns:minmax(0,1fr); gap:6px; padding:10px;
     background:var(--menu-fondo); border:1px solid var(--borde);
     box-shadow:var(--sombra-peque); border-radius:20px; corner-shape:var(--curva-continua);
   }
-  #panel #barra-pestanas button {
+  main#panel #barra-pestanas button {
     display:flex; align-items:center; justify-content:flex-start; text-align:left;
     gap:12px; min-height:52px; padding:10px 12px; font-size:.95rem;
   }
-  #panel #barra-pestanas .barra-pestanas__icono { flex:0 0 32px; }
-  #panel #barra-pestanas .barra-pestanas__numero { top:50%; right:8px; left:auto; margin:0; transform:translateY(-50%); }
-  #panel .aviso-flotante { bottom:20px; }
-  html:has(#panel:not([hidden])) { scroll-padding-bottom:24px; }
-  body:is(.con-ficha,.con-asistente) #panel { display:block; width:min(840px,calc(100% - 48px)); }
+  main#panel #barra-pestanas .barra-pestanas__icono { flex:0 0 32px; }
+  main#panel #barra-pestanas .barra-pestanas__numero { top:50%; right:8px; left:auto; margin:0; transform:translateY(-50%); }
+  main#panel .aviso-flotante { bottom:20px; }
+  html:has(main#panel:not([hidden])) { scroll-padding-bottom:24px; }
+  body:is(.con-ficha,.con-asistente) main#panel { display:block; width:min(840px,calc(100% - 48px)); }
 }
 
 /* Comparación de cambios de una ficha compartida. */

@@ -6,7 +6,7 @@
        red de alertas: "Se ha perdido un perro a 2 km de ti").
   No guarda páginas sin conexión: siempre carga la versión más nueva de la web.
 */
-const VERSION = "2.4";
+const VERSION = "2.5";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

@@ -41,6 +41,12 @@ begin
   return instante;
 end $function$;
 
+-- 27. «Tarjeta preparada» se recuerda en la cuenta, no en cada aparato. Guarda el código
+-- preparado: si se crea otro QR, vuelve a aparecer como pendiente.
+alter table public.propietarios add column tarjeta_preparada text
+  check(tarjeta_preparada is null or tarjeta_preparada ~ '^[A-Za-z0-9]{1,16}$');
+grant update(tarjeta_preparada) on public.propietarios to authenticated;
+
 -- 83. Con la emergencia cerrada, el enlace solo dice que ha terminado.
 CREATE OR REPLACE FUNCTION public.ver_alerta(p_token text)
  RETURNS jsonb

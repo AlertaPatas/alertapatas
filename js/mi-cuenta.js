@@ -216,6 +216,11 @@ function mostrarCuentaProvisional(usuario) {
 }
 
 // ---------- 2. TUS DATOS ----------
+// Sin nombre (cuenta provisional) se queda en «Hola», sin coma suelta
+function pintarSaludo(nombre) {
+  document.getElementById("saludo-hola").textContent = nombre ? "Hola," : "Hola";
+  document.getElementById("saludo-nombre").textContent = nombre || "";
+}
 const estadoPerfil = document.getElementById("estado-perfil");
 const reintentarPerfil = document.getElementById("reintentar-perfil");
 const guardarPerfilBoton = formPerfil.querySelector("button[type=submit]");
@@ -228,12 +233,15 @@ async function cargarPerfil() {
   formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
   estadoPerfil.textContent = "Comprobando tus datos…";
   try {
-    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr").eq("id", usuarioId).single();
+    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, tarjeta_preparada").eq("id", usuarioId).single();
     if (error || !data) throw error || Error();
     formPerfil.nombre.value = data.nombre || "";
     formPerfil.telefono.value = data.telefono || "";
     planDatos.perfil = true;
     codigoTarjeta = data.codigo_tarjeta;
+    tarjetaPreparadaEnCuenta = data.tarjeta_preparada;
+    // Preparada en este aparato antes de guardarse en la cuenta: se sube ahora
+    if (codigoTarjeta && tarjetaPreparadaEnCuenta !== codigoTarjeta && leerMarca(claveTarjetaLista())) marcarTarjetaPreparada(codigoTarjeta);
     codigoCartel = data.codigo_cartel;
     cartelQr = data.cartel_qr || "avisar";
     const opcionQr = document.querySelector('#opciones-cartel-qr input[value="' + cartelQr + '"]');
@@ -241,7 +249,7 @@ async function cargarPerfil() {
     if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
     if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);
     cambiosGuardados(formPerfil);
-    document.getElementById("saludo-nombre").textContent = data.nombre || "";
+    pintarSaludo(data.nombre);
     estadoPerfil.textContent = "";
     reintentarPerfil.hidden = true;
     guardarPerfilBoton.disabled = false;
@@ -271,7 +279,7 @@ formPerfil.addEventListener("submit", async (e) => {
     formPerfil.nombre.value = data.nombre || "";
     formPerfil.telefono.value = data.telefono || "";
     cambiosGuardados(formPerfil);
-    document.getElementById("saludo-nombre").textContent = data.nombre || "";
+    pintarSaludo(data.nombre);
     mostrarAviso(aviso,"Tus datos se han guardado");
     if (typeof actualizarPlan === "function") actualizarPlan();
   } catch {
@@ -503,7 +511,9 @@ function pintarProductosVinculados() {
       vincular.textContent = "Vincular a una mascota";
       fila.append(vincular);
     }
-    if (!p.revocado_en && revocacionDisponible) {
+    // Una placa solo la retira la persona titular o quien la activó (SQL 67)
+    const titular = mascotas.find(m => m.id === p.mascota_id)?.propietario_id;
+    if (!p.revocado_en && revocacionDisponible && (p.usuario_id === usuarioId || titular === usuarioId)) {
       const boton = document.createElement("button");
       boton.type = "button";
       boton.className = "boton boton--secundario";
@@ -767,7 +777,7 @@ function barraModoBusqueda(m) {
     const cuando = document.createElement("small");
     cuando.textContent = "Iniciar búsqueda";
     boton.append(que, cuando);
-    boton.title = "Activa el modo búsqueda en pruebas. No se enviarán notificaciones externas.";
+    boton.title = "Activa el modo búsqueda y avisa a sus contactos de confianza.";
     barra.append(estado, boton);
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
@@ -801,7 +811,7 @@ async function cambiarModoPerdida(m, etiqueta) {
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
     actualizado = true;
 
-    // En V2 solo confirmamos registro, no entrega externa. Un error de cierre
+    // Confirmamos el registro, no la entrega de cada aviso. Un error de cierre
     // no equivale a que la mascota siga en búsqueda ni se reintenta a ciegas.
     if (volvio !== null) {
       try {
@@ -818,7 +828,8 @@ async function cambiarModoPerdida(m, etiqueta) {
       return;
     }
     mostrarAviso(aviso, activar
-      ? "Modo búsqueda activado. Puedes compartir el cartel. No se han enviado avisos externos en V2." +
+      ? "Modo búsqueda activado. Avisamos a los contactos de confianza que tenga asignados" +
+        (cambios.avisar_comunidad ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
         (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
       : volvio ? "¡Qué alegría! Búsqueda desactivada porque tu mascota ha vuelto a casa." : "Modo búsqueda desactivado.");
   } catch {
@@ -1891,15 +1902,18 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
 // ---------- PDF para imprimir (las funciones están en js/pdfs.js) ----------
 // «Aún no tienes teléfono guardado» (en la ficha): se guarda en «Tus datos» sin salir de la ficha
 document.getElementById("guardar-telefono-rapido").addEventListener("click", async (e) => {
+  const boton = e.currentTarget;   // después de un «await», e.currentTarget ya está vacío
   const campo = document.getElementById("telefono-rapido");
   const telefono = campo.value.trim();
   if (!telefonoParaWhatsApp(telefono)) {   // js/conexion.js
     campo.focus();
     return mostrarAviso(aviso, "Escribe un teléfono completo, por ejemplo 600 123 456.", "error");
   }
-  e.currentTarget.disabled = true;
-  const { error } = await bd.from("propietarios").update({ telefono }).eq("id", usuarioId);
-  e.currentTarget.disabled = false;
+  boton.disabled = true;
+  let error;
+  try { ({ error } = await bd.from("propietarios").update({ telefono }).eq("id", usuarioId)); }
+  catch (fallo) { error = fallo; }
+  boton.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   formPerfil.telefono.value = telefono;
   cambiosGuardados(formPerfil);
@@ -2003,10 +2017,9 @@ async function descargarTarjetaEmergencia() {
   }
   boton.disabled = true;
   try {
-    const clave = claveTarjetaLista();
-    await pdfTarjetaYLlavero(codigoTarjeta, formPerfil.nombre.value.trim());
-    ponerMarca(clave);
-    actualizarPlan();
+    const codigoPreparado = codigoTarjeta;
+    await pdfTarjetaYLlavero(codigoPreparado, formPerfil.nombre.value.trim());
+    marcarTarjetaPreparada(codigoPreparado);   // js/plan.js
     return true;
   } catch {
     mostrarAviso(document.getElementById("aviso-kit"), "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
@@ -2333,7 +2346,7 @@ document.getElementById("boton-borrar-cuenta").addEventListener("click", async e
   } catch {
     // Puede haberse perdido la respuesta justo tras el borrado definitivo.
     if (!await comprobarBajaPendiente())
-      mostrarAviso(aviso,"No hemos podido confirmar la eliminación de tu cuenta. Comprueba tu conexión y vuelve a intentarlo.","error");
+      mostrarAviso(aviso,"No hemos podido confirmar la eliminación de tu cuenta. Vuelve a intentarlo en unos minutos. Si sigue fallando, escríbenos a hola@alertapatas.es.","error");
   } finally { bajaCuentaEnCurso = boton.disabled = false; }
 });
 

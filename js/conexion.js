@@ -37,6 +37,14 @@ function mostrarAviso(caja, texto, tipo = "ok") {
     clearTimeout(caja.temporizador);
     if (tipo !== "error") caja.temporizador = setTimeout(() => (caja.hidden = true), 6000);
     caja.onclick = () => (caja.hidden = true);
+    // También se cierra al seguir usando la página: así nunca deja un botón tapado
+    if (caja.cerrarAlTocar) document.removeEventListener("pointerdown", caja.cerrarAlTocar);
+    caja.cerrarAlTocar = (e) => {
+      if (caja.contains(e.target)) return;
+      caja.hidden = true;
+      document.removeEventListener("pointerdown", caja.cerrarAlTocar);
+    };
+    document.addEventListener("pointerdown", caja.cerrarAlTocar);
   }
 }
 
@@ -91,6 +99,7 @@ function traducirError(error) {
   if (m.includes("YA_ES_TU_MASCOTA")) return "Esta mascota ya está en tu cuenta.";
   if (m.includes("ERES_EL_UNICO_PROPIETARIO")) return "Solo está en tu cuenta. Si quieres eliminarla, usa «Eliminar ficha».";
   if (m.includes("HAY_QUE_ENTRAR")) return "Entra en tu cuenta para aceptar.";
+  if (m.includes("DEMASIADOS_EMAILS")) return "Ya te hemos enviado varios emails. Mira en tu bandeja y en spam, o inténtalo dentro de una hora.";
   if (m.includes("EMAIL_NO_VALIDO")) return "Revisa el email: parece que le falta algo.";
   if (m.includes("COBERTURA_CAMBIADA")) return "La ayuda disponible ha cambiado. Revisa las mascotas y vuelve a confirmar.";
   if (m.includes("ACTUALIZA_PAGINA")) return "Recarga la página para usar la nueva versión.";
@@ -153,6 +162,10 @@ function telefonoParaWhatsApp(telefono) {
   }
   return /^[1-9]\d{8,14}$/.test(numero) ? numero : "";
 }
+
+// Teléfono de un contacto: vacío vale; si hay algo, tiene que poder llamarse (misma regla que la base de datos)
+const AVISO_TELEFONO = "Revisa el teléfono. Por ejemplo: 600 123 456 o +34 600 123 456.";
+const telefonoOpcionalValido = (telefono) => !telefono || !!telefonoParaWhatsApp(telefono);
 
 // Pide la ubicación al navegador (el móvil pregunta antes a la persona).
 // Devuelve {latitud, longitud} o null si no se puede o no quiere.

@@ -143,6 +143,7 @@ protegerPaso(formPaso2, async () => {
   if (!datos.telefono && !datos.email) {
     return mostrarAviso(aviso, "Pon su móvil o su email, para poder mandarle la invitación.", "error");
   }
+  if (!telefonoOpcionalValido(datos.telefono)) { formPaso2.telefono.focus(); return mostrarAviso(aviso, AVISO_TELEFONO, "error"); }
   if (!(await sesionActiva(usuarioId))) return sesionCerrada();
   if (!contactoAsistente) {
     solicitudContactoAsistente ||= crypto.randomUUID();
