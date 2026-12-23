@@ -585,6 +585,25 @@ async function descargarKit(boton, generar) {
     return false;
   } finally { boton.disabled = false; }
 }
+// Antes de descargar la placa se pregunta si se imprime el teléfono. Devuelve null si se cancela.
+async function elegirOpcionesPlaca(m) {
+  const ventana = document.getElementById("ventana-placa");
+  const casilla = document.getElementById("placa-con-telefono");
+  const telefono = formPerfil.telefono.value.trim();
+  document.getElementById("ventana-placa-nombre").textContent = m.nombre;
+  document.getElementById("placa-telefono-numero").textContent = telefono;
+  casilla.checked = false;
+  casilla.disabled = !telefono;
+  document.getElementById("placa-telefono-nota").textContent = telefono
+    ? "Podrán llamarte aunque no sepan usar el QR. Cualquiera que vea la placa podrá leerlo y, si cambias de número, tendrás que imprimirla otra vez."
+    : "Para poder imprimirlo, guarda antes tu teléfono en Ajustes.";
+  ventana.returnValue = "";
+  const descargar = await new Promise((resolver) => {
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "descargar"), { once: true });   // Esc = cancelar
+    ventana.showModal();
+  });
+  return descargar ? { telefono: casilla.checked && telefono ? telefono : null } : null;
+}
 function pintarBotonesPlacas() {
   const caja = document.getElementById("botones-placas");
   caja.replaceChildren();
@@ -607,7 +626,10 @@ function pintarBotonesPlacas() {
     placa.type = "button";
     placa.className = "boton boton--secundario i i-documento";
     placa.textContent = "Descargar QR (PDF)";
-    placa.addEventListener("click", () => descargarKit(placa, () => pdfPlaca(m)));
+    placa.addEventListener("click", async () => {
+      const opciones = await elegirOpcionesPlaca(m);
+      if (opciones) descargarKit(placa, () => pdfPlaca(m, opciones.telefono));
+    });
     const detalle = document.createElement("button");
     detalle.type = "button";
     detalle.className = "boton boton--secundario";
@@ -656,14 +678,36 @@ async function compartirPerdida(m, deOtraPersona = false) {
 }
 
 // Prepara los datos del cartel de búsqueda: su foto de perfil (si no tiene, sale una huella) y el teléfono público
+// Pregunta la zona que saldrá en el cartel y dice si llevará el teléfono. Devuelve null si se cancela.
+const zonasCartel = new Map();   // para no tener que escribirla otra vez al repetir la descarga
+async function elegirZonaCartel(m, telefono) {
+  const ventana = document.getElementById("ventana-cartel-busqueda");
+  const campo = document.getElementById("cartel-zona");
+  document.getElementById("ventana-cartel-nombre").textContent = m.nombre;
+  campo.value = zonasCartel.get(m.id) || "";
+  document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
+    : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
+    : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste no enseñarlo nunca."
+    : "Saldrá sin teléfono. Si quieres que te llamen, guárdalo antes en Ajustes.";
+  ventana.returnValue = "";
+  const descargar = await new Promise((resolver) => {
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "descargar"), { once: true });   // Esc = cancelar
+    ventana.showModal();
+  });
+  if (!descargar) return null;
+  zonasCartel.set(m.id, campo.value.trim());
+  return campo.value.trim();
+}
 async function descargarCartelBusqueda(m, boton) {
+  const telefono = m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
+  const lugar = await elegirZonaCartel(m, telefono);
+  if (lugar === null) return;
   boton.disabled = true;
   try {
     const perfil = fotoDePerfil(m.fotos);
     const fotoPublica = perfil && ["todos","busqueda"].includes(perfil.visibilidad) ? perfil : null;
     const enlaces = fotoPublica ? await enlacesDeFotos([fotoPublica.ruta]) : {};
-    const telefono = m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
-    await pdfCartelBusqueda({ mascota: m, telefono, foto: fotoPublica ? enlaces[fotoPublica.ruta] : null });
+    await pdfCartelBusqueda({ mascota: m, telefono, lugar, foto: fotoPublica ? enlaces[fotoPublica.ruta] : null });
   } catch(error) {
     mostrarAviso(aviso, error?.message === "CARTEL_TEXTO_NO_COMPATIBLE"
       ? "El cartel no admite algunos caracteres del texto. No hemos creado un cartel incorrecto. Revisa el nombre y el mensaje."
@@ -1352,8 +1396,11 @@ function pintarPlaca() {
 formMascota.addEventListener("change", (e) => { if (e.target.name === "placa" || e.target.name === "nombre") pintarPlaca(); });
 document.getElementById("boton-placa-pdf").addEventListener("click", async e => {
   if (!fichaAbierta || e.currentTarget.disabled) return;
-  const boton = e.currentTarget; boton.disabled = true;
-  try { await pdfPlaca(fichaAbierta); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
+  const boton = e.currentTarget, m = fichaAbierta;
+  const opciones = await elegirOpcionesPlaca(m);
+  if (!opciones) return;
+  boton.disabled = true;
+  try { await pdfPlaca(m, opciones.telefono); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
   finally { boton.disabled = false; }
 });   // js/pdfs.js
 
@@ -1953,7 +2000,8 @@ botonCartelPdf.addEventListener("click", () => {
   }
   return descargarKit(botonCartelPdf, () => {
     if (cartelQr !== "ninguno" && !codigoCartel) throw Error("Falta código del cartel");
-    return pdfCartelPuerta(incluidas, cartelQr === "ninguno" ? null : DOMINIO + "/c/" + codigoCartel);
+    return pdfCartelPuerta(incluidas, cartelQr === "ninguno" ? null : DOMINIO + "/c/" + codigoCartel,
+      document.querySelector('input[name="cartel_tamano"]:checked').value);
   });
 });
 // No se puede descargar una versión intermedia mientras cambia la configuración.

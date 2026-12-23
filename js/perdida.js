@@ -333,7 +333,8 @@ document.getElementById("boton-cartel").addEventListener("click", async (e) => {
     }
     let telefono = m._telefono ?? form.telefono.value.trim();
     if (m.telefono_en_placa === "nunca") telefono = null;
-    await pdfCartelBusqueda({ mascota: m, telefono: telefono || null, foto: enlace });   // js/pdfs.js
+    await pdfCartelBusqueda({ mascota: m, telefono: telefono || null, foto: enlace,
+      lugar: document.getElementById("cartel-zona").value.trim() });   // js/pdfs.js
   } catch(error) {
     mostrarAviso(aviso,error?.message === "CARTEL_TEXTO_NO_COMPATIBLE"
       ? "El cartel no admite algunos caracteres del texto. No hemos creado un cartel incorrecto. Revisa el nombre y el mensaje."

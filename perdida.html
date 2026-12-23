@@ -118,6 +118,11 @@
         <p class="icono-grande i i-solo i-sirena" aria-hidden="true"></p>
         <h1>Ya estamos buscando a <span class="perdida-nombre"></span></h1>
         <p id="hecho-texto" class="texto-suave"></p>
+        <div class="formulario perdida__zona" data-sin-aviso>
+          <label>¿En qué zona se perdió? <small>(saldrá en el cartel)</small>
+            <input type="text" id="cartel-zona" maxlength="60" autocomplete="off" placeholder="Ej.: Parque del Retiro, Madrid"></label>
+          <p class="grupo__nota nota-visible">No pongas la dirección de tu casa.</p>
+        </div>
         <div class="botones botones--centro perdida__acciones">
           <button type="button" id="boton-compartir" class="boton boton--grande i i-compartir">Compartir su ficha</button>
           <button type="button" id="boton-cartel" class="boton boton--secundario i i-imprimir">Descargar el cartel (PDF)</button>

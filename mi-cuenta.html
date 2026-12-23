@@ -297,6 +297,15 @@
                     <span><strong>Sin QR</strong><br><span class="texto-suave">Solo el mensaje de emergencia impreso.</span></span></label>
                 </div>
               </fieldset>
+              <fieldset class="elegir" id="opciones-cartel-tamano">
+                <legend>¿De qué tamaño lo quieres?</legend>
+                <div class="elegir__lista">
+                  <label><input type="radio" name="cartel_tamano" value="A6" checked>
+                    <span><strong>A6, para la puerta (recomendado)</strong><br><span class="texto-suave">10,5 × 14,8 cm, como una postal.</span></span></label>
+                  <label><input type="radio" name="cartel_tamano" value="A5">
+                    <span><strong>A5, para verlo desde más lejos</strong><br><span class="texto-suave">14,8 × 21 cm, como media hoja.</span></span></label>
+                </div>
+              </fieldset>
               <p id="kit-cartel-fisico" class="grupo__nota" role="status"></p>
               <p id="estado-cartel-qr" class="grupo__nota" role="status">Los cambios se guardan automáticamente.</p>
               <p class="grupo__nota">La selección cambia el cartel impreso, no las mascotas que aparecen al escanear el QR. El QR de cuidados incluye tus mascotas y las que compartes con tu familia. No muestra tu dirección ni tu nombre.</p>
@@ -1053,6 +1062,38 @@
           placeholder="Ej.: Se ha visto por el polideportivo. Se asusta con facilidad: por favor, no corras detrás."></textarea>
         <div class="botones">
           <button type="submit" value="guardar" class="boton">Guardar mensaje</button>
+          <button type="submit" value="cancelar" class="boton boton--secundario">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ========== VENTANA: DESCARGAR LA PLACA (js/mi-cuenta.js) ========== -->
+    <dialog id="ventana-placa" class="ventana" aria-labelledby="ventana-placa-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="ventana-placa-titulo">Placa de <span id="ventana-placa-nombre"></span></h2>
+        <div class="elegir__lista">
+          <label><input type="checkbox" id="placa-con-telefono">
+            <span><strong>Imprimir mi teléfono en la placa</strong><br><span id="placa-telefono-numero" class="texto-suave" translate="no"></span></span></label>
+        </div>
+        <p id="placa-telefono-nota" class="grupo__nota nota-visible"></p>
+        <p class="grupo__nota nota-visible">En papel es provisional. Plastifícala para que aguante mejor.</p>
+        <div class="botones">
+          <button type="submit" value="descargar" class="boton i i-documento">Descargar placa (PDF)</button>
+          <button type="submit" value="cancelar" class="boton boton--secundario">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ========== VENTANA: DESCARGAR EL CARTEL DE BÚSQUEDA (js/mi-cuenta.js) ========== -->
+    <dialog id="ventana-cartel-busqueda" class="ventana" aria-labelledby="ventana-cartel-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="ventana-cartel-titulo">Cartel para buscar a <span id="ventana-cartel-nombre"></span></h2>
+        <label>¿En qué zona se perdió?
+          <input type="text" id="cartel-zona" maxlength="60" autocomplete="off" placeholder="Ej.: Parque del Retiro, Madrid"></label>
+        <p class="grupo__nota nota-visible">Saldrá en el cartel. No pongas la dirección de tu casa.</p>
+        <p id="cartel-telefono-nota" class="grupo__nota nota-visible"></p>
+        <div class="botones">
+          <button type="submit" value="descargar" class="boton i i-imprimir">Descargar cartel (PDF)</button>
           <button type="submit" value="cancelar" class="boton boton--secundario">Cancelar</button>
         </div>
       </form>

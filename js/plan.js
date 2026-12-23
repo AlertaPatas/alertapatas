@@ -254,7 +254,7 @@ async function descargarPlanPdf(e) {
     const responsable = formPerfil.nombre.value.trim(), codigo = codigoTarjeta;
     const rutas = animales.map(m=>fotoDePerfil(m.fotos)).filter(Boolean).map(f=>f.ruta);
     const enlacesFotos = rutas.length ? await enlacesDeFotos(rutas).catch(()=>({})) : {};
-    await pdfPlanDeEmergencia({mascotas:animales,personas:contactos,nombre:responsable,codigoTarjeta:codigo,enlacesFotos});
+    await pdfPlanDeEmergencia({mascotas:animales,personas:contactos,nombre:responsable,telefono:formPerfil.telefono.value.trim(),codigoTarjeta:codigo,enlacesFotos});
   } catch {
     mostrarAviso(aviso,"No hemos podido generar el PDF. Inténtalo de nuevo.","error");
   } finally { planPdfEnCurso=false; botones.forEach(b=>b.disabled=false); }
