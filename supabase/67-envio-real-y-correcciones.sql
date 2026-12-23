@@ -1099,4 +1099,52 @@ grant execute on function public.comprobar_trabajador_v2(text),public.tomar_turn
 -- Tareas programadas. No llaman a nada mientras envios_activos sea false.
 select cron.schedule('enviar-avisos','* * * * *','select public.revisar_envios_v2()');
 select cron.schedule('limpiar-fotos','17 * * * *','select public.revisar_limpieza_v2()');
+
+-- Los objetos encontrados se guardaban siempre como prueba y su dueño no recibía ningún aviso.
+create or replace function public.avisar_objeto_encontrado(
+  p_codigo text, p_solicitud uuid, p_objeto text, p_mensaje text default null,
+  p_lugar text default null, p_telefono text default null, p_email text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_propietario uuid;
+  v_telefono text := nullif(btrim(coalesce(p_telefono,'')), '');
+  v_email text := nullif(btrim(coalesce(p_email,'')), '');
+  v_objeto text;
+begin
+  -- Mismo QR de tarjeta/llavero; bloquear esta fila serializa los límites y reintentos.
+  select id into v_propietario from public.propietarios
+    where codigo_tarjeta = public.codigo_real(p_codigo,'tarjeta') for update;
+  if v_propietario is null then raise exception 'TARJETA_NO_VALIDA'; end if;
+  if p_solicitud is null then raise exception 'SOLICITUD_NO_VALIDA'; end if;
+  if v_telefono is null and v_email is null then raise exception 'CONTACTO_OBJETO_NECESARIO'; end if;
+  if v_telefono is not null and (char_length(v_telefono)>30
+     or v_telefono !~ '^[+0-9 ()-]+$'
+     or char_length(regexp_replace(v_telefono,'[^0-9]','','g')) not between 9 and 15)
+    then raise exception 'TELEFONO_NO_VALIDO'; end if;
+  if v_email is not null and (char_length(v_email)>120
+    or v_email !~ '^[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+    then raise exception 'EMAIL_NO_VALIDO'; end if;
+  v_objeto := case p_objeto when 'cartera' then 'Cartera' when 'llaves' then 'Llaves'
+    when 'mochila' then 'Mochila o bolso' when 'tarjeta' then 'Tarjeta o llavero'
+    when 'otro' then 'Otro objeto' else null end;
+  if v_objeto is null then raise exception 'OBJETO_NO_VALIDO'; end if;
+  -- Reintentar el mismo envío no duplica; tampoco se finge que cambios posteriores se guardaron.
+  if exists (select 1 from public.avisos where propietario_id=v_propietario
+      and tipo='objeto_encontrado' and solicitud_objeto=p_solicitud) then
+    if not exists (select 1 from public.avisos where propietario_id=v_propietario
+      and tipo='objeto_encontrado' and solicitud_objeto=p_solicitud
+      and mensaje is not distinct from left(v_objeto || coalesce(': ' || nullif(btrim(p_mensaje),''),''),1000)
+      and lugar is not distinct from left(nullif(btrim(p_lugar),''),200)
+      and telefono is not distinct from v_telefono and email_contacto is not distinct from v_email)
+      then raise exception 'OBJETO_YA_REGISTRADO'; end if;
+    return;
+  end if;
+  if (select count(*) from public.avisos where propietario_id=v_propietario
+    and tipo='objeto_encontrado' and creado_en > now()-interval '1 hour') >= 5
+    then raise exception 'DEMASIADOS_OBJETOS'; end if;
+  insert into public.avisos(propietario_id,tipo,mensaje,lugar,telefono,email_contacto,solicitud_objeto,es_prueba)
+  values(v_propietario,'objeto_encontrado',left(v_objeto || coalesce(': ' || nullif(btrim(p_mensaje),''),''),1000),
+    left(nullif(btrim(p_lugar),''),200),v_telefono,v_email,p_solicitud,false);
+end $$;
+
 commit;

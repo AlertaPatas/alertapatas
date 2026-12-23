@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {prepararNotificacion} from '../../supabase/functions/enviar-aviso/notificacion.ts';
-import {prepararCorreo} from '../../supabase/functions/enviar-aviso/correo.ts';
+import {prepararNotificacion} from '../../supabase/functions/procesar-avisos/notificacion.ts';
+import {prepararCorreo} from '../../supabase/functions/procesar-avisos/correo.ts';
 const aviso={id:'qa',tipo:'traspaso_mascota',mensaje:null,lugar:null,telefono:null,latitud:null,longitud:null,creado_en:'2026-12-22T01:00:00Z'};
 for(const paraPropietario of [true,false]){
  const datos={aviso,mascota:'Lua <prueba>',propietario:'Ana',paraPropietario};

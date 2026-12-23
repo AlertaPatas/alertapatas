@@ -51,7 +51,7 @@ function el(){return {disabled:false,hidden:false,textContent:'Guardar',value:''
  form.nombre=el();form.telefono=el();form.querySelector=()=>b;
  let response={error:Error()},write={data:{nombre:'Ana',telefono:'600000000'}},writes=0,resolve,wait=false;
  const get=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
- const c=vm.createContext({document:{getElementById:get,querySelector:()=>null},formPerfil:form,planDatos:{perfil:false},usuarioId:'u',aviso,codigoTarjeta:null,codigoCartel:null,cartelQr:null,mostrarAviso:(_a,m,t)=>{aviso.textContent=m;aviso.tipo=t},cambiosGuardados(){},bd:{from:()=>({select:()=>({eq:()=>({single:async()=>response})}),update:()=>{writes++;return{eq:()=>({select:()=>({single:()=>wait?new Promise(r=>resolve=r):Promise.resolve(write)})})}}})}});
+ const c=vm.createContext({document:{getElementById:get,querySelector:()=>null},formPerfil:form,planDatos:{perfil:false},usuarioId:'u',aviso,codigoTarjeta:null,tarjetaPreparadaEnCuenta:null,leerMarca:()=>false,claveTarjetaLista:()=>'x',marcarTarjetaPreparada(){},codigoCartel:null,cartelQr:null,mostrarAviso:(_a,m,t)=>{aviso.textContent=m;aviso.tipo=t},cambiosGuardados(){},bd:{from:()=>({select:()=>({eq:()=>({single:async()=>response})}),update:()=>{writes++;return{eq:()=>({select:()=>({single:()=>wait?new Promise(r=>resolve=r):Promise.resolve(write)})})}}})}});
  vm.runInContext(fragment(src('conexion.js'),'function telefonoParaWhatsApp(telefono)','// Pide la ubicación'),c);
  vm.runInContext(fragment(src('mi-cuenta.js'),'const estadoPerfil =','// ---------- 3. LISTA DE MASCOTAS'),c);
  await c.cargarPerfil();assert.equal(b.disabled,true);assert.equal(form.nombre.disabled,true);assert.equal(get('reintentar-perfil').hidden,false);

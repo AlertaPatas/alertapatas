@@ -5,7 +5,7 @@ const src=readFileSync(new URL('../../js/estoy-bien.js',import.meta.url),'utf8')
 const nodos=new Map();
 const el=()=>({hidden:false,children:[],textContent:'',classList:{toggle(){}},dataset:{},replaceChildren(){this.children=[]},append(...x){this.children.push(...x)}});
 const get=id=>{if(!nodos.has(id))nodos.set(id,el());return nodos.get(id)};
-const ctx=vm.createContext({document:{getElementById:get,createElement:el},coberturaIndividualDisponible:true,AP_CONFIG:{modoPruebas:true},alertaActiva:null,insertarResumenEntregas:()=>{}});
+const ctx=vm.createContext({document:{getElementById:get,createElement:el},coberturaIndividualDisponible:true,alertaActiva:null,insertarResumenEntregas:()=>{}});
 vm.runInContext(src.slice(src.indexOf('function haceCuanto'),src.indexOf('async function cargarAlertaActiva'))+src.slice(src.indexOf('function lineaDeContacto'),src.indexOf('async function vigilarAlertaActiva')),ctx);
 const render=(mascotas,eliminadas)=>{ctx.alertaActiva={creado_en:new Date().toISOString(),cobertura:{individual:true,mascotas,eliminadas},avisos_cadena:[]};ctx.pintarAlertaActiva()};
 render([],2);
@@ -13,7 +13,12 @@ assert.match(get('alerta-activa-titulo').textContent,/Sin mascotas asociadas/);
 assert.match(get('alerta-cobertura-resumen').textContent,/aviso personal sigue abierto/);
 assert.equal(get('alerta-activa').hidden,false);
 assert.equal(ctx.resumirCoberturaAviso(ctx.alertaActiva.cobertura).completa,false);
+// Una emergencia real nunca se presenta como prueba; «Probar tu plan», siempre.
+assert.equal(get('boton-estoy-bien').textContent,'Estoy bien, yo me ocupo');
+assert.equal(get('alerta-activa-etiqueta').textContent,'Alerta activa');
+ctx.alertaActiva={creado_en:new Date().toISOString(),es_prueba:true,avisos_cadena:[]};ctx.pintarAlertaActiva();
 assert.equal(get('boton-estoy-bien').textContent,'Terminar la prueba');
+assert.equal(get('alerta-activa-etiqueta').textContent,'Prueba en marcha');
 render([{nombre:'Toby',estado:'confirmada',cuidador:'Marta'}],1);
 assert.match(get('alerta-activa-titulo').textContent,/Todas las mascotas tienen ayuda aceptada/);
 assert.match(get('alerta-cobertura-resumen').textContent,/1 de 1/);

@@ -216,16 +216,16 @@ function mostrarCuentaProvisional(usuario) {
 }
 
 // ---------- 2. TUS DATOS ----------
-// Sin nombre (cuenta provisional) se queda en «Hola», sin coma suelta
-function pintarSaludo(nombre) {
-  document.getElementById("saludo-hola").textContent = nombre ? "Hola," : "Hola";
-  document.getElementById("saludo-nombre").textContent = nombre || "";
-}
 const estadoPerfil = document.getElementById("estado-perfil");
 const reintentarPerfil = document.getElementById("reintentar-perfil");
 const guardarPerfilBoton = formPerfil.querySelector("button[type=submit]");
 let perfilCargando = false, perfilGuardando = false;
 reintentarPerfil.addEventListener("click", cargarPerfil);
+// Sin nombre (cuenta provisional) se queda en «Hola», sin coma suelta
+function pintarSaludo(nombre) {
+  document.getElementById("saludo-hola").textContent = nombre ? "Hola," : "Hola";
+  document.getElementById("saludo-nombre").textContent = nombre || "";
+}
 async function cargarPerfil() {
   if (perfilCargando || perfilGuardando) return;
   perfilCargando = true;

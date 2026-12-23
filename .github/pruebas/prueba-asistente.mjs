@@ -25,7 +25,7 @@ const ctx=vm.createContext({
  aviso:{}, mostrarAviso:(_el,m)=>avisos.push(m), traducirError:e=>e.message,
  crearContactoV2:async(solicitud,datos,ids)=>{insertsContacto++;solicitudes.push(solicitud);assert.equal(ids.length,1);assert.equal(ids[0],"test-1");if(failContact)throw Error("Fallo simulado");return {id:solicitud,codigo:"test",...datos,confianza_mascotas:ids.map(mascota_id=>({mascota_id}))}},
  cargarMascotas:async()=>{},cargarPersonas:async()=>{},personas,
- telefonoParaWhatsApp:v=>v, textoInvitacion:()=> 'invitacion-ficticia',
+ telefonoParaWhatsApp:v=>v, telefonoOpcionalValido:()=>true, textoInvitacion:()=> 'invitacion-ficticia',
  mostrarSolo(){},elegirPestana(){},descargarTarjetaEmergencia:async()=>pdfOk,
  bd:{async rpc(nombre,args){assert.equal(nombre,"guardar_cambios_mascota_v2");assert.equal(args.p_id,altaGuardada.id);altaGuardada={...altaGuardada,...args.p_cambios};return {data:{ok:true,ficha:altaGuardada}}},from(tabla){return {
   select(){return {eq(k,id){return {async maybeSingle(){return {data:altaGuardada?.id===id?altaGuardada:null,error:null}}}}}},

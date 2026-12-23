@@ -9,7 +9,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const require=createRequire(import.meta.url);
 const jspdf=require(path.join(root,'js/jspdf.umd.min.js')),qrcode=require(path.join(root,'js/qrcode.js'));
 const salida=fs.mkdtempSync(path.join(os.tmpdir(),'ap-kit-qa-'));
-const ctx=vm.createContext({window:{jspdf,qrcode},AP_CONFIG:{web:'https://redesign-v2.alertapatas.pages.dev',modoPruebas:true},console});
+const ctx=vm.createContext({window:{jspdf,qrcode},AP_CONFIG:{web:'https://alertapatas.es'},console});
 vm.runInContext(fs.readFileSync(path.join(root,'js/pdfs.js'),'utf8'),ctx);
 const svg=fs.readFileSync(path.join(root,'img/logo.svg'),'utf8');
 const get=id=>svg.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))?.[1] || svg.match(new RegExp('d="([^"]+)"[^>]* id="'+id+'"'))?.[1];
@@ -19,14 +19,14 @@ vm.runInContext(fs.readFileSync(path.join(root,"js/especies.js"),"utf8"),ctx);
 ctx.nuevoPDF=()=>{const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});doc.save=n=>fs.writeFileSync(path.join(salida,n),Buffer.from(doc.output('arraybuffer')));return doc};
 await ctx.pdfPlaca({nombre:'Nube prueba',codigo_placa:'PRUEBA01'});
 await ctx.pdfTarjetaYLlavero('PRUEBA02','Usuario ficticio de prueba');
-await ctx.pdfCartelPuerta([{especie:'perro'},{especie:'perro'}],'https://redesign-v2.alertapatas.pages.dev/c/PRUEBA03');
+await ctx.pdfCartelPuerta([{especie:'perro'},{especie:'perro'}],'https://alertapatas.es/c/PRUEBA03');
 const cartel=path.join(salida,'cartel-emergencia-casa-alertapatas.pdf');
 fs.copyFileSync(cartel,path.join(salida,'cartel-dos-perros.pdf'));
 await ctx.pdfCartelPuerta([{especie:'gato'}],null);
 fs.copyFileSync(cartel,path.join(salida,'cartel-un-gato-sin-qr.pdf'));
 await ctx.pdfCartelPuerta(['perro','perro','gato'].map(especie=>({especie})),null);
 fs.copyFileSync(cartel,path.join(salida,'cartel-ejemplo-web.pdf'));
-await ctx.pdfCartelPuerta(['perro','perro','gato','petauro','tortuga-terrestre','conejo'].map(especie=>({especie})),'https://redesign-v2.alertapatas.pages.dev/c/PRUEBA03');
+await ctx.pdfCartelPuerta(['perro','perro','gato','petauro','tortuga-terrestre','conejo'].map(especie=>({especie})),'https://alertapatas.es/c/PRUEBA03');
 fs.copyFileSync(cartel,path.join(salida,'cartel-varias-especies.pdf'));
 // Regresión: composición por especie, plural, pictogramas y límite de la rejilla.
 const carteles = [
@@ -36,12 +36,12 @@ const carteles = [
   ['cartel-mas-de-seis-especies.pdf',['perro','gato','conejo','hamster','serpiente','pez','caballo','periquito']],
 ];
 for (const [nombre,especies] of carteles) {
-  await ctx.pdfCartelPuerta(especies.map(especie=>({especie})), 'https://redesign-v2.alertapatas.pages.dev/c/PRUEBA03');
+  await ctx.pdfCartelPuerta(especies.map(especie=>({especie})), 'https://alertapatas.es/c/PRUEBA03');
   fs.copyFileSync(cartel,path.join(salida,nombre));
 }
 const leerCartel=n=>fs.readFileSync(path.join(salida,n),'latin1');
 for (const [archivo,frases] of [
-  ['cartel-dos-perros.pdf',['PONLOS A SALVO!','PERROS','PRUEBA V2']],
+  ['cartel-dos-perros.pdf',['PONLOS A SALVO!','PERROS']],
   ['cartel-un-gato-sin-qr.pdf',['PONLO A SALVO!','EN ESTA CASA VIVE','GATO']],
   ['cartel-tres-especies.pdf',['PERROS','GATO','CANARIOS']],
   ['cartel-seis-especies.pdf',['PERRO','GATO','CONEJO','HÁMSTER','SERPIENTE','PEZ']],
@@ -49,6 +49,7 @@ for (const [archivo,frases] of [
 ]) {
   const contenido=leerCartel(archivo);
   for (const frase of frases) if(!contenido.includes(frase)) throw Error(archivo+': falta '+frase);
+  if(/PRUEBA V2|NO USAR EN EMERGENCIAS/.test(contenido)) throw Error('Texto de pruebas en '+archivo);
   if(contenido.includes('salir por patas')||contenido.includes('QUE NECESITA')) throw Error('Texto antiguo en '+archivo);
 }
 const pictogramas=vm.runInContext('Object.keys(PICTOGRAMAS_CARTEL)',ctx);
