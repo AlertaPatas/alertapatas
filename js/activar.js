@@ -50,7 +50,7 @@ async function empezar() {
     if (sesion.error) throw sesion.error;
     usuario = sesion.data?.session?.user?.id || null;
     if (data.activado && !data.liberado) {
-      poner("Este producto ya está vinculado", "No es posible volver a vincularlo desde aquí. Si es tuyo, consulta «Placas y QR» en tu cuenta.");
+      poner("Este producto ya está vinculado", "No es posible volver a vincularlo desde aquí. Si es tuyo, consulta «Kit» en tu cuenta.");
       if (usuario) document.getElementById("hecho").hidden = false;
       return;
     }

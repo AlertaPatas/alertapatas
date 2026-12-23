@@ -1525,7 +1525,7 @@ async function recuperarRutaCuenta(evento) {
         else await abrirFicha(mascota || null);
       } catch {
         if (rutaCuenta !== destino) return;
-        mostrarAviso(aviso,"No hemos podido abrir esta ficha. Inténtalo desde Inicio.","error");
+        mostrarAviso(aviso,"No hemos podido abrir esta ficha. Inténtalo desde «Plan».","error");
         rutaCuenta = {...destino,ficha:null};
         history.replaceState({apCuenta:rutaCuenta},"",direccionCuenta(rutaCuenta.pestana));
       }

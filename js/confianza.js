@@ -506,7 +506,7 @@ formContactoFicha.addEventListener("submit", async (e) => {
     document.getElementById("contacto-ficha-listo-titulo").textContent="Contacto guardado";
     document.getElementById("contacto-ficha-listo-nota").textContent=mascotaId
       ? "Ya puedes enviarle la invitación."
-      : "Guarda primero la ficha de tu mascota. Después podrás enviarle la invitación desde Inicio.";
+      : "Guarda primero la ficha de tu mascota. Después podrás enviarle la invitación desde «Plan».";
     const invitar=document.getElementById("contacto-ficha-invitar");
     invitar.replaceChildren(...(mascotaId?botonesInvitar(nueva):[]));
     document.getElementById("contacto-ficha-datos").hidden=true;

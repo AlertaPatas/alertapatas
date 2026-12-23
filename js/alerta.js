@@ -103,7 +103,7 @@ function pintarPrueba() {
     : alerta.respuesta === "me_encargo" ? (nombresAceptadas() ? "En esta prueba te encargas de " + nombresAceptadas() : "Gracias, " + alerta.contacto)
     : dueno + " está probando su plan de emergencia";
   document.getElementById("alerta-intro").textContent = terminada ? "El simulacro ha terminado. No hace falta que hagas nada."
-    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Así lo verías en una emergencia real, hasta que " + dueno + " termine la prueba. Si tienes cuenta, también aparece en «Inicio».")
+    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Así lo verías en una emergencia real, hasta que " + dueno + " termine la prueba. Si tienes cuenta, también aparece en «Plan».")
     : resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
     : textoRepregunta() ? textoRepregunta() + " Esto es un simulacro: no ha pasado nada."
     : "Esto es un simulacro. Responde como lo harías en una emergencia real.";
@@ -180,7 +180,7 @@ function pintarEstado() {
     : porDueno
     ? dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : yoMeEncargo
-    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Es un cuidado temporal, hasta que " + dueno + " diga que está bien. Abajo tienes lo que hace falta saber. Puedes volver aquí desde el email o, si tienes cuenta, desde «Inicio».")
+    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Es un cuidado temporal, hasta que " + dueno + " diga que está bien. Abajo tienes lo que hace falta saber. Puedes volver aquí desde el email o, si tienes cuenta, desde «Plan».")
     : resuelta
     ? "Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : textoRepregunta() ? textoRepregunta()
