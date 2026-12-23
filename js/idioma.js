@@ -20,7 +20,7 @@
   const GUARDADO = "alertapatas-idioma";
   const idioma = localStorage.getItem(GUARDADO) === "en" ? "en" : "es";
 
-  // ---------- 1. El botón de la banderita (en todas las páginas) ----------
+  // ---------- 1. El botón de la banderita (al final de todas las páginas) ----------
   const BANDERA_ES = '<svg aria-hidden="true" width="22" height="15" viewBox="0 0 750 500"><rect width="750" height="500" fill="#c60b1e"/><rect y="125" width="750" height="250" fill="#ffc400"/></svg>';
   const BANDERA_EN = '<svg aria-hidden="true" width="22" height="15" viewBox="0 0 60 30"><clipPath id="bandera-uk"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#bandera-uk)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>';
 
@@ -35,21 +35,32 @@
       [...cabecera.children].forEach((hijo) => { if (!hijo.classList.contains("logo")) caja.append(hijo); });
       cabecera.append(caja);
     }
+    ponerBotonTema(caja);
+    ponerBotonIdioma();
+  }
+
+  // El idioma va al final de la página: en el pie, junto a Instagram, o al
+  // terminar el contenido en las páginas sin pie. Enseña el idioma AL QUE cambia,
+  // escrito en ese idioma, para que lo entienda quien lo necesita.
+  function ponerBotonIdioma() {
     const boton = document.createElement("button");
     boton.type = "button";
     boton.id = "boton-idioma";
     boton.className = "boton-idioma";
-    // Muestra el idioma que se ve ahora; al pulsarlo, cambia al otro
-    boton.innerHTML = idioma === "en" ? BANDERA_EN + "<span>EN</span>" : BANDERA_ES + "<span>ES</span>";
-    boton.setAttribute("aria-label", idioma === "en" ? "Language: English. Cambiar a español" : "Idioma: español. Switch to English");
-    boton.setAttribute("lang", idioma === "en" ? "en" : "es");
+    boton.innerHTML = idioma === "en" ? BANDERA_ES + "<span>Español</span>" : BANDERA_EN + "<span>English</span>";
+    boton.setAttribute("aria-label", idioma === "en" ? "Español. Cambiar a español" : "English. Switch to English");
+    boton.setAttribute("lang", idioma === "en" ? "es" : "en");
     boton.dataset.sinTraducir = "";
     boton.addEventListener("click", () => {
       localStorage.setItem(GUARDADO, idioma === "en" ? "es" : "en");
       location.reload();
     });
-    caja.prepend(boton);
-    ponerBotonTema(caja);
+    const linea = document.createElement("div");
+    linea.className = "idioma-final";
+    linea.append(boton);
+    const pie = document.querySelector(".pie__dentro");
+    if (pie) pie.insertBefore(linea, pie.querySelector(".pie__pequeno"));
+    else (document.querySelector("main") || document.body).append(linea);
   }
 
   // ---------- 1b. El botón/para cambiar entre modo claro y oscuro ----------

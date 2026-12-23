@@ -570,8 +570,6 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .cabecera__botones #enlace-crear { display: none; }   /* no cabe con el logo entero; justo debajo está «Crear su plan gratis» */
   .cabecera__botones { gap: 6px; }
   .cabecera__botones .boton--pequeno { padding: 6px 10px; font-size: 0.9rem; box-shadow: 2px 2px 0 var(--sombra-color); }
-  .boton-idioma { padding: 6px 8px; }
-  .boton-idioma span { display: none; }   /* en el móvil solo la bandera (el lector de pantalla sí dice el idioma) */
 }
 
 /* ========== AVISOS Y BOTONES DE LA TARJETA DE MASCOTA ========== */
@@ -664,7 +662,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 }
 .aviso-item--nuevo { cursor: pointer; }
 
-/* ========== BOTONES DE TEMA (sol/luna) Y DE IDIOMA (bandera ES / EN) ========== */
+/* ========== BOTONES DE TEMA (sol/luna) Y DE IDIOMA (al final de la página) ========== */
 .boton-tema {
   display: inline-grid; place-items: center; flex-shrink: 0;
   width: 44px; height: 44px; padding: 0; cursor: pointer;
@@ -680,17 +678,20 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 }
 .boton-idioma svg { border-radius: 3px; corner-shape: var(--curva-continua); outline: 1px solid rgba(0, 0, 0, 0.2); }
 .boton-idioma:hover { background: var(--suave); }
+.idioma-final { display: flex; justify-content: center; padding: 28px 16px; }
+.pie .idioma-final { padding: 6px 0 18px; }
+.pie .boton-idioma { color: #ffffff; background: transparent; border-color: #5b6785; }
+.pie .boton-idioma:hover { background: rgba(255, 255, 255, 0.12); }
 /* Que las etiquetas y botones de la tarjeta de mascota no se partan en dos líneas */
 .etiqueta-perdida, .mascota__botones .boton { white-space: nowrap; }
 
-/* En el móvil, la cabecera tiene que caber entera: logo, ☀️/🌙, bandera y botones */
+/* En el móvil, la cabecera tiene que caber entera: logo, ☀️/🌙 y botones */
 @media (max-width: 480px) {
   .cabecera .contenedor { width: 94%; }
   .cabecera__dentro { gap: 6px; }
   .cabecera__botones { gap: 4px; }
   .cabecera__botones .boton { white-space: nowrap; }
   .boton-tema { width: 34px; height: 34px; }
-  .boton-idioma { min-height: 34px; padding: 4px 6px; }
   .cabecera__botones .boton--pequeno { padding: 5px 8px; font-size: 0.85rem; }
 }
 @media (max-width: 350px) {
@@ -1763,12 +1764,10 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 @media screen and (max-width: 360px) {
   .cabecera__dentro { width: calc(100% - 24px); gap: 8px; }
   .cabecera__dentro .logo__dibujo { height: 22px; }
-  #boton-salir { font-size: .8rem; padding-inline: 10px; }
   #panel > .contenedor { width: calc(100% - 24px); }
 }
 /* Firma de marca en cabecera: el SVG completo se escala, nunca se recorta ni se estira.
    Los controles conservan su área táctil y el logo ocupa el espacio sobrante. */
-#boton-salir .salir-compacto { display: none; }
 @media screen and (max-width: 480px) {
   .cabecera { padding-block: 9px; }
   .cabecera .contenedor { width: calc(100% - 24px); }
@@ -1776,15 +1775,13 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   .cabecera .logo { flex: 0 1 184px; align-items: center; min-height: 44px; }
   .cabecera .logo__dibujo { width: 100%; height: auto; max-width: 184px; max-height: 28.14px; }
   .cabecera__botones { flex: none; gap: 4px; }
-  .cabecera :is(.boton-tema, .boton-idioma) { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .cabecera .boton-tema { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; }
   .cabecera__botones .boton--pequeno { min-width: 44px; min-height: 44px; padding: 6px 9px; font-size: .85rem; }
-  #boton-salir .salir-completo { display: none; }
-  #boton-salir .salir-compacto { display: inline; }
   .pie .logo__dibujo { height: 28px; }
 }
 /* El acceso de administración añade un cuarto control, solo a las cuentas autorizadas.
    Una segunda línea en su cabecera estrecha evita sacrificar la legibilidad de la marca. */
-@media screen and (max-width: 420px) {
+@media screen and (max-width: 374px) {
   .cabecera__dentro:has(#boton-admin) { flex-wrap: wrap; }
   .cabecera__dentro:has(#boton-admin) .cabecera__botones { margin-left: auto; }
 }
