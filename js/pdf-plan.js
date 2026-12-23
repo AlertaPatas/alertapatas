@@ -50,7 +50,7 @@ function planLetra(doc, tam, estilo = "normal", c = PLAN.tinta) {
 }
 function planCaja(doc, x, y, w, h, fondo = PLAN.blanco, borde = PLAN.linea) {
   doc.setFillColor(...fondo); doc.setDrawColor(...borde); doc.setLineWidth(0.3);
-  doc.roundedRect(x, y, w, h, 4, 4, "FD");
+  rectSuave(doc, x, y, w, h, 4, "FD");
 }
 function planSitio(doc, y, alto) {
   if (y + alto <= PLAN_FIN) return y;
@@ -73,7 +73,7 @@ function planEtiqueta(doc, texto, x, y, bien) {
   planLetra(doc, 8.5, "bold", bien ? PLAN.verdeTexto : PLAN.gris);
   const w = doc.getTextWidth(texto) + 6;
   doc.setFillColor(...(bien ? PLAN.verdeFondo : PLAN.suave));
-  doc.roundedRect(x, y - 4.2, w, 6, 3, 3, "F");
+  rectSuave(doc, x, y - 4.2, w, 6, 3, "F");
   doc.text(texto, x + 3, y);
   return x + w;
 }
@@ -85,12 +85,12 @@ async function planFoto(doc, m, enlacesFotos, x, y, lado) {
   if (url) try { foto = await fotoCuadrada(url, 500); } catch { /* sin foto */ }
   if (foto) {
     doc.saveGraphicsState();
-    doc.roundedRect(x, y, lado, lado, lado / 8, lado / 8, null); doc.clip(); doc.discardPath();
+    rectSuave(doc, x, y, lado, lado, lado / 7, null); doc.clip(); doc.discardPath();
     doc.addImage(foto, "JPEG", x, y, lado, lado, m.id + "-foto");
     doc.restoreGraphicsState();
   } else {
     doc.setFillColor(...PLAN.naranjaSuave);
-    doc.roundedRect(x, y, lado, lado, lado / 8, lado / 8, "F");
+    rectSuave(doc, x, y, lado, lado, lado / 7, "F");
     dibujarPictogramaCartel(doc, m.especie, x + lado / 2, y + lado / 2, lado * 0.6, PLAN.naranjaTexto);
   }
 }
@@ -234,7 +234,7 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, telefono, codig
   planLetra(doc, 9.5, "bold", PLAN.naranjaTexto); doc.text("Responsable", PLAN_X + 5, y + 7.5);
   planLetra(doc, 13, "bold"); quien.forEach((l, i) => doc.text(l, PLAN_X + 5, y + 14 + i * 5.6));
   if (telefono) { planLetra(doc, 13); doc.text(textoWeb(doc, telefono), PLAN_X + 5, y + 14 + quien.length * 5.6 + 1); }
-  doc.setFillColor(...PLAN.rojo); doc.roundedRect(PLAN_X + medio + 4, y, medio, altoArriba, 4, 4, "F");
+  doc.setFillColor(...PLAN.rojo); rectSuave(doc, PLAN_X + medio + 4, y, medio, altoArriba, 4, "F");
   planLetra(doc, 9.5, "bold", PLAN.blanco); doc.text("Si es urgente", PLAN_X + medio + 9, y + 7.5);
   planLetra(doc, 20, "titulo", PLAN.blanco); doc.text("Llama al 112", PLAN_X + medio + 9, y + 16.5);
   y += altoArriba + 12;

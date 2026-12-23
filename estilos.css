@@ -1266,7 +1266,7 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .alerta-responder h2 { margin: 0 0 4px; }
 .alerta-estado { font-weight: 600; }
 /* «No hay ningún otro contacto disponible para…» (SQL 68) */
-.ultima-opcion { margin: 0; padding: 12px 14px; border-left: 4px solid var(--alerta); border-radius: 8px; background: var(--fondo); color: var(--texto); font-weight: 600; }
+.ultima-opcion { margin: 0; padding: 12px 14px; border-left: 4px solid var(--alerta); border-radius: 8px; corner-shape: var(--curva-continua); background: var(--fondo); color: var(--texto); font-weight: 600; }
 .alerta-mascota h3 { margin-top: 0; }
 #cuidados > h2 { margin-top: 28px; }
 
@@ -1883,6 +1883,9 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
     corner-shape: round !important;
   }
 }
+
+/* El mapa trae sus propias esquinas (js/leaflet): también con la curva de la web */
+.leaflet-bar, .leaflet-bar a, .leaflet-control-layers, .leaflet-popup-content-wrapper, .leaflet-tooltip { corner-shape: var(--curva-continua); }
 
 /* Jerarquía de urgencias, ficha sin navegación superpuesta y ajustes coherentes. */
 @media screen {
