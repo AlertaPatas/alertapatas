@@ -1,9 +1,9 @@
 name: Pruebas de regresión
 on:
   push:
-    branches: [redesign-v2]
+    branches: [main, redesign-v2]
   pull_request:
-    branches: [redesign-v2]
+    branches: [main, redesign-v2]
   workflow_dispatch:
 permissions:
   contents: read

@@ -1147,4 +1147,10 @@ begin
     left(nullif(btrim(p_lugar),''),200),v_telefono,v_email,p_solicitud,false);
 end $$;
 
+
+-- Quien tenga abierta la web anterior recibe un mensaje que se entiende.
+create or replace function public.responder_alerta(p_token text,p_respuesta text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin raise exception 'Hemos actualizado la web. Recarga esta página y vuelve a responder.'; end $$;
+
 commit;
