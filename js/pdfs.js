@@ -399,12 +399,10 @@ function dibujarPlaca(doc, m, x, y, d, telefono) {
     textoQueQuepa(doc, telefono, cx, y + d * 0.82, d * 0.84, d * 0.5);
   }
 
-  // --- Detrás: el QR, tan grande como cabe, y el código ---
-  const bx = x + d + d / 2, lado = d * 0.76;               // solo los cuadros; alrededor queda claro
+  // --- Detrás: solo el QR, tan grande como cabe ---
+  const bx = x + d + d / 2, lado = d * 0.8;               // solo los cuadros; alrededor queda claro
   siluetaPlaca(doc, x + d, y, d, COLOR.naranjaSuave);
-  dibujarQRSinMargen(doc, DOMINIO + "/p/" + m.codigo_placa, bx - lado / 2, y + d * 0.075, lado);
-  doc.setFont("Inter", "bold"); color(doc, "texto", COLOR.tinta);
-  textoQueQuepa(doc, m.codigo_placa, bx, y + d * 0.912, d * 0.5, d * 0.22);
+  dibujarQRSinMargen(doc, DOMINIO + "/p/" + m.codigo_placa, bx - lado / 2, y + d * 0.1, lado);
 
   lineaDeDoblar(doc, x + d, y - 2, y + d + 3);
 }
@@ -439,7 +437,7 @@ async function pdfPlaca(m, telefono = null) {
 
 // ======================================================
 // 3. TARJETA Y LLAVERO DEL PROPIETARIO (en el mismo PDF)
-//    Tarjeta de 85,6 × 54 mm para la cartera y dos llaveros de 40 × 73 mm. Llevan el QR de /t/CODIGO.
+//    Tarjeta de 85,6 × 54 mm para la cartera y dos llaveros de 40 × 70 mm. Llevan el QR de /t/CODIGO.
 //    No llevan el nombre ni ningún dato: el nombre solo sale en el título de la hoja.
 // ======================================================
 async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
@@ -503,15 +501,13 @@ function dibujarTarjeta(doc, codigo, x, y) {
   doc.text("Escanea", tx + 6.5, y + 21, { baseline: "middle" });
   doc.setFont("Inter", "normal"); doc.setFontSize(8.2);
   doc.text(["Avisará a mis", "contactos de", "confianza."], tx + 6.5, y + 26.5, { lineHeightFactor: 1.25 });
-  doc.text(["¿La has encontrado?", "Escanéala también."], tx, y + 39, { lineHeightFactor: 1.25 });   // sirve para recuperarla
-  doc.setFont("Inter", "bold"); doc.setFontSize(8); color(doc, "texto", COLOR.gris);
-  doc.text(codigo, tx, y + 48.6);
+  doc.text(["¿La has encontrado?", "Escanéala también."], tx, y + 41.5, { lineHeightFactor: 1.25 });   // sirve para recuperarla
 
   lineaDeDoblar(doc, x2, y - 4, y + H + 4);
 }
 
 function dibujarLlavero(doc, codigo, x, y) {
-  const W = 40, H = 73, R = 5, x2 = x + W;
+  const W = 40, H = 70, R = 5, x2 = x + W;
   const agujero = (cx) => {
     color(doc, "relleno", COLOR.blanco); doc.circle(cx, y + 6, 2.5, "F");
     color(doc, "linea", [120, 120, 120]); doc.setLineWidth(0.2); doc.circle(cx, y + 6, 2.5, "S");
@@ -533,10 +529,8 @@ function dibujarLlavero(doc, codigo, x, y) {
   doc.text("Llama al 112", x2 + 11.5, y + 48, { baseline: "middle" });
   doc.text("Escanea el QR", x2 + 11.5, y + 54.2, { baseline: "middle" });
   doc.setFont("Inter", "normal"); doc.setFontSize(7.6);
-  doc.text("¿Lo has encontrado?", x2 + W / 2, y + 60.7, { align: "center" });
-  doc.text("Escanéalo también.", x2 + W / 2, y + 64, { align: "center" });
-  doc.setFont("Inter", "bold"); doc.setFontSize(7.5); color(doc, "texto", COLOR.gris);
-  doc.text(codigo, x2 + W / 2, y + 69, { align: "center" });
+  doc.text("¿Lo has encontrado?", x2 + W / 2, y + 61.5, { align: "center" });
+  doc.text("Escanéalo también.", x2 + W / 2, y + 64.9, { align: "center" });
 
   lineaDeDoblar(doc, x2, y - 4, y + H + 3);
 }

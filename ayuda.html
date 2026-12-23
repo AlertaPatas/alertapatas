@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!--
+  ayuda.html: AYUDA para quien ya tiene cuenta. Las dudas de antes de apuntarse están en preguntas.html.
+  Cada pregunta es un <details>: al pulsar la pregunta (<summary>) se abre la respuesta.
+  ¿Quieres añadir una? Copia un bloque <details>…</details> y cambia los textos.
+  Acuérdate de poner su traducción al inglés en js/idioma.js (sección "Ayuda").
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ayuda · AlertaPatas</title>
+  <meta name="description" content="Cómo usar AlertaPatas: tu plan de emergencia, tu kit para imprimir, el modo búsqueda, las alertas y tu cuenta.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
+  <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+  <link rel="stylesheet" href="estilos.css?v=2.6">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
+  <!-- App instalable: icono, colores y archivo de instalación -->
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlertaPatas">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+    </div>
+  </header>
+
+  <main class="pagina-simple">
+    <div class="contenedor contenedor--estrecho">
+      <h1>Ayuda</h1>
+      <p class="texto-suave">Pulsa una pregunta para ver la respuesta.</p>
+
+      <h2>Tu plan</h2>
+      <div class="preguntas">
+        <details class="pregunta">
+          <summary>¿Para qué sirve la tarjeta de emergencia?</summary>
+          <p>La llevas en la cartera o el llavero. Si sufres un accidente, quien te atienda la escanea: primero le recordamos llamar al 112 y después puede avisar a tus contactos de confianza.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Quiénes son los contactos de confianza?</summary>
+          <p>Familia, amistades o vecinos que podrían ayudar a tus mascotas en una emergencia. Les envías una invitación por WhatsApp, email o enlace. Al aceptarla podrán consultar las fichas de las mascotas que les hayas asignado y recibir los avisos correspondientes.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿En qué orden se avisa a mis contactos?</summary>
+          <p>En el orden de prioridad que hayas puesto. Si alguna mascota sigue sin ayuda confirmada, avisamos al siguiente contacto. En Ajustes eliges cuánto esperamos entre uno y otro.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Cómo compruebo que mi plan funciona?</summary>
+          <p>Cuando tu plan esté listo, pulsa «Probar tu plan». Tus contactos recibirán un aviso marcado como prueba y verás qué responde cada uno.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Quién ve cada dato?</summary>
+          <p>Al lado de cada dato eliges: todo el mundo o solo tus contactos de confianza (por ejemplo, la medicación). El nombre y la especie siempre se ven.</p>
+        </details>
+      </div>
+
+      <h2>Tu kit</h2>
+      <div class="preguntas">
+        <details class="pregunta">
+          <summary>¿Cómo imprimo la tarjeta, los llaveros y la placa?</summary>
+          <p>Descárgalos en Kit e imprímelos al 100 %, sin «ajustar a la página». Recorta las dos caras juntas, dobla por la línea naranja y pégalas. Plastifícalos para que duren más y prueba el QR con tu móvil antes de usarlos.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Cómo funciona la placa para mascota?</summary>
+          <p>Cada mascota tiene su propio QR. Quien la encuentra lo escanea con la cámara del móvil, ve su nombre y lo que tú elijas enseñar, y con un botón te avisa, con su ubicación si da permiso.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Se verá mi teléfono al escanear la placa?</summary>
+          <p>Tú decides: solo en modo búsqueda (así viene por defecto), siempre o nunca.</p>
+        </details>
+        <details class="pregunta">
+          <summary>Si cambio de teléfono, ¿tengo que reimprimir la placa?</summary>
+          <p>No, salvo que hayas elegido imprimir tu teléfono en ella. El QR siempre es el mismo: cambias tus datos en tu cuenta y la placa enseña lo nuevo al momento.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Qué pone el cartel de emergencia para casa?</summary>
+          <p>Cuántas mascotas viven en casa y de qué tipo, para que los bomberos lo sepan. También lleva el 112 y, si quieres, un QR para avisarte. No lleva nombres ni datos personales. Puedes imprimirlo en A6 o en A5.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Y el NFC?</summary>
+          <p>Los diseños gratis para imprimir llevan código QR, que se lee con la cámara de cualquier móvil. Algunos productos de la Colección AlertaPatas podrán llevar también un chip NFC: bastará con acercar el móvil.</p>
+        </details>
+      </div>
+
+      <h2>Si se pierde</h2>
+      <div class="preguntas">
+        <details class="pregunta">
+          <summary>¿Qué es el modo búsqueda?</summary>
+          <p>Pulsa «Se ha perdido» en tu mascota y marca en el mapa dónde se vio por última vez. Avisamos a tus contactos de confianza y a la Comunidad AlertaPatas de la zona. La placa enseña tu mensaje y puedes imprimir un cartel de búsqueda. Cuando vuelva a casa, lo desactivas.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Sale mi teléfono en el cartel de búsqueda?</summary>
+          <p>Sale si lo tienes guardado en Ajustes, la ficha es tuya y no has elegido «Nunca» en ella. Antes de descargarlo te decimos si saldrá.</p>
+        </details>
+      </div>
+
+      <h2>Alertas y notificaciones</h2>
+      <div class="preguntas">
+        <details class="pregunta">
+          <summary>¿Cómo me llegan las alertas?</summary>
+          <p>Por email y en el apartado Alertas de tu cuenta. Si activas las notificaciones, también en el móvil. En iPhone, antes tienes que añadir AlertaPatas a la pantalla de inicio.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Cómo me llegan las alertas de la Comunidad?</summary>
+          <p>Por email, como notificación en el móvil o las dos cosas, como prefieras. Marcas hasta 5 zonas (casa, parque, trabajo…) con un radio de 1 a 20 km cada una y eliges cuántas alertas quieres como máximo al día. Cuando la mascota vuelve a casa, también te lo contamos. En iPhone, para recibir notificaciones hay que añadir AlertaPatas a la pantalla de inicio.</p>
+        </details>
+      </div>
+
+      <h2>Tu cuenta</h2>
+      <div class="preguntas">
+        <details class="pregunta">
+          <summary>¿Cómo elimino mi cuenta?</summary>
+          <p>En Ajustes, abajo del todo. Se eliminan tu cuenta y las fichas que solo están en ella. Las mascotas compartidas se conservan en las otras cuentas.</p>
+        </details>
+      </div>
+
+      <div class="preguntas__final">
+        <p>¿No encuentras tu respuesta? Escríbenos a <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a></p>
+        <a href="mi-cuenta.html" class="boton">Volver a mi cuenta</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie__dentro">
+      <p class="logo" role="img" aria-label="AlertaPatas"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></p>
+      <p>
+        <a href="https://www.instagram.com/alertapatas" target="_blank" rel="noopener">Instagram</a> ·
+        <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a> ·
+        <a href="preguntas.html">Preguntas frecuentes</a> ·
+        <a href="privacidad.html">Privacidad</a>
+      </p>
+      <p class="pie__pequeno">© 2026 AlertaPatas</p>
+    </div>
+  </footer>
+
+  <script src="/js/idioma.js?v=2.6"></script>
+  <script src="/js/app.js?v=2.6"></script>
+</body>
+</html>
