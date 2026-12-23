@@ -273,7 +273,7 @@
               <div class="botones kit-acciones">
                 <button type="button" id="boton-movil" class="boton i i-movil">Preparar tarjeta en el móvil</button>
                 <button type="button" id="boton-pdf-tarjeta" class="boton boton--secundario i i-documento">Descargar tarjeta y llavero (PDF)</button>
-                <button type="button" id="rotar-tarjeta" class="boton boton--secundario">Sustituir QR descargable</button>
+                <button type="button" id="rotar-tarjeta" class="boton boton--secundario">Generar nuevo QR</button>
               </div>
             </section>
 
@@ -319,7 +319,7 @@
               </details>
               <div class="botones kit-acciones">
                 <button type="button" id="boton-pdf-puerta" class="boton i i-documento">Descargar cartel (PDF)</button>
-                <button type="button" id="rotar-cartel" class="boton boton--secundario">Sustituir QR descargable</button>
+                <button type="button" id="rotar-cartel" class="boton boton--secundario">Generar nuevo QR</button>
               </div>
             </section>
 
@@ -1008,12 +1008,12 @@
 
     <dialog id="ventana-rotar-qr" class="ventana" aria-labelledby="rotar-qr-titulo">
       <form method="dialog" class="formulario" data-sin-aviso>
-        <h2 id="rotar-qr-titulo">Sustituir QR descargable</h2>
+        <h2 id="rotar-qr-titulo">Generar nuevo QR</h2>
         <p id="rotar-qr-explicacion"></p>
-        <p>Los productos de fábrica vinculados seguirán funcionando. Los avisos ya registrados no se eliminarán.</p>
+        <p id="rotar-qr-activadas" hidden>Las piezas que activaste en tu cuenta seguirán funcionando.</p>
         <p class="grupo__nota">Hazlo si has perdido una copia o necesitas cambiar el QR. El anterior no se podrá recuperar.</p>
         <p id="rotar-qr-aviso" class="aviso" role="status" hidden></p>
-        <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Desactivar QR anterior y crear otro</button>
+        <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Generar nuevo QR y anular el anterior</button>
         <button id="rotar-qr-cancelar" type="submit" class="boton boton--secundario" autofocus>Cancelar</button>
       </form>
     </dialog>

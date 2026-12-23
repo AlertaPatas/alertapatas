@@ -748,6 +748,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .ventana__cerrar { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: none; border-radius: 50%; corner-shape: round;
   background: transparent; color: var(--texto); font-size: 1.15rem; line-height: 1; cursor: pointer; }
 .ventana__cerrar:hover, .ventana__cerrar:focus-visible { background: rgba(127, 127, 127, 0.18); }
+#ventana-rotar-qr p { margin: 0; }
 
 .opciones-fila { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 /* Portada: la comunidad */

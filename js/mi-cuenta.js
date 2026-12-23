@@ -640,7 +640,7 @@ function pintarBotonesPlacas() {
       const sustituir = document.createElement("button");
       sustituir.type = "button";
       sustituir.className = "boton boton--secundario";
-      sustituir.textContent = "Sustituir QR descargable";
+      sustituir.textContent = "Generar nuevo QR";
       sustituir.addEventListener("click", () => abrirRotacionQr("placa", m));
       acciones.append(sustituir);
     }
@@ -2089,10 +2089,13 @@ function abrirRotacionQr(tipo, mascota = null) {
   if (!codigo) return;
   qrARotar = {tipo, codigo, id: mascota?.id || null};
   document.getElementById("rotar-qr-explicacion").textContent = tipo === "placa"
-    ? "Todas las copias del QR descargable de " + mascota.nombre + " dejarán de funcionar. Descarga e imprime la nueva placa."
+    ? "Las copias que hayas impreso con el QR anterior de " + mascota.nombre + " dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán."
     : tipo === "tarjeta"
-      ? "La tarjeta, el llavero, el fondo del móvil y la tarjeta digital que usan este QR dejarán de funcionar. Tendrás que prepararlos de nuevo."
-      : "Todas las copias descargadas del QR de casa dejarán de funcionar. Descarga e imprime otro cartel.";
+      ? "Las copias que hayas impreso con el QR anterior, el fondo del móvil y la tarjeta digital dejarán de funcionar. Tendrás que prepararlos de nuevo. Las alertas que ya has recibido no se eliminarán."
+      : "Las copias que hayas impreso con el QR anterior dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán.";
+  // Solo para quien tiene alguna pieza ya hecha y activada (lleva su propio QR, que no cambia)
+  document.getElementById("rotar-qr-activadas").hidden = !productosFisicos.some(p => p.tipo === tipo && p.usuario_id === usuarioId
+    && !p.revocado_en && !p.liberado_en && (tipo !== "placa" || p.mascota_id === mascota.id));
   document.getElementById("rotar-qr-aviso").hidden = true;
   dialogoQr.showModal();
 }
@@ -2120,7 +2123,7 @@ document.getElementById("rotar-qr-confirmar").addEventListener("click", async ()
     pintarBotonesPlacas(); actualizarPlan();
     if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
     dialogoQr.close();
-    mostrarAviso(document.getElementById("aviso-kit"), "QR anterior desactivado. Prepara y comprueba las nuevas copias antes de utilizarlas.");
+    mostrarAviso(document.getElementById("aviso-kit"), "QR anterior anulado. Prepara y comprueba las nuevas copias antes de utilizarlas.");
   } catch {
     mostrarAviso(mensaje,"No hemos podido confirmar el cambio. Reintenta o recarga antes de usar las copias anteriores.","error");
   } finally { rotacionEnCurso = confirmar.disabled = cancelar.disabled = false; }
