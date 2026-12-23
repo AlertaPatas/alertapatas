@@ -1012,6 +1012,18 @@
     "AlertaPatas · Placa": "AlertaPatas · Tag",
     "AlertaPatas · Tarjeta de emergencia": "AlertaPatas · Emergency card",
 
+    // Portada: «¿Y si un día…?» y «Así funciona»
+    "Quien te atienda escanea tu tarjeta o tu llavero. Tus contactos de confianza se enteran al momento y saben qué necesita tu mascota.": "Whoever helps you scans your card or key ring. Your trusted contacts find out right away and know what your pet needs.",
+    "Quien la encuentre escanea su placa y te avisa, sin instalar nada. La Comunidad AlertaPatas de tu zona ayuda a buscar.": "Whoever finds them scans their tag and alerts you, with nothing to install. The AlertaPatas Community in your area helps search.",
+    "Los bomberos y tus vecinos sabrán cuántas mascotas puede haber dentro, aunque tú no estés.": "Firefighters and your neighbours will know how many pets may be inside, even if you're not there.",
+    "Se enteran aunque tú no puedas avisar.": "They find out even if you can't alert them yourself.",
+    "Descárgalo gratis e imprímelo en un minuto.": "Download it for free and print it in a minute.",
+    "Medicinas": "Medicines",
+    "Pienso, 2 veces al día": "Dry food, twice a day",
+    "1 pastilla por la noche": "1 tablet at night",
+    "Clínica del barrio": "Local clinic",
+    "AlertaPatas · ahora": "AlertaPatas · now",
+
     // Ayuda (ayuda.html) y preguntas nuevas de la portada
     "Pulsa «Se ha perdido» en tu mascota y marca en el mapa dónde se vio por última vez. Avisamos a tus contactos de confianza y a la Comunidad AlertaPatas de la zona. La placa enseña tu mensaje y puedes imprimir un cartel de búsqueda. Cuando vuelva a casa, lo desactivas.": "Tap “Missing” on your pet and mark on the map where they were last seen. We alert your trusted contacts and the AlertaPatas Community nearby. The tag shows your message and you can print a lost pet poster. When they come home, you turn it off.",
     "Sí: perros, gatos, conejos, aves, reptiles y muchas más. Cada una tiene su ficha, su placa y sus contactos de confianza.": "Yes: dogs, cats, rabbits, birds, reptiles and many more. Each one has their own profile, tag and trusted contacts.",

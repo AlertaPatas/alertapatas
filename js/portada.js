@@ -1,5 +1,5 @@
 /*
-  portada.js: la demo «Míralo funcionar» de la página de inicio.
+  portada.js: la demo «Así funciona» de la página de inicio.
 
   · Al tocar una pestaña (Te pasa algo, Se pierde, Emergencia en casa)
     se enseña su móvil y sus pasos.
@@ -45,6 +45,14 @@
       e.preventDefault();
       tocada = true; parar();
       mostrar((i + paso + pestanas.length) % pestanas.length, true);
+    });
+  });
+
+  // «Ver cómo funciona» en cada tarjeta de «¿Y si un día…?»: baja a la demo con su pestaña abierta
+  document.querySelectorAll("[data-demo]").forEach((enlace) => {
+    enlace.addEventListener("click", () => {
+      tocada = true; parar();
+      mostrar(pestanas.findIndex((p) => p.id === enlace.dataset.demo));
     });
   });
 
