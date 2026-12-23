@@ -1,7 +1,3 @@
-// V2: do not deploy against the production project or enable delivery by accident.
-if (Deno.env.get("SUPABASE_URL") !== "https://cvuveafeczdcgclzkqoy.supabase.co") {
-  throw new Error("Proyecto V2 incorrecto");
-}
 // alertar-comunidad: avisa a los miembros de la Comunidad AlertaPatas cuando una mascota entra en modo búsqueda
 // (y les da la buena noticia cuando vuelve a casa).
 //
@@ -13,7 +9,7 @@ if (Deno.env.get("SUPABASE_URL") !== "https://cvuveafeczdcgclzkqoy.supabase.co")
 // avisa dos veces de la misma búsqueda (ni más de 5 veces al día a nadie).
 //
 // Secretos (en Supabase → Edge Functions → Secrets):
-//   RESEND_API_KEY     → ya está (la usa también enviar-aviso)
+//   RESEND_API_KEY     → ya está (la usa también procesar-avisos)
 //   VAPID_PUBLIC_KEY   → clave pública de las notificaciones (también está en js/comunidad.js)
 //   VAPID_PRIVATE_KEY  → clave privada de las notificaciones (NUNCA en el código)
 
@@ -64,7 +60,7 @@ async function enviarEmails(miembros: Miembro[], mascota: Mascota, tipo: "busque
     const c = prepararCorreo({ tipo, mascota, distanciaKm: v.distancia_km ?? null, foto });
     correos.push({ from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto,
       // Enlace de baja estándar: Gmail y Outlook muestran «Cancelar suscripción» en vez de que la gente pulse «Es spam»
-      headers: { "List-Unsubscribe": "<mailto:hola@alertapatas.es?subject=Baja%20Comunidad>, <https://v2.alertapatas.es/mi-cuenta#bloque-comunidad>" } });
+      headers: { "List-Unsubscribe": "<mailto:hola@alertapatas.es?subject=Baja%20Comunidad>, <https://alertapatas.es/mi-cuenta#bloque-comunidad>" } });
   }
   // Resend acepta como mucho 100 emails por envío
   for (let i = 0; i < correos.length; i += 100) {
@@ -110,9 +106,6 @@ async function enviarNotificaciones(miembros: Miembro[], mascota: Mascota, tipo:
 }
 
 Deno.serve(async (req) => {
-  return new Response("V2: transporte de avisos deshabilitado hasta configurar destinatarios de prueba", { status: 503 });
-  // El flujo real se activará tras verificar los canales independientes.
-
   if (req.method !== "POST") return new Response("Solo POST", { status: 405 });
   let cuerpo: { mascota_id?: string; tipo?: string; perdida_desde?: string } = {};
   try { cuerpo = await req.json(); } catch { /* cuerpo vacío */ }

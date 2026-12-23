@@ -25,7 +25,7 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
       ? "Estamos avisando a tus contactos de confianza. Si ha sido un error o estás bien, toca y pulsa «Estoy bien, yo me ocupo»."
       : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";
   } else if (aviso.tipo === "casa") {
-    titulo = paraPropietario ? "🚨 Han escaneado la placa de tu puerta" : "🚨 Emergencia en casa de " + dueno;
+    titulo = paraPropietario ? "🚨 Han escaneado el cartel de tu casa" : "🚨 Emergencia en casa de " + dueno;
     cuerpo = aviso.mensaje || "Toca para ver la alerta.";
   } else if (aviso.tipo === "perdida") {
     titulo = "🚨 " + nombre + " se ha perdido";

@@ -1,91 +1,112 @@
-// Procesador comprobable sin red. La adaptación a servicios externos se inyecta.
-export type Reserva = { id: string; lease_id: string; canal: "email" | "push"; };
-export type Contexto = {
-  entrega: string; evento: string; aviso: string; tipo_evento: string; tipo_aviso: string;
-  alcance: string; canal: "email" | "push"; email: string;
-  movil: {endpoint: string; p256dh: string; auth: string} | null;
-  token: string | null; creado_en: string; huella_contexto: string;
-};
-type Mensaje = {titulo:string; cuerpo:string; url:string; etiqueta:string; repetir:boolean};
-export type Resultado = {estado:"aceptada"|"reintento"|"fallida"|"omitida"; motivo?: string};
-export type Peticion = {canal:"email"|"push"; destino: string | NonNullable<Contexto["movil"]>; mensaje: Mensaje; clave: string};
+// trabajador.ts: vacía la cola de avisos. No conoce Supabase ni los proveedores: se le pasan
+// las operaciones, y así se puede probar sin red.
+import { prepararConfirmacion, prepararMensaje, type Confirmacion, type Contexto, type Notificacion } from "./mensajes.ts";
+
+export type Reserva = { id: string; lease_id: string; canal: "email" | "push" };
+export type Resultado = { estado: "aceptada" | "reintento" | "fallida" | "omitida"; motivo?: string };
+export type Correo = { para: string; asunto: string; html: string; texto: string; clave: string };
 export type Operaciones = {
-  planificar:()=>Promise<number>;
-  reservar:()=>Promise<Reserva[]>;
-  contexto:(r:Reserva)=>Promise<Contexto|null>;
-  autorizar:(r:Reserva,c:Contexto,huella:string)=>Promise<string>;
-  entregar:(p:Peticion)=>Promise<Resultado>;
-  finalizar:(r:Reserva,resultado:Resultado)=>Promise<boolean>;
+  tomarTurno: () => Promise<boolean>;
+  soltarTurno: () => Promise<boolean>;              // true = ha entrado más trabajo
+  planificar: () => Promise<number>;
+  reservar: () => Promise<Reserva[]>;
+  contexto: (r: Reserva) => Promise<Contexto | null>;
+  finalizar: (r: Reserva, resultado: Resultado) => Promise<boolean>;
+  confirmaciones: () => Promise<Confirmacion[]>;
+  finalizarConfirmacion: (id: string, estado: "aceptada" | "fallida") => Promise<void>;
+  enviarEmail: (c: Correo) => Promise<Resultado>;
+  enviarPush: (movil: NonNullable<Contexto["movil"]>, n: Notificacion, entrega: string) => Promise<Resultado>;
+  esperar: (ms: number) => Promise<void>;
+  ahora: () => number;
 };
-const WEB="https://v2.alertapatas.es";
-const notas:Record<string,[string,string]> = {
-  accidente:["Se ha registrado una alerta de emergencia","Abre el aviso para comprobar el estado de tu plan."],
-  casa:["Se ha registrado un aviso de casa","Consulta el aviso para comprobar qué ayuda se necesita."],
-  objeto_encontrado:["Han encontrado un objeto tuyo","Consulta el aviso privado para contactar con quien lo encontró."],
-  encontrada:["Se ha registrado un aviso sobre una mascota","Consulta la información disponible en tu cuenta o contacta con su familia."],
-  perdida:["Se ha iniciado una búsqueda","Consulta la búsqueda y contacta con su familia si puedes ayudar."],
-  en_casa:["La búsqueda se ha cerrado porque la mascota ha vuelto","Consulta el estado de la ficha."],
-  busqueda_quitada:["Se ha cerrado una búsqueda","Consulta el estado de la ficha."],
-  confianza_baja:["Ha cambiado un contacto de confianza","Revisa tu plan y elige otra persona si lo necesitas."],
-  traspaso_mascota:["Ha cambiado la titularidad de una ficha","Revisa los contactos de confianza y la protección de la mascota."]
-};
-const estados:Record<string,[string,string]>={
-  paso:["Se solicita tu ayuda","Abre tu enlace personal para comprobar qué mascotas necesitan ayuda y responder."],
-  sin_respuesta:["Quedan mascotas pendientes de ayuda","Revisa el estado actual. No se ha confirmado ayuda para todas las mascotas."],
-  cobertura_perdida:["Una ayuda confirmada ya no está disponible","Revisa las asignaciones actuales del plan."],
-  me_encargo:["Respuestas afirmativas registradas","Comprueba las asignaciones. La alerta sigue abierta hasta que se cierre."],
-  estoy_bien:["La alerta ha terminado","Consulta el estado de la alerta."]
-};
-export function prepararPeticion(c:Contexto):Peticion {
-  // Nunca afirmar que un mensaje se entregó, que alguien está físicamente a salvo,
-  // ni incluir detalles de un accidente en un aviso a copropietarios.
-  const neutral=c.alcance==="copropietario";
-  const [titulo,cuerpo]=neutral
-    ? ["Hay novedades en tu plan de protección","Consulta tu cuenta para comprobar si alguna mascota necesita ayuda."]
-    : (estados[c.tipo_evento] || notas[c.tipo_aviso] || ["Tienes un aviso","Consulta tu cuenta."]);
-  const tokenValido=c.alcance==="contacto" && c.tipo_aviso==="accidente" && /^[a-f0-9]{64}$/i.test(c.token||"");
-  const ruta=tokenValido ? "/alerta.html?c="+encodeURIComponent(c.token!) : "/mi-cuenta.html#bloque-avisos";
-  const mensaje={titulo:"PRUEBA · "+titulo,cuerpo:"Simulacro AlertaPatas V2. No es una emergencia real. "+cuerpo,
-    url:c.canal==="email" ? WEB+ruta : ruta,etiqueta:"evento-"+c.evento,repetir:false};
-  const destino=c.canal==="email" ? c.email : c.movil;
-  if (!destino) throw Error("DESTINO_NO_VALIDO");
-  return {canal:c.canal,destino,mensaje,clave:"ap-v2/"+c.entrega};
+
+const TIEMPO_MAXIMO = 50_000;      // después sigue la siguiente llamada (hay una por minuto)
+const ENTRE_EMAILS = 150;          // el proveedor admite 10 por segundo para toda la cuenta
+
+export function resultadoEmail(status: number): Resultado {
+  if (status >= 200 && status < 300) return { estado: "aceptada" };
+  // 401 y 403 son de nuestra clave o dominio, no de la dirección: se arreglan y se reintenta.
+  if ([401, 403, 408, 409, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
+  return { estado: "fallida", motivo: "rechazo" };
 }
-export function cuerpoCorreo(p:Peticion) {
-  if (p.canal!=="email" || typeof p.destino!=="string") throw Error("DESTINO_NO_VALIDO");
-  return {from:"AlertaPatas <alertas@alertapatas.es>",to:[p.destino],reply_to:"hola@alertapatas.es",
-    subject:p.mensaje.titulo,text:p.mensaje.cuerpo+"\n\n"+p.mensaje.url};
+export function resultadoPush(status: number): Resultado {
+  if (status >= 200 && status < 300) return { estado: "aceptada" };
+  if (status === 404 || status === 410) return { estado: "fallida", motivo: "dispositivo_retirado" };
+  if ([408, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
+  return { estado: "fallida", motivo: "rechazo" };
 }
-export async function huella(p:Peticion):Promise<string> {
-  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(p.canal==="email" ? {clave:p.clave,cuerpo:cuerpoCorreo(p)} : p)));
-  return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");
+
+// Las direcciones de los móviles las da el navegador: solo se admiten los servicios conocidos.
+export function destinoPushValido(endpoint: string): boolean {
+  let u: URL;
+  try { u = new URL(endpoint); } catch { return false; }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
+  return ["fcm.googleapis.com", "updates.push.services.mozilla.com"].includes(u.hostname) ||
+    u.hostname.endsWith(".push.apple.com") || u.hostname.endsWith(".notify.windows.com");
 }
-export function resultadoHTTP(status:number):Resultado {
-  if (status>=200 && status<300) return {estado:"aceptada"};
-  if ([408,409,425,429].includes(status) || status>=500) return {estado:"reintento",motivo:"temporal"};
-  return {estado:"fallida",motivo:"rechazo"};
+
+// Si el proveedor recibió el email pero se perdió su respuesta, la misma clave evita mandarlo dos veces.
+// Si entre medias cambia el contenido o la dirección, cambia la clave y el aviso sale actualizado.
+async function claveDeEnvio(entrega: string, partes: string[]): Promise<string> {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(partes)));
+  return "ap/" + entrega + "/" + Array.from(new Uint8Array(b).slice(0, 12), (n) => n.toString(16).padStart(2, "0")).join("");
 }
-export async function procesarReserva(r:Reserva,op:Operaciones):Promise<"confirmada"|"pendiente"> {
-  let resultado:Resultado;
+
+export async function procesarReserva(r: Reserva, op: Operaciones): Promise<Resultado["estado"] | "sin_confirmar"> {
+  let resultado: Resultado;
   try {
-    const c=await op.contexto(r);
-    if (!c || c.entrega!==r.id || c.canal!==r.canal) resultado={estado:"omitida",motivo:"ya_no_vigente"};
+    const c = await op.contexto(r);
+    if (!c || c.entrega !== r.id || c.canal !== r.canal) resultado = { estado: "omitida", motivo: "ya_no_vigente" };
     else {
-      const peticion=prepararPeticion(c);
-      const autorizada=await op.autorizar(r,c,await huella(peticion));
-      if (autorizada==="contenido_cambiado") resultado={estado:"fallida",motivo:"rechazo"};
-      else if (autorizada!=="autorizada") resultado={estado:"omitida",motivo:"ya_no_vigente"};
-      else resultado=await op.entregar(peticion);
+      const m = prepararMensaje(c);
+      if (c.canal === "push") resultado = await op.enviarPush(c.movil!, m.notificacion, c.entrega);
+      else resultado = await op.enviarEmail({ para: c.email!, asunto: m.asunto, html: m.html, texto: m.texto, clave: await claveDeEnvio(c.entrega, [c.email!, m.asunto, m.html]) });
     }
-  } catch { resultado={estado:"reintento",motivo:"temporal"}; }
-  // Fallo al confirmar: NO volver a enviar aquí. La reserva caduca y se recupera.
-  try { return await op.finalizar(r,resultado) ? "confirmada" : "pendiente"; }
-  catch { return "pendiente"; }
+  } catch (e) {
+    console.error("Entrega", r.id, e instanceof Error ? e.message : "error");
+    resultado = { estado: "reintento", motivo: "temporal" };
+  }
+  // Si no se puede anotar el resultado no se repite aquí: la reserva caduca y se recupera sola.
+  try { return await op.finalizar(r, resultado) ? resultado.estado : "sin_confirmar"; }
+  catch { return "sin_confirmar"; }
 }
-export async function procesarLote(op:Operaciones) {
-  const planificados=await op.planificar();
-  const reservas=await op.reservar();
-  if (!Array.isArray(reservas)||reservas.length>5) throw Error("LOTE_NO_VALIDO");
-  const resultados=await Promise.all(reservas.map(r=>procesarReserva(r,op)));
-  return {planificados,reservadas:reservas.length,confirmadas:resultados.filter(r=>r==="confirmada").length};
+
+export async function vaciarCola(op: Operaciones) {
+  const resumen = { turno: true, planificados: 0, aceptada: 0, reintento: 0, fallida: 0, omitida: 0, sin_confirmar: 0, confirmaciones: 0 };
+  const fin = op.ahora() + TIEMPO_MAXIMO;
+  let seguir = true;
+  while (seguir) {
+    if (!await op.tomarTurno()) return { ...resumen, turno: resumen.planificados + resumen.aceptada > 0 };
+    try {
+      while (op.ahora() < fin && await op.tomarTurno()) {
+        resumen.planificados += await op.planificar();
+        const reservas = await op.reservar();
+        const confirmaciones = reservas.length ? [] : await op.confirmaciones();
+        if (!reservas.length && !confirmaciones.length) break;
+        // Notificaciones a la vez; emails espaciados. Ninguno espera a que termine el anterior.
+        const enCurso: Promise<void>[] = [];
+        for (const r of reservas.filter((x) => x.canal === "push")) {
+          enCurso.push(procesarReserva(r, op).then((e) => { resumen[e]++; }));
+        }
+        for (const r of reservas.filter((x) => x.canal === "email")) {
+          enCurso.push(procesarReserva(r, op).then((e) => { resumen[e]++; }));
+          await op.esperar(ENTRE_EMAILS);
+        }
+        for (const c of confirmaciones) {
+          const m = prepararConfirmacion(c);
+          enCurso.push(op.enviarEmail({ para: c.email, ...m, clave: "ap/confirmar/" + c.id })
+            .then(async (x) => {
+              if (x.estado === "aceptada" || x.estado === "fallida") await op.finalizarConfirmacion(c.id, x.estado);
+              if (x.estado === "aceptada") resumen.confirmaciones++;
+            }).catch(() => { /* se reintenta: sigue pendiente */ }));
+          await op.esperar(ENTRE_EMAILS);
+        }
+        await Promise.all(enCurso);
+      }
+    } finally {
+      const queda = await op.soltarTurno();
+      seguir = queda && op.ahora() < fin;
+    }
+  }
+  return resumen;
 }

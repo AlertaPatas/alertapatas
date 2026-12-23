@@ -91,20 +91,20 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
       : dueno + " ha desactivado el modo búsqueda de " + nombre + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "casa") {
     asunto = paraPropietario
-      ? "🚨 Alguien ha escaneado la placa de tu puerta"
+      ? "🚨 Alguien ha escaneado el cartel de tu casa"
       : "🚨 Alerta urgente: puede haber una emergencia en casa de " + dueno;
-    titulo = paraPropietario ? "Alguien ha escaneado la placa de tu puerta" : "Puede haber una emergencia en casa de " + dueno;
+    titulo = paraPropietario ? "Alguien ha escaneado el cartel de tu casa" : "Puede haber una emergencia en casa de " + dueno;
     intro = paraPropietario
-      ? "Alguien ha escaneado la placa para puerta de tu casa y ha avisado a tu familia. Tus contactos de confianza también tienen la alerta."
-      : "Alguien ha escaneado la placa para puerta de " + dueno + " para avisar de que puede haber una emergencia en su casa. Sus mascotas pueden necesitar ayuda.";
+      ? "Alguien ha escaneado el cartel de emergencia de tu casa y ha dejado un aviso. Tus contactos de confianza también tienen la alerta."
+      : "Alguien ha escaneado el cartel de emergencia de la casa de " + dueno + " para avisar de que puede haber una emergencia en su casa. Sus mascotas pueden necesitar ayuda.";
   } else {
     asunto = paraPropietario
       ? "🐾 ¡Alguien ha encontrado a " + nombre + "!"
       : "🐾 Han encontrado a " + nombre + ", la mascota de " + dueno;
     titulo = "¡Alguien ha encontrado a " + nombre + "!";
     intro = paraPropietario
-      ? "Una persona ha encontrado a " + nombre + " y te ha dejado este mensaje."
-      : "Una persona ha encontrado a " + nombre + " y ha dejado este mensaje para su familia.";
+      ? "Una persona ha encontrado a " + nombre + " y te ha dejado este aviso."
+      : "Una persona ha encontrado a " + nombre + " y ha dejado este aviso para su familia.";
   }
 
   const filas: string[] = [];

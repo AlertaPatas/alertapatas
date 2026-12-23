@@ -1,9 +1,9 @@
 // plantilla.ts: el «envoltorio» de todos los emails de alertas, con el mismo estilo
 // que los emails de la cuenta (supabase/emails/): estilo de la web (Inter, tarjeta blanca, botón naranja), móvil y modo oscuro.
-// ⚠️ Hay una copia IGUAL en enviar-aviso/ y en alertar-comunidad/ (cada función se
+// ⚠️ Hay una copia IGUAL en procesar-avisos/ y en alertar-comunidad/ (cada función se
 // publica por separado). Si cambias una, copia el archivo entero a la otra.
 
-export const WEB = "https://v2.alertapatas.es";
+export const WEB = "https://alertapatas.es";
 
 // Colores de la web (los mismos que en estilos.css)
 export const COLOR = {

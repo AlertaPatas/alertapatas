@@ -1,15 +1,15 @@
-// Solo desplegar en V2. La función verifica la sesión de cada baja.
+// eliminar-cuenta: elimina la cuenta y sus fotos sin perder las de mascotas compartidas.
+// La función verifica la sesión de cada baja.
 // verify_jwt=false permite consultar un recibo aleatorio después de la baja;
 // ninguna operación destructiva funciona sin autenticar al usuario en Auth.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { procesarBaja, compararFotos } from "./proceso.ts";
-const url=Deno.env.get("SUPABASE_URL");
-if(url!=="https://cvuveafeczdcgclzkqoy.supabase.co") throw Error("Proyecto V2 incorrecto");
+const url=Deno.env.get("SUPABASE_URL")!;
 const clave=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 if(!clave) throw Error("Configuración del servidor incompleta");
 const bd=createClient(url,clave,{auth:{persistSession:false,autoRefreshToken:false}});
 const fotos=bd.storage.from("fotos-mascotas");
-const origenes=new Set(["https://v2.alertapatas.es","https://redesign-v2.alertapatas.pages.dev"]);
+const origenes=new Set(["https://alertapatas.es","https://www.alertapatas.es"]);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function rpc(nombre:string,args:Record<string,unknown>={}) {
   const {data,error}=await bd.rpc(nombre,args);
@@ -41,8 +41,9 @@ Deno.serve(async req=>{
   try {
     const cuerpo=await req.json();
     if(cuerpo?.accion==="limpiar") {
-      // Operación de mantenimiento: exclusiva del servidor, nunca del navegador.
-      if(origen||token!==clave)return responder({error:"NO_AUTORIZADO"},403);
+      // Operación de mantenimiento: exclusiva de la base de datos (SQL 67), nunca del navegador.
+      const secreto=req.headers.get("x-ap-trabajador");
+      if(origen||!secreto||!await rpc("comprobar_trabajador_v2",{p_secreto:secreto}))return responder({error:"NO_AUTORIZADO"},403);
       const rutas:string[]=await rpc("reservar_limpieza_fotos_v2");
       let limpiadas=0;
       for(const ruta of rutas) {

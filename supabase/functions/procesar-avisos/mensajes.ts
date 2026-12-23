@@ -1,0 +1,121 @@
+// mensajes.ts: elige el email y la notificación de cada entrega. No envía nada.
+// Los textos de siempre están en correo.ts, correo-cadena.ts, correo-confianza.ts y notificacion.ts.
+import { prepararCorreo, type Aviso } from "./correo.ts";
+import { alertaContacto, cierre, informacionNueva } from "./correo-cadena.ts";
+import { prepararCorreoConfianza } from "./correo-confianza.ts";
+import { prepararNotificacion } from "./notificacion.ts";
+import { COLOR, WEB, emailHtml } from "./plantilla.ts";
+
+export type Contexto = {
+  entrega: string; canal: "email" | "push"; alcance: "propietario" | "copropietario" | "contacto";
+  tipo_evento: "nuevo" | "paso" | "sin_respuesta" | "me_encargo" | "estoy_bien" | "cobertura_perdida" | "aportacion";
+  email: string | null; movil: { endpoint: string; p256dh: string; auth: string } | null;
+  token: string | null; se_encargaba: boolean; propietario: string | null; espera: number;
+  mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
+  aviso: Aviso & { id: string; es_prueba: boolean; resuelto_por: string | null };
+};
+export type Notificacion = { titulo: string; cuerpo: string; url: string; etiqueta: string };
+export type Mensaje = { asunto: string; html: string; texto: string; notificacion: Notificacion };
+
+const CUENTA = "/mi-cuenta.html#bloque-avisos";
+const lista = (nombres: string[]) =>
+  nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres.at(-1) : nombres[0];
+
+// Un aviso corto con botón a la cuenta
+function sencillo(c: Contexto, titulo: string, intro: string, etiqueta: string, color: string, ruta = CUENTA): Mensaje {
+  return {
+    asunto: titulo.slice(0, 200),
+    html: emailHtml({
+      preencabezado: intro, pegatina: etiqueta, colorPegatina: color, titulo, intro,
+      boton: { texto: "Abrir AlertaPatas", url: WEB + ruta },
+      pie: "Recibes este email porque tienes una cuenta en AlertaPatas.",
+    }),
+    texto: [titulo, "", intro, "", "Abrir AlertaPatas: " + WEB + ruta].join("\n"),
+    notificacion: { titulo, cuerpo: intro, url: ruta, etiqueta: "aviso-" + c.aviso.id },
+  };
+}
+
+// Quien comparte una mascota con la persona afectada: qué pasa con la mascota, sin datos del accidente.
+function paraFamilia(c: Contexto): Mensaje {
+  const nombres = c.mascotas ?? [];
+  const quien = nombres.length ? lista(nombres) : "una mascota que compartes";
+  const varias = nombres.length > 1;
+  const alguien = "la persona con quien " + (varias ? "las compartes" : "la compartes");
+  if (c.tipo_evento === "estoy_bien") {
+    return sencillo(c, "Ha terminado el plan de emergencia de " + quien,
+      "No hace falta que hagas nada más. Si tienes dudas, habla con " + alguien + ".", "Todo en orden", COLOR.verde);
+  }
+  if (c.tipo_evento === "me_encargo") {
+    return sencillo(c, "Ya hay ayuda aceptada para " + quien,
+      "Un contacto de confianza ha dicho que puede encargarse. Habla con " + alguien + " para confirmarlo.", "Ayuda aceptada", COLOR.verde);
+  }
+  if (c.tipo_evento === "sin_respuesta" || c.tipo_evento === "cobertura_perdida") {
+    return sencillo(c, "Nadie ha confirmado aún que pueda cuidar de " + quien,
+      "Se está usando su plan de emergencia y todavía falta ayuda. Si puedes, comprueba cómo " + (varias ? "están" : "está") +
+      " y habla con " + alguien + ".", "Hace falta ayuda", COLOR.alerta);
+  }
+  return sencillo(c, "Comprueba cómo " + (varias ? "están " : "está ") + quien,
+    "Se ha activado un plan de emergencia que afecta a " + quien + ". Habla con " + alguien + " para saber si " +
+    (varias ? "necesitan" : "necesita") + " ayuda.", "Plan de emergencia", COLOR.alerta);
+}
+
+function paraPropietario(c: Contexto): Mensaje | null {
+  if (c.tipo_evento === "sin_respuesta") {
+    return sencillo(c, "Todavía falta ayuda para tus mascotas",
+      "Hemos avisado a tus contactos de confianza y no hay ayuda confirmada para todas tus mascotas. " +
+      "Si puedes, llama a alguien directamente.", "Hace falta ayuda", COLOR.alerta, "/mi-cuenta.html#alerta-activa");
+  }
+  if (c.tipo_evento === "cobertura_perdida") {
+    return sencillo(c, "Alguien que iba a ayudar ya no puede",
+      "Estamos buscando otra persona entre tus contactos de confianza. Puedes ver en tu cuenta qué mascotas siguen sin ayuda.",
+      "Hace falta ayuda", COLOR.alerta, "/mi-cuenta.html#alerta-activa");
+  }
+  if (c.tipo_evento === "me_encargo") return cierre("me_encargo", c.aviso.id, c.propietario || "Alguien", c.aviso.resuelto_por, true);
+  if (c.tipo_evento === "aportacion") return informacionNueva(c.aviso, c.propietario || "Alguien", null);
+  return null;
+}
+
+function paraContacto(c: Contexto): Mensaje | null {
+  const dueno = c.propietario || "Alguien";
+  if (c.tipo_evento === "nuevo") return null;
+  if (!c.token || !/^[a-f0-9]{64}$/i.test(c.token)) throw Error("SIN_ENLACE");
+  if (c.tipo_evento === "paso" || c.tipo_evento === "sin_respuesta") {
+    return alertaContacto(c.aviso, dueno, c.token, c.espera, c.tipo_evento === "sin_respuesta");
+  }
+  if (c.tipo_evento === "aportacion") return informacionNueva(c.aviso, dueno, c.token);
+  if (c.tipo_evento === "me_encargo" || c.tipo_evento === "estoy_bien") {
+    return cierre(c.tipo_evento, c.aviso.id, dueno, c.aviso.resuelto_por, false, c.se_encargaba, c.aviso.es_prueba);
+  }
+  return null;
+}
+
+export function prepararMensaje(c: Contexto): Mensaje {
+  const deMascota = ["encontrada", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"].includes(c.aviso.tipo);
+  if (c.alcance === "copropietario" && !deMascota) return paraFamilia(c);
+  const propio = c.alcance === "contacto" ? paraContacto(c) : paraPropietario(c);
+  if (propio) return propio;
+  const datos = { aviso: c.aviso, mascota: c.mascota, propietario: c.propietario, paraPropietario: c.alcance !== "contacto", codigoPlaca: c.codigo_placa };
+  // Si una persona deja varias mascotas a la vez, sus nombres llegan juntos (SQL 67)
+  const mascota = c.mascota ?? (c.aviso.tipo === "confianza_baja" && c.aviso.lugar ? lista(c.aviso.lugar.split(", ")) : null);
+  const correo = c.aviso.tipo === "confianza_baja" ? prepararCorreoConfianza(c.aviso.mensaje, mascota) : prepararCorreo(datos);
+  return { ...correo, notificacion: prepararNotificacion({ ...datos, mascota }) };
+}
+
+// Confirmar la dirección de un contacto que ha aceptado sin cuenta
+export type Confirmacion = { id: string; email: string; token: string; contacto: string; propietario: string | null };
+export function prepararConfirmacion(c: Confirmacion) {
+  const url = WEB + "/invitacion.html?confirmar=" + c.token;
+  const dueno = c.propietario || "Alguien";
+  const titulo = "Confirma tu email";
+  const intro = dueno + " quiere contar contigo como contacto de confianza para sus mascotas. Pulsa el botón para confirmar que te podemos avisar en esta dirección.";
+  return {
+    asunto: ("Confirma que eres contacto de confianza de " + dueno).slice(0, 200),
+    html: emailHtml({
+      preencabezado: intro, pegatina: "Contactos de confianza", colorPegatina: COLOR.lila, titulo, intro,
+      boton: { texto: "Confirmar mi email", url },
+      nota: "Si no esperabas este email, no hagas nada: no te volveremos a escribir. El enlace vale 7 días.",
+      pie: "Recibes este email porque alguien ha escrito tu dirección al aceptar una invitación de AlertaPatas.",
+    }),
+    texto: [titulo, "", intro, "", "Confirmar mi email: " + url, "", "Si no esperabas este email, no hagas nada."].join("\n"),
+  };
+}
