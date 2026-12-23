@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="/estilos.css?v=2.3">
+  <link rel="stylesheet" href="/estilos.css?v=2.4">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -93,7 +93,7 @@
             <input type="checkbox" name="ubicacion">
             <span><strong>Compartir mi ubicación</strong> para que sepan dónde está. Tu móvil te pedirá permiso.</span>
           </label>
-          <p class="nota-publica">Simulacro V2: el aviso se registrará, pero no se enviarán notificaciones externas.</p>
+          <p class="nota-publica">Simulacro V2: el aviso se registrará como prueba. Los envíos externos solo están permitidos en pruebas autorizadas.</p>
           <button type="submit" class="boton">Registrar aviso de prueba</button>
           <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
@@ -112,18 +112,38 @@
         </section>
 
         <div id="otras-fotos" class="fotos bloque"></div>
+        <section id="bloque-denuncia" hidden>
+          <details>
+            <summary class="enlace">Denunciar esta búsqueda</summary>
+            <form id="form-denuncia" class="formulario formulario--compacto" data-sin-aviso>
+              <p class="grupo__nota">Si crees que esta búsqueda es falsa o contiene información inapropiada, avísanos. Revisaremos tu denuncia.</p>
+              <label>Motivo
+                <select name="motivo" required>
+                  <option value="">Selecciona un motivo</option>
+                  <option value="falsa">Búsqueda falsa</option>
+                  <option value="contenido">Contenido inapropiado</option>
+                  <option value="datos">Datos personales expuestos</option>
+                  <option value="otra">Otro motivo</option>
+                </select>
+              </label>
+              <button type="submit" class="boton boton--secundario">Enviar denuncia</button>
+              <p id="aviso-denuncia" class="aviso" role="status" hidden></p>
+              <p id="entrar-denuncia" hidden><a id="enlace-entrar-denuncia" href="/entrar">Entrar en mi cuenta</a> o <a href="mailto:hola@alertapatas.es">contactar con soporte</a>.</p>
+            </form>
+          </details>
+        </section>
 
       </div>
     </div>
   </main>
 
   <script src="/js/supabase.js"></script>
-  <script src="/js/config.js?v=2.3"></script>
-  <script src="/js/conexion.js?v=2.3"></script>
-  <script src="/js/publica.js?v=2.3"></script>
+  <script src="/js/config.js?v=2.4"></script>
+  <script src="/js/conexion.js?v=2.4"></script>
+  <script src="/js/publica.js?v=2.4"></script>
   <script src="/js/especies.js"></script>
-  <script src="/js/placa.js?v=2.3"></script>
-  <script src="/js/idioma.js?v=2.3"></script>
-  <script src="/js/app.js?v=2.3"></script>
+  <script src="/js/placa.js?v=2.4"></script>
+  <script src="/js/idioma.js?v=2.4"></script>
+  <script src="/js/app.js?v=2.4"></script>
 </body>
 </html>

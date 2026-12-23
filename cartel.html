@@ -10,13 +10,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
-  <title>AlertaPatas · Placa para puerta</title>
+  <title>AlertaPatas · Cartel de emergencia para casa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="/estilos.css?v=2.3">
+  <link rel="stylesheet" href="/estilos.css?v=2.4">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -49,7 +49,7 @@
 
       <div id="no-existe" class="centrado" hidden>
         <p class="icono-grande i i-solo i-ayuda" aria-hidden="true"></p>
-        <h1>Esta placa para puerta no tiene el aviso activo</h1>
+        <h1>Este cartel de emergencia para casa no tiene el aviso activo</h1>
         <p class="texto-suave">Puede que el código esté mal o que la familia lo haya desactivado.</p>
       </div>
 
@@ -78,11 +78,15 @@
           <label>Más detalles (opcional)
             <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Los bomberos ya están aquí. Se oye ladrar dentro."></textarea>
           </label>
+          </details>
           <label>Tu teléfono, para que te puedan llamar (opcional)
             <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
           </label>
-          </details>
-          <p class="nota-publica">Simulacro V2: el aviso se registrará, pero no se enviarán notificaciones externas.</p>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="ubicacion">
+            <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
+          </label>
+          <p class="nota-publica">Simulacro V2: el aviso se registrará como prueba. Los envíos externos solo están permitidos en pruebas autorizadas.</p>
           <button type="submit" class="boton">Registrar aviso de prueba</button>
           <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
@@ -99,9 +103,9 @@
   </main>
 
   <script src="/js/supabase.js"></script>
-  <script src="/js/config.js?v=2.3"></script>
-  <script src="/js/conexion.js?v=2.3"></script>
-  <script src="/js/publica.js?v=2.3"></script>
+  <script src="/js/config.js?v=2.4"></script>
+  <script src="/js/conexion.js?v=2.4"></script>
+  <script src="/js/publica.js?v=2.4"></script>
   <script src="/js/especies.js"></script>
   <script>
     const aviso = document.getElementById("aviso");
@@ -159,12 +163,14 @@
         p_codigo: codigo,
         p_mensaje: form.que.value + (detalles ? ". " + detalles : ""),
         p_telefono: form.telefono.value.trim() || null,
+        p_latitud: ubicacion?.latitud ?? null,
+        p_longitud: ubicacion?.longitud ?? null,
       });
     }, null, { reintentoSeguro: true });
 
     empezar();
   </script>
-  <script src="/js/idioma.js?v=2.3"></script>
-  <script src="/js/app.js?v=2.3"></script>
+  <script src="/js/idioma.js?v=2.4"></script>
+  <script src="/js/app.js?v=2.4"></script>
 </body>
 </html>

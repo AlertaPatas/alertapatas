@@ -204,7 +204,7 @@ Deno.serve(async (req) => {
   const { data: aviso, error } = await bd.from("avisos")
     .update({ enviado_en: new Date().toISOString() })
     .eq("id", avisoId).is("enviado_en", null).gt("creado_en", hace10min())
-    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa", "perdida", "en_casa", "busqueda_quitada", "objeto_encontrado"])
+    .in("tipo", ["encontrada", "accidente", "confianza_baja", "casa", "perdida", "en_casa", "busqueda_quitada", "objeto_encontrado", "traspaso_mascota"])
     .select("*").maybeSingle();
   if (error) {
     console.error("No se pudo leer el aviso:", error.message);
@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
     { email: await emailDeUsuario(aviso.propietario_id), usuarioId: aviso.propietario_id, paraPropietario: true },
   ];
   // Los demás propietarios de la mascota (SQL 21) reciben lo mismo que el titular
-  if (aviso.mascota_id) {
+  if (aviso.mascota_id && aviso.tipo !== "confianza_baja") {
     const { data: otros } = await bd.from("mascota_propietarios").select("usuario_id").eq("mascota_id", aviso.mascota_id);
     for (const o of otros ?? []) {
       destinatarios.push({ email: await emailDeUsuario(o.usuario_id), usuarioId: o.usuario_id, paraPropietario: true });

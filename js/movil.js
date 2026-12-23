@@ -127,7 +127,8 @@ async function dibujarFondoMovil() {
 async function guardarFondoMovil() {
   if (!fondoMovil || codigoFondoMovil !== codigoTarjeta) return;
   const archivo = new File([fondoMovil], "fondo-tarjeta-de-emergencia.png", { type: "image/png" });
-  const marcarPreparada = () => { ponerMarca(claveTarjetaLista()); actualizarPlan(); };
+  const clave = claveTarjetaLista();
+  const marcarPreparada = () => { ponerMarca(clave); actualizarPlan(); };
   // En el móvil, «Compartir» deja guardarla directamente en Fotos o en la galería
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
     try { await navigator.share({ files: [archivo] }); marcarPreparada(); return; }

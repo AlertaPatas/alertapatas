@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="/estilos.css?v=2.3">
+  <link rel="stylesheet" href="/estilos.css?v=2.4">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -61,7 +61,7 @@
         <div id="elegir-aviso" class="elegir-aviso">
           <button type="button" class="opcion-aviso opcion-aviso--emergencia" data-ruta="emergencia">
             <span class="opcion-aviso__icono i i-solo i-aviso" aria-hidden="true"></span>
-            <span><strong>Le ha pasado algo al propietario</strong><small>Activar su plan de emergencia para ayudar a sus mascotas.</small></span>
+            <span><strong>A la persona de esta tarjeta le ha pasado algo</strong><small>Activar su plan de emergencia para ayudar a sus mascotas.</small></span>
             <span aria-hidden="true">›</span>
           </button>
           <button type="button" class="opcion-aviso" data-ruta="objeto" id="opcion-objeto" hidden>
@@ -75,7 +75,7 @@
         <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
         <form id="form-accidente" class="formulario" hidden>
-          <h2 tabindex="-1">Emergencia del propietario</h2>
+          <h2 tabindex="-1">Avisar de una emergencia</h2>
           <p id="sin-personas" class="aviso aviso--nota" hidden>No hay contactos de confianza confirmados. No podemos garantizar que alguien reciba la alerta.</p>
           <label>¿Qué ha pasado?
             <select name="que">
@@ -85,10 +85,6 @@
               <option>Se ha encontrado mal o ha perdido el conocimiento</option>
               <option>Otra cosa</option>
             </select>
-          </label>
-          <details class="emergencia-detalles"><summary>Añadir información (opcional)</summary>
-          <label>Más detalles (opcional)
-            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Ha salido en ambulancia hace 10 minutos."></textarea>
           </label>
           <label>¿Dónde está ahora? (opcional)
             <input type="text" name="lugar" maxlength="200" placeholder="Ej.: Hospital La Paz">
@@ -100,8 +96,12 @@
             <input type="checkbox" name="ubicacion">
             <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
           </label>
+          <details class="emergencia-detalles"><summary>Añadir más detalles (opcional)</summary>
+          <label>Más detalles (opcional)
+            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Ha salido en ambulancia hace 10 minutos."></textarea>
+          </label>
           </details>
-          <p class="nota-publica">Simulacro V2: el aviso se registrará, pero no se enviarán notificaciones externas.</p>
+          <p class="nota-publica">Simulacro V2: el aviso se registrará como prueba. Los envíos externos solo están permitidos en pruebas autorizadas.</p>
           <button type="submit" class="boton">Registrar aviso de prueba</button>
           <p class="grupo__nota">Usaremos estos datos solo para pasárselos a sus contactos de confianza.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
@@ -109,7 +109,7 @@
 
         <form id="form-objeto" class="formulario" hidden>
           <h2 tabindex="-1">Devolver un objeto perdido</h2>
-          <p class="grupo__nota">Este aviso es privado para el propietario. No activa su plan de emergencia ni avisa a sus contactos de confianza.</p>
+          <p class="grupo__nota">Este aviso es privado para la persona a la que pertenece el objeto. No activa su plan de emergencia ni avisa a sus contactos de confianza.</p>
           <label>¿Qué has encontrado?
             <select name="objeto" required>
               <option value="" selected disabled>Selecciona un objeto</option>
@@ -134,25 +134,25 @@
             <label>¿Dónde lo has encontrado?
               <input type="text" name="lugar" maxlength="200" placeholder="Ej.: En la recepción de un comercio">
             </label>
-            <label>Mensaje para su propietario
+            <label>Mensaje para la persona que lo perdió
               <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Lo he dejado en objetos perdidos."></textarea>
             </label>
           </details>
-          <p class="nota-publica">V2: el aviso quedará registrado en su cuenta de pruebas, sin email ni notificaciones externas.</p>
+          <p class="nota-publica">V2: el aviso quedará registrado en su cuenta de pruebas. Los envíos externos solo están permitidos en pruebas autorizadas.</p>
           <button type="submit" class="boton">Registrar objeto encontrado</button>
-          <p class="grupo__nota">Compartiremos estos datos únicamente con el propietario. <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a>.</p>
+          <p class="grupo__nota">Solo podrá consultar estos datos la persona a la que pertenece el objeto. <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a>.</p>
         </form>
       </div>
     </div>
   </main>
 
   <script src="/js/supabase.js"></script>
-  <script src="/js/config.js?v=2.3"></script>
-  <script src="/js/conexion.js?v=2.3"></script>
-  <script src="/js/publica.js?v=2.3"></script>
-  <script src="/js/tarjeta.js?v=2.3"></script>
+  <script src="/js/config.js?v=2.4"></script>
+  <script src="/js/conexion.js?v=2.4"></script>
+  <script src="/js/publica.js?v=2.4"></script>
+  <script src="/js/tarjeta.js?v=2.4"></script>
 
-  <script src="/js/idioma.js?v=2.3"></script>
-  <script src="/js/app.js?v=2.3"></script>
+  <script src="/js/idioma.js?v=2.4"></script>
+  <script src="/js/app.js?v=2.4"></script>
 </body>
 </html>

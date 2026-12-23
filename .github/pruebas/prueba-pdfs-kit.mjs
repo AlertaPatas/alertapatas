@@ -1,0 +1,74 @@
+/* QA local: genera los PDF vectoriales con datos inventados. */
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import os from 'node:os';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const require=createRequire(import.meta.url);
+const jspdf=require(path.join(root,'js/jspdf.umd.min.js')),qrcode=require(path.join(root,'js/qrcode.js'));
+const salida=fs.mkdtempSync(path.join(os.tmpdir(),'ap-kit-qa-'));
+const ctx=vm.createContext({window:{jspdf,qrcode},AP_CONFIG:{web:'https://redesign-v2.alertapatas.pages.dev',modoPruebas:true},console});
+vm.runInContext(fs.readFileSync(path.join(root,'js/pdfs.js'),'utf8'),ctx);
+const svg=fs.readFileSync(path.join(root,'img/logo.svg'),'utf8');
+const get=id=>svg.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))?.[1] || svg.match(new RegExp('d="([^"]+)"[^>]* id="'+id+'"'))?.[1];
+ctx.logo={simbolo:get('logo-simbolo'),nombre:get('logo-nombre')};
+vm.runInContext('trazosLogo=logo',ctx);
+vm.runInContext(fs.readFileSync(path.join(root,"js/especies.js"),"utf8"),ctx);
+ctx.nuevoPDF=()=>{const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});doc.save=n=>fs.writeFileSync(path.join(salida,n),Buffer.from(doc.output('arraybuffer')));return doc};
+await ctx.pdfPlaca({nombre:'Nube prueba',codigo_placa:'PRUEBA01'});
+await ctx.pdfTarjetaYLlavero('PRUEBA02','Usuario ficticio de prueba');
+await ctx.pdfCartelPuerta([{especie:'perro'},{especie:'perro'}],'https://redesign-v2.alertapatas.pages.dev/c/PRUEBA03');
+const cartel=path.join(salida,'cartel-emergencia-casa-alertapatas.pdf');
+fs.copyFileSync(cartel,path.join(salida,'cartel-dos-perros.pdf'));
+await ctx.pdfCartelPuerta([{especie:'gato'}],null);
+fs.copyFileSync(cartel,path.join(salida,'cartel-un-gato-sin-qr.pdf'));
+await ctx.pdfCartelPuerta(['perro','perro','gato'].map(especie=>({especie})),null);
+fs.copyFileSync(cartel,path.join(salida,'cartel-ejemplo-web.pdf'));
+await ctx.pdfCartelPuerta(['perro','perro','gato','petauro','tortuga-terrestre','conejo'].map(especie=>({especie})),'https://redesign-v2.alertapatas.pages.dev/c/PRUEBA03');
+fs.copyFileSync(cartel,path.join(salida,'cartel-varias-especies.pdf'));
+// Regresión: composición por especie, plural, pictogramas y límite de la rejilla.
+const carteles = [
+  ['cartel-dos-especies.pdf',['perro','gato']],
+  ['cartel-tres-especies.pdf',['perro','perro','gato','canario','canario']],
+  ['cartel-seis-especies.pdf',['perro','gato','conejo','hamster','serpiente','pez']],
+  ['cartel-mas-de-seis-especies.pdf',['perro','gato','conejo','hamster','serpiente','pez','caballo','periquito']],
+];
+for (const [nombre,especies] of carteles) {
+  await ctx.pdfCartelPuerta(especies.map(especie=>({especie})), 'https://redesign-v2.alertapatas.pages.dev/c/PRUEBA03');
+  fs.copyFileSync(cartel,path.join(salida,nombre));
+}
+const leerCartel=n=>fs.readFileSync(path.join(salida,n),'latin1');
+for (const [archivo,frases] of [
+  ['cartel-dos-perros.pdf',['PONLOS A SALVO!','PERROS','PRUEBA V2']],
+  ['cartel-un-gato-sin-qr.pdf',['PONLO A SALVO!','EN ESTA CASA VIVE','GATO']],
+  ['cartel-tres-especies.pdf',['PERROS','GATO','CANARIOS']],
+  ['cartel-seis-especies.pdf',['PERRO','GATO','CONEJO','HÁMSTER','SERPIENTE','PEZ']],
+  ['cartel-mas-de-seis-especies.pdf',['OTRAS MASCOTAS']],
+]) {
+  const contenido=leerCartel(archivo);
+  for (const frase of frases) if(!contenido.includes(frase)) throw Error(archivo+': falta '+frase);
+  if(contenido.includes('salir por patas')||contenido.includes('QUE NECESITA')) throw Error('Texto antiguo en '+archivo);
+}
+const pictogramas=vm.runInContext('Object.keys(PICTOGRAMAS_CARTEL)',ctx);
+for (const [esp,icono] of Object.entries({perro:'perro',gato:'gato',conejo:'conejo',hamster:'hamster',raton:'roedor',canario:'ave','tortuga-acuatica':'tortuga',gecko:'reptil',serpiente:'serpiente',pez:'pez',caballo:'caballo',ajolote:'otros'})) {
+  if(ctx.pictogramaDeEspecie(esp)!==icono || !pictogramas.includes(icono)) throw Error('Pictograma incorrecto: '+esp);
+}
+const todos=vm.runInContext('Object.values(ESPECIES).flat().map(e=>e[0])',ctx);
+for (const esp of todos) if(!pictogramas.includes(ctx.pictogramaDeEspecie(esp))) throw Error('Especie sin pictograma: '+esp);
+let vacio=false;try{await ctx.pdfCartelPuerta([],null)}catch{vacio=true}
+if(!vacio)throw Error('El cartel no debe permitir cero mascotas');
+
+console.log(salida);
+ctx.nombreDeEspecie=()=> 'Gato';
+ctx.fetch=async url=>{
+  const bytes=fs.readFileSync(path.join(root,url));
+  return {ok:true,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+};
+const base={nombre:'Луна 🐾',especie:'gato',codigo_compartir:'PRUEBA03',perdida_desde:'2026-12-01',mensaje_perdida:'Necesita medicación cada 12 horas',visibilidad:{}};
+await ctx.pdfCartelBusqueda({mascota:base,telefono:null,foto:null});
+if(!fs.existsSync(path.join(salida,'cartel-busqueda--.pdf'))) throw Error('Cartel Unicode ausente');
+let rechazado=false;
+try { await ctx.pdfCartelBusqueda({mascota:{...base,mensaje_perdida:'Necesita medicación. '.repeat(60)},telefono:null,foto:null}); } catch(e) { rechazado=e.message==='CARTEL_TEXTO_LARGO'; }
+if(!rechazado) throw Error('No detectó texto desbordado');

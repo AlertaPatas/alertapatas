@@ -5,10 +5,10 @@ const codigo = /^[A-Za-z0-9]{1,16}$/.test(entradaCodigo) ? entradaCodigo.toUpper
 const form = document.getElementById("form-activar");
 const boton = document.getElementById("boton-activar");
 const reintentar = document.getElementById("reintentar-activacion");
-const NOMBRES = { placa: "tu medalla", tarjeta: "tu tarjeta o llavero", cartel: "tu cartel de emergencia" };
+const NOMBRES = { placa: "tu placa", tarjeta: "tu tarjeta o llavero", cartel: "tu cartel de emergencia" };
 const QUE_HACE = {
-  placa: "Vincula la medalla con una mascota de tu cuenta.",
-  tarjeta: "Vincula este producto a tu tarjeta de propietario para emergencias y objetos perdidos.",
+  placa: "Vincula la placa con una mascota de tu cuenta.",
+  tarjeta: "Vincula este producto a tu tarjeta personal para emergencias y objetos perdidos.",
   cartel: "Vincula el cartel con la configuración de emergencia de tu hogar.",
 };
 let tipo = null, usuario = null, ocupado = false;
@@ -23,15 +23,15 @@ function falloConsulta() {
 }
 function mostrarActivado() {
   form.hidden = true;
-  poner("Producto vinculado", "Ya está asociado a tu cuenta. En V2 no se envían notificaciones externas.");
+  poner("Producto vinculado", "Ya está asociado a tu cuenta de pruebas. No lo uses en emergencias reales.");
   document.getElementById("hecho").hidden = false;
   document.getElementById("titulo").focus();
 }
 async function comprobarVinculo(mascota) {
   // RLS no permite leer un producto ajeno; verificar dueño y destino exactos.
-  const { data, error } = await bd.from("codigos_fisicos").select("tipo, usuario_id, mascota_id, activado_en").eq("codigo", codigo).maybeSingle();
+  const { data, error } = await bd.from("codigos_fisicos").select("tipo, usuario_id, mascota_id, activado_en, revocado_en").eq("codigo", codigo).maybeSingle();
   if (error) throw error;
-  return !!data?.activado_en && data.usuario_id === usuario && data.tipo === tipo &&
+  return !!data?.activado_en && !data.revocado_en && data.usuario_id === usuario && data.tipo === tipo &&
     (tipo !== "placa" || data.mascota_id === mascota);
 }
 async function empezar() {
@@ -49,18 +49,27 @@ async function empezar() {
     const sesion = await bd.auth.getSession();
     if (sesion.error) throw sesion.error;
     usuario = sesion.data?.session?.user?.id || null;
-    if (data.activado) {
+    if (data.activado && !data.liberado) {
       poner("Este producto ya está vinculado", "No es posible volver a vincularlo desde aquí. Si es tuyo, consulta Mi kit.");
       if (usuario) document.getElementById("hecho").hidden = false;
       return;
     }
     poner("Vincula " + NOMBRES[tipo], QUE_HACE[tipo]);
     if (!usuario) {
+      document.getElementById("enlace-registro").hidden = !!data.liberado;
       const volver = encodeURIComponent("activar.html?c=" + codigo);
       document.getElementById("enlace-entrar").href = "entrar.html?volver=" + volver;
       document.getElementById("enlace-registro").href = "entrar.html?volver=" + volver + "#registro";
       document.getElementById("sin-cuenta").hidden = false;
       return;
+    }
+    if (data.liberado) {
+      const {data: reserva,error: errorReserva} = await bd.from("codigos_fisicos").select("usuario_id,liberado_en,revocado_en").eq("codigo",codigo).maybeSingle();
+      if (errorReserva) throw errorReserva;
+      if (!reserva?.liberado_en || reserva.revocado_en || reserva.usuario_id !== usuario) {
+        poner("Placa sin vincular", "Solo la persona que conserva esta placa puede volver a vincularla.");
+        return;
+      }
     }
     if (tipo === "placa") await pintarMascotas();
     form.hidden = false;
@@ -95,7 +104,7 @@ form.addEventListener("submit", async e => {
   e.preventDefault();
   if (ocupado || form.hidden || !usuario) return;
   const mascota = form.querySelector("input[name=mascota]:checked")?.value || null;
-  if (tipo === "placa" && !mascota) return mostrarAviso(aviso, "Elige la mascota que llevará esta medalla.", "error");
+  if (tipo === "placa" && !mascota) return mostrarAviso(aviso, "Elige la mascota que llevará esta placa.", "error");
   ocupado = true; boton.disabled = true;
   const campo = document.getElementById("elegir-mascota");
   campo.disabled = true;

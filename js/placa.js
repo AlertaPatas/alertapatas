@@ -39,6 +39,7 @@ function pintar() {
   // Modo perdida
   if (ficha.modo_perdida) {
     document.getElementById("banda-perdida").hidden = false;
+    document.getElementById("bloque-denuncia").hidden = false;
     if (ficha.perdida_desde) {
       document.getElementById("perdida-desde").textContent = " " + desdeCuando(ficha.perdida_desde);
     }
@@ -52,7 +53,8 @@ function pintar() {
 
   // Sin teléfono de la familia (enlace compartido, o no quiere enseñarlo): el móvil de quien
   // la encuentra es la forma más rápida de que contacten. Se pide (solo si está en búsqueda).
-  if (!ficha.telefono && ficha.modo_perdida) {
+  const telefonoValido = telefonoParaWhatsApp(ficha.telefono);
+  if (!telefonoValido && ficha.modo_perdida) {
     form.telefono.required = true;
     document.getElementById("etiqueta-telefono").textContent = "Tu móvil (obligatorio)";
     document.getElementById("nota-telefono").textContent = "Tu teléfono es necesario para que su familia pueda ponerse en contacto contigo.";
@@ -61,11 +63,11 @@ function pintar() {
   }
 
   // Teléfono del dueño (solo si lo permite)
-  if (ficha.telefono) {
+  if (telefonoValido) {
     document.getElementById("contacto-directo").hidden = false;
     document.getElementById("boton-encontrado").classList.add("boton--secundario");
-    document.getElementById("boton-llamar").href = "tel:" + ficha.telefono.replace(/[^\d+]/g, "");
-    document.getElementById("boton-whatsapp").href = "https://wa.me/" + telefonoParaWhatsApp(ficha.telefono) +
+    document.getElementById("boton-llamar").href = "tel:+" + telefonoValido;
+    document.getElementById("boton-whatsapp").href = "https://wa.me/" + telefonoValido +
       "?text=" + encodeURIComponent("¡Hola! He encontrado a " + ficha.nombre + " gracias a su placa de AlertaPatas.");
   }
 
@@ -193,6 +195,37 @@ prepararAvisoPublico(form, aviso, ubicacion => enviarHallazgo({
     ? "Añade un mensaje, tu teléfono o comparte tu ubicación." : "",
   validarUbicacion: ubicacion => !ubicacion && !form.mensaje.value.trim() && !form.telefono.value.trim()
     ? "No hemos podido obtener tu ubicación. Añade un mensaje o tu teléfono para enviar el aviso." : ""
+});
+
+const formularioDenuncia = document.getElementById("form-denuncia");
+formularioDenuncia.addEventListener("submit", async e => {
+  e.preventDefault();
+  const boton = formularioDenuncia.querySelector("button");
+  const avisoDenuncia = document.getElementById("aviso-denuncia");
+  const enlaces = document.getElementById("entrar-denuncia");
+  if (boton.disabled) return;
+  boton.disabled = true;
+  enlaces.hidden = true;
+  let registrada = false;
+  try {
+    const {data:sesion,error:errorSesion} = await bd.auth.getSession();
+    if (errorSesion) throw errorSesion;
+    if (!sesion?.session || sesion.session.user?.is_anonymous || !sesion.session.user?.email_confirmed_at) {
+      document.getElementById("enlace-entrar-denuncia").href = "/entrar?volver=" + encodeURIComponent("placa.html?codigo=" + codigo + "&desde=denuncia");
+      enlaces.hidden = false;
+      mostrarAviso(avisoDenuncia,"Necesitas una cuenta con email confirmado para registrar la denuncia.","error");
+      return;
+    }
+    const {data,error} = await bd.rpc("denunciar_busqueda_v2",{p_codigo:codigo,p_motivo:formularioDenuncia.motivo.value});
+    if (error) throw error;
+    if (data !== true) throw new Error("Respuesta incompleta");
+    registrada = true;
+    mostrarAviso(avisoDenuncia,"Denuncia registrada. Gracias por ayudarnos a revisar esta búsqueda.");
+    formularioDenuncia.motivo.disabled = true;
+  } catch(error) {
+    mostrarAviso(avisoDenuncia,traducirError(error),"error");
+    if (String(error?.message).includes("DENUNCIA_CONFIRMA_EMAIL")) enlaces.hidden = false;
+  } finally { boton.disabled = registrada; }
 });
 
 empezar();

@@ -13,6 +13,7 @@ const claveAsistente = () => "alertapatas-asistente-visto-" + usuarioId;   // us
 const formPaso1 = asistente.querySelector('[data-paso="1"]');
 const formPaso2 = asistente.querySelector('[data-paso="2"]');
 let mascotaAsistente = null;   // la mascota creada en el paso 1
+let intentoMascotaAsistente = null; // misma identidad hasta confirmar la creación
 let pasoAsistente = "1";
 let contactoAsistente = null;
 let solicitudContactoAsistente = null;
@@ -93,24 +94,44 @@ document.getElementById("asistente-atras").addEventListener("click", () => {
 
 // Paso 1: su nombre y qué es
 protegerPaso(formPaso1, async () => {
-  if (!(await sesionActiva())) return sesionCerrada();   // js/conexion.js y js/mi-cuenta.js
+  if (!(await sesionActiva(usuarioId))) return sesionCerrada();   // js/conexion.js y js/mi-cuenta.js
   const nombre = formPaso1.nombre.value.trim();
   const especie = formPaso1.especie.value;
   if (!nombre) return mostrarAviso(aviso, "Escribe el nombre de tu mascota.", "error");
   if (!mascotaAsistente) {
-    const id = crypto.randomUUID();
-    const { error } = await bd.from("mascotas").insert({
-      id, nombre, especie, visibilidad: { ...VISIBILIDAD_POR_DEFECTO }, campos_extra: [], fotos: [] });
-    if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    mascotaAsistente = { id, nombre };
-  } else {
-    // Ha vuelto atrás y lo ha cambiado
-    const { error } = await bd.from("mascotas").update({ nombre, especie }).eq("id", mascotaAsistente.id);
-    if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    mascotaAsistente.nombre = nombre;
+    // Si se perdió la respuesta del alta, buscar primero el UUID exacto.
+    if (intentoMascotaAsistente) {
+      const {data,error} = await bd.from("mascotas").select("id,propietario_id,nombre,especie").eq("id",intentoMascotaAsistente.id).maybeSingle();
+      if (error) throw error;
+      if (data) {
+        if (data.propietario_id !== usuarioId) throw Error();
+        mascotaAsistente = {...intentoMascotaAsistente};
+      }
+    }
+    if (!mascotaAsistente) {
+      intentoMascotaAsistente ||= { id: crypto.randomUUID(), nombre, especie };
+      const { error } = await bd.from("mascotas").insert({
+        ...intentoMascotaAsistente, visibilidad: { ...VISIBILIDAD_POR_DEFECTO }, campos_extra: [], fotos: [] });
+      if (error) return mostrarAviso(aviso, traducirError(error), "error");
+      mascotaAsistente = {...intentoMascotaAsistente};
+      intentoMascotaAsistente = null;
+    }
+  }
+  // Solo modificar los campos que la persona cambió, sin pisar ediciones ajenas.
+  const base={}, cambios={};
+  if (nombre!==mascotaAsistente.nombre) {base.nombre=mascotaAsistente.nombre;cambios.nombre=nombre;}
+  if (especie!==mascotaAsistente.especie) {base.especie=mascotaAsistente.especie;cambios.especie=especie;}
+  if (Object.keys(cambios).length || intentoMascotaAsistente) {
+    const {data,error}=await bd.rpc("guardar_cambios_mascota_v2",{p_id:mascotaAsistente.id,p_base:base,p_cambios:cambios});
+    if (error || !data) throw error || Error();
+    if (!data.ok) return mostrarAviso(aviso,"La ficha ha cambiado en otro dispositivo. Sal del asistente y revisa la ficha guardada en Tu plan.","error");
+    mascotaAsistente={id:mascotaAsistente.id,nombre:data.ficha.nombre,especie:data.ficha.especie};
+    formPaso1.nombre.value=mascotaAsistente.nombre;
+    formPaso1.especie.value=mascotaAsistente.especie;
+    intentoMascotaAsistente=null;
   }
   await cargarMascotas();   // js/mi-cuenta.js
-  document.getElementById("asistente-pregunta-contacto").textContent = "¿Quién podría ayudar a " + nombre + " si te pasa algo?";
+  document.getElementById("asistente-pregunta-contacto").textContent = "¿Quién podría ayudar a " + mascotaAsistente.nombre + " si te pasa algo?";
   irAPaso("2");
 });
 
@@ -122,7 +143,7 @@ protegerPaso(formPaso2, async () => {
   if (!datos.telefono && !datos.email) {
     return mostrarAviso(aviso, "Pon su móvil o su email, para poder mandarle la invitación.", "error");
   }
-  if (!(await sesionActiva())) return sesionCerrada();
+  if (!(await sesionActiva(usuarioId))) return sesionCerrada();
   if (!contactoAsistente) {
     solicitudContactoAsistente ||= crypto.randomUUID();
     try { contactoAsistente = await crearContactoV2(solicitudContactoAsistente,datos,[mascotaAsistente.id]); }

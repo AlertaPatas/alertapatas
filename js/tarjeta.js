@@ -75,7 +75,7 @@ prepararAvisoPublico(objeto, aviso, () => {
 }, acabar, {
   reintentoSeguro: true,
   validar: () => !objeto.telefono.value.trim() && !objeto.email.value.trim()
-    ? "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo." : "",
-  exito: "Objeto encontrado registrado en la cuenta de pruebas del propietario. No se ha activado ninguna emergencia ni enviado notificaciones externas."
+    ? "Indica tu teléfono o tu correo para que la persona que lo perdió pueda contactar contigo." : "",
+  exito: "Objeto encontrado registrado en la cuenta de pruebas. No se ha activado el plan de emergencia."
 });
 empezar();

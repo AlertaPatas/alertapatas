@@ -1,0 +1,20 @@
+name: Pruebas de regresión
+on:
+  push:
+    branches: [redesign-v2]
+  pull_request:
+    branches: [redesign-v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regresion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y inkscape
+      - run: node --test .github/pruebas/prueba-*.mjs
+        # Las pruebas de PDF requieren Inkscape. Se instala antes de ejecutar.

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const source=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const cuenta=source('js/mi-cuenta.js'), plan=source('js/plan.js'), html=source('mi-cuenta.html'), idioma=source('js/idioma.js');
+const nodes=new Map();
+const get=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,dataset:{},setAttribute(k,v){this[k]=v},scrollIntoView(){this.scrolled=true},focus(){this.focused=true}});return nodes.get(id)};
+const ctx=vm.createContext({document:{getElementById:get,querySelector:()=>get('alertas-tab')},pestanaActual:'plan',avisos:[{leido:false},{leido:false}],formMascota:{hidden:true},elegirPestana:(p)=>ctx.pestanaActual=p});
+const fn=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+vm.runInContext(fn(cuenta,'function actualizarContadorAlertas()','// Muestra solo una ficha'),ctx);
+const render=()=>vm.runInContext('actualizarContadorAlertas()',ctx);
+render();assert.equal(get('franja-alertas').hidden,false);assert.equal(get('contador-alertas').textContent,2);
+for(const p of ['kit','ajustes','alertas']){ctx.pestanaActual=p;render();assert.equal(get('franja-alertas').hidden,true);assert.equal(get('contador-alertas').hidden,false)}
+ctx.pestanaActual='plan';ctx.formMascota.hidden=false;render();assert.equal(get('franja-alertas').hidden,true);
+ctx.formMascota.hidden=true;ctx.avisos=[];render();assert.equal(get('franja-alertas').hidden,true);assert.equal(get('contador-alertas').hidden,true);
+vm.runInContext(fn(plan,'const BLOQUES_KIT','function prepararTarjetaPlan'),ctx);
+ctx.pestanaActual='ajustes';vm.runInContext('irABloquePlan("bloque-confianza")',ctx);assert.equal(ctx.pestanaActual,'plan');assert.equal(get('cuidadores-detalles').open,true);assert.equal(get('bloque-confianza').focused,true);assert.equal(get('bloque-confianza').scrolled,true);
+assert.match(html,/data-plan-ir="bloque-confianza" data-descarta="form-perfil form-comunidad form-persona">Gestionar contactos y prioridad/);
+assert.match(idioma,/"Gestionar contactos y prioridad": "Manage contacts and priority"/);
+console.log('Acabado de cuenta: 7 escenarios (contador, navegación, ficha y acceso directo a la red), traducción y guardia de edición presentes.');

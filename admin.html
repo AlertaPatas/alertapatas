@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.3">
+  <link rel="stylesheet" href="estilos.css?v=2.4">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
 </head>
@@ -39,13 +39,18 @@
         <a href="/entrar?volver=admin.html" class="boton">Entrar</a>
       </section>
 
+      <section id="error-panel" hidden>
+        <h1>No hemos podido cargar el panel</h1>
+        <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+        <button type="button" class="boton" id="reintentar-panel">Reintentar</button>
+      </section>
       <section id="panel" hidden>
         <h1>Panel de administración</h1>
         <p id="aviso" class="aviso" hidden></p>
         <p class="grupo__nota" id="contando-desde"></p>
         <nav class="admin-indice" aria-label="Secciones del panel">
           <a href="#ahora">Ahora mismo</a><a href="#historico">Histórico</a><a href="#seccion-cuentas">Cuentas</a>
-          <a href="#seccion-codigos">Códigos para fabricar</a><a href="#seccion-ajustes">Ajustes</a>
+          <a href="#seccion-denuncias">Denuncias</a><a href="#seccion-codigos">Códigos para fabricar</a><a href="#seccion-ajustes">Ajustes</a>
         </nav>
 
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
@@ -72,7 +77,17 @@
         <h2 class="admin-titulo" id="seccion-cuentas">Cuentas</h2>
         <p class="grupo__nota" id="cuentas-nota">Cargando cuentas…</p>
         <input type="search" id="cuentas-buscar" class="admin-buscar" placeholder="Buscar por email o nombre" aria-label="Buscar cuentas" hidden>
+        <label id="cuentas-filtro-label" hidden>Tipo de cuenta
+          <select id="cuentas-filtro"><option value="todas">Todas</option><option value="normales">Cuentas registradas</option><option value="provisionales">Cuentas provisionales</option></select>
+        </label>
+        <button type="button" class="boton boton--secundario" id="recargar-cuentas" hidden>Reintentar</button>
         <div class="admin-tabla__scroll admin-cuentas" id="cuentas"></div>
+
+        <h2 class="admin-titulo" id="seccion-denuncias">Denuncias de búsquedas</h2>
+        <p class="grupo__nota">Retirar la difusión oculta la búsqueda del mapa y desactiva su enlace compartido, sin desactivar la placa física ni los avisos privados.</p>
+        <p id="estado-denuncias" role="status"></p>
+        <div id="lista-denuncias" class="formulario formulario--compacto"></div>
+        <button type="button" class="boton boton--secundario" id="recargar-denuncias">Actualizar denuncias</button>
 
         <!-- ===== CÓDIGOS PARA FABRICAR (Colección AlertaPatas) ===== -->
         <h2 class="admin-titulo" id="seccion-codigos">Códigos para fabricar</h2>
@@ -83,7 +98,7 @@
             <select name="tipo">
               <option value="placa">Placa para mascota</option>
               <option value="tarjeta">Tarjeta y llavero de emergencia</option>
-              <option value="cartel">Placa para puerta</option>
+              <option value="cartel">Cartel de emergencia para casa</option>
             </select>
           </label>
           <label>Cuántos
@@ -94,7 +109,12 @@
           </label>
           <button type="submit" class="boton">Generar y descargar (CSV)</button>
         </form>
-        <p id="aviso-codigos" class="aviso" hidden></p>
+        <p id="aviso-codigos" class="aviso" role="status" hidden></p>
+        <h3>Lotes de fabricación</h3>
+        <p class="grupo__nota" id="estado-lotes" role="status"></p>
+        <div id="lista-lotes" class="formulario formulario--compacto"></div>
+        <button type="button" class="boton boton--secundario" id="recargar-lotes">Actualizar lotes</button>
+        <button type="button" class="boton boton--secundario" id="mas-lotes" hidden>Ver lotes anteriores</button>
 
         <!-- ===== AJUSTES ===== -->
         <h2 class="admin-titulo" id="seccion-ajustes">Ajustes</h2>
@@ -111,10 +131,10 @@
   <div id="tooltip" class="admin-tooltip" hidden></div>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.3"></script>
-  <script src="js/conexion.js?v=2.3"></script>
-  <script src="js/admin.js"></script>
-  <script src="/js/idioma.js?v=2.3"></script>
-  <script src="/js/app.js?v=2.3"></script>
+  <script src="/js/config.js?v=2.4"></script>
+  <script src="js/conexion.js?v=2.4"></script>
+  <script src="js/admin.js?v=2.4"></script>
+  <script src="/js/idioma.js?v=2.4"></script>
+  <script src="/js/app.js?v=2.4"></script>
 </body>
 </html>

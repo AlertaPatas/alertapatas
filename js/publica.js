@@ -106,7 +106,7 @@ function prepararAvisoPublico(form, aviso, enviar, alRegistrar, opciones = {}) {
       cambiosGuardados(form);
       form.hidden = true;
       if (alRegistrar) alRegistrar();
-      estadoPublico(aviso, (opciones.exito || "Aviso de prueba registrado. No se han enviado notificaciones externas.")
+      estadoPublico(aviso, (opciones.exito || "Aviso de prueba registrado. No podemos confirmar aquí la recepción de las notificaciones.")
         + (deseaUbicacion && !ubicacionPendiente ? " No hemos podido incluir tu ubicación." : ""), "ok");
     } catch {
       mostrarIncertidumbre();

@@ -41,7 +41,7 @@ if (enlaceFallido) {
 // Si ya ha entrado antes, le llevamos directo a su cuenta
 bd.auth.getSession().then(({ data, error }) => {
   if (error || !data) return;
-  if (data.session) location.href = paginaDeVuelta();
+  if (data.session && !data.session.user?.is_anonymous) location.href = paginaDeVuelta();
 }).catch(() => mostrarAviso(aviso, "No hemos podido comprobar tu sesión. Puedes intentar entrar de nuevo.", "error"));
 
 // Desactiva el botón mientras se espera la respuesta (evita dobles clics)

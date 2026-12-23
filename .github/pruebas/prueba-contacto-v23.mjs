@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const fuente=readFileSync(new URL('../../js/confianza.js',import.meta.url),'utf8');
+// Aislar el helper real: no simula RLS ni valida PostgreSQL.
+const helper=fuente.slice(fuente.indexOf('function mascotasDe('),fuente.indexOf('// Dirección del enlace'));
+let respuesta, llamadas=[];
+const ctx=vm.createContext({bd:{rpc:async(n,a)=>{llamadas.push({n,a});if(respuesta instanceof Error)throw respuesta;return respuesta}},JSON});
+vm.runInContext(helper,ctx);
+const alta=(ids)=>ctx.crearContactoV2('id-test',{nombre:'QA',relacion:null,email:null,telefono:null},ids);
+respuesta={data:{id:'id-test',codigo:'codigo',confianza_mascotas:[{mascota_id:'b'},{mascota_id:'a'}]},error:null};
+assert.equal((await alta(['b','a','a'])).id,'id-test');
+assert.equal(llamadas[0].n,'crear_contacto_v2');
+assert.equal(JSON.stringify(llamadas[0].a.p_mascotas),'["a","b"]');
+await alta(['a','b']);assert.equal(llamadas[1].a.p_solicitud,llamadas[0].a.p_solicitud);
+respuesta={data:{id:'id-test',codigo:'codigo',confianza_mascotas:[]},error:null};await alta([]);
+respuesta={data:{id:'id-test',codigo:'codigo',confianza_mascotas:[{mascota_id:'b'}]},error:null};await assert.rejects(alta(['a']),/CONTACTO_NO_CONFIRMADO/);
+respuesta={data:{id:'otro',codigo:'codigo',confianza_mascotas:[]},error:null};await assert.rejects(alta([]),/CONTACTO_NO_CONFIRMADO/);
+respuesta={data:null,error:{code:'PGRST202'}};await assert.rejects(alta([]),/ACTUALIZA_PAGINA/);
+respuesta={data:null,error:{code:'P0001',message:'CONTACTO_MASCOTA_NO_AUTORIZADA'}};await assert.rejects(alta(['a']),e=>e.message==='CONTACTO_MASCOTA_NO_AUTORIZADA');
+respuesta=Error('red');await assert.rejects(alta([]),/CONTACTO_NO_CONFIRMADO/);
+assert.equal(llamadas.length,8);
+console.log('Contactos: 8 escenarios ficticios correctos (selección, idempotencia, borrador, error y autorización)');

@@ -48,16 +48,33 @@ function traducirError(error) {
   if (m.includes("already registered")) return "Ya existe una cuenta con ese email. Prueba a entrar.";
   if (m.includes("Password should be")) return "La contraseña debe tener al menos 8 caracteres.";
   if (m.includes("rate limit")) return "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.";
+  if (m.includes("BAJA_FOTOS_PENDIENTE")) return "No hemos podido completar la baja sin poner en riesgo tus fotos. Tu cuenta y sus fotos se conservan. Contacta con soporte para completar la eliminación.";
+  if (m.includes("FOTO_NO_DISPONIBLE")) return "Una de las imágenes ya no está disponible. Quita esa imagen de la ficha o vuelve a subirla.";
   if (m.includes("DEMASIADAS_FOTOS")) return "Ya tiene el máximo de fotos. Quita alguna para añadir otra.";
+  if (m.includes("DIFUSION_RETIRADA")) return "La difusión pública de esta búsqueda está retirada. Puedes continuar la búsqueda privada y contactar con soporte.";
+  if (m.includes("MAPA_NO_DISPONIBLE")) return "Esta búsqueda no está publicada en el mapa.";
+  if (m.includes("DENUNCIA_CONFIRMA_EMAIL")) return "Confirma tu email para registrar una denuncia.";
+  if (m.includes("DENUNCIA_MOTIVO")) return "Selecciona un motivo.";
+  if (m.includes("DENUNCIA_NO_DISPONIBLE")) return "Esta búsqueda ya no está disponible.";
+  if (m.includes("DENUNCIA_PROPIA")) return "Puedes gestionar tu propia búsqueda desde Mi cuenta.";
+  if (m.includes("DENUNCIA_LIMITE")) return "Has registrado varias denuncias hoy. Contacta con soporte si necesitas ayuda.";
+  if (m.includes("DIFUSION_CONFIRMA_EMAIL")) return "Confirma tu email para volver a avisar a la Comunidad. Puedes continuar la búsqueda sin avisar a la Comunidad.";
+  if (m.includes("DIFUSION_LIMITE_DIARIO")) return "Ya se han solicitado tres difusiones en las últimas 24 horas. Puedes continuar la búsqueda sin avisar a la Comunidad o volver a intentarlo más tarde.";
+  if (m.includes("LOTE_DATOS_DISTINTOS")) return "Este pedido ya se registró con otros datos. Revisa los lotes antes de generar otro.";
   if (m.includes("MAXIMO_ZONAS")) return "Ya tienes el máximo de zonas.";
   if (m.includes("INVITACION_EMAIL_DISTINTO")) return "Esta invitación corresponde a otro correo. Entra con ese correo o pide una nueva invitación.";
   if (m.includes("EMAIL_NO_CONFIRMADO")) return "Confirma primero tu correo para unir la invitación a tu cuenta.";
-  if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe o ya se ha usado.";
+  if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe, ha caducado o ya se ha usado.";
   if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_OBJETOS")) return "Ya se han registrado varios objetos en la última hora. Inténtalo más tarde.";
   if (m.includes("CONTACTO_SOLICITUD_CONFLICTO")) return "Este contacto puede haberse guardado con otros datos. Revisa tu lista antes de añadirlo de nuevo.";
   if (m.includes("CONTACTO_MASCOTA_NO_AUTORIZADA")) return "Ha cambiado el acceso a una mascota. Recarga y revisa tu selección.";
+  if (m.includes("CONTACTO_EMAIL_VINCULADO")) return "El correo pertenece a la cuenta de este contacto. No puedes cambiarlo desde aquí.";
+  if (m.includes("CONTACTO_EMAIL_REQUIERE_INVITACION")) return "Vuelve a invitar al contacto antes de cambiar su email.";
+  if (m.includes("FECHA_NACIMIENTO_NO_VALIDA")) return "La fecha de nacimiento no puede ser futura.";
+  if (m.includes("NOMBRE_MASCOTA_NO_VALIDO")) return "Escribe el nombre de tu mascota.";
+  if (m.includes("NO_ES_TU_MASCOTA")) return "Ya no tienes permiso para realizar este cambio.";
   if (m.includes("CONTACTO_DATOS_NO_VALIDOS")) return "Revisa los datos del contacto.";
   if (m.includes("CONTACTO_NO_CONFIRMADO")) return "No hemos podido confirmar el contacto. Reintenta sin cambiar los datos o revisa tu lista.";
   if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
@@ -65,9 +82,11 @@ function traducirError(error) {
   if (m.includes("SOLICITUD_YA_REGISTRADA")) return "Esta solicitud ya fue registrada con otros datos. No se ha creado otro aviso.";
   if (m.includes("AVISO_SIN_DATOS")) return "Añade un mensaje, tu teléfono o comparte tu ubicación.";
   if (m.includes("UBICACION_NO_VALIDA")) return "No hemos podido comprobar la ubicación. Revisa los datos.";
+  if (m.includes("TELEFONO_SOLO_TITULAR")) return "Solo la persona titular puede elegir si muestra su teléfono en la placa.";
   if (m.includes("TELEFONO_NO_VALIDO")) return "Revisa el teléfono antes de continuar.";
   if (m.includes("OBJETO_YA_REGISTRADO")) return "El aviso original ya está registrado. Los cambios posteriores no se han guardado y no se ha creado otro aviso.";
   if (m.includes("OBJETO_NO_VALIDO")) return "Selecciona el tipo de objeto encontrado.";
+  if (m.includes("LIMITE_APORTACIONES")) return "Ya se han registrado muchos datos para esta emergencia. No hemos podido añadir los tuyos. Si es urgente, llama al 112.";
   if (m.includes("DEMASIADOS_AVISOS")) return "Ya se han enviado muchas alertas en la última hora. Si es urgente, llama al 112.";
   if (m.includes("YA_ES_TU_MASCOTA")) return "Esta mascota ya está en tu cuenta.";
   if (m.includes("ERES_EL_UNICO_PROPIETARIO")) return "Solo está en tu cuenta. Si quieres eliminarla, usa «Eliminar ficha».";
@@ -88,21 +107,27 @@ function traducirError(error) {
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";
   if (m.includes("Anonymous sign-ins are disabled")) return "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y activa la búsqueda desde allí.";
   if (m.includes("ELIGE_MASCOTA")) return "Elige qué mascota va a llevar esta placa.";
-  if (m.includes("JWT expired") || m.includes("permission denied for table"))
+  if (m.includes("JWT expired"))
     return "Tu sesión se ha cerrado. Vuelve a entrar y prueba otra vez (lo que ya tenías guardado sigue ahí).";
-  if (m.includes("Failed to fetch")) return "No hay conexión. Revisa tu internet y vuelve a probar.";
-  return "Vaya, algo no ha ido bien: " + m;
+  if (/failed to fetch|load failed|networkerror|network request failed|network error|fetch failed/i.test(m)) return "No hay conexión. Revisa tu internet y vuelve a probar.";
+  if (/permission denied|row-level security/i.test(m)) return "No tienes permiso para realizar este cambio. Recarga la página y comprueba tu acceso.";
+  return "No hemos podido completar la acción. Inténtalo de nuevo.";
 }
 
 // ¿Sigue abierta la sesión? El móvil a veces la pierde tras pasar un rato en segundo
 // plano (la "llave" de entrada caduca cada hora). Si ha caducado, intentamos renovarla.
 // Devuelve la sesión, o null si de verdad hay que volver a entrar.
-async function sesionActiva() {
-  const { data } = await bd.auth.getSession();
-  const sesion = data.session;
-  if (sesion && sesion.expires_at * 1000 > Date.now() + 60000) return sesion;
-  const { data: renovada } = await bd.auth.refreshSession();
-  return (renovada && renovada.session) || null;
+async function sesionActiva(usuarioEsperado = null) {
+  const valida = s => s && (!usuarioEsperado || s.user?.id === usuarioEsperado);
+  try {
+    const { data, error } = await bd.auth.getSession();
+    if (error) return null;
+    const sesion = data?.session;
+    if (sesion && !valida(sesion)) return null;
+    if (valida(sesion) && sesion.expires_at * 1000 > Date.now() + 60000) return sesion;
+    const { data: renovada, error: fallo } = await bd.auth.refreshSession();
+    return !fallo && valida(renovada?.session) ? renovada.session : null;
+  } catch { return null; }
 }
 
 // Página a la que volver después de entrar (por ejemplo, una invitación).
@@ -116,12 +141,17 @@ function paginaDeVuelta() {
 // "600 11 22 33" → "34600112233" · "+44 7700 900123" → "447700900123"
 // Si no parece un teléfono válido, devuelve "" (y WhatsApp dejará elegir el contacto).
 function telefonoParaWhatsApp(telefono) {
-  if (!telefono) return "";
-  let numero = telefono.trim().replace(/^00/, "+");
+  if (typeof telefono !== "string") return "";
+  const limpio = telefono.trim();
+  if (!/^\+?[0-9 ()-]+$/.test(limpio) || limpio.length > 30) return "";
+  let numero = limpio.replace(/^00/, "+");
   const internacional = numero.startsWith("+");
-  numero = numero.replace(/\D/g, ""); // quita espacios, guiones, paréntesis…
-  if (!internacional && numero.length === 9) numero = "34" + numero; // número español sin prefijo
-  return numero.length >= 10 && numero.length <= 15 ? numero : "";
+  numero = numero.replace(/\D/g, "");
+  if (!internacional) {
+    if (!/^[6789]\d{8}$/.test(numero)) return "";
+    numero = "34" + numero;
+  }
+  return /^[1-9]\d{8,14}$/.test(numero) ? numero : "";
 }
 
 // Pide la ubicación al navegador (el móvil pregunta antes a la persona).
@@ -160,9 +190,9 @@ function desdeCuando(fecha) {
 }
 
 // Estado compartido: solo se muestra tras confirmar la retirada en el servidor.
-function mostrarProductoRetirado(caja, tipo) {
+function mostrarProductoRetirado(caja, tipo, codigoLiberado = null) {
   const textos = {
-    placa: "Esta medalla ha sido retirada. Ya no permite consultar la ficha de la mascota ni avisar a su propietario.",
+    placa: "Esta placa ha sido retirada. Ya no permite consultar la ficha de la mascota ni avisar a su familia.",
     tarjeta: "Esta tarjeta o llavero ha sido retirado. Ya no permite contactar con su titular ni enviar avisos.",
     cartel: "Este cartel ha sido retirado. Ya no permite consultar información del hogar ni enviar avisos.",
   };
@@ -175,9 +205,9 @@ function mostrarProductoRetirado(caja, tipo) {
   };
   const icono = nodo("span", "retirado__icono i i-solo i-candado");
   icono.setAttribute("aria-hidden", "true");
-  const titulo = nodo("h1", "retirado__titulo", "Este QR está desactivado");
+  const titulo = nodo("h1", "retirado__titulo", codigoLiberado ? "Esta placa no está vinculada" : "Este QR está desactivado");
   titulo.tabIndex = -1;
-  const texto = nodo("p", "retirado__texto", textos[tipo] || "Este producto ha sido retirado y ya no permite enviar avisos.");
+  const texto = nodo("p", "retirado__texto", codigoLiberado ? "No permite consultar ninguna ficha ni enviar avisos. Solo la persona que conserva la placa puede volver a vincularla." : textos[tipo] || "Este producto ha sido retirado y ya no permite enviar avisos.");
   const ayuda = nodo("section", "retirado__ayuda");
   const pregunta = nodo("h2", "retirado__pregunta", "¿Hay una emergencia real?");
   const indicacion = nodo("p", "retirado__indicacion", "Si hay peligro inmediato para personas o animales, llama al 112.");
@@ -185,6 +215,11 @@ function mostrarProductoRetirado(caja, tipo) {
   llamar.href = "tel:112";
   ayuda.append(pregunta, indicacion, llamar);
   caja.replaceChildren(icono, titulo, texto, ayuda);
+  if (codigoLiberado) {
+    const vincular = nodo("a", "boton boton--secundario", "Vincular mi placa");
+    vincular.href = "/activar.html?c=" + encodeURIComponent(codigoLiberado);
+    caja.append(vincular);
+  }
   caja.classList.add("producto-retirado");
   caja.hidden = false;
   // El acceso al 112 ya está en la tarjeta; no duplicarlo. Hasta confirmar
@@ -204,8 +239,12 @@ async function mostrarSinActivar(codigo, cajaNoExiste, tipoEsperado) {
     mostrarProductoRetirado(cajaNoExiste, data.tipo);
     return true;
   }
+  if (data.liberado && data.tipo === "placa") {
+    mostrarProductoRetirado(cajaNoExiste, data.tipo, codigo);
+    return true;
+  }
   if (data.activado) return false;
-  const nombres = { placa: "Esta placa", tarjeta: "Esta tarjeta de emergencia", cartel: "Esta placa para puerta" };
+  const nombres = { placa: "Esta placa", tarjeta: "Esta tarjeta de emergencia", cartel: "Este cartel de emergencia para casa" };
   const emergencia = cajaNoExiste.querySelector(".emergencia");   // el «Llamar al 112» se queda
   cajaNoExiste.innerHTML = "";
   const icono = document.createElement("p");

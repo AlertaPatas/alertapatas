@@ -2,7 +2,7 @@
 // Está aparte de index.ts para poder probarlo sin conexión.
 
 export type Aviso = {
-  tipo: "encontrada" | "accidente" | "escaneo" | "casa" | "perdida" | "en_casa" | "busqueda_quitada" | "objeto_encontrado";
+  tipo: "encontrada" | "accidente" | "escaneo" | "casa" | "perdida" | "en_casa" | "busqueda_quitada" | "objeto_encontrado" | "traspaso_mascota";
   mensaje: string | null;
   lugar: string | null;
   telefono: string | null;
@@ -46,6 +46,21 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
   const nombre = mascota || "tu mascota";
   const dueno = propietario || "la persona que te eligió";
   let asunto: string, titulo: string, intro: string;
+
+  if (aviso.tipo === "traspaso_mascota") {
+    const titulo = "Ha cambiado la titularidad de " + nombre;
+    const intro = "La ficha se conserva. Revisa sus contactos de confianza y decide qué teléfono quieres mostrar en su placa.";
+    const url = WEB + "/mi-cuenta.html#bloque-avisos";
+    return {
+      asunto: titulo.slice(0,200),
+      html: emailHtml({
+        preencabezado: intro, pegatina: "Tu plan de protección", colorPegatina: COLOR.naranja,
+        titulo, intro, cuerpo: "", boton: { texto: "Revisar tu plan", url },
+        pie: "Recibes este email porque compartes una ficha en AlertaPatas.",
+      }),
+      texto: titulo + "\n\n" + intro + "\n\n" + url,
+    };
+  }
 
   if (aviso.tipo === "accidente") {
     asunto = paraPropietario

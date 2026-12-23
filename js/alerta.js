@@ -51,6 +51,22 @@ function pintarDatos() {
     fila("Ubicación", a);
   }
   fila("Cuándo", hace(alerta.creado_en));
+  for (const x of alerta.aportaciones || []) {
+    fila("Información adicional", hace(x.creado_en));
+    fila("Mensaje", x.mensaje);
+    fila("Lugar", x.lugar);
+    if (x.telefono) {
+      const a = document.createElement("a");
+      a.href = "tel:" + x.telefono.replace(/[^\d+]/g,""); a.textContent = x.telefono;
+      fila("Teléfono de quien avisa", a);
+    }
+    if (Number.isFinite(x.latitud) && Number.isFinite(x.longitud)) {
+      const a = document.createElement("a");
+      a.href = "https://www.google.com/maps/search/?api=1&query=" + x.latitud + "," + x.longitud;
+      a.target = "_blank"; a.rel = "noopener"; a.textContent = "Ver en el mapa";
+      fila("Ubicación",a);
+    }
+  }
 }
 
 function pintarCuidados() {
@@ -89,7 +105,7 @@ function pintarPrueba() {
   document.getElementById("alerta-intro").textContent = terminada ? "El simulacro ha terminado. No hace falta que hagas nada."
     : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Tu respuesta se ha registrado. Abajo aparecen las mascotas que has aceptado.")
     : resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
-    : "Esto es un simulacro interno. Responde como lo harías de verdad; no se envían notificaciones externas.";
+    : "Esto es un simulacro. Responde como lo harías en una emergencia real.";
   const puedeResponder = !resuelta && !terminada && !alerta.respuesta && (!alerta.cobertura_individual || (alerta.mascotas || []).length > 0);
   document.getElementById("responder").hidden = !puedeResponder;
   document.getElementById("responder-pregunta").textContent = "Si fuera de verdad, ¿podrías cuidar las mascotas que tienes asignadas?";
@@ -190,12 +206,13 @@ async function cargar() {
 function pintarSeleccionMascotas() {
   const campo = document.getElementById("mascotas-aceptar");
   const lista = document.getElementById("mascotas-aceptar-lista");
-  campo.hidden = !alerta.cobertura_individual || document.getElementById("responder").hidden;
+  const unica = alerta.cobertura_individual && !document.getElementById("responder").hidden && alerta.mascotas.length === 1 ? alerta.mascotas[0] : null;
+  campo.hidden = !!unica || !alerta.cobertura_individual || document.getElementById("responder").hidden;
   lista.replaceChildren();
   const todas = document.getElementById("seleccionar-todas");
   const aceptar = document.getElementById("boton-me-encargo");
   const rechazar = document.getElementById("boton-no-puedo");
-  aceptar.textContent = campo.hidden ? "Me encargo yo" : "Cuidar las seleccionadas";
+  aceptar.textContent = unica ? "Yo cuido de " + unica.nombre : campo.hidden ? "Me encargo yo" : "Cuidar las seleccionadas";
   rechazar.textContent = campo.hidden ? "No puedo" : "No puedo cuidar de ninguna";
   todas.hidden = campo.hidden || alerta.mascotas.length < 2;
   if (campo.hidden) return;
@@ -240,7 +257,7 @@ async function responder(respuesta) {
   botonActual.textContent = "Registrando…";
   campo.disabled = true;
   const seleccion = alerta.cobertura_individual && respuesta === "me_encargo"
-    ? [...document.querySelectorAll("#mascotas-aceptar-lista input:checked")].map(e => e.value) : [];
+    ? (alerta.mascotas.length === 1 ? [alerta.mascotas[0].id] : [...document.querySelectorAll("#mascotas-aceptar-lista input:checked")].map(e => e.value)) : [];
   try {
     if (alerta.cobertura_individual && respuesta === "me_encargo" && !seleccion.length) {
       estadoPublico(aviso,"Selecciona al menos una mascota o indica que no puedes cuidar de ninguna.","error"); return;

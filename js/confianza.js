@@ -79,23 +79,49 @@ function crear(etiqueta, clase, texto) {
 }
 
 // ---------- 1. TUS PERSONAS DE CONFIANZA ----------
+let turnoContactos = 0;
 async function cargarPersonas() {
-  const { data, error } = await bd.from("personas_confianza")
-    .select("id, nombre, relacion, email, telefono, codigo, estado, orden, confianza_mascotas(mascota_id)")
-    .eq("propietario_id", usuarioId)
-    .order("orden").order("creado_en").order("id");
-  if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  planDatos.contactos = true;
-  personas = data;
-  pintarPersonas();
+  const turno = ++turnoContactos;
+  try {
+    const { data, error } = await bd.from("personas_confianza")
+      .select("id, nombre, relacion, email, telefono, codigo, estado, orden, usuario_id, confianza_mascotas(mascota_id)")
+      .eq("propietario_id", usuarioId)
+      .order("orden").order("creado_en").order("id");
+    if (turno !== turnoContactos) return false;
+    if (error || !Array.isArray(data)) throw error || Error("CONTACTOS_INCOMPLETOS");
+    planDatos.contactos = true;
+    personas = data;
+    pintarPersonas();
+    return true;
+  } catch (error) {
+    if (turno !== turnoContactos) return false;
+    planDatos.contactos = false;
+    pintarPersonas();
+    return false;
+  }
 }
+document.getElementById("contactos-reintentar").addEventListener("click", async e => {
+  const boton = e.currentTarget;
+  boton.disabled = true;
+  try { await cargarPersonas(); }
+  finally { boton.disabled = false; }
+});
 
 function pintarPersonas() {
   const lista = document.getElementById("lista-personas");
   lista.innerHTML = "";
   document.getElementById("sin-personas").hidden = !planDatos.contactos || personas.length > 0;
   const abrirOrden=document.getElementById("abrir-orden-contactos");
-  abrirOrden.hidden=personas.length<2;
+  const disponibles = planDatos.contactos;
+  abrirOrden.hidden=!disponibles || personas.length<2;
+  document.getElementById("contactos-error-carga").hidden = disponibles;
+  document.getElementById("boton-anadir-persona").hidden = !disponibles;
+  lista.hidden = !disponibles;
+  document.getElementById("editor-orden-contactos").inert = !disponibles;
+  if (!disponibles) {
+    if (typeof actualizarPlan === "function") actualizarPlan();
+    return;
+  }
 
   personas.forEach((p) => {
     const tarjeta = crear("article", "persona");
@@ -204,7 +230,7 @@ async function cambiarMascotaDePersona(p, m, casilla) {
 
 let solicitudContactoLista = null, altaContactoLista = false;
 document.getElementById("boton-anadir-persona").addEventListener("click", () => {
-  if (altaContactoLista) return;
+  if (altaContactoLista || !planDatos.contactos) return;
   solicitudContactoLista = null;
   formPersona.reset();
   // Selección explícita: no compartir datos de mascotas por defecto.
@@ -227,6 +253,7 @@ formPersona.addEventListener("submit", async (e) => {
   if (mascotas.length && !elegidas.length) return mostrarAviso(aviso, "Selecciona al menos una mascota para tu contacto de confianza.", "error");
   // No usar una lista incompleta si la primera consulta de mascotas falló.
   if (!planDatos.mascotas) return mostrarAviso(aviso, "Comprueba tus mascotas antes de añadir un contacto.", "error");
+  if (!planDatos.contactos) return mostrarAviso(aviso, "Vuelve a cargar tus contactos antes de guardar.", "error");
   solicitudContactoLista ||= crypto.randomUUID();
   altaContactoLista = true;
   const controles = [...formPersona.querySelectorAll("button,input"), document.getElementById("boton-anadir-persona")];
@@ -300,7 +327,12 @@ async function cargarCuidadas() {
     .order("nombre");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   // Las que compartes como propietario no van aquí: están en «Tus mascotas» (SQL 21)
-  const compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : [];
+  let compartidas;
+  try { compartidas = typeof idsCompartidas === "function" ? await idsCompartidas() : []; }
+  catch {
+    planDatos.cuidadas = false;
+    return false;
+  }
   planDatos.cuidadas = !papeles.error;
   cuidadas = data.filter((m) => !compartidas.includes(m.id));
   const bloque = document.getElementById("bloque-cuidadas");
@@ -395,17 +427,21 @@ async function dejarDeCuidar(papel,m,nombre,compartida,boton) {
 function pintarConfianzaFicha(mascotaId) {
   const lista = document.getElementById("ficha-confianza-lista");
   lista.innerHTML = "";
-  document.getElementById("ficha-confianza-vacia").hidden = personas.length > 0;
+  document.getElementById("ficha-confianza-error").hidden = planDatos.contactos;
+  document.getElementById("boton-contacto-ficha").hidden = !planDatos.contactos;
+  document.getElementById("ficha-confianza-vacia").hidden = !planDatos.contactos || personas.length > 0;
+  if (!planDatos.contactos) { ponerTituloConfianzaFicha(); return; }
   personas.forEach((p) => lista.append(casillaConfianzaFicha(p, mascotaId ? mascotasDe(p).includes(mascotaId) : false)));
   ponerTituloConfianzaFicha();
 }
 
-function casillaConfianzaFicha(p, marcada) {
+function casillaConfianzaFicha(p, marcada, inicial = marcada) {
   const etiqueta = crear("label", "opcion");
   const casilla = crear("input");
   casilla.type = "checkbox";
   casilla.value = p.id;
   casilla.checked = marcada;
+  casilla.dataset.inicial = inicial ? "1" : "0";
   etiqueta.append(casilla, " " + p.nombre + (p.estado === "pendiente" ? " (pendiente de aceptar)" : ""));
   return etiqueta;
 }
@@ -425,7 +461,7 @@ const formContactoFicha = document.getElementById("form-contacto-ficha");
 let solicitudContactoFicha = null, altaContactoFicha = false;
 ventanaContactoFicha.addEventListener("cancel", e => { if(altaContactoFicha) e.preventDefault(); });
 document.getElementById("boton-contacto-ficha").addEventListener("click", () => {
-  if (altaContactoFicha) return;
+  if (altaContactoFicha || !planDatos.contactos) return;
   solicitudContactoFicha = null;
   formContactoFicha.reset();
   document.getElementById("contacto-ficha-datos").hidden = false;
@@ -460,7 +496,7 @@ formContactoFicha.addEventListener("submit", async (e) => {
     pintarPersonas();
     solicitudContactoFicha=null;
     if(turno!==aperturaFicha || !ventanaContactoFicha.open) return;
-    document.getElementById("ficha-confianza-lista").append(casillaConfianzaFicha(nueva,true));
+    document.getElementById("ficha-confianza-lista").append(casillaConfianzaFicha(nueva,true,!!mascotaId));
     document.getElementById("ficha-confianza-vacia").hidden=true;
     document.getElementById("contacto-ficha-listo-titulo").textContent="Contacto guardado";
     document.getElementById("contacto-ficha-listo-nota").textContent=mascotaId
@@ -483,8 +519,10 @@ formContactoFicha.addEventListener("submit", async (e) => {
 async function guardarConfianzaFicha(mascotaId) {
   const sinMascotas = [], fallos = [];
   for (const casilla of document.querySelectorAll("#ficha-confianza-lista input")) {
+    // No escribir asociaciones que no se han tocado: otra sesión puede haberlas cambiado.
+    if (casilla.checked === (casilla.dataset.inicial === "1")) continue;
     const p = personas.find((x) => x.id === casilla.value);
-    if (!p) continue;
+    if (!planDatos.contactos || !p) { fallos.push(p?.nombre || "Contacto"); continue; }
     try {
       // Leer estado real: también permite retomar un guardado parcial sin duplicar filas.
       const {data: filas, error: consultaError} = await bd.from("confianza_mascotas").select("mascota_id").eq("persona_id",p.id);
@@ -503,6 +541,7 @@ async function guardarConfianzaFicha(mascotaId) {
       const {data: confirmadas, error: verificacionError} = await bd.from("confianza_mascotas").select("mascota_id").eq("persona_id",p.id);
       if (verificacionError || !confirmadas || confirmadas.some(c => c.mascota_id === mascotaId) !== casilla.checked) throw verificacionError || Error();
       p.confianza_mascotas = confirmadas;
+      casilla.dataset.inicial = casilla.checked ? "1" : "0";
     } catch { fallos.push(p.nombre); }
   }
   return {sinMascotas,fallos};
@@ -584,7 +623,7 @@ async function verFicha(m) {
   });
 
   aviso.hidden = true;
-  mostrarSolo(document.getElementById("ver-ficha"));
+  mostrarSolo(document.getElementById("ver-ficha"),m.id);
   enfocarFicha(document.getElementById("ver-ficha-titulo"));
 }
 document.getElementById("boton-cerrar-ver").addEventListener("click", () => mostrarTodo());
@@ -639,7 +678,7 @@ function cerrarOrden(){
   abrirOrden.disabled=false;abrirOrden.focus();
 }
 abrirOrden.addEventListener("click",()=>{
-  if(guardandoOrden||personas.length<2)return;
+  if(guardandoOrden||!planDatos.contactos||personas.length<2)return;
   ordenInicial=personas.map(p=>p.id);ordenBorrador=[...ordenInicial];
   editorOrden.hidden=false;estadoOrden.hidden=true;abrirOrden.disabled=true;
   pintarOrden();document.getElementById("titulo-orden-contactos").focus();
@@ -652,7 +691,7 @@ async function guardarPrioridadConfirmada(ids,esperado){
   return data;
 }
 guardarOrden.addEventListener("click",async()=>{
-  if(guardandoOrden||!ordenBorrador||guardarOrden.disabled)return;
+  if(guardandoOrden||!ordenBorrador||guardarOrden.disabled||!planDatos.contactos)return;
   guardandoOrden=true;editorOrden.setAttribute("aria-busy","true");pintarOrden();
   try{
     const deseado=[...ordenBorrador];
@@ -710,6 +749,7 @@ function editarPersona(p, tarjeta) {
     const input = document.createElement("input");
     input.type = tipo; input.name = nombre; input.maxLength = max; input.value = p[nombre] || "";
     if (nombre === "nombre") input.required = true;
+    if (nombre === "email" && p.usuario_id) input.readOnly = true;
     label.append(input);
     return label;
   };
@@ -731,11 +771,16 @@ function editarPersona(p, tarjeta) {
       nombre: form.nombre.value.trim(), relacion: form.relacion.value.trim() || null,
       email: form.email.value.trim() || null, telefono: form.telefono.value.trim() || null,
     };
-    const { error } = await bd.from("personas_confianza").update(datos).eq("id", p.id);
+    const cambioEmail = (datos.email || "").toLowerCase() !== (p.email || "").trim().toLowerCase();
+    if (cambioEmail && p.estado === "aceptada" && !confirm("Si cambias el email, esta persona dejará de ser un contacto confirmado y tendrás que enviarle una nueva invitación. ¿Continuar?")) {
+      guardar.disabled = false;
+      return;
+    }
+    const { error } = await bd.rpc("editar_contacto_v2",{p_persona:p.id,p_nombre:datos.nombre,p_relacion:datos.relacion,p_email:datos.email,p_telefono:datos.telefono});
     guardar.disabled = false;
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
     cambiosGuardados(form);   // js/app.js
-    mostrarAviso(aviso, "Datos de " + datos.nombre + " guardados.");
+    mostrarAviso(aviso, "Datos de " + datos.nombre + " guardados." + (cambioEmail ? " Envía la nueva invitación." : ""));
     cargarPersonas();
   });
   tarjeta.querySelector(".persona__acciones").before(form);

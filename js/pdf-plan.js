@@ -108,7 +108,7 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, codigoTarjeta, 
     planLetra(doc,11,true);
     doc.text("Tarjeta de emergencia del propietario",PLAN_MARGEN+42,y+10);
     planLetra(doc,10);
-    doc.text(doc.splitTextToSize(AP_CONFIG.modoPruebas?"QR de prueba. No se envían notificaciones externas.":"Escanea el QR con la cámara para registrar un aviso.",PLAN_ANCHO-48),PLAN_MARGEN+42,y+18,{lineHeightFactor:1.3});
+    doc.text(doc.splitTextToSize(AP_CONFIG.modoPruebas?"QR de prueba. No utilizar en emergencias reales.":"Escanea el QR con la cámara para registrar un aviso.",PLAN_ANCHO-48),PLAN_MARGEN+42,y+18,{lineHeightFactor:1.3});
     planLetra(doc,12,true,PLAN_ROJO);
     doc.text("¿Es urgente? Llama al 112",PLAN_MARGEN+42,y+35);
   }

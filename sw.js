@@ -6,7 +6,7 @@
        red de alertas: "Se ha perdido un perro a 2 km de ti").
   No guarda páginas sin conexión: siempre carga la versión más nueva de la web.
 */
-const VERSION = "2.3";
+const VERSION = "2.4";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -25,7 +25,7 @@ self.addEventListener("push", (event) => {
     badge: "/iconos/insignia-96.png",
     data: { url: datos.url || "/mi-cuenta.html" },
     tag: datos.etiqueta,          // notificaciones con la misma etiqueta se reemplazan
-    renotify: !!datos.etiqueta,
+    renotify: datos.repetir !== false && !!datos.etiqueta,
   }));
 });
 

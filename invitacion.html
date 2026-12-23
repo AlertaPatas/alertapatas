@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.3">
+  <link rel="stylesheet" href="estilos.css?v=2.4">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -46,7 +46,7 @@
           <label for="email-invitado">Tu email, para avisarte si pasa algo</label>
           <input type="email" id="email-invitado" name="email" required maxlength="120" autocomplete="email">
           <button type="submit" class="boton">Aceptar</button>
-          <p class="grupo__nota nota-visible">No hace falta crear cuenta para registrar tu aceptación. En V2 no enviamos alertas externas.</p>
+          <p class="grupo__nota nota-visible">No hace falta crear cuenta para registrar tu aceptación. En V2, los envíos externos solo están permitidos en pruebas autorizadas.</p>
         </form>
         <p class="texto-suave">¿Prefieres tener cuenta? Podrás consultar las fichas que te hayan compartido.</p>
         <div class="botones botones--centro">
@@ -71,8 +71,8 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.3"></script>
-  <script src="js/conexion.js?v=2.3"></script>
+  <script src="/js/config.js?v=2.4"></script>
+  <script src="js/conexion.js?v=2.4"></script>
   <script>
     const aviso = document.getElementById("aviso");
     const codigo = new URLSearchParams(location.search).get("codigo") || "";
@@ -99,7 +99,7 @@
         document.getElementById("titulo").textContent = "Ya has aceptado esta invitación";
         document.getElementById("texto").textContent = s.session
           ? "Únela a tu cuenta para ver siempre la ficha de sus mascotas."
-          : "Tu aceptación está registrada. En V2 no enviamos alertas externas.";
+          : "Tu aceptación está registrada. En V2, los envíos externos solo están permitidos en pruebas autorizadas.";
         if (s.session) {
           document.getElementById("boton-aceptar").textContent = "Unir a mi cuenta";
           document.getElementById("con-cuenta").hidden = false;
@@ -122,7 +122,7 @@
       document.getElementById("texto").textContent =
         inv.propietario_nombre + " te ha elegido como contacto de confianza para " +
         (cuales ? "cuidar de " + cuales : "sus mascotas") + ". " +
-        "Al aceptar, confirmas que estás dispuesto a ayudar si le pasa algo. En V2 no enviamos alertas externas.";
+        "Al aceptar, confirmas que puedes ayudar si le pasa algo. En V2, los envíos externos solo están permitidos en pruebas autorizadas.";
 
       // 2. ¿Ha entrado ya en su cuenta?
       const { data: sesion } = await bd.auth.getSession();
@@ -157,7 +157,7 @@
       cambiosGuardados(e.target);   // js/app.js
       document.getElementById("sin-cuenta").hidden = true;
       document.getElementById("titulo").textContent = "¡Hecho! Gracias";
-      document.getElementById("texto").textContent = "Tu aceptación se ha registrado para " + email + ". En V2 no enviamos alertas externas.";
+      document.getElementById("texto").textContent = "Tu aceptación se ha registrado para " + email + ". En V2, los envíos externos solo están permitidos en pruebas autorizadas.";
       document.getElementById("hecho-sin-cuenta").hidden = false;
     });
 
@@ -181,7 +181,7 @@
       document.getElementById("reintentar-invitacion").hidden = false;
     });
   </script>
-  <script src="/js/idioma.js?v=2.3"></script>
-  <script src="/js/app.js?v=2.3"></script>
+  <script src="/js/idioma.js?v=2.4"></script>
+  <script src="/js/app.js?v=2.4"></script>
 </body>
 </html>

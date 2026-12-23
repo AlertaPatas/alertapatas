@@ -17,7 +17,7 @@ const AP_CONFIG = (() => {
 document.addEventListener("DOMContentLoaded", () => {
   const banda = document.createElement("div");
   banda.className = "banda-v2";
-  banda.textContent = "V2 · Entorno de pruebas. No utilizar en emergencias reales.";
+  banda.textContent = "V2.4 · Entorno de pruebas. No utilizar en emergencias reales.";
   banda.setAttribute("role", "note");
   document.body.prepend(banda);
 }, { once: true });
