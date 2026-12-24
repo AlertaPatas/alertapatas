@@ -453,10 +453,7 @@ async function mostrarMapa(caja, a) {
   const lienzo = crear("div", "mapa-aviso__mapa");
   caja.append(lienzo);
   const mapa = L.map(lienzo, { scrollWheelZoom: false }).setView(sitio, 16);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(mapa);
+  capaDelMapa().addTo(mapa);
   L.marker(sitio, {
     icon: L.divIcon({ html: marcador, className: "", iconSize: [120, 100], iconAnchor: [60, 99] }),
     title: nombre,

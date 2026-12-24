@@ -3,6 +3,10 @@
 /alertapatas.vcf
   Content-Type: text/vcard; charset=utf-8
 
+# El tipo de letra no cambia: el navegador lo guarda un año
+/fonts/inter-variable*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Las páginas con enlaces personales no salen en buscadores ni pasan su dirección completa a otras webs
 /alerta*
   X-Robots-Tag: noindex, nofollow

@@ -63,10 +63,7 @@
     seccion.hidden = false;
     const fotos = await enlacesDeFotos(mascotas.map((m) => m.foto).filter(Boolean));
     const mapa = L.map(document.getElementById("se-buscan-mapa"), { scrollWheelZoom: false });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(mapa);
+    capaDelMapa().addTo(mapa);
 
     const puntos = [];
     for (const m of mascotas) {

@@ -30,6 +30,15 @@ const AP_CONFIG = (() => {
   });
 })();
 
+// El servicio de mapas de TODA la web. Para cambiarlo, basta con tocar esto (y privacidad.html).
+// OpenStreetMap es gratis pero sin garantías: antes de abrir al público, pasar a uno de pago.
+function capaDelMapa() {
+  return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  });
+}
+
 // Solo en las copias: que nadie confunda una copia con la web de verdad
 if (AP_CONFIG.copia) document.addEventListener("DOMContentLoaded", () => {
   const franja = document.createElement("div");

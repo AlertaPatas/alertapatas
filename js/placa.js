@@ -167,10 +167,7 @@ async function pintarZona(zona) {
   }
   const centro = [zona.latitud, zona.longitud];
   const mapa = L.map("zona-mapa", { scrollWheelZoom: false }).setView(centro, 14);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(mapa);
+  capaDelMapa().addTo(mapa);
   const circulo = L.circle(centro, { radius: zona.radio_m || 500,
     color: "#e30613", fillColor: "#e30613", fillOpacity: 0.2, weight: 2 }).addTo(mapa);
   mapa.fitBounds(circulo.getBounds(), { padding: [20, 20] });

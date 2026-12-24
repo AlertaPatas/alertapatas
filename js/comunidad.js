@@ -38,10 +38,7 @@ let zonaElegida = 0;    // la zona que se mueve al tocar el mapa
 
 function nuevoMapa(lienzo, centro, zoom) {
   const mapa = L.map(lienzo, { scrollWheelZoom: false }).setView(centro, zoom);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(mapa);
+  capaDelMapa().addTo(mapa);
   return mapa;
 }
 
