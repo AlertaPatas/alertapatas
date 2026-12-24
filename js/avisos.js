@@ -246,11 +246,12 @@ function mostrarMesesAlertas(meses) {
 selectorMeses.addEventListener("change", async () => {
   const meses = Number(selectorMeses.value), enTexto = meses === 1 ? "1 mes" : meses + " meses";
   if (meses < mesesGuardados && !(await confirmarEliminarAlertas("¿Guardar las alertas solo " + enTexto + "?",
-    "Las alertas anteriores con más de " + enTexto + " se eliminarán en menos de una hora. No se puede deshacer."))) return mostrarMesesAlertas(mesesGuardados);
+    "Se eliminarán ahora las alertas anteriores con más de " + enTexto + ". No se puede deshacer."))) return mostrarMesesAlertas(mesesGuardados);
   selectorMeses.disabled = true;
   try {
     const { error } = await bd.from("propietarios").update({ alertas_meses: meses }).eq("id", usuarioId);
     if (error) throw error;
+    if (meses < mesesGuardados) cargarAvisos();   // las que ya han cumplido el plazo desaparecen ahora
     mostrarMesesAlertas(meses);
     mostrarAviso(aviso, "Guardado. Las alertas anteriores se eliminarán " + (meses === 1 ? "al cabo de " : "a los ") + enTexto + ".");
   } catch {

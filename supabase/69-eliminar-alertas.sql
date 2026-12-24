@@ -77,12 +77,13 @@ grant execute on function public.eliminar_alerta_v2(uuid) to authenticated;
 
 -- Eliminación automática. Manda el plazo de la persona titular. Nunca se tocan una emergencia abierta
 -- ni las alertas de una mascota en búsqueda, y lo que sigue pendiente se guarda hasta 12 meses.
-create or replace function public.limpiar_alertas_v2() returns integer
+drop function if exists public.limpiar_alertas_v2();
+create or replace function public.limpiar_alertas_v2(solo uuid default null) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare n integer;
 begin
   delete from public.avisos a using public.propietarios d
-  where d.id=a.propietario_id and (
+  where d.id=a.propietario_id and (solo is null or d.id=solo) and (
     a.eliminada_en<now()-interval '8 days'
     or (a.eliminada_en is null
       and not (a.tipo='accidente' and a.terminado_en is null)
@@ -103,7 +104,19 @@ begin
   get diagnostics n=row_count;
   return n;
 end $$;
-revoke all on function public.limpiar_alertas_v2() from public,anon,authenticated;
+revoke all on function public.limpiar_alertas_v2(uuid) from public,anon,authenticated;
+
+-- Al elegir un plazo más corto en Ajustes, lo que ya lo ha cumplido se elimina en ese momento.
+create or replace function public.al_acortar_alertas_v2() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  perform public.limpiar_alertas_v2(new.id);
+  return null;
+end $$;
+revoke all on function public.al_acortar_alertas_v2() from public,anon,authenticated;
+drop trigger if exists acortar_alertas_v2 on public.propietarios;
+create trigger acortar_alertas_v2 after update of alertas_meses on public.propietarios
+for each row when (new.alertas_meses<old.alertas_meses) execute function public.al_acortar_alertas_v2();
 
 -- Aprovecha la limpieza que ya se hace cada hora (tarea «limpiar-fotos»): no hace falta otra tarea.
 create or replace function public.revisar_limpieza_v2() returns void

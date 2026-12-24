@@ -2020,7 +2020,7 @@
     [/^Código: (.+) · Activo$/, (m, c) => "Code: " + c + " · Active"],
     [/^Alertas: (\d+) sin leer$/, (m, n) => "Alerts: " + n + " unread"],
     [/^¿Guardar las alertas solo (\d+) mes(es)?\?$/, (m, n) => "Keep alerts for only " + n + (n === "1" ? " month?" : " months?")],
-    [/^Las alertas anteriores con más de (\d+) mes(?:es)? se eliminarán en menos de una hora\. No se puede deshacer\.$/, (m, n) => "Earlier alerts older than " + n + (n === "1" ? " month" : " months") + " will be deleted within an hour. This can't be undone."],
+    [/^Se eliminarán ahora las alertas anteriores con más de (\d+) mes(?:es)?\. No se puede deshacer\.$/, (m, n) => "Earlier alerts older than " + n + (n === "1" ? " month" : " months") + " will be deleted now. This can't be undone."],
     [/^Guardado\. Las alertas anteriores se eliminarán (?:a los|al cabo de) (\d+) mes(?:es)?\.$/, (m, n) => "Saved. Earlier alerts will be deleted after " + n + (n === "1" ? " month." : " months.")],
     [/^Han visto o encontrado a (.+?)(?: \(de (.+)\))?$/, (m, n, de) => n + " has been seen or found" + (de ? " (" + de + "'s pet)" : "")],
     [/^(\d+) (ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)( \d{4})?$/, (m, d, mes, a) => d + " " + ({ ene: "Jan", abr: "Apr", ago: "Aug", sept: "Sep", dic: "Dec" }[mes] || mes[0].toUpperCase() + mes.slice(1)) + (a || "")],

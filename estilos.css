@@ -1668,8 +1668,10 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   .cabecera .logo { min-width: 0; min-height: 44px; align-items: center; }
   .cabecera .logo__dibujo { max-width: 100%; }
   .cabecera button, .cabecera .boton { min-height: 44px; }
-  .boton { text-align: center; min-height: 48px; vertical-align: middle; overflow-wrap: anywhere; }
+  /* align-content centra el texto también en los enlaces (<a>), no solo en los <button> */
+  .boton { text-align: center; align-content: center; min-height: 48px; vertical-align: middle; overflow-wrap: anywhere; }
   .boton--pequeno { min-height: 44px; }
+  :is(a, label).boton--pequeno { padding-block: 11px; }   /* móviles sin align-content en bloques */
   .boton--secundario { background: var(--control-secundario); color: var(--texto); }
   .boton:disabled { filter: none; transform: none; opacity: .65; cursor: not-allowed; }
   .botones { gap: 10px; }
