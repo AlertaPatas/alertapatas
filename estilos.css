@@ -2096,3 +2096,11 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .aviso-anterior__papelera { position: absolute; top: -10px; right: -12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--gris); font-size: 1.15rem; cursor: pointer; }
 .aviso-anterior__papelera:hover { color: var(--error-texto); }
 .aviso-anterior__papelera:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+
+/* Panel: fichas por revisar (alertas por aprobar y denuncias) */
+#lista-solicitudes:empty, #lista-denuncias:empty { display: none; }
+:is(#lista-solicitudes, #lista-denuncias) section { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0; }
+:is(#lista-solicitudes, #lista-denuncias) section + section { border-top: 1px solid var(--borde); padding-top: 20px; margin-top: 20px; }
+:is(#lista-solicitudes, #lista-denuncias) :is(h3, p) { flex-basis: 100%; margin: 0; }
+:is(#lista-solicitudes, #lista-denuncias) a { flex-basis: 100%; }
+:is(#recargar-solicitudes, #recargar-denuncias) { margin-top: 16px; }

@@ -48,7 +48,7 @@
         <p class="grupo__nota" id="contando-desde"></p>
         <nav class="admin-indice" aria-label="Secciones del panel">
           <a href="#ahora">Ahora mismo</a><a href="#historico">Histórico</a><a href="#seccion-cuentas">Cuentas</a>
-          <a href="#seccion-denuncias">Denuncias</a><a href="#seccion-codigos">Códigos para fabricar</a><a href="#seccion-ajustes">Ajustes</a>
+          <a href="#seccion-solicitudes">Alertas por aprobar<span id="cuantas-solicitudes"></span></a><a href="#seccion-denuncias">Denuncias</a><a href="#seccion-codigos">Códigos para fabricar</a><a href="#seccion-ajustes">Ajustes</a>
         </nav>
 
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
@@ -80,6 +80,12 @@
         </label>
         <button type="button" class="boton boton--secundario" id="recargar-cuentas" hidden>Reintentar</button>
         <div class="admin-tabla__scroll admin-cuentas" id="cuentas"></div>
+
+        <h2 class="admin-titulo" id="seccion-solicitudes">Alertas por aprobar</h2>
+        <p class="grupo__nota">Cuentas que han llegado a su límite de búsquedas avisadas en 30 días. La búsqueda ya funciona; solo la alerta a la Comunidad espera tu decisión. El límite se cambia en Ajustes.</p>
+        <p id="estado-solicitudes" role="status"></p>
+        <div id="lista-solicitudes" class="formulario formulario--compacto"></div>
+        <button type="button" class="boton boton--secundario" id="recargar-solicitudes">Actualizar alertas por aprobar</button>
 
         <h2 class="admin-titulo" id="seccion-denuncias">Denuncias de búsquedas</h2>
         <p class="grupo__nota">Retirar la difusión oculta la búsqueda del mapa y desactiva su enlace compartido, sin desactivar la placa física ni los avisos privados.</p>

@@ -656,10 +656,11 @@ async function guardarNuevoSitio(m, latitud, longitud, avisar = true, falloComun
   const { error } = await bd.from("mascotas")
     .update({ busqueda_latitud: latitud, busqueda_longitud: longitud, avisar_comunidad: avisar }).eq("id", m.id);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  await cargarMascotas();   // está en js/mi-cuenta.js
+  const revision = solicitudes.get(m.id);
   mostrarAviso(aviso, "Hecho. Buscamos a " + m.nombre + " por la nueva zona" +
-    (avisar ? ". Avisamos a la Comunidad de esa zona." : ".") +
+    (!avisar || revision === "rechazada" ? "." : revision === "pendiente" ? ". " + COMUNIDAD_PENDIENTE : ". Avisamos a la Comunidad de esa zona.") +
     (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : ""));
-  cargarMascotas();   // está en js/mi-cuenta.js
 }
 
 // ---------- 3. "BUSCAR POR AQUÍ" (desde un aviso con ubicación, js/avisos.js) ----------

@@ -294,6 +294,7 @@ formPerfil.addEventListener("submit", async (e) => {
 });
 
 // ---------- 3. LISTA DE MASCOTAS ----------
+let solicitudes = new Map();   // alertas a la Comunidad que esperan revisión
 async function cargarMascotas() {
   const turno = ++turnoCargarMascotas;
   // Tus mascotas: las que creaste y las que compartes como propietario (SQL 21, js/propietarios.js)
@@ -334,6 +335,8 @@ async function cargarMascotas() {
     ? mascotas.some(m => m.id === p.mascota_id) || (!p.mascota_id && p.usuario_id === usuarioId && (p.liberado_en || p.revocado_en)) : p.usuario_id === usuarioId));
   placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id, p.codigo]));
   pintarVinculosKit();
+  solicitudes = await solicitudesComunidad(mascotas);   // está en js/conexion.js
+  if (turno !== turnoCargarMascotas) return false;
   await pintarMascotas();
   return turno === turnoCargarMascotas;
 }
@@ -760,6 +763,14 @@ function barraModoBusqueda(m) {
       desde.textContent = desdeCuando(m.perdida_desde);   // está en js/conexion.js
       barra.append(desde);
     }
+    const revision = !m.difusion_bloqueada_en && solicitudes.get(m.id);
+    if (revision === "pendiente" || revision === "rechazada") {
+      const espera = document.createElement("p");
+      espera.className = "modo-busqueda__desde";
+      espera.textContent = revision === "pendiente" ? COMUNIDAD_PENDIENTE + " Lo demás ya funciona."
+        : "Hemos revisado esta búsqueda y no enviaremos la alerta a la Comunidad. Lo demás funciona igual.";
+      barra.append(espera);
+    }
     const publicacion = estadoPublicacionMapa(m);
     if (publicacion) {
       const texto = document.createElement("p");
@@ -873,9 +884,11 @@ async function cambiarModoPerdida(m, etiqueta) {
       mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
       return;
     }
+    const enRevision = solicitudes.get(m.id) === "pendiente";
     mostrarAviso(aviso, activar
       ? "Modo búsqueda activado. Avisamos a los contactos de confianza que tenga asignados" +
-        (cambios.avisar_comunidad ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
+        (cambios.avisar_comunidad && !enRevision ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
+        (enRevision ? " " + COMUNIDAD_PENDIENTE : "") +
         (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
       : volvio ? "¡Qué alegría! Búsqueda desactivada porque tu mascota ha vuelto a casa." : "Modo búsqueda desactivado.");
   } catch {
