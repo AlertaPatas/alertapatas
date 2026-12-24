@@ -1612,6 +1612,7 @@ function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
   });
   // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
   guardarRutaCuenta(nombre,null,historial);
+  if (nombre === "alertas" && typeof repintarAvisos === "function") repintarAvisos();   // lo ya leído pasa a «Anteriores»
   if (nombre === "ajustes") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
   if (nombre === "ajustes" && formComunidad.activo.checked) prepararMapaComunidad();
@@ -1640,7 +1641,7 @@ window.addEventListener("popstate", recuperarRutaCuenta);
 
 // Número rojo en «Alertas» y franja amarilla con las alertas sin leer
 function actualizarContadorAlertas() {
-  const sinLeer = (typeof avisos === "undefined" ? [] : avisos).filter((a) => !a.leido).length;   // avisos: js/avisos.js
+  const sinLeer = (typeof avisos === "undefined" ? [] : avisos).filter((a) => !a.leido && !esAnterior(a)).length;   // js/avisos.js
   const contador = document.getElementById("contador-alertas");
   contador.hidden = sinLeer === 0;
   contador.textContent = sinLeer > 9 ? "9+" : sinLeer;

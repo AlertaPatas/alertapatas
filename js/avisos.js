@@ -7,7 +7,8 @@
   (usa "bd", "usuarioId", "aviso" y "crear", de conexion.js, mi-cuenta.js y confianza.js)
 */
 let avisos = [];
-let revisionAvisos = 0, limiteAvisos = 30, cargandoAvisos = false;
+let revisionAvisos = 0, limiteAvisos = 30, cargandoAvisos = false, avisosListos = false;
+let anterioresVisibles = 5, hayMasAvisos = false;
 
 // Si el aviso es de una mascota de otra persona (eres de confianza), se dice de quién es
 const deQuien = (a) => a.propietario_id === usuarioId || !a.propietarios ? "" : " (de " + a.propietarios.nombre + ")";
@@ -15,7 +16,35 @@ const deQuien = (a) => a.propietario_id === usuarioId || !a.propietarios ? "" : 
 const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambulancia", confianza_baja: "personas", casa: "casa", perdida: "sirena",
   en_casa: "casa", busqueda_quitada: "sirena", objeto_encontrado: "llave", traspaso_mascota: "personas" };
 const esEmergenciaAbierta = (a) => a.tipo === "accidente" && !a.terminado_en;
-const puedeApartarAviso = (a) => !esEmergenciaAbierta(a);
+
+// ---------- Pendientes y anteriores ----------
+// Una alerta es «anterior» si la persona pulsa «Ya está resuelta» (avisos_personales.oculto)
+// o si se cierra sola. «Leída» y «resuelta» son cosas distintas: han encontrado a tu
+// mascota sigue pendiente aunque ya lo hayas leído.
+const DIAS_PENDIENTE = 7;
+const SOLO_INFORMAN = ["escaneo", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"];   // basta con leerlas
+const despuesDe = (fecha, a) => new Date(fecha) > new Date(a.creado_en);
+function seCierraSola(a) {
+  if (esEmergenciaAbierta(a)) return false;
+  if (a.tipo === "accidente") return true;   // ya se ha dicho «Estoy bien» o ha terminado la prueba
+  if (SOLO_INFORMAN.includes(a.tipo)) return a.leido;
+  if (a.tipo === "confianza_baja") return haElegidoOtraPersona(a);
+  if (a.tipo === "encontrada") {
+    if (avisos.some((b) => b.mascota_id === a.mascota_id && ["en_casa", "busqueda_quitada"].includes(b.tipo) && despuesDe(b.creado_en, a))) return true;
+    if (a.mascotas?.modo_perdida) return false;   // todavía la estáis buscando
+  }
+  return a.leido && Date.now() - new Date(a.creado_en) > DIAS_PENDIENTE * 86400000;
+}
+// Después de la alerta se ha asignado un contacto a cada mascota que se quedó sin él.
+// Si eran varias, la alerta no lleva mascota y sus nombres van en «lugar» (SQL 67).
+function haElegidoOtraPersona(a) {
+  const nombres = a.mascota_id ? [] : (a.lugar || "").split(", ").filter(Boolean);
+  const afectadas = mascotas.filter((m) => a.mascota_id ? m.id === a.mascota_id : nombres.includes(m.nombre));
+  return afectadas.length > 0 && afectadas.every((m) => personas.some((p) =>
+    (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id && c.creado_en && despuesDe(c.creado_en, a))));
+}
+const esAnterior = (a) => !esEmergenciaAbierta(a) && (a.oculto || seCierraSola(a));
+
 const TEXTO_AVISO = {
   traspaso_mascota: a => a.propietario_id === usuarioId
     ? "Ahora gestionas la ficha de " + (a.mascotas?.nombre || "tu mascota")
@@ -45,7 +74,7 @@ const TEXTO_AVISO = {
   // En "mensaje" va el nombre del contacto de confianza. Si cuidaba de varias mascotas
   // hay un solo aviso, sin mascota, y sus nombres van en "lugar" (SQL 67)
   confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
-    (a.mascotas ? a.mascotas.nombre : a.lugar || "tus mascotas") + ". Elige a otra persona",
+    (a.mascotas ? a.mascotas.nombre : a.lugar || "tus mascotas") + (esAnterior(a) ? "" : ". Elige a otra persona"),
 };
 
 async function cargarAvisos() {
@@ -53,7 +82,7 @@ async function cargarAvisos() {
   const mas = document.getElementById("avisos-mas"), reintentar = document.getElementById("avisos-reintentar");
   cargandoAvisos = true; mas.disabled = true; reintentar.disabled = true;
   try {
-    const campos = "*, mascotas(nombre, especie, fotos), propietarios(nombre), avisos_personales(leido, oculto), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
+    const campos = "*, mascotas(nombre, especie, fotos, modo_perdida), propietarios(nombre), avisos_personales(leido, oculto), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
     // Las emergencias abiertas no dependen de la página de historial cargada.
     const [historial, abiertas] = await Promise.all([
       bd.from("avisos").select(campos).order("creado_en",{ascending:false}).order("id",{ascending:false}).limit(limiteAvisos),
@@ -68,14 +97,15 @@ async function cargarAvisos() {
     avisos = [...porId.values()].map(a=>{
       const mio=(a.avisos_personales||[])[0]||{};
       a.leido=!!mio.leido||(a.propietario_id===usuarioId&&!!a.leido);
-      a.oculto=puedeApartarAviso(a)&&(!!mio.oculto||(a.propietario_id===usuarioId&&!!a.oculto));
+      a.oculto=!!mio.oculto;
       return a;
-    }).filter(a=>!a.oculto);
-    // Las emergencias abiertas visibles encabezan la bandeja, aunque sean anteriores.
+    });
+    // Las emergencias abiertas visibles encabezan la lista, aunque sean anteriores.
     avisos.sort((a,b)=>Number(esEmergenciaAbierta(b))-Number(esEmergenciaAbierta(a)) || (new Date(b.creado_en)-new Date(a.creado_en)));
     document.getElementById("avisos-limite-abiertas").hidden = (abiertas.data||[]).length < 100;
     document.getElementById("avisos-error-carga").hidden = reintentar.hidden = true;
-    mas.hidden = (data||[]).length < limiteAvisos;
+    hayMasAvisos = (data||[]).length >= limiteAvisos;
+    avisosListos = true;
     pintarAvisos();
   } catch {
     if (revision !== revisionAvisos) return;
@@ -85,27 +115,38 @@ async function cargarAvisos() {
 }
 document.getElementById("avisos-mas").addEventListener("click",()=>{
   if (cargandoAvisos) return;
+  const quedan = avisos.filter(esAnterior).length > anterioresVisibles;
+  anterioresVisibles += 30;
+  if (quedan) return pintarAvisos();   // primero, las que ya están cargadas
   limiteAvisos+=30; cargarAvisos();
 });
 document.getElementById("avisos-reintentar").addEventListener("click",()=>cargarAvisos());
 
-// Guarda el estado personal (leído u oculto) de un aviso de una mascota que te confían
+// Guarda el estado personal de una alerta: leida, y oculto = «ya está resuelta»
 function guardarEstadoPersonal(a, cambios) {
   return bd.from("avisos_personales")
     .upsert({ aviso_id: a.id, usuario_id: usuarioId, ...cambios }, { onConflict: "aviso_id,usuario_id" });
 }
 
-function pintarAvisos() {
-  const lista = document.getElementById("lista-avisos");
-  document.getElementById("sin-avisos").hidden = avisos.length > 0 || !document.getElementById("avisos-mas").hidden;
-  lista.innerHTML = "";
-  document.getElementById("boton-borrar-avisos").hidden = !avisos.some(puedeApartarAviso);
+function repintarAvisos() { if (avisosListos) pintarAvisos(); }
 
-  const abiertas = document.getElementById("lista-avisos-abiertos");
-  abiertas.replaceChildren();
-  document.getElementById("avisos-abiertos").hidden = !avisos.some(esEmergenciaAbierta);
-  document.getElementById("avisos-historial-titulo").hidden = !avisos.some(puedeApartarAviso);
-  avisos.forEach(a => (esEmergenciaAbierta(a) ? abiertas : lista).append(tarjetaDeAviso(a)));
+function pintarAvisos() {
+  const el = (id) => document.getElementById(id);
+  const abiertas = avisos.filter(esEmergenciaAbierta);
+  const anteriores = avisos.filter(esAnterior);
+  const pendientes = avisos.filter((a) => !esEmergenciaAbierta(a) && !esAnterior(a));
+
+  el("sin-avisos").hidden = avisos.length > 0;
+  el("avisos-abiertos").hidden = !abiertas.length;
+  el("lista-avisos-abiertos").replaceChildren(...abiertas.map((a) => tarjetaDeAviso(a)));
+
+  el("avisos-pendientes-titulo").hidden = !pendientes.length && (!anteriores.length || abiertas.length > 0);
+  el("sin-pendientes").hidden = pendientes.length > 0 || abiertas.length > 0 || !anteriores.length;
+  el("lista-avisos").replaceChildren(...pendientes.map((a) => tarjetaDeAviso(a)));
+
+  el("avisos-anteriores-titulo").hidden = el("lista-anteriores").hidden = !anteriores.length;
+  el("lista-anteriores").replaceChildren(...anteriores.slice(0, anterioresVisibles).map(filaAnterior));
+  el("avisos-mas").hidden = anteriores.length <= anterioresVisibles && !hayMasAvisos;
   pintarBusquedasEnAlertas();
 
   // Número rojo en «Alertas» de la barra de abajo (js/mi-cuenta.js).
@@ -125,41 +166,62 @@ function pintarBusquedasEnAlertas() {
   }));
 }
 
-// La tarjeta de un aviso (se usa en la lista de avisos y en la ficha de una mascota que cuidas)
-function tarjetaDeAviso(a) {
-  const tarjeta = crear("article", "aviso-item" + (a.leido ? "" : " aviso-item--nuevo") +
+const tituloDeAviso = (a) => TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Alerta";
+
+// Una alerta anterior: una línea que se abre al tocarla para ver los detalles
+function filaAnterior(a) {
+  const fila = crear("details", "aviso-anterior");
+  fila.dataset.avisoId = a.id;
+  const resumen = crear("summary", "i i-" + (ICONO_AVISO[a.tipo] || "campana"));
+  const fecha = new Date(a.creado_en), esteAnio = fecha.getFullYear() === new Date().getFullYear();
+  resumen.append(crear("span", "aviso-anterior__titulo", tituloDeAviso(a)),
+    crear("span", "aviso-anterior__fecha", fecha.toLocaleDateString("es-ES",
+      { day: "numeric", month: "short", ...(esteAnio ? {} : { year: "numeric" }) })));
+  fila.append(resumen);
+  fila.addEventListener("toggle", () => { if (fila.open && fila.children.length === 1) fila.append(tarjetaDeAviso(a, true)); });
+  return fila;
+}
+
+// Botón que pasa una alerta a «Anteriores» o la devuelve a «Pendientes»
+function botonResuelta(a, resuelta) {
+  const boton = crear("button", "boton boton--pequeno boton--secundario", resuelta ? "Ya está resuelta" : "Volver a pendientes");
+  boton.type = "button";
+  boton.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    boton.disabled = true;
+    try {
+      const { error } = await guardarEstadoPersonal(a, { leido: true, oculto: resuelta });
+      if (error) throw error;
+      await cargarAvisos();
+      mostrarAviso(aviso, resuelta ? "Guardada en «Anteriores»." : "Está otra vez en «Pendientes».");
+    } catch { mostrarAviso(aviso, "No hemos podido guardar el cambio. Vuelve a intentarlo.", "error"); }
+    finally { boton.disabled = false; }
+  });
+  return boton;
+}
+
+// La tarjeta de una alerta: en «Pendientes», en la ficha de una mascota que cuidas (js/confianza.js)
+// o dentro de una línea de «Anteriores» (enFila: el título ya se ve en la línea)
+function tarjetaDeAviso(a, enFila = false) {
+  const anterior = esAnterior(a), sinLeer = !a.leido && !anterior;
+  const tarjeta = crear("article", "aviso-item" + (sinLeer ? " aviso-item--nuevo" : "") +
     (esEmergenciaAbierta(a) && !a.es_prueba ? " aviso-item--urgente" : ""));
   tarjeta.dataset.avisoId = a.id;
-  // Cabecera: título, estado de lectura y acción de apartar.
-  const cabecera = crear("div", "aviso-item__cabecera");
-  cabecera.append(crear("h3", "i i-" + (ICONO_AVISO[a.tipo] || "campana"), TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Alerta"));
-  // Quitar un aviso de la bandeja nunca borra el registro compartido.
-  const derecha = crear("div", "aviso-item__iconos");
-  if (!a.leido) {
-    const nuevo = crear("button", "etiqueta-nuevo", "Sin leer");
-    nuevo.type = "button";
-    nuevo.title = "Marcar como leído";
-    nuevo.setAttribute("aria-label", "Marcar como leído");
-    derecha.append(nuevo);
-    // Al tocar el aviso (o cualquier botón suyo) deja de ser nuevo
-    tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
+  // Cabecera: punto naranja si está sin leer, y título
+  if (!enFila) {
+    const cabecera = crear("div", "aviso-item__cabecera");
+    if (sinLeer) {
+      const punto = crear("button", "aviso-item__punto");
+      punto.type = "button";
+      punto.title = "Marcar como leída";
+      punto.setAttribute("aria-label", "Sin leer. Marcar como leída");
+      cabecera.append(punto);
+      // Al tocar la alerta (o cualquier botón suyo) deja de estar sin leer
+      tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
+    }
+    cabecera.append(crear("h3", "i i-" + (ICONO_AVISO[a.tipo] || "campana"), tituloDeAviso(a)));
+    tarjeta.append(cabecera);
   }
-  if (puedeApartarAviso(a)) {
-    const borrar = botonIcono("archivo", "Apartar de mi bandeja");
-    borrar.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      borrar.disabled = true;
-      try {
-        const { error } = await guardarEstadoPersonal(a, { oculto: true });
-        if (error) throw error;
-        await cargarAvisos();
-      } catch { mostrarAviso(aviso, "No hemos podido confirmar que se haya apartado el aviso. Reintenta o recarga.", "error"); }
-      finally { borrar.disabled = false; }
-    });
-    derecha.append(borrar);
-  }
-  cabecera.append(derecha);
-  tarjeta.append(cabecera);
   if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
     { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
@@ -232,6 +294,9 @@ function tarjetaDeAviso(a) {
     });
     acciones.append(mapa);
   }
+  // Las que piden hacer algo se pueden cerrar a mano; las que solo informan pasan solas al leerlas
+  if (!anterior && !esEmergenciaAbierta(a) && !SOLO_INFORMAN.includes(a.tipo)) acciones.append(botonResuelta(a, true));
+  else if (anterior && a.oculto && !seCierraSola(a)) acciones.append(botonResuelta(a, false));
   if (acciones.children.length) tarjeta.append(acciones);
   if (cajaMapa) tarjeta.append(cajaMapa);
   if (a.propietario_id===usuarioId) {
@@ -265,50 +330,20 @@ function tarjetaDeAviso(a) {
   return tarjeta;
 }
 
-// Quita la etiqueta NUEVO sin recargar la lista (así no se cierra el mapa si lo acabas de abrir)
+// Quita el punto de «sin leer» sin recargar la lista (así no se cierra el mapa si lo acabas de abrir)
 async function marcarLeido(a, tarjeta) {
   if (a.leido || a.guardandoLeido) return;
   a.guardandoLeido = true;
   try {
     const { error } = await guardarEstadoPersonal(a, { leido: true });
     if (error) throw error;
-  } catch { return mostrarAviso(aviso, "No hemos podido marcar el aviso como leído. Reintenta.", "error"); }
+  } catch { return mostrarAviso(aviso, "No hemos podido marcar la alerta como leída. Vuelve a intentarlo.", "error"); }
   finally { a.guardandoLeido = false; }
   a.leido = true;
   tarjeta.classList.remove("aviso-item--nuevo");
-  const etiqueta = tarjeta.querySelector(".etiqueta-nuevo");
-  if (etiqueta) etiqueta.remove();
+  tarjeta.querySelector(".aviso-item__punto")?.remove();
   actualizarContadorAlertas();   // js/mi-cuenta.js
-
 }
-
-// Botón pequeño con solo un icono (el texto sale al pasar el ratón y lo leen los lectores de pantalla)
-function botonIcono(icono, texto, clase = "") {
-  const boton = crear("button", "icono i i-solo i-" + icono + " " + clase, "");
-  boton.type = "button";
-  boton.title = texto;
-  boton.setAttribute("aria-label", texto);
-  return boton;
-}
-
-// Apartar solo los avisos visibles que no son emergencias abiertas.
-document.getElementById("boton-borrar-avisos").addEventListener("click", async () => {
-  const boton = document.getElementById("boton-borrar-avisos");
-  if (boton.disabled) return;
-  const apartables = avisos.filter(puedeApartarAviso);
-  if (!apartables.length) return;
-  if (!confirm("¿Apartar " + apartables.length + " avisos de tu bandeja? Se conserva el historial y las emergencias abiertas.")) return;
-  boton.disabled = true;
-  try {
-  const { error } = await bd.from("avisos_personales").upsert(
-    apartables.map((a) => ({ aviso_id: a.id, usuario_id: usuarioId, oculto: true })),
-    { onConflict: "aviso_id,usuario_id" });
-  if (error) throw error;
-  mostrarAviso(aviso, "Avisos apartados de tu bandeja.");
-  await cargarAvisos();
-  } catch { mostrarAviso(aviso, "No hemos podido confirmar que se hayan apartado los avisos. Reintenta o recarga.", "error"); }
-  finally { boton.disabled = false; }
-});
 
 // ---------- Mapa con el sitio donde la han encontrado ----------
 // Usa Leaflet (js/leaflet/) con los mapas gratuitos de OpenStreetMap.
@@ -503,13 +538,26 @@ function sonarDing() {
 // esté cerrada (las manda la función enviar-aviso de Supabase). Reutiliza lo de la Comunidad
 // (puedeRecibirNotificaciones y activarNotificacionesMovil están en js/comunidad.js).
 //   · Si este móvil puede y aún no las tiene → botón «Activar notificaciones».
-//   · iPhone sin añadir a la pantalla de inicio → los 3 pasos para hacerlo.
-//   · Ya activadas, permiso denegado, ordenador sin notificaciones o «Ahora no» → nada.
+//   · iPhone en Safari → los 3 pasos para añadirla a la pantalla de inicio. Safari y el icono no
+//     comparten datos, así que Safari no sabe si el icono ya las tiene: si la cuenta ya recibe
+//     notificaciones en un dispositivo Apple, primero se pregunta si es este.
+//   · Ya activadas, permiso denegado, ordenador sin notificaciones o mensaje ocultado → nada.
+//     (Los pasos quedan siempre en Ajustes, «Notificaciones».)
 const NO_PREGUNTAR = "alertapatas-notificaciones-ahora-no";
+async function tieneDispositivoApple() {
+  const { data, error } = await bd.from("suscripciones_push").select("id")
+    .eq("usuario_id", usuarioId).like("endpoint", "https://web.push.apple.com/%").limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
 async function prepararBarraNotificaciones() {
   const barra = document.getElementById("barra-notificaciones");
   const iphone = document.getElementById("notificaciones-iphone");
   const boton = document.getElementById("boton-notificaciones");
+  const pregunta = document.getElementById("notificaciones-pregunta-iphone");
+  const esEste = document.getElementById("notificaciones-es-este");
+  const otro = document.getElementById("notificaciones-otro");
+  const ocultar = document.getElementById("notificaciones-ocultar");
   let mostrar = "nada";
   try {
     if (localStorage.getItem(NO_PREGUNTAR)) mostrar = "nada";
@@ -519,14 +567,29 @@ async function prepararBarraNotificaciones() {
         const sub = registro && (await registro.pushManager.getSubscription());
         if (!sub || Notification.permission !== "granted") mostrar = "boton";
       }
-    } else if (esIphone() && !appYaInstalada()) mostrar = "iphone";   // js/app.js
+    } else if (esIphone() && !appYaInstalada()) mostrar = (await tieneDispositivoApple()) ? "es-este" : "iphone";   // js/app.js
   } catch (e) { mostrar = "nada"; }
 
-  barra.hidden = mostrar === "nada";
-  iphone.hidden = mostrar !== "iphone";
-  document.getElementById("notificaciones-pregunta").hidden = mostrar !== "boton";
-  boton.hidden = mostrar !== "boton";
+  const pintar = () => {
+    barra.hidden = mostrar === "nada";
+    iphone.hidden = mostrar !== "iphone";
+    document.getElementById("notificaciones-pregunta").hidden = mostrar !== "boton";
+    boton.hidden = mostrar !== "boton";
+    pregunta.hidden = !["iphone", "es-este"].includes(mostrar);
+    pregunta.textContent = mostrar === "es-este"
+      ? "Ya recibes las alertas en un dispositivo Apple. ¿Es este?"
+      : "Recibe las alertas como notificación en este iPhone.";
+    esEste.hidden = otro.hidden = mostrar !== "es-este";
+    ocultar.hidden = mostrar === "es-este";
+  };
+  pintar();
 
+  const noPreguntarMas = () => {
+    try { localStorage.setItem(NO_PREGUNTAR, "1"); } catch (e) { /* sin guardar, no pasa nada */ }
+    barra.hidden = true;
+  };
+  esEste.onclick = ocultar.onclick = noPreguntarMas;
+  otro.onclick = () => { mostrar = "iphone"; pintar(); iphone.open = true; iphone.querySelector("summary").focus(); };
   boton.onclick = async () => {
     boton.disabled = true;
     const ok = await activarNotificacionesMovil();
@@ -535,10 +598,6 @@ async function prepararBarraNotificaciones() {
     barra.hidden = true;
     mostrarAviso(aviso, "¡Hecho! Te llegarán las alertas a este dispositivo, aunque AlertaPatas esté cerrada.");
     prepararInterruptorNotificaciones();
-  };
-  document.getElementById("notificaciones-ahora-no").onclick = () => {
-    try { localStorage.setItem(NO_PREGUNTAR, "1"); } catch (e) { /* sin guardar, no pasa nada */ }
-    barra.hidden = true;
   };
 }
 
@@ -582,7 +641,7 @@ function prepararBarraContacto() {
 document.addEventListener("DOMContentLoaded", prepararBarraContacto);   // cuando ya está js/app.js (esIphone)
 
 // Interruptor «Recibir notificaciones en este dispositivo» (apartado Mi cuenta):
-// para activarlas o quitarlas cuando se quiera, también después de tocar «Ahora no».
+// para activarlas o quitarlas cuando se quiera, también después de «Ocultar este mensaje».
 const interruptorNotificaciones = document.getElementById("notificaciones-aqui");
 async function suscripcionDeEsteDispositivo() {
   const registro = await navigator.serviceWorker.getRegistration();
@@ -590,8 +649,15 @@ async function suscripcionDeEsteDispositivo() {
 }
 async function prepararInterruptorNotificaciones() {
   const bloque = document.getElementById("bloque-notificaciones");
-  bloque.hidden = !puedeRecibirNotificaciones();   // js/comunidad.js
-  if (bloque.hidden) return;
+  const puede = puedeRecibirNotificaciones();   // js/comunidad.js
+  // iPhone en Safari: no hay interruptor, pero sí los pasos para activarlas desde el icono
+  const pasos = document.getElementById("notificaciones-pasos");
+  pasos.hidden = puede || !esIphone() || appYaInstalada();
+  if (!pasos.hidden && !pasos.querySelector("ol")) pasos.append(document.querySelector("#notificaciones-iphone ol").cloneNode(true));
+  interruptorNotificaciones.closest(".formulario").hidden = !puede;
+  bloque.hidden = !puede && pasos.hidden;
+  if (!puede) return;
+  document.getElementById("notificaciones-bloqueadas").hidden = Notification.permission !== "denied";
   try {
     interruptorNotificaciones.checked = Notification.permission === "granted" && !!(await suscripcionDeEsteDispositivo());
   } catch (e) { interruptorNotificaciones.checked = false; }

@@ -649,9 +649,8 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .aviso-item--recien { animation: recien 1s ease-in-out 3; }
 @keyframes recien { 50% { box-shadow: 0 0 0 6px var(--amarillo); } }
 
-/* Cabecera de cada aviso: título a la izquierda, iconos ✓ y 🗑️ a la derecha */
+/* Cabecera de cada alerta: punto de «sin leer» y título */
 .aviso-item__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.aviso-item__iconos { display: flex; gap: 6px; flex-shrink: 0; }
 .icono {
   width: 40px; height: 40px; border-radius: 50%; corner-shape: round; border: 2px solid var(--borde); background: var(--superficie);
   font-size: 16px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
@@ -660,12 +659,6 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .icono:hover { background: var(--ok-fondo); }
 .icono--peligro:hover { background: var(--error-fondo); }
 
-/* Etiqueta NUEVO en los avisos sin leer (desaparece al tocar el aviso) */
-.etiqueta-nuevo {
-  border: 0; cursor: pointer; align-self: center;
-  background: var(--alerta); color: var(--sobre-alerta); font: 700 12px/1 var(--letra-texto); letter-spacing: 0.06em;
-  padding: 6px 10px; border-radius: calc(999px * var(--abrir-curva)); corner-shape: var(--curva-continua); border: 2px solid var(--borde);
-}
 .aviso-item--nuevo { cursor: pointer; }
 
 /* ========== BOTONES DE TEMA (sol/luna) Y DE IDIOMA (al final de la página) ========== */
@@ -2074,14 +2067,11 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   #avisos-busquedas { padding: 18px; border: 1px solid var(--borde); background: var(--superficie); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
   #avisos-busquedas h2 { font-size: 1.25rem; text-align: left; color: var(--error-texto); }
   #avisos-busquedas ul { margin-block: 8px 16px; }
-  #avisos-historial-titulo { margin: 12px 0; }
   #panel .aviso-item { padding: clamp(14px, 3vw, 22px); min-width: 0; box-shadow: var(--sombra) !important; }
   #panel .aviso-item--urgente { border-color: var(--alerta) !important; }
   #panel .aviso-item--nuevo:not(.aviso-item--urgente) { border-color: var(--borde-control) !important; }
   .aviso-item__cabecera { gap: 8px; align-items: flex-start; }
   .aviso-item__cabecera h3 { min-width: 0; overflow-wrap: anywhere; }
-  .aviso-item__iconos { align-items: center; }
-  .aviso-item .etiqueta-nuevo { background: var(--menu-activo); color: var(--menu-texto-activo); border: 1px solid var(--borde-control); min-height: 44px; padding: 8px 12px; letter-spacing: 0; font-size: .82rem; }
   .aviso-item .icono { min-width: 44px; min-height: 44px; }
   .aviso-item .aviso-item__estado { color: var(--texto-accion); font-weight: 650; }
   .aviso-item--urgente .aviso-item__estado { color: var(--error-texto); }
@@ -2092,7 +2082,6 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 @media screen and (max-width: 560px) {
   .aviso-item__cabecera { flex-wrap: wrap; }
   .aviso-item__cabecera h3 { flex: 1 0 100%; }
-  .aviso-item__iconos { margin-left: auto; }
 }
 
 /* La declaración de pérdida debe reconocerse rápidamente, sin activar nada hasta confirmar. */
@@ -2182,3 +2171,25 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   .cabecera__botones a.boton { display: inline-flex; align-items: center; justify-content: center; }
   #kit-detalles .boton--secundario { border: 1px solid var(--borde-control); }
 }
+
+/* ---------- Alertas: «Pendientes» y «Anteriores» (js/avisos.js) ---------- */
+#panel .aviso-item__cabecera { flex-wrap: nowrap; justify-content: flex-start; gap: 0; }
+#panel .aviso-item__cabecera h3 { flex: 1 1 auto; font-weight: 500; }
+#panel .aviso-item--nuevo .aviso-item__cabecera h3, #panel .aviso-item--urgente .aviso-item__cabecera h3 { font-weight: 700; }
+/* Punto naranja = sin leer. Se ve pequeño, pero la zona que se toca mide 44 px. */
+.aviso-item__punto { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -9px -4px -9px -16px; padding: 0; border: 0; background: none; cursor: pointer; }
+.aviso-item__punto::before { content: ""; width: 11px; height: 11px; border-radius: 50%; corner-shape: round; background: var(--principal); }
+.aviso-item__punto:focus-visible { outline: 3px solid var(--foco); outline-offset: -8px; border-radius: 50%; corner-shape: round; }
+#avisos-pendientes-titulo, #avisos-anteriores-titulo { margin: 0 0 12px; }
+#avisos-anteriores-titulo { margin-top: 32px; }
+.avisos-anteriores { background: var(--superficie); border: 1px solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: var(--sombra); padding: 2px 18px; }
+.aviso-anterior + .aviso-anterior { border-top: 1px solid var(--borde); }
+.aviso-anterior summary { display: flex; align-items: flex-start; min-height: 48px; padding: 12px 0; cursor: pointer; list-style: none; line-height: 1.4; }
+.aviso-anterior summary::-webkit-details-marker { display: none; }
+.aviso-anterior summary::before { margin: 0.12em 0.6em 0 0; color: var(--gris); }
+.aviso-anterior summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; border-radius: calc(8px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.aviso-anterior__titulo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.aviso-anterior__fecha { flex: none; margin-left: 12px; color: var(--gris); font-size: 0.85rem; line-height: 1.65; white-space: nowrap; }
+#panel .aviso-anterior .aviso-item { padding: 0 0 14px; background: none; border: 0; box-shadow: none !important; }
+#avisos-mas { margin-top: 16px; }
+#panel .aviso-item .persona__acciones > a { display: inline-flex; align-items: center; justify-content: center; }

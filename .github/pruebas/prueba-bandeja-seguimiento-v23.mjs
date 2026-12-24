@@ -13,7 +13,7 @@ const ctx=vm.createContext({document,usuarioId:'u',pintarAvisos:()=>render++,bd:
 vm.runInContext(fragment(src('avisos.js'),'let avisos =','// Guarda el estado personal'),ctx);
 history={data:[row('reciente')]};open={data:[old]};
 await ctx.cargarAvisos();assert.equal(vm.runInContext('avisos.map(a=>a.id).join(",")',ctx),'antigua,reciente');
-assert.equal(vm.runInContext('puedeApartarAviso(avisos[0])',ctx),false);
+assert.equal(vm.runInContext('esAnterior(avisos[0])',ctx),false);
 history={data:[{...old,terminado_en:'2026-12-22T01:00:00Z',oculto:false}]};
 await ctx.cargarAvisos();assert.equal(vm.runInContext('avisos.length',ctx),1);assert.equal(vm.runInContext('esEmergenciaAbierta(avisos[0])',ctx),false);
 open={error:Error('open query')};history={data:[]};await ctx.cargarAvisos();assert.equal(render,2);assert.equal(get('avisos-error-carga').hidden,false);

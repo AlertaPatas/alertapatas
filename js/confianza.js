@@ -84,7 +84,7 @@ async function cargarPersonas() {
   const turno = ++turnoContactos;
   try {
     const { data, error } = await bd.from("personas_confianza")
-      .select("id, nombre, relacion, email, telefono, codigo, estado, orden, usuario_id, confianza_mascotas(mascota_id)")
+      .select("id, nombre, relacion, email, telefono, codigo, estado, orden, usuario_id, confianza_mascotas(mascota_id, creado_en)")
       .eq("propietario_id", usuarioId)
       .order("orden").order("creado_en").order("id");
     if (turno !== turnoContactos) return false;
@@ -92,6 +92,7 @@ async function cargarPersonas() {
     planDatos.contactos = true;
     personas = data;
     pintarPersonas();
+    if (typeof repintarAvisos === "function") repintarAvisos();   // «ya no puede cuidar de…» se cierra al elegir a otra persona
     if (typeof alertaActiva !== "undefined" && alertaActiva) pintarAlertaActiva();   // sus teléfonos (js/estoy-bien.js)
     cargarCanalesContactos(turno);
     return true;
@@ -259,13 +260,14 @@ async function cambiarMascotaDePersona(p, m, casilla) {
         : await bd.from("confianza_mascotas").delete().eq("persona_id",p.id).eq("mascota_id",m.id);
       if(error) throw error;
     }
-    const {data:guardadas,error:verificacionError}=await bd.from("confianza_mascotas").select("mascota_id").eq("persona_id",p.id);
+    const {data:guardadas,error:verificacionError}=await bd.from("confianza_mascotas").select("mascota_id, creado_en").eq("persona_id",p.id);
     if(verificacionError || !guardadas || guardadas.some(c=>c.mascota_id===m.id)!==deseada) throw verificacionError||Error();
     p.confianza_mascotas=guardadas;
     controles.forEach(el=>el.checked=guardadas.some(c=>c.mascota_id===el.value));
     const zona=casilla.closest(".persona")?.querySelector(".persona__invitacion");
     if(zona) actualizarInvitacionPersona(p,zona);
     if(typeof actualizarPlan==="function") actualizarPlan();
+    if(typeof repintarAvisos==="function") repintarAvisos();
     mostrarAviso(aviso,deseada ? p.nombre+" tiene ahora asignada a "+m.nombre+"." : p.nombre+" ya no tiene asignada a "+m.nombre+".");
   } catch {
     casilla.checked=estaba;
@@ -593,12 +595,13 @@ async function guardarConfianzaFicha(mascotaId) {
         if (error) throw error;
       }
       // No asumir que una respuesta vacía equivale a una modificación efectiva (RLS).
-      const {data: confirmadas, error: verificacionError} = await bd.from("confianza_mascotas").select("mascota_id").eq("persona_id",p.id);
+      const {data: confirmadas, error: verificacionError} = await bd.from("confianza_mascotas").select("mascota_id, creado_en").eq("persona_id",p.id);
       if (verificacionError || !confirmadas || confirmadas.some(c => c.mascota_id === mascotaId) !== casilla.checked) throw verificacionError || Error();
       p.confianza_mascotas = confirmadas;
       casilla.dataset.inicial = casilla.checked ? "1" : "0";
     } catch { fallos.push(p.nombre); }
   }
+  if (typeof repintarAvisos === "function") repintarAvisos();   // js/avisos.js
   return {sinMascotas,fallos};
 }
 
