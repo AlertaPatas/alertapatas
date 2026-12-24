@@ -98,7 +98,7 @@ async function cargarComunidad() {
   const activo = !!(m && m.activo);
   formComunidad.activo.checked = activo;
   formComunidad.por_email.checked = m ? m.por_email : true;
-  formComunidad.por_movil.checked = m ? m.por_movil : false;
+  formComunidad.por_movil.checked = m ? m.por_movil : puedeRecibirNotificaciones();
   formComunidad.max_al_dia.value = String(m ? m.max_al_dia : 5);
   cambiosGuardados(formComunidad);   // recién cargado de la base de datos: sin cambios (js/app.js)
   document.getElementById("comunidad-opciones").hidden = !activo;

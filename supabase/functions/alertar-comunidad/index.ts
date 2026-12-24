@@ -91,15 +91,15 @@ async function enviarNotificaciones(miembros: Miembro[], mascota: Mascota, tipo:
 }
 
 async function mandarNotificaciones(usuarios: string[], preparar: (usuario: string) => unknown) {
-  if (usuarios.length === 0) return 0;
+  const recibidas = new Set<string>();   // usuarios a los que ha llegado al menos a un dispositivo
+  if (usuarios.length === 0) return recibidas;
   if (!VAPID_PUBLICA || !VAPID_PRIVADA) {
     console.error("Faltan los secretos VAPID: no se envían notificaciones");
-    return 0;
+    return recibidas;
   }
   const { data: moviles } = await bd.from("suscripciones_push")
     .select("id, usuario_id, endpoint, p256dh, auth")
     .in("usuario_id", usuarios);
-  let enviadas = 0;
   await Promise.all((moviles ?? []).map(async (m) => {
     try {
       await webpush.sendNotification(
@@ -107,7 +107,7 @@ async function mandarNotificaciones(usuarios: string[], preparar: (usuario: stri
         JSON.stringify(preparar(m.usuario_id)),
         { TTL: 6 * 3600, urgency: "high" },
       );
-      enviadas++;
+      recibidas.add(m.usuario_id);
     } catch (e) {
       const estado = (e as { statusCode?: number }).statusCode;
       // 404/410 = ese móvil ya no acepta notificaciones (desinstaló la app, etc.)
@@ -115,7 +115,7 @@ async function mandarNotificaciones(usuarios: string[], preparar: (usuario: stri
       else console.error("Notificación fallida:", estado, (e as Error).message);
     }
   }));
-  return enviadas;
+  return recibidas;
 }
 
 // Si la cuenta ha llegado a su límite (SQL 70), la alerta espera: se avisa a la administración, una vez.
@@ -161,9 +161,19 @@ Deno.serve(async (req) => {
 
   const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_compartir || mascota.codigo_placa };   // enlace sin teléfono (SQL 28)
   const foto = tipo === "busqueda" ? await fotoPublica(mascota.fotos) : null;
-  const [emails, moviles] = await Promise.all([
+  // La base de datos decide para cada miembro notificación o email, nunca las dos cosas (SQL 70)
+  const [emails, recibidas] = await Promise.all([
     enviarEmails(miembros, datosMascota, tipo, foto),
     enviarNotificaciones(miembros, datosMascota, tipo),
   ]);
-  return new Response(`Miembros: ${miembros.length} · emails: ${emails} · móviles: ${moviles}`, { status: 200 });
+  // Si la notificación no ha llegado a ninguno de sus dispositivos, el email es la reserva
+  let reserva = 0;
+  const sinRecibir = (miembros as Miembro[]).filter((v) => v.por_movil && !recibidas.has(v.usuario_id)).map((v) => v.usuario_id);
+  if (tipo === "busqueda" && sinRecibir.length) {
+    const { data, error: fallo } = await bd.rpc("emails_reserva_comunidad_v2", { p_mascota_id: mascota_id, p_usuarios: sinRecibir });
+    if (fallo) console.error("No se pudieron preparar los emails de reserva:", fallo.message);
+    const pendientes = ((data ?? []) as Miembro[]).map((v) => ({ ...v, por_email: true, por_movil: false }));
+    reserva = await enviarEmails(pendientes, datosMascota, tipo, foto);
+  }
+  return new Response(`Miembros: ${miembros.length} · emails: ${emails + reserva} · con notificación: ${recibidas.size}`, { status: 200 });
 });

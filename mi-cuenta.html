@@ -467,13 +467,14 @@
               </div>
               <p class="grupo__nota">¿Cómo quieres enterarte?</p>
               <label class="opcion interruptor">
+                <input type="checkbox" name="por_movil">
+                <span>Con una notificación en este dispositivo (recomendado)</span>
+              </label>
+              <label class="opcion interruptor">
                 <input type="checkbox" name="por_email" checked>
                 <span>Por email</span>
               </label>
-              <label class="opcion interruptor">
-                <input type="checkbox" name="por_movil">
-                <span>Con una notificación en este móvil</span>
-              </label>
+              <p class="grupo__nota">Si tienes las notificaciones activas, el email solo se envía cuando una no puede llegar.</p>
               <!-- Si este navegador no puede recibir notificaciones, js/comunidad.js esconde la casilla de arriba.
                    En iPhone (sin añadir a la pantalla de inicio) enseña este desplegable con los pasos;
                    en otros navegadores, la nota de debajo. -->
