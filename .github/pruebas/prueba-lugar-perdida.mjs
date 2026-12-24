@@ -12,7 +12,7 @@ const L={
  divIcon(){},
  marker(sitio){marcador={p:{lat:sitio[0],lng:sitio[1]},setLatLng(x){this.p=Array.isArray(x)?{lat:x[0],lng:x[1]}:x},getLatLng(){return this.p},addTo(){return this},on(k,f){eventos[k]=f}};return marcador}
 };
-const ctx=vm.createContext({L,mapa:null,punto:null,CENTRO_ESPANA:[40,-3],form,document:{getElementById:get,createElement:()=>({}),head:{append(){}}},cargarScript:async()=>{if(fallo)throw Error('offline')},pedirUbicacion:()=>new Promise(r=>geo.push(r)),setTimeout:f=>f(),propio:t=>Error(t)});
+const ctx=vm.createContext({L,capaDelMapa:()=>L.tileLayer(),mapa:null,punto:null,CENTRO_ESPANA:[40,-3],form,document:{getElementById:get,createElement:()=>({}),head:{append(){}}},cargarScript:async()=>{if(fallo)throw Error('offline')},pedirUbicacion:()=>new Promise(r=>geo.push(r)),setTimeout:f=>f(),propio:t=>Error(t)});
 vm.runInContext(s.slice(s.indexOf('// ---------- Mapa ----------'),s.indexOf('// ---------- Foto ----------')),ctx);
 await ctx.prepararMapa();
 assert.equal(geo.length,0,'No pedir ubicación automáticamente');

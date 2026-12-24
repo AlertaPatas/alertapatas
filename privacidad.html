@@ -9,12 +9,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Política de privacidad · AlertaPatas</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.6">
+  <link rel="stylesheet" href="estilos.css?v=2.7">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -56,6 +54,10 @@
         del tratamiento: Supabase (base de datos, Estocolmo), Resend (envío de emails, servidores
         en Irlanda) y Cloudflare (alojamiento de la web). Si activas las notificaciones en el móvil,
         llegan a través del servicio de tu navegador (Google, Apple, Mozilla o Microsoft).</p>
+      <p>Los mapas los sirve OpenStreetMap. Cuando ves uno, tu navegador se lo pide directamente y
+        OpenStreetMap recibe tu dirección IP y la zona del mapa que miras, pero no quién eres ni de quién
+        es la alerta. Si pulsas «Cómo llegar» o abres un sitio en Google Maps o en Mapas de Apple, esa
+        empresa recibe el sitio que buscas.</p>
 
       <h2>Si creas una cuenta</h2>
       <p>Guardamos tu email, tu nombre, tu teléfono (si lo das), la fecha en que aceptaste
@@ -87,10 +89,12 @@
         exacto: solo una zona aproximada (el punto movido al azar unos cientos de metros y un círculo
         de unos 500 m). Cuando desactivas el modo búsqueda, ese punto se elimina.</p>
       <p>Si te unes a la Comunidad AlertaPatas, guardamos tus zonas (nombre, punto en el mapa y
-        radio), cómo quieres recibir las alertas y cuántas como máximo al día y, si lo rellenas,
-        tu perfil de miembro (foto, sobre ti, cuándo y dónde paseas y tus mascotas). Tus zonas
+        radio), cómo quieres recibir las alertas y cuántas como máximo al día. Tus zonas
         solo las ves tú: las usamos únicamente para saber a quién avisar. También guardamos a quién
         hemos avisado de cada búsqueda, para no repetir alertas y respetar tu máximo diario.</p>
+      <p>Para evitar abusos y búsquedas falsas, guardamos cuántas veces tu cuenta ha avisado a la
+        Comunidad. Si pasa de un límite en 30 días, una persona de AlertaPatas revisa la búsqueda y el
+        email de la cuenta antes de enviar la alerta. El resto del modo búsqueda sigue funcionando.</p>
       <p>Si activas las notificaciones en el móvil (para tus alertas o las de la Comunidad), guardamos
         la dirección que nos da tu navegador para poder enviártelas. No incluye tu número ni tu ubicación.</p>
       <p>La base legal es tu consentimiento. Puedes dejar la Comunidad, eliminar tus zonas o
@@ -101,7 +105,12 @@
         (mensaje, lugar y, si quieres, tu teléfono) y, solo si das permiso en tu móvil, tu ubicación.
         Lo usamos únicamente para pasárselo al propietario de la mascota o a sus contactos de confianza.
         La base legal es tu consentimiento, que das al pulsar «Enviar aviso»
-        (o el botón de aviso de la placa). El propietario puede eliminar las alertas cuando quiera.</p>
+        (o el botón de aviso de la placa).</p>
+      <p>Las alertas se eliminan solas a los 12 meses como máximo, o antes si la persona que las recibe
+        elige un plazo más corto en Ajustes. También puede eliminarlas a mano cuando ya están cerradas:
+        en ese momento borramos el mensaje, el lugar, el teléfono y la ubicación. Solo se guardan más
+        tiempo mientras una emergencia siga abierta o la mascota siga en modo búsqueda. Si quieres que
+        eliminemos antes un aviso tuyo, escríbenos a <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a>.</p>
 
       <h2>Si encuentras un objeto perdido</h2>
       <p>Si avisas de que has encontrado una cartera, unas llaves u otro objeto con una tarjeta o un
@@ -109,7 +118,7 @@
         teléfono o el email que nos des para que puedan contactar contigo. Se lo enviamos solo a la
         persona a la que pertenece el objeto. No se enseña en público ni lo reciben sus contactos de
         confianza. La base legal es tu consentimiento, que das al enviar el aviso.</p>
-      <p>Guardamos estos avisos mientras esa persona tenga su cuenta. Si quieres que eliminemos el tuyo
+      <p>Guardamos estos avisos 12 meses como máximo, o menos si esa persona los elimina o elige un plazo más corto. Si quieres que eliminemos el tuyo
         antes, escríbenos a <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a>.</p>
 
       <h2>Tus derechos</h2>
@@ -120,7 +129,7 @@
       <p><a href="/" class="boton">Volver al inicio</a></p>
     </div>
   </main>
-  <script src="/js/idioma.js?v=2.6"></script>
-  <script src="/js/app.js?v=2.6"></script>
+  <script src="/js/idioma.js?v=2.7"></script>
+  <script src="/js/app.js?v=2.7"></script>
 </body>
 </html>

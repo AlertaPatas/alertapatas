@@ -36,15 +36,6 @@ export function resultadoPush(status: number): Resultado {
   return { estado: "fallida", motivo: "rechazo" };
 }
 
-// Las direcciones de los móviles las da el navegador: solo se admiten los servicios conocidos.
-export function destinoPushValido(endpoint: string): boolean {
-  let u: URL;
-  try { u = new URL(endpoint); } catch { return false; }
-  if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
-  return ["fcm.googleapis.com", "updates.push.services.mozilla.com"].includes(u.hostname) ||
-    u.hostname.endsWith(".push.apple.com") || u.hostname.endsWith(".notify.windows.com");
-}
-
 // Si el proveedor recibió el email pero se perdió su respuesta, la misma clave evita mandarlo dos veces.
 // Si entre medias cambia el contenido o la dirección, cambia la clave y el aviso sale actualizado.
 async function claveDeEnvio(entrega: string, partes: string[]): Promise<string> {

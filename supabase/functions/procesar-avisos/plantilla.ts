@@ -78,7 +78,6 @@ export function emailHtml(e: Email): string {
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <title>${limpio(e.titulo)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   body { margin:0; padding:0; background:#f3f4f6; }
   @media (max-width: 520px) { .tarjeta { padding:26px 20px !important; } .h1 { font-size:25px !important; } }

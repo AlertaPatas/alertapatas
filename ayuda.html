@@ -11,12 +11,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ayuda · AlertaPatas</title>
   <meta name="description" content="Cómo usar AlertaPatas: tu plan de emergencia, tu kit para imprimir, el modo búsqueda, las alertas y tu cuenta.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.6">
+  <link rel="stylesheet" href="estilos.css?v=2.7">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -110,8 +108,16 @@
           <p>Por email y en el apartado Alertas de tu cuenta. Si activas las notificaciones, también en el móvil. En iPhone, antes tienes que añadir AlertaPatas a la pantalla de inicio.</p>
         </details>
         <details class="pregunta">
+          <summary>¿Cuánto tiempo se guardan las alertas?</summary>
+          <p>Las que ya están cerradas se eliminan solas a los 12 meses. En Ajustes puedes elegir menos tiempo, y en Alertas puedes eliminar cada una con la papelera.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Por qué mi alerta a la Comunidad está pendiente?</summary>
+          <p>Para evitar abusos y búsquedas falsas, cada cuenta puede avisar a la Comunidad de un número limitado de búsquedas cada 30 días. Si lo superas, una persona revisa la alerta antes de enviarla. Mientras tanto, los avisos a tus contactos de confianza, la placa y el cartel funcionan igual. Siempre es gratis.</p>
+        </details>
+        <details class="pregunta">
           <summary>¿Cómo me llegan las alertas de la Comunidad?</summary>
-          <p>Por email, como notificación en el móvil o las dos cosas, como prefieras. Marcas hasta 5 zonas (casa, parque, trabajo…) con un radio de 1 a 20 km cada una y eliges cuántas alertas quieres como máximo al día. Cuando la mascota vuelve a casa, también te lo contamos. En iPhone, para recibir notificaciones hay que añadir AlertaPatas a la pantalla de inicio.</p>
+          <p>Como notificación, que es lo que recomendamos, o por email. Si tienes las notificaciones activas, el email solo se envía cuando una no puede llegar. Marcas hasta 5 zonas (casa, parque, trabajo…) con un radio de 1 a 20 km cada una y eliges cuántas alertas quieres como máximo al día. Si tienes las notificaciones activas, también te contamos cuándo vuelve a casa. En iPhone, para recibir notificaciones hay que añadir AlertaPatas a la pantalla de inicio.</p>
         </details>
       </div>
 
@@ -143,7 +149,7 @@
     </div>
   </footer>
 
-  <script src="/js/idioma.js?v=2.6"></script>
-  <script src="/js/app.js?v=2.6"></script>
+  <script src="/js/idioma.js?v=2.7"></script>
+  <script src="/js/app.js?v=2.7"></script>
 </body>
 </html>

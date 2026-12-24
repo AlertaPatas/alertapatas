@@ -9,12 +9,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cuenta · AlertaPatas</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.6">
+  <link rel="stylesheet" href="estilos.css?v=2.7">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -273,7 +271,7 @@
               <div class="botones kit-acciones">
                 <button type="button" id="boton-movil" class="boton i i-movil">Preparar tarjeta en el móvil</button>
                 <button type="button" id="boton-pdf-tarjeta" class="boton boton--secundario i i-documento">Descargar tarjeta y llavero (PDF)</button>
-                <button type="button" id="rotar-tarjeta" class="boton boton--secundario">Sustituir QR descargable</button>
+                <button type="button" id="rotar-tarjeta" class="boton boton--secundario">Generar nuevo QR</button>
               </div>
             </section>
 
@@ -319,7 +317,7 @@
               </details>
               <div class="botones kit-acciones">
                 <button type="button" id="boton-pdf-puerta" class="boton i i-documento">Descargar cartel (PDF)</button>
-                <button type="button" id="rotar-cartel" class="boton boton--secundario">Sustituir QR descargable</button>
+                <button type="button" id="rotar-cartel" class="boton boton--secundario">Generar nuevo QR</button>
               </div>
             </section>
 
@@ -358,11 +356,13 @@
         <!-- ========== 1a. AVISOS (alguien ha encontrado a tu mascota, etc.) ========== -->
         <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
              (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
-             los 3 pasos. Se esconde al activarlas o al tocar «Ahora no». -->
+             los 3 pasos. Si la cuenta ya tiene un dispositivo Apple, antes pregunta si es este.
+             Se esconde al activarlas, con «Sí, es este» o con «Ocultar este mensaje». -->
         <div id="barra-notificaciones" class="barra-notificaciones" hidden>
           <span id="notificaciones-pregunta">¿Te avisamos con una notificación, aunque AlertaPatas esté cerrada?</span>
+          <span id="notificaciones-pregunta-iphone" hidden></span>
           <details id="notificaciones-iphone" class="pasos-iphone" hidden>
-            <summary>¿Quieres las alertas como notificación en este iPhone?</summary>
+            <summary>Ver cómo activarlas</summary>
             <ol>
               <li><span class="pasos-iphone__icono pasos-iphone__icono--azul"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>
                 <span>En Safari, pulsa Compartir</span></li>
@@ -374,31 +374,36 @@
           </details>
           <div class="botones">
             <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
-            <button type="button" id="notificaciones-ahora-no" class="enlace">Ahora no</button>
+            <button type="button" id="notificaciones-es-este" class="boton boton--pequeno" hidden>Sí, es este</button>
+            <button type="button" id="notificaciones-otro" class="boton boton--pequeno boton--secundario" hidden>No, activarlas aquí</button>
+            <button type="button" id="notificaciones-ocultar" class="enlace">Ocultar este mensaje</button>
           </div>
         </div>
 
         <section class="bloque" id="bloque-avisos">
           <div class="bloque__titulo">
             <h1>Alertas</h1>
-            <button type="button" id="boton-borrar-avisos" class="boton boton--pequeno boton--secundario i i-archivo">Apartar historial</button>
           </div>
-          <p id="sin-avisos" class="texto-suave" hidden>No tienes alertas en tu bandeja. Aquí verás los avisos nuevos de tus mascotas y tu plan de emergencia.</p>
+          <p id="sin-avisos" class="texto-suave" hidden>No tienes alertas. Aquí verás las de tus mascotas y tu plan de emergencia.</p>
           <p id="avisos-error-carga" class="aviso aviso--error" role="status" hidden>No hemos podido actualizar tus alertas. Comprueba tu conexión.</p>
           <button type="button" class="boton boton--secundario" id="avisos-reintentar" hidden>Volver a intentar</button>
           <section id="avisos-abiertos" hidden aria-labelledby="avisos-abiertos-titulo">
             <h2 id="avisos-abiertos-titulo">Emergencias abiertas</h2>
             <div id="lista-avisos-abiertos" class="avisos"></div>
-            <p id="avisos-limite-abiertas" class="grupo__nota" hidden>Hay muchos avisos abiertos. Se muestran hasta 100, además de los del historial cargado.</p>
+            <p id="avisos-limite-abiertas" class="grupo__nota" hidden>Hay muchas emergencias abiertas. Se muestran las 100 más recientes.</p>
           </section>
           <section id="avisos-busquedas" hidden aria-labelledby="avisos-busquedas-titulo">
             <h2 id="avisos-busquedas-titulo">Mascotas en búsqueda</h2>
             <ul id="avisos-busquedas-lista"></ul>
             <button type="button" class="boton boton--secundario" data-plan-ir="bloque-busquedas-activas">Gestionar búsquedas</button>
           </section>
-          <h2 id="avisos-historial-titulo" hidden>Historial de avisos</h2>
+          <!-- Pendientes: lo que queda por ver o por hacer. Anteriores: lo ya resuelto, en una línea (js/avisos.js) -->
+          <h2 id="avisos-pendientes-titulo" hidden>Pendientes</h2>
+          <p id="sin-pendientes" class="texto-suave" hidden>No tienes nada pendiente.</p>
           <div id="lista-avisos" class="avisos"></div>
-          <button type="button" class="boton boton--secundario" id="avisos-mas" hidden>Ver avisos anteriores</button>
+          <h2 id="avisos-anteriores-titulo" hidden>Anteriores</h2>
+          <div id="lista-anteriores" class="avisos-anteriores" hidden></div>
+          <button type="button" class="boton boton--secundario" id="avisos-mas" hidden>Ver más</button>
         </section>
 
       </div>
@@ -462,13 +467,14 @@
               </div>
               <p class="grupo__nota">¿Cómo quieres enterarte?</p>
               <label class="opcion interruptor">
+                <input type="checkbox" name="por_movil">
+                <span>Con una notificación en este dispositivo (recomendado)</span>
+              </label>
+              <label class="opcion interruptor">
                 <input type="checkbox" name="por_email" checked>
                 <span>Por email</span>
               </label>
-              <label class="opcion interruptor">
-                <input type="checkbox" name="por_movil">
-                <span>Con una notificación en este móvil</span>
-              </label>
+              <p class="grupo__nota">Si tienes las notificaciones activas, el email solo se envía cuando una no puede llegar.</p>
               <!-- Si este navegador no puede recibir notificaciones, js/comunidad.js esconde la casilla de arriba.
                    En iPhone (sin añadir a la pantalla de inicio) enseña este desplegable con los pasos;
                    en otros navegadores, la nota de debajo. -->
@@ -544,6 +550,25 @@
               <span>Recibir notificaciones en este dispositivo</span>
             </label>
           </div>
+          <p id="notificaciones-bloqueadas" class="grupo__nota" hidden>Las notificaciones de AlertaPatas están bloqueadas en este dispositivo. Actívalas primero en los ajustes del móvil o del navegador.</p>
+          <!-- iPhone sin abrir desde el icono: aquí se copian los 3 pasos de Alertas (js/avisos.js) -->
+          <details id="notificaciones-pasos" class="pasos-iphone" hidden><summary>Cómo activarlas en este iPhone</summary></details>
+        </section>
+
+        <!-- ========== CUÁNTO SE GUARDAN LAS ALERTAS (js/avisos.js, SQL 69) ========== -->
+        <section class="bloque" id="bloque-guardar-alertas">
+          <h2>Alertas anteriores</h2>
+          <div class="formulario formulario--compacto">
+            <label>Eliminarlas después de
+              <select id="alertas-meses" aria-describedby="nota-alertas-meses" data-sin-aviso>
+                <option value="1">1 mes</option>
+                <option value="3">3 meses</option>
+                <option value="6">6 meses</option>
+                <option value="12" selected>12 meses</option>
+              </select>
+            </label>
+          </div>
+          <p id="nota-alertas-meses" class="grupo__nota">Son las de tus mascotas y tu plan. También desaparecen para tus contactos de confianza. Las pendientes se guardan hasta 12 meses.</p>
         </section>
 
         <!-- ========== INVITA A ALGUIEN Y RESEÑAS (js/invitar.js) ========== -->
@@ -1006,14 +1031,24 @@
       </form>
     </dialog>
 
+    <!-- Papelera de «Anteriores» y plazo más corto en Ajustes (js/avisos.js) -->
+    <dialog id="ventana-eliminar-alertas" class="ventana" aria-labelledby="eliminar-alertas-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="eliminar-alertas-titulo"></h2>
+        <p id="eliminar-alertas-texto"></p>
+        <button type="submit" value="eliminar" class="boton boton--alerta">Eliminar</button>
+        <button type="submit" value="cancelar" class="boton boton--secundario" autofocus>Cancelar</button>
+      </form>
+    </dialog>
+
     <dialog id="ventana-rotar-qr" class="ventana" aria-labelledby="rotar-qr-titulo">
       <form method="dialog" class="formulario" data-sin-aviso>
-        <h2 id="rotar-qr-titulo">Sustituir QR descargable</h2>
+        <h2 id="rotar-qr-titulo">Generar nuevo QR</h2>
         <p id="rotar-qr-explicacion"></p>
-        <p>Los productos de fábrica vinculados seguirán funcionando. Los avisos ya registrados no se eliminarán.</p>
+        <p id="rotar-qr-activadas" hidden>Las piezas que activaste en tu cuenta seguirán funcionando.</p>
         <p class="grupo__nota">Hazlo si has perdido una copia o necesitas cambiar el QR. El anterior no se podrá recuperar.</p>
         <p id="rotar-qr-aviso" class="aviso" role="status" hidden></p>
-        <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Desactivar QR anterior y crear otro</button>
+        <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Generar nuevo QR y anular el anterior</button>
         <button id="rotar-qr-cancelar" type="submit" class="boton boton--secundario" autofocus>Cancelar</button>
       </form>
     </dialog>
@@ -1161,27 +1196,27 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.6"></script>
-  <script src="js/conexion.js?v=2.6"></script>
+  <script src="/js/config.js?v=2.7"></script>
+  <script src="js/conexion.js?v=2.7"></script>
   <script src="js/especies.js"></script>
-  <script src="js/pdfs.js?v=2.6"></script>
-  <script src="js/resumen-entregas.js?v=2.6"></script>
-  <script src="js/visor-fotos.js?v=2.6"></script>
-  <script src="js/avisos.js?v=2.6"></script>
-  <script src="js/confianza.js?v=2.6"></script>
-  <script src="js/comunidad.js?v=2.6"></script>
-  <script src="/js/idioma.js?v=2.6"></script>
-  <script src="/js/app.js?v=2.6"></script>
-  <script src="js/mi-cuenta.js?v=2.6"></script>
-  <script src="js/vista-cartel.js?v=2.6"></script>
-  <script src="js/plan.js?v=2.6"></script>
-  <script src="js/asistente.js?v=2.6"></script>
-  <script src="js/movil.js?v=2.6"></script>
-  <script src="js/pdf-plan.js?v=2.6"></script>
-  <script src="js/estoy-bien.js?v=2.6"></script>
-  <script src="js/encargos.js?v=2.6"></script>
-  <script src="js/probar-plan.js?v=2.6"></script>
-  <script src="js/propietarios.js?v=2.6"></script>
+  <script src="js/pdfs.js?v=2.7"></script>
+  <script src="js/resumen-entregas.js?v=2.7"></script>
+  <script src="js/visor-fotos.js?v=2.7"></script>
+  <script src="js/avisos.js?v=2.7"></script>
+  <script src="js/confianza.js?v=2.7"></script>
+  <script src="js/comunidad.js?v=2.7"></script>
+  <script src="/js/idioma.js?v=2.7"></script>
+  <script src="/js/app.js?v=2.7"></script>
+  <script src="js/mi-cuenta.js?v=2.7"></script>
+  <script src="js/vista-cartel.js?v=2.7"></script>
+  <script src="js/plan.js?v=2.7"></script>
+  <script src="js/asistente.js?v=2.7"></script>
+  <script src="js/movil.js?v=2.7"></script>
+  <script src="js/pdf-plan.js?v=2.7"></script>
+  <script src="js/estoy-bien.js?v=2.7"></script>
+  <script src="js/encargos.js?v=2.7"></script>
+  <script src="js/probar-plan.js?v=2.7"></script>
+  <script src="js/propietarios.js?v=2.7"></script>
   <script src="js/invitar.js"></script>
 </body>
 </html>

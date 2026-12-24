@@ -65,10 +65,7 @@ async function prepararMapa() {
     document.head.append(css);
     await cargarScript("/js/leaflet/leaflet.js");   // cargarScript está en js/pdfs.js
     mapa = L.map("perdida-mapa", { scrollWheelZoom: false }).setView(CENTRO_ESPANA, 5);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(mapa);
+    capaDelMapa().addTo(mapa);
     const pin = document.createElement("span");
     pin.className = "pin-vecinos i i-solo i-ubicacion";
     punto = L.marker(CENTRO_ESPANA, {

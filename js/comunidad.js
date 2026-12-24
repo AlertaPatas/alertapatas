@@ -38,10 +38,7 @@ let zonaElegida = 0;    // la zona que se mueve al tocar el mapa
 
 function nuevoMapa(lienzo, centro, zoom) {
   const mapa = L.map(lienzo, { scrollWheelZoom: false }).setView(centro, zoom);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(mapa);
+  capaDelMapa().addTo(mapa);
   return mapa;
 }
 
@@ -101,7 +98,7 @@ async function cargarComunidad() {
   const activo = !!(m && m.activo);
   formComunidad.activo.checked = activo;
   formComunidad.por_email.checked = m ? m.por_email : true;
-  formComunidad.por_movil.checked = m ? m.por_movil : false;
+  formComunidad.por_movil.checked = m ? m.por_movil : puedeRecibirNotificaciones();
   formComunidad.max_al_dia.value = String(m ? m.max_al_dia : 5);
   cambiosGuardados(formComunidad);   // recién cargado de la base de datos: sin cambios (js/app.js)
   document.getElementById("comunidad-opciones").hidden = !activo;
@@ -659,10 +656,11 @@ async function guardarNuevoSitio(m, latitud, longitud, avisar = true, falloComun
   const { error } = await bd.from("mascotas")
     .update({ busqueda_latitud: latitud, busqueda_longitud: longitud, avisar_comunidad: avisar }).eq("id", m.id);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  await cargarMascotas();   // está en js/mi-cuenta.js
+  const revision = solicitudes.get(m.id);
   mostrarAviso(aviso, "Hecho. Buscamos a " + m.nombre + " por la nueva zona" +
-    (avisar ? ". Avisamos a la Comunidad de esa zona." : ".") +
+    (!avisar || revision === "rechazada" ? "." : revision === "pendiente" ? ". " + COMUNIDAD_PENDIENTE : ". Avisamos a la Comunidad de esa zona.") +
     (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : ""));
-  cargarMascotas();   // está en js/mi-cuenta.js
 }
 
 // ---------- 3. "BUSCAR POR AQUÍ" (desde un aviso con ubicación, js/avisos.js) ----------

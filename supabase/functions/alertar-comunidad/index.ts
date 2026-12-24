@@ -15,7 +15,8 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-import { prepararCorreo, prepararNotificacion, type Mascota } from "./correo.ts";
+import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
+import { prepararCorreo, prepararNotificacion, prepararRevision, type Mascota } from "./correo.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
 const RESPONDER_A = "hola@alertapatas.es";
@@ -48,20 +49,17 @@ async function fotoPublica(fotos: Foto[] | null): Promise<string | null> {
   const lista = fotos ?? [];
   const foto = lista.some((f) => f && "perfil" in f) ? lista.find((f) => f.perfil) : lista[0];
   if (!foto || !["todos", "busqueda"].includes(foto.visibilidad ?? "")) return null;
-  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(foto.ruta, 7 * 24 * 3600);
-  return data?.signedUrl ?? null;
+  try {
+    const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(foto.ruta, 7 * 24 * 3600);
+    return data?.signedUrl ?? null;
+  } catch (e) {   // sin foto, pero la alerta sale igual
+    console.error("No se pudo preparar la foto:", (e as Error).message);
+    return null;
+  }
 }
 
-async function enviarEmails(miembros: Miembro[], mascota: Mascota, tipo: "busqueda" | "en_casa", foto: string | null) {
-  const correos = [];
-  for (const v of miembros.filter((v) => v.por_email)) {
-    const email = await emailDeUsuario(v.usuario_id);
-    if (!email) continue;
-    const c = prepararCorreo({ tipo, mascota, distanciaKm: v.distancia_km ?? null, foto });
-    correos.push({ from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto,
-      // Enlace de baja estándar: Gmail y Outlook muestran «Cancelar suscripción» en vez de que la gente pulse «Es spam»
-      headers: { "List-Unsubscribe": "<mailto:hola@alertapatas.es?subject=Baja%20Comunidad>, <https://alertapatas.es/mi-cuenta#bloque-comunidad>" } });
-  }
+type Correo = { from: string; to: string[]; reply_to: string; subject: string; html: string; text: string; headers?: Record<string, string> };
+async function mandarCorreos(correos: Correo[]) {
   // Resend acepta como mucho 100 emails por envío
   for (let i = 0; i < correos.length; i += 100) {
     const r = await fetch("https://api.resend.com/emails/batch", {
@@ -71,30 +69,50 @@ async function enviarEmails(miembros: Miembro[], mascota: Mascota, tipo: "busque
     });
     if (!r.ok) console.error("Resend ha fallado:", r.status, await r.text());
   }
+}
+
+async function enviarEmails(miembros: Miembro[], mascota: Mascota, tipo: "busqueda" | "en_casa", foto: string | null) {
+  const correos: Correo[] = [];
+  for (const v of miembros.filter((v) => v.por_email)) {
+    const email = await emailDeUsuario(v.usuario_id);
+    if (!email) continue;
+    const c = prepararCorreo({ tipo, mascota, distanciaKm: v.distancia_km ?? null, foto });
+    correos.push({ from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto,
+      // Enlace de baja estándar: Gmail y Outlook muestran «Cancelar suscripción» en vez de que la gente pulse «Es spam»
+      headers: { "List-Unsubscribe": "<mailto:hola@alertapatas.es?subject=Baja%20Comunidad>, <https://alertapatas.es/mi-cuenta#bloque-comunidad>" } });
+  }
+  await mandarCorreos(correos);
   return correos.length;
 }
 
 async function enviarNotificaciones(miembros: Miembro[], mascota: Mascota, tipo: "busqueda" | "en_casa") {
   const quienes = miembros.filter((v) => v.por_movil);
-  if (quienes.length === 0) return 0;
+  return await mandarNotificaciones(quienes.map((v) => v.usuario_id), (usuario) =>
+    prepararNotificacion({ tipo, mascota, distanciaKm: quienes.find((q) => q.usuario_id === usuario)?.distancia_km ?? null, foto: null }));
+}
+
+async function mandarNotificaciones(usuarios: string[], preparar: (usuario: string) => unknown) {
+  const recibidas = new Set<string>();   // usuarios a los que ha llegado al menos a un dispositivo
+  if (usuarios.length === 0) return recibidas;
   if (!VAPID_PUBLICA || !VAPID_PRIVADA) {
     console.error("Faltan los secretos VAPID: no se envían notificaciones");
-    return 0;
+    return recibidas;
   }
   const { data: moviles } = await bd.from("suscripciones_push")
     .select("id, usuario_id, endpoint, p256dh, auth")
-    .in("usuario_id", quienes.map((v) => v.usuario_id));
-  let enviadas = 0;
+    .in("usuario_id", usuarios);
   await Promise.all((moviles ?? []).map(async (m) => {
-    const v = quienes.find((q) => q.usuario_id === m.usuario_id);
-    const n = prepararNotificacion({ tipo, mascota, distanciaKm: v?.distancia_km ?? null, foto: null });
+    if (!destinoPushValido(m.endpoint) || !clavesPushValidas(m.p256dh, m.auth)) {   // no podría recibir nada
+      await bd.from("suscripciones_push").delete().eq("id", m.id);
+      return;
+    }
     try {
       await webpush.sendNotification(
         { endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } },
-        JSON.stringify(n),
+        JSON.stringify(preparar(m.usuario_id)),
         { TTL: 6 * 3600, urgency: "high" },
       );
-      enviadas++;
+      recibidas.add(m.usuario_id);
     } catch (e) {
       const estado = (e as { statusCode?: number }).statusCode;
       // 404/410 = ese móvil ya no acepta notificaciones (desinstaló la app, etc.)
@@ -102,7 +120,23 @@ async function enviarNotificaciones(miembros: Miembro[], mascota: Mascota, tipo:
       else console.error("Notificación fallida:", estado, (e as Error).message);
     }
   }));
-  return enviadas;
+  return recibidas;
+}
+
+// Si la cuenta ha llegado a su límite (SQL 70), la alerta espera: se avisa a la administración, una vez.
+async function avisarRevision(mascotaId: string, nombre: string): Promise<boolean> {
+  const { data, error } = await bd.rpc("preparar_revision_comunidad_v2", { p_mascota_id: mascotaId });
+  if (error) console.error("No se pudo comprobar la revisión:", error.message);
+  const usuarios = ((data ?? []) as { usuario_id: string }[]).map((a) => a.usuario_id);
+  if (usuarios.length === 0) return false;
+  const { notificacion, correo } = prepararRevision(nombre);
+  const emails = (await Promise.all(usuarios.map(emailDeUsuario))).filter((e): e is string => !!e);
+  await Promise.all([
+    mandarCorreos(emails.map((email) => ({ from: REMITENTE, to: [email], reply_to: RESPONDER_A,
+      subject: correo.asunto, html: correo.html, text: correo.texto }))),
+    mandarNotificaciones(usuarios, () => notificacion),
+  ]);
+  return true;
 }
 
 Deno.serve(async (req) => {
@@ -117,6 +151,9 @@ Deno.serve(async (req) => {
     .select("nombre, especie, codigo_placa, codigo_compartir, fotos").eq("id", mascota_id).maybeSingle();
   if (!mascota) return new Response("Mascota no encontrada", { status: 200 });
 
+  if (tipo === "busqueda" && await avisarRevision(mascota_id!, mascota.nombre))
+    return new Response("Pendiente de revisión", { status: 200 });
+
   // A quién avisar (la base de datos decide y lo apunta)
   const { data: miembros, error } = tipo === "busqueda"
     ? await bd.rpc("preparar_alerta_comunidad", { p_mascota_id: mascota_id })
@@ -129,9 +166,19 @@ Deno.serve(async (req) => {
 
   const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_compartir || mascota.codigo_placa };   // enlace sin teléfono (SQL 28)
   const foto = tipo === "busqueda" ? await fotoPublica(mascota.fotos) : null;
-  const [emails, moviles] = await Promise.all([
+  // La base de datos decide para cada miembro notificación o email, nunca las dos cosas (SQL 70)
+  const [emails, recibidas] = await Promise.all([
     enviarEmails(miembros, datosMascota, tipo, foto),
     enviarNotificaciones(miembros, datosMascota, tipo),
   ]);
-  return new Response(`Miembros: ${miembros.length} · emails: ${emails} · móviles: ${moviles}`, { status: 200 });
+  // Si la notificación no ha llegado a ninguno de sus dispositivos, el email es la reserva
+  let reserva = 0;
+  const sinRecibir = (miembros as Miembro[]).filter((v) => v.por_movil && !recibidas.has(v.usuario_id)).map((v) => v.usuario_id);
+  if (tipo === "busqueda" && sinRecibir.length) {
+    const { data, error: fallo } = await bd.rpc("emails_reserva_comunidad_v2", { p_mascota_id: mascota_id, p_usuarios: sinRecibir });
+    if (fallo) console.error("No se pudieron preparar los emails de reserva:", fallo.message);
+    const pendientes = ((data ?? []) as Miembro[]).map((v) => ({ ...v, por_email: true, por_movil: false }));
+    reserva = await enviarEmails(pendientes, datosMascota, tipo, foto);
+  }
+  return new Response(`Miembros: ${miembros.length} · emails: ${emails + reserva} · con notificación: ${recibidas.size}`, { status: 200 });
 });

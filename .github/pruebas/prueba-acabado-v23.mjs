@@ -5,7 +5,7 @@ const source=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const cuenta=source('js/mi-cuenta.js'), plan=source('js/plan.js'), html=source('mi-cuenta.html'), idioma=source('js/idioma.js');
 const nodes=new Map();
 const get=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,dataset:{},setAttribute(k,v){this[k]=v},scrollIntoView(){this.scrolled=true},focus(){this.focused=true}});return nodes.get(id)};
-const ctx=vm.createContext({document:{getElementById:get,querySelector:()=>get('alertas-tab')},pestanaActual:'plan',avisos:[{leido:false},{leido:false}],formMascota:{hidden:true},elegirPestana:(p)=>ctx.pestanaActual=p});
+const ctx=vm.createContext({document:{getElementById:get,querySelector:()=>get('alertas-tab')},pestanaActual:'plan',esAnterior:()=>false,avisos:[{leido:false},{leido:false}],formMascota:{hidden:true},elegirPestana:(p)=>ctx.pestanaActual=p});
 const fn=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 vm.runInContext(fn(cuenta,'function actualizarContadorAlertas()','// Muestra solo una ficha'),ctx);
 const render=()=>vm.runInContext('actualizarContadorAlertas()',ctx);

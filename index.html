@@ -41,33 +41,30 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "¿Qué es AlertaPatas y en qué me ayuda?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Es el plan de emergencia para tu mascota. Si te pasa algo, avisamos a tus contactos de confianza y les decimos qué necesita. También te ayuda si se pierde o si hay una emergencia en casa." } },
-          { "@type": "Question", "name": "¿Cuánto cuesta?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Crear tu plan es gratis y sin datos de pago: ficha de cuidados completa, un contacto de confianza y los diseños para imprimir. Lo básico seguirá siendo gratis." } },
-          { "@type": "Question", "name": "Ya se lo he dicho a mi familia. ¿Para qué más?",
-            "acceptedAnswer": { "@type": "Answer", "text": "¡Genial! El plan hace que se enteren al momento aunque tú no puedas avisar, y que tengan a mano su comida, sus medicinas y su veterinario." } },
+          { "@type": "Question", "name": "¿De verdad es gratis?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sí. Creas tu plan, lo imprimes y lo usas sin pagar y sin dar datos de pago. Más adelante habrá una suscripción con más funciones, y solo la pagarás si tú la eliges." } },
           { "@type": "Question", "name": "Ya tiene microchip. ¿Para qué más?",
-            "acceptedAnswer": { "@type": "Answer", "text": "El microchip solo se lee con un lector especial. La placa la lee cualquier móvil, al momento. Se complementan. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan." } },
+            "acceptedAnswer": { "@type": "Answer", "text": "El microchip solo se lee con un lector especial. La placa la lee cualquier móvil. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan." } },
+          { "@type": "Question", "name": "Mi familia ya lo sabe. ¿Para qué más?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Saben que tienes mascota, pero no que hoy está sola. El plan les avisa aunque tú no puedas, y les dice qué necesita." } },
+          { "@type": "Question", "name": "¿Y si nadie responde?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Avisamos a tus contactos en el orden que elijas y, si nadie se encarga, pasamos al siguiente. Por eso conviene tener más de uno. Puedes probar tu plan cuando quieras para comprobar que les llega." } },
           { "@type": "Question", "name": "¿Quién ve mis datos?",
             "acceptedAnswer": { "@type": "Answer", "text": "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. La ficha completa solo la ven tus contactos de confianza. Todo se guarda en Europa y lo eliminas cuando quieras." } },
           { "@type": "Question", "name": "¿Hay que instalar una app?",
             "acceptedAnswer": { "@type": "Answer", "text": "No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador de cualquier móvil." } },
-          { "@type": "Question", "name": "¿Qué incluye el kit?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Una tarjeta para la cartera, dos llaveros, una placa para cada mascota y un cartel para tu puerta. Los descargas e imprimes gratis. Muy pronto habrá versiones resistentes y listas para usar: apúntate a la lista y te avisamos." } }
+          { "@type": "Question", "name": "¿Quién está detrás?",
+            "acceptedAnswer": { "@type": "Answer", "text": "AlertaPatas es un proyecto español e independiente. Si tienes cualquier duda, escríbenos a hola@alertapatas.es." } }
         ]
       }
     ]
   }
   </script>
-  <!-- Tipos de letra de Google Fonts: Inter (un solo tipo de letra para todo, muy legible) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Conecta esta página con su archivo de diseño -->
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.6">
+  <link rel="stylesheet" href="estilos.css?v=2.7">
   <!-- Icono de la pestaña del navegador (el símbolo de AlertaPatas) -->
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
@@ -106,11 +103,10 @@
           <p class="etiqueta">Plan de emergencia · Gratis</p>
           <h1>Si te pasa algo,<br><span class="subrayado">tu mascota no se queda sola</span></h1>
           <p class="portada__texto">
-            Prepara gratis su plan de emergencia en 5 minutos: quién podría ayudarla y qué necesita.
-            Tu tarjeta de emergencia avisa a quien tú elijas.
+            AlertaPatas avisa a los tuyos si te pasa algo, te ayuda a encontrarla si se pierde y, si hay una emergencia en casa, indica que podría haber mascotas dentro.
           </p>
-          <a href="entrar.html#registro" class="boton">Crear su plan gratis</a>
-          <p class="garantias">Gratis · Sin datos de pago · Sin apps · Tus datos en Europa</p>
+          <a href="entrar.html#registro" class="boton">Crear plan de emergencia</a>
+          <p class="garantias">Listo en 5 minutos · Sin datos de pago · Sin apps</p>
         </div>
         <!-- Foto real + la alerta que te llega al móvil -->
         <figure class="foto-portada">
@@ -130,302 +126,82 @@
       </div>
     </section>
 
-    <!-- Franja de confianza: responde a las dudas más comunes de un vistazo -->
-    <div class="franja">
-      <ul class="contenedor franja__lista">
-        <li>Listo en 5 minutos</li>
-        <li>Tú decides quién ve qué</li>
-        <li>Funciona con cualquier móvil</li>
-      </ul>
-    </div>
-
-    <!-- ========== 3. LAS 3 SITUACIONES ==========
-      Empieza por lo que preocupa (la situación), no por el nombre del producto.
-      Las frases con «patas» son el lema de cada producto. -->
-    <section class="situaciones" id="servicios">
+    <!-- ========== 3. LOS TRES PROBLEMAS, cada uno con su solución ========== -->
+    <section class="problemas" id="servicios">
       <div class="contenedor">
-        <h2>¿Y si un día…?</h2>
-        <p class="seccion__sub">Tu plan cubre las tres situaciones.</p>
-
-        <div class="situaciones__rejilla">
-          <article class="situacion">
+        <h2>Tres problemas, un solo plan</h2>
+        <div class="problemas__rejilla">
+          <article class="problema">
             <div class="situacion__imagen situacion__imagen--naranja" aria-hidden="true" data-sin-traducir><span class="pieza pieza--tarjeta"><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span><span class="pieza pieza--llavero"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span></div>
-            <div class="situacion__texto">
-              <p class="situacion__producto">Tarjeta y llavero de emergencia</p>
-              <h3>…te pasa algo a ti?</h3>
-              <p>Quien te atienda escanea tu tarjeta o tu llavero. Tus contactos de confianza se enteran al momento y saben qué necesita tu mascota.</p>
-              <p class="situacion__lema">«Tu mascota en buenas manos»</p>
-              <a href="#demo" class="situacion__enlace" data-demo="pestana-accidente">Ver cómo funciona →</a>
+            <div class="problema__texto">
+              <h3>Te pasa algo a ti</h3>
+              <p class="problema__que">Tienes un accidente. Tu mascota te espera en casa y nadie lo sabe.</p>
+              <p class="problema__solucion">Tu tarjeta de emergencia avisa por ti</p>
+              <ul class="problema__puntos">
+                <li class="i i-movil"><span>Quien te atiende la escanea con su móvil.</span></li>
+                <li class="i i-personas"><span>Avisamos a tus contactos de confianza. Si uno no puede, al siguiente.</span></li>
+                <li class="i i-documento"><span>Ven qué come, qué medicinas toma y quién es su veterinario.</span></li>
+              </ul>
+
             </div>
           </article>
-
-          <article class="situacion">
+          <article class="problema">
             <div class="situacion__imagen situacion__imagen--azul" aria-hidden="true" data-sin-traducir><span class="pieza pieza--placa"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__web">AlertaPatas.es</span></span></div>
-            <div class="situacion__texto">
-              <p class="situacion__producto">Placa para mascota</p>
-              <h3>…se pierde?</h3>
-              <p>Quien la encuentre escanea su placa y te avisa, sin instalar nada. La Comunidad AlertaPatas de tu zona ayuda a buscar.</p>
-              <p class="situacion__lema">«Vuelve por patas»</p>
-              <a href="#demo" class="situacion__enlace" data-demo="pestana-pierde">Ver cómo funciona →</a>
+            <div class="problema__texto">
+              <h3>Se pierde</h3>
+              <p class="problema__que">Alguien la encuentra, pero no sabe a quién llamar.</p>
+              <p class="problema__solucion">Su placa te avisa y tu zona la busca</p>
+              <ul class="problema__puntos">
+                <li class="i i-ubicacion"><span>Quien la encuentra escanea la placa y te avisa, con su ubicación si da permiso.</span></li>
+                <li class="i i-comunidad"><span>La Comunidad AlertaPatas de la zona recibe la alerta.</span></li>
+                <li class="i i-imprimir"><span>Descargas su cartel de búsqueda, listo para imprimir.</span></li>
+              </ul>
+
+              <a href="entrar.html?volver=mi-cuenta.html?comunidad=1#registro" class="situacion__enlace">Sin mascota también puedes ayudar</a>
             </div>
           </article>
-
-          <article class="situacion">
+          <article class="problema">
             <div class="situacion__imagen situacion__imagen--roja" aria-hidden="true" data-sin-traducir><img class="pieza--cartel" src="/img/cartel-emergencia-ejemplo.svg" width="595" height="839" loading="lazy" alt=""></div>
-            <div class="situacion__texto">
-              <p class="situacion__producto">Cartel de emergencia para casa</p>
-              <h3>…hay una emergencia en casa?</h3>
-              <p>Los bomberos y tus vecinos sabrán cuántas mascotas puede haber dentro, aunque tú no estés.</p>
-              <p class="situacion__lema">¡Ponlos a salvo!</p>
-              <a href="#demo" class="situacion__enlace" data-demo="pestana-casa">Ver cómo funciona →</a>
+            <div class="problema__texto">
+              <h3>Hay una emergencia en casa</h3>
+              <p class="problema__que">Hay un incendio o una fuga de gas y nadie sabe que podría haber mascotas dentro.</p>
+              <p class="problema__solucion">El cartel de tu puerta lo dice por ti</p>
+              <ul class="problema__puntos">
+                <li class="i i-huella"><span>Indica cuántas mascotas viven en casa y de qué tipo.</span></li>
+                <li class="i i-ojo"><span>No lleva nombres ni datos personales.</span></li>
+                <li class="i i-telefono"><span>Lleva el 112 y, si quieres, un QR para avisarte.</span></li>
+              </ul>
+              <p class="problema__lema">¡Ponlos a salvo!</p>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- ========== 4. MÍRALO FUNCIONAR ==========
-      Tres pestañas y un móvil dibujado. js/portada.js cambia de pestaña al tocarlas
-      y, si la persona no toca nada, las va pasando solas (no si pide menos movimiento). -->
-    <section class="demo" id="demo">
+    <!-- ========== 4. QUÉ INCLUYE Y CUÁNTO CUESTA ========== -->
+    <section class="oferta" id="precio">
       <div class="contenedor">
-        <h2>Así funciona</h2>
-        <p class="seccion__sub">Elige una situación:</p>
-
-        <div class="demo__pestanas" role="tablist" aria-label="Situaciones">
-          <button type="button" role="tab" id="pestana-accidente" aria-controls="panel-accidente" aria-selected="true" class="demo__pestana">Te pasa algo a ti</button>
-          <button type="button" role="tab" id="pestana-pierde" aria-controls="panel-pierde" aria-selected="false" tabindex="-1" class="demo__pestana">Se pierde tu mascota</button>
-          <button type="button" role="tab" id="pestana-casa" aria-controls="panel-casa" aria-selected="false" tabindex="-1" class="demo__pestana">Emergencia en casa</button>
-        </div>
-
-        <!-- Los 3 paneles ocupan el mismo sitio: así la página no salta al cambiar de pestaña -->
-        <div class="demo__paneles">
-        <div class="demo__panel" role="tabpanel" id="panel-pierde" aria-labelledby="pestana-pierde" hidden>
-          <div class="movil" aria-hidden="true">
-            <div class="movil__pantalla">
-              <p class="movil__hora">9:41</p>
-              <div class="noti">
-                <img class="noti__icono" src="/iconos/icono-192.png?v=5" alt="" width="34" height="34" loading="lazy">
-                <div>
-                  <p class="noti__app">AlertaPatas · ahora</p>
-                  <p class="noti__titulo">Se busca a Lua cerca de ti</p>
-                  <p class="noti__texto">Mediana, color canela. Vista por última vez a 600 m.</p>
-                </div>
-              </div>
-              <svg class="demo__mapa" viewBox="0 0 226 150" width="226" height="150">
-                <path d="M-5 44 L231 30 M-5 112 L231 104 M58 -5 L66 155 M152 -5 L158 155 M-5 80 L62 76" stroke="#ffffff" stroke-width="8" fill="none"/><path d="M168 38 L226 34 V96 L164 100 Z" fill="#d6ead0"/>
-                <circle cx="108" cy="78" r="56" fill="#ff7a1a" fill-opacity="0.14" stroke="#ff7a1a" stroke-width="1.5"/>
-                <g transform="translate(108 78)"><circle r="17" fill="#ff7a1a" stroke="#fff" stroke-width="3"/><g transform="translate(-10 -10) scale(.84)" fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/></g></g>
-                <g transform="translate(70 48)"><circle r="8" fill="#1f9d72" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(146 60)"><circle r="8" fill="#1f9d72" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(92 120)"><circle r="8" fill="#1f9d72" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(18 128)"><circle r="8" fill="#9aa3b2" stroke="#fff" stroke-width="2.5"/></g><g transform="translate(206 130)"><circle r="8" fill="#9aa3b2" stroke="#fff" stroke-width="2.5"/></g>
-              </svg>
-              <p class="demo__leyenda"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="#1f9d72"/></svg> Miembros de la Comunidad avisados</p>
-              <p class="movil__accion">Ver a Lua y la zona</p>
-            </div>
+        <div class="oferta__caja">
+          <div class="oferta__precio">
+            <h2>Todo esto, gratis</h2>
+            <p class="oferta__cifra">0 €</p>
+            <p>Listo en 5 minutos. Sin datos de pago.</p>
+            <a href="entrar.html#registro" class="boton">Crear plan de emergencia</a>
           </div>
-          <div class="demo__explicacion">
-            <ol class="demo__pasos">
-              <li>Activas el modo búsqueda con un toque y marcas dónde se vio por última vez.</li>
-              <li>Avisamos al momento a los miembros de la Comunidad AlertaPatas que están cerca.</li>
-              <li>Quien la ve o la encuentra te avisa con un toque y su ubicación, y lo ves al momento en el mapa.</li>
-              <li>Habláis por teléfono o WhatsApp y Lua vuelve a casa.</li>
-            </ol>
-            <p class="demo__lema">Muchos ojos buscando a la vez. Hoy por ti, mañana por mí.</p>
-          </div>
+          <ul class="oferta__lista">
+            <li><strong>Ficha de cuidados</strong> de cada mascota. Tú decides quién ve cada dato.</li>
+            <li><strong>Avisos a tus contactos de confianza</strong> por email y en el móvil.</li>
+            <li><strong>Kit para imprimir:</strong> tarjeta, llaveros, placa para cada mascota y cartel para casa.</li>
+            <li><strong>Modo búsqueda</strong> con la Comunidad AlertaPatas de tu zona.</li>
+            <li><strong>Simulacro</strong> para comprobar que todo funciona.</li>
+          </ul>
         </div>
-
-        <div class="demo__panel" role="tabpanel" id="panel-accidente" aria-labelledby="pestana-accidente">
-          <div class="movil" aria-hidden="true">
-            <div class="movil__pantalla">
-              <p class="movil__hora">9:41</p>
-              <div class="noti">
-                <img class="noti__icono" src="/iconos/icono-192.png?v=5" alt="" width="34" height="34" loading="lazy">
-                <div>
-                  <p class="noti__app">AlertaPatas · ahora</p>
-                  <p class="noti__titulo">Alex necesita tu ayuda con Lua</p>
-                  <p class="noti__texto">Han escaneado su tarjeta de emergencia. Lua está sola en casa.</p>
-                </div>
-              </div>
-              <div class="movil__ficha">
-                <p class="movil__mascota"><img src="/img/emojis/1f436.svg" alt="" width="26" height="26" loading="lazy">Lua</p>
-                <dl>
-                  <div><dt>Comida</dt><dd>Pienso, 2 veces al día</dd></div>
-                  <div><dt>Medicinas</dt><dd>1 pastilla por la noche</dd></div>
-                  <div><dt>Veterinario</dt><dd>Clínica del barrio</dd></div>
-                </dl>
-              </div>
-              <p class="movil__accion">Me encargo yo</p>
-              <p class="movil__accion movil__accion--suave">No puedo</p>
-            </div>
-          </div>
-          <div class="demo__explicacion">
-            <ol class="demo__pasos">
-              <li>Quien te atiende ve tu tarjeta en la cartera o el llavero y la escanea.</li>
-              <li>Tus contactos de confianza reciben el aviso al momento.</li>
-              <li>Ven lo que Lua necesita: comida, medicinas y su veterinario.</li>
-            </ol>
-            <p class="demo__lema">Se enteran aunque tú no puedas avisar.</p>
-          </div>
-        </div>
-
-        <div class="demo__panel" role="tabpanel" id="panel-casa" aria-labelledby="pestana-casa" hidden>
-          <figure class="cartel-ejemplo">
-            <img src="/img/cartel-emergencia-ejemplo.svg" width="595" height="839" loading="lazy" alt="Cartel de emergencia para casa de ejemplo: 2 perros, 1 gato, avisa a los bomberos, 112.">
-            <figcaption>Ejemplo sin QR · Personalízalo con tus mascotas</figcaption>
-          </figure>
-          <div class="demo__explicacion">
-            <ol class="demo__pasos">
-              <li>Hay un incendio o una fuga y no estás en casa.</li>
-              <li>Bomberos y vecinos ven el cartel de emergencia para casa.</li>
-              <li>Saben cuántas mascotas podría haber dentro. Sin nombres ni datos tuyos.</li>
-            </ol>
-            <p class="demo__lema">Descárgalo gratis e imprímelo en un minuto.</p>
-          </div>
-        </div>
-
-        </div>
-
-        <p class="demo__boton"><a href="entrar.html#registro" class="boton">Crear su plan gratis</a></p>
-      </div>
-    </section>
-
-    <!-- ========== 5. ASÍ DE FÁCIL ========== -->
-    <section class="pasos">
-      <div class="contenedor">
-        <h2>Tu plan, en 3 pasos</h2>
-        <ol class="pasos__lista">
-          <li>
-            <span class="pasos__numero">1</span>
-            <h3>Cuéntanos qué necesita</h3>
-            <p>Su ficha de cuidados: comida, medicinas y veterinario. Tú decides quién ve cada dato.</p>
-          </li>
-          <li>
-            <span class="pasos__numero">2</span>
-            <h3>Elige tus contactos de confianza</h3>
-            <p>Invita a tus contactos de confianza por WhatsApp o email. Sin apps.</p>
-          </li>
-          <li>
-            <span class="pasos__numero">3</span>
-            <h3>Lleva tu tarjeta de emergencia</h3>
-            <p>Imprime tu tarjeta, el llavero, la placa para mascota y el cartel de emergencia para casa. Si algo pasa, avisamos al momento.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ========== 6. COMUNIDAD (también para quien no tiene mascota) ========== -->
-    <!-- ========== SE BUSCAN AHORA (js/mapa-perdidas.js, SQL 27) ==========
-      Solo aparece si hay mascotas en búsqueda con «Avisar a la Comunidad». Zona aproximada, sin teléfonos. -->
-    <div id="se-buscan-ancla"></div>
-    <section class="se-buscan" id="se-buscan" hidden>
-      <div class="contenedor">
-        <p class="etiqueta etiqueta--alerta">Se buscan ahora</p>
-        <h2>¿Has visto a alguna?</h2>
-        <p id="se-buscan-texto" class="se-buscan__texto"></p>
-        <div id="se-buscan-mapa" class="se-buscan__mapa"></div>
-        <p class="grupo__nota">Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.</p>
-      </div>
-    </section>
-
-    <section class="comunidad-portada" id="comunidad">
-      <div class="contenedor">
-        <p class="etiqueta">Comunidad AlertaPatas</p>
-        <h2>Entre todos, vuelven antes a casa</h2>
-        <p class="comunidad-portada__texto">Si se pierde una mascota, avisamos a los miembros que están cerca para que estén atentos. Solo a quien se ha unido, y solo en las zonas que elige.</p>
-        <p class="comunidad-portada__destacado">Con o sin mascota, únete gratis</p>
-
-        <!-- Cómo funciona la Comunidad: mapa dibujado con zonas + 3 pasos -->
-        <div class="como-comunidad">
-          <h3>¿Cómo funciona la Comunidad?</h3>
-          <div class="como-comunidad__dentro">
-            <svg class="como-comunidad__mapa" viewBox="0 0 300 200" width="300" height="200" role="img" aria-label="Mapa con tres zonas elegidas por un miembro: casa, parque y trabajo, cada una con su radio. Una mascota perdida dentro de la zona del parque activa la alerta.">
-              <rect width="300" height="200" fill="#e9edf1"/>
-              <path d="M-5 66 L305 52 M-5 142 L305 134 M96 -5 L104 205 M214 -5 L208 205" stroke="#ffffff" stroke-width="10" fill="none"/>
-              <circle cx="62" cy="142" r="40" fill="#1f9d72" fill-opacity="0.14" stroke="#1f9d72" stroke-width="1.5"/><rect x="30" y="94" width="64" height="20" rx="10" fill="#ffffff"/><text x="62" y="108" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter, sans-serif" fill="#14213d">Casa</text><circle cx="166" cy="82" r="52" fill="#1f9d72" fill-opacity="0.14" stroke="#1f9d72" stroke-width="1.5"/><rect x="134" y="20" width="64" height="20" rx="10" fill="#ffffff"/><text x="166" y="34" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter, sans-serif" fill="#14213d">Parque</text><circle cx="250" cy="152" r="34" fill="#1f9d72" fill-opacity="0.14" stroke="#1f9d72" stroke-width="1.5"/><rect x="218" y="110" width="64" height="20" rx="10" fill="#ffffff"/><text x="250" y="124" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter, sans-serif" fill="#14213d">Trabajo</text>
-              <g transform="translate(166 88)"><circle r="17" fill="#ff7a1a" stroke="#fff" stroke-width="3"/><g transform="translate(-10 -10) scale(.84)" fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/></g></g>
-            </svg>
-            <ol class="como-comunidad__pasos">
-              <li><span><strong>Eliges tus zonas</strong> (casa, parque, trabajo…) y hasta qué distancia quieres enterarte.</span></li>
-              <li><span><strong>Si se pierde una mascota en tu zona,</strong> te avisamos por email o en el móvil, como prefieras y con un máximo al día.</span></li>
-              <li><span><strong>Si la ves, avisas a su familia</strong> con un toque. Nunca verás direcciones, solo una zona aproximada.</span></li>
-            </ol>
-          </div>
-        </div>
-        <figure class="foto-comunidad">
-          <picture>
-            <source type="image/webp" srcset="img/fotos/choca-esa-pata-600.webp 600w, img/fotos/choca-esa-pata-1000.webp 1000w, img/fotos/choca-esa-pata-1400.webp 1400w" sizes="(min-width: 800px) 720px, 92vw">
-            <img src="img/fotos/choca-esa-pata-1000.jpg" srcset="img/fotos/choca-esa-pata-600.jpg 600w, img/fotos/choca-esa-pata-1000.jpg 1000w, img/fotos/choca-esa-pata-1400.jpg 1400w" sizes="(min-width: 800px) 720px, 92vw" width="1000" height="750" loading="lazy" decoding="async" alt="Una mano choca los cinco con la pata de un gato atigrado">
-          </picture>
-        </figure>
-        <p class="comunidad-portada__lema">Hoy por ti, mañana por mí</p>
-        <a href="entrar.html?volver=mi-cuenta.html?comunidad=1#registro" class="boton">Unirme a la Comunidad</a>
-      </div>
-    </section>
-
-    <!-- ========== 7. LAS DUDAS DE SIEMPRE (solo las que ayudan a decidirse; el uso de la web, en ayuda.html) ==========
-      Si cambias estas preguntas, cambia también las del bloque "FAQPage" del <head>. -->
-    <section class="dudas" id="dudas">
-      <div class="contenedor contenedor--estrecho">
-        <h2>Lo que más nos preguntan</h2>
-        <details class="pregunta">
-          <summary>¿Qué es AlertaPatas y en qué me ayuda?</summary>
-          <p>Es el plan de emergencia para tu mascota. Si te pasa algo, avisamos a tus contactos de confianza y les decimos qué necesita. También te ayuda si se pierde o si hay una emergencia en casa.</p>
-        </details>
-        <details class="pregunta">
-          <summary>¿Cuánto cuesta?</summary>
-          <p>Crear tu plan es gratis y sin datos de pago: ficha de cuidados completa, un contacto de confianza y los diseños para imprimir. Lo básico seguirá siendo gratis.</p>
-        </details>
-        <details class="pregunta">
-          <summary>Ya se lo he dicho a mi familia. ¿Para qué más?</summary>
-          <p>¡Genial! El plan hace que se enteren al momento aunque tú no puedas avisar, y que tengan a mano su comida, sus medicinas y su veterinario.</p>
-        </details>
-        <details class="pregunta">
-          <summary>Ya tiene microchip. ¿Para qué más?</summary>
-          <p>El microchip solo se lee con un lector especial. La placa la lee cualquier móvil, al momento. Se complementan. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan.</p>
-        </details>
-        <details class="pregunta">
-          <summary>¿Quién ve mis datos?</summary>
-          <p>Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. La ficha completa solo la ven tus contactos de confianza. Todo se guarda en Europa y lo eliminas cuando quieras.</p>
-        </details>
-        <details class="pregunta">
-          <summary>¿Hay que instalar una app?</summary>
-          <p>No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador de cualquier móvil.</p>
-        </details>
-        <details class="pregunta">
-          <summary>¿Qué incluye el kit?</summary>
-          <p>Una tarjeta para la cartera, dos llaveros, una placa para cada mascota y un cartel para tu puerta. Los descargas e imprimes gratis. Muy pronto habrá versiones resistentes y listas para usar: apúntate a la lista y te avisamos.</p>
-        </details>
-        <p class="dudas__mas"><a href="preguntas.html">Ver todas las preguntas →</a></p>
-      </div>
-    </section>
-
-    <!-- ========== 8. TU KIT (Colección AlertaPatas) ==========
-      El formulario se guarda en SUPABASE, en la tabla "lista_espera" (ver js/lista-espera.js).
-      Cuando alguien lo envía, se lleva a la persona a gracias.html.
-      "bot-field" es una trampa invisible para robots de spam. -->
-    <section class="kit" id="lista-espera">
-      <div class="contenedor contenedor--estrecho">
-        <p class="etiqueta">Colección AlertaPatas</p>
-        <h2>Tu kit AlertaPatas</h2>
-        <ul class="kit__objetos">
-          <li>
-            <span class="kit__pieza" aria-hidden="true" data-sin-traducir><span class="pieza pieza--placa"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__web">AlertaPatas.es</span></span></span>
-            <span>Para su collar</span>
-          </li>
-          <li>
-            <span class="kit__pieza" aria-hidden="true" data-sin-traducir><span class="pieza pieza--tarjeta"><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span></span>
-            <span>Para tu cartera</span>
-          </li>
-          <li>
-            <span class="kit__pieza" aria-hidden="true" data-sin-traducir><img class="pieza--cartel" src="/img/cartel-emergencia-ejemplo.svg" width="595" height="839" loading="lazy" alt=""></span>
-            <span>Para tu puerta</span>
-          </li>
-        </ul>
-        <p class="kit__texto"><strong>Hoy:</strong> imprímelo gratis en casa. <strong>Muy pronto:</strong> te lo enviamos a casa, listo para usar.</p>
-
-        <form class="formulario kit__formulario" id="form-lista-espera" name="lista-espera">
+        <details class="pregunta oferta__kit" id="lista-espera">
+          <summary>¿Prefieres el kit ya hecho? Te avisamos cuando esté disponible</summary>
+          <div class="oferta__form"><form class="formulario kit__formulario" id="form-lista-espera" name="lista-espera">
           <p class="oculto"><label>No rellenes esto: <input name="bot-field"></label></p>
           <input type="hidden" name="servicio" value="todos">
-          <p class="kit__titulo-form">Avísame cuando salga</p>
+          
           <div class="kit__campos">
             <label>Tu nombre
               <input type="text" name="nombre" required autocomplete="given-name">
@@ -440,23 +216,71 @@
           </label>
           <p id="aviso-lista-espera" class="aviso" hidden></p>
           <button type="submit" class="boton boton--secundario">Avísame</button>
-        </form>
+        </form></div>
+        </details>
       </div>
     </section>
 
-    <!-- ========== 9. CIERRE ========== -->
+    <!-- Mapa «Se buscan ahora»: solo aparece si hay alguna mascota en búsqueda (js/mapa-perdidas.js) -->
+    <div id="se-buscan-ancla"></div>
+    <section class="se-buscan" id="se-buscan" hidden>
+      <div class="contenedor">
+        <p class="etiqueta etiqueta--alerta">Se buscan ahora</p>
+        <h2>¿Has visto a alguna?</h2>
+        <p id="se-buscan-texto" class="se-buscan__texto"></p>
+        <div id="se-buscan-mapa" class="se-buscan__mapa"></div>
+        <p class="grupo__nota">Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.</p>
+      </div>
+    </section>
+
+    <!-- ========== 5. LO QUE FRENA A LA GENTE ========== -->
+    <section class="dudas" id="dudas">
+      <div class="contenedor contenedor--estrecho">
+        <h2>Despeja tus dudas</h2>
+        <details class="pregunta">
+          <summary>¿De verdad es gratis?</summary>
+          <p>Sí. Creas tu plan, lo imprimes y lo usas sin pagar y sin dar datos de pago. Más adelante habrá una suscripción con más funciones, y solo la pagarás si tú la eliges.</p>
+        </details>
+        <details class="pregunta">
+          <summary>Ya tiene microchip. ¿Para qué más?</summary>
+          <p>El microchip solo se lee con un lector especial. La placa la lee cualquier móvil. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan.</p>
+        </details>
+        <details class="pregunta">
+          <summary>Mi familia ya lo sabe. ¿Para qué más?</summary>
+          <p>Saben que tienes mascota, pero no que hoy está sola. El plan les avisa aunque tú no puedas, y les dice qué necesita.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Y si nadie responde?</summary>
+          <p>Avisamos a tus contactos en el orden que elijas y, si nadie se encarga, pasamos al siguiente. Por eso conviene tener más de uno. Puedes probar tu plan cuando quieras para comprobar que les llega.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Quién ve mis datos?</summary>
+          <p>Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. La ficha completa solo la ven tus contactos de confianza. Todo se guarda en Europa y lo eliminas cuando quieras.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Hay que instalar una app?</summary>
+          <p>No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador de cualquier móvil.</p>
+        </details>
+        <details class="pregunta">
+          <summary>¿Quién está detrás?</summary>
+          <p>AlertaPatas es un proyecto español e independiente. Si tienes cualquier duda, escríbenos a <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a>.</p>
+        </details>
+        <p class="dudas__mas"><a href="preguntas.html">Ver todas las preguntas</a></p>
+      </div>
+    </section>
+
+    <!-- ========== 6. CIERRE ========== -->
     <section class="cierre" id="empieza">
       <div class="contenedor contenedor--estrecho">
         <h2>Empieza hoy: en 5 minutos lo tienes listo</h2>
-        <p class="cierre__boton"><a href="entrar.html#registro" class="boton">Crear su plan gratis</a></p>
-        <p class="garantias">Gratis · Sin datos de pago · Sin apps · Tus datos en Europa</p>
+        <p class="cierre__boton"><a href="entrar.html#registro" class="boton">Crear plan de emergencia</a></p>
         <p class="cierre__cuenta">¿Ya tienes cuenta? <a href="entrar.html">Entra aquí</a>.</p>
       </div>
     </section>
 
   </main>
 
-  <!-- ========== 6. PIE DE PÁGINA ========== -->
+  <!-- ========== 7. PIE DE PÁGINA ========== -->
   <footer class="pie">
     <div class="contenedor pie__dentro">
       <p class="logo" role="img" aria-label="AlertaPatas"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></p>
@@ -485,11 +309,10 @@
       document.getElementById("enlace-crear").hidden = true;   // ya tiene cuenta
     }
   </script>
-  <script src="/js/idioma.js?v=2.6"></script>
-  <script src="/js/app.js?v=2.6"></script>
-  <script src="/js/config.js?v=2.6"></script>
+  <script src="/js/idioma.js?v=2.7"></script>
+  <script src="/js/app.js?v=2.7"></script>
+  <script src="/js/config.js?v=2.7"></script>
   <script src="/js/lista-espera.js"></script>
-  <script src="/js/portada.js"></script>
   <script src="/js/mapa-perdidas.js"></script>
 </body>
 </html>

@@ -45,6 +45,7 @@ async function empezar() {
     cargarAjustes();
     cargarCuentas();
     cargarLotes();
+    cargarSolicitudes();
     cargarDenuncias();
   } catch { fallo.hidden = false; }
   finally { cargando.hidden = true; }
@@ -72,7 +73,7 @@ function pintarResumen(r) {
         (r.horas_mediana != null ? " · mitad en menos de " + n(r.horas_mediana) + " h" : "")
       : "Se cuenta desde hoy, al desactivar el modo búsqueda"],
     ["Contactos de confianza", n(r.confianza_aceptadas), n(r.confianza_pendientes) + " invitaciones sin aceptar"],
-    ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta Patas en buenas manos"],
+    ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta de emergencia"],
     ["Comunidad AlertaPatas", n(r.miembros), n(r.miembros_sin_mascota) + " miembros sin mascota"],
     ["Zonas de la Comunidad", n(r.zonas), r.radio_medio != null ? "Radio medio " + n(r.radio_medio) + " km" : "Todavía ninguna"],
     ["Cómo se enteran", n(r.miembros_movil) + " / " + n(r.miembros_email),
@@ -479,6 +480,55 @@ function pintarCuentas() {
   });
   document.getElementById("cuentas").replaceChildren(lista.length ? tabla : "");
 }
+
+// ---------- ALERTAS A LA COMUNIDAD POR APROBAR (SQL 70) ----------
+const ACCIONES_SOLICITUD = [
+  ["aprobar", "Aprobar y avisar", "La Comunidad de la zona recibirá la alerta."],
+  ["rechazar", "No avisar", "La búsqueda sigue activa y en el mapa, pero la Comunidad no recibirá la alerta."],
+  ["retirar", "Retirar difusión", "No se enviará la alerta y la búsqueda saldrá del mapa."],
+];
+let cargandoSolicitudes = false;
+async function cargarSolicitudes() {
+  if (cargandoSolicitudes) return;
+  cargandoSolicitudes = true;
+  const lista = document.getElementById("lista-solicitudes"), estado = document.getElementById("estado-solicitudes");
+  estado.textContent = "Cargando alertas por aprobar…";
+  try {
+    const { data, error } = await bd.rpc("admin_solicitudes_comunidad_v2");
+    if (error || !Array.isArray(data)) throw error || new Error("Respuesta incompleta");
+    lista.replaceChildren(...data.map(filaSolicitud));
+    document.getElementById("cuantas-solicitudes").textContent = data.length ? " (" + data.length + ")" : "";
+    estado.textContent = data.length ? "" : "No hay alertas por aprobar.";
+  } catch { estado.textContent = "No hemos podido cargar las alertas por aprobar. Pulsa Actualizar para reintentar."; }
+  finally { cargandoSolicitudes = false; }
+}
+function filaSolicitud(s) {
+  const fila = document.createElement("section"), titulo = document.createElement("h3"), nota = document.createElement("p"), ver = document.createElement("a");
+  titulo.textContent = s.nombre;
+  nota.textContent = [s.email, s.recientes + (s.recientes === 1 ? " búsqueda avisada" : " búsquedas avisadas") + " en 30 días", "Esperando " + desdeCuando(s.creada_en)].filter(Boolean).join(" · ");
+  ver.href = "/p/" + encodeURIComponent(s.codigo) + "?desde=revision";
+  ver.target = "_blank"; ver.rel = "noopener"; ver.textContent = "Revisar ficha";
+  fila.append(titulo, nota, ver, ...ACCIONES_SOLICITUD.map(([accion, texto, efecto]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = accion === "aprobar" ? "boton" : "boton boton--secundario"; b.textContent = texto;
+    b.addEventListener("click", () => resolverSolicitud(s, accion, texto + ": " + s.nombre + "\n\n" + efecto, fila));
+    return b;
+  }));
+  return fila;
+}
+async function resolverSolicitud(s, accion, pregunta, fila) {
+  if (!confirm(pregunta)) return;
+  const estado = document.getElementById("estado-solicitudes"), botones = [...fila.querySelectorAll("button")];
+  botones.forEach((b) => (b.disabled = true));
+  try {
+    const { data, error } = await bd.rpc("admin_resolver_solicitud_comunidad_v2", { p_id: s.id, p_accion: accion });
+    if (error) throw error;
+    await cargarSolicitudes();
+    if (data !== true) estado.textContent = s.nombre + " ya no está pendiente: la búsqueda terminó o alguien la revisó antes.";
+    if (accion === "retirar") cargarDenuncias();
+  } catch (e) { estado.textContent = traducirError(e); botones.forEach((b) => (b.disabled = false)); }
+}
+document.getElementById("recargar-solicitudes").addEventListener("click", cargarSolicitudes);
 
 // ---------- MODERACIÓN DE BÚSQUEDAS ----------
 const MOTIVOS_DENUNCIA = {falsa:"Búsqueda falsa",contenido:"Contenido inapropiado",datos:"Datos personales expuestos",otra:"Otro motivo"};

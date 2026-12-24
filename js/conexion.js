@@ -49,6 +49,18 @@ function mostrarAviso(caja, texto, tipo = "ok") {
 }
 
 // Traduce al español los errores más habituales de Supabase
+// Si la cuenta ha llegado a su límite, la alerta a la Comunidad espera revisión (SQL 70).
+// Devuelve un Map id de mascota => "pendiente" | "aprobada" | "rechazada", solo de la búsqueda actual.
+async function solicitudesComunidad(mascotas) {
+  const enBusqueda = mascotas.filter((m) => m.modo_perdida && m.avisar_comunidad);
+  if (!enBusqueda.length) return new Map();
+  const { data } = await bd.from("solicitudes_comunidad_v2").select("mascota_id, perdida_desde, estado")
+    .in("mascota_id", enBusqueda.map((m) => m.id));
+  return new Map((data || []).filter((s) => enBusqueda.some((m) => m.id === s.mascota_id
+    && Date.parse(m.perdida_desde) === Date.parse(s.perdida_desde))).map((s) => [s.mascota_id, s.estado]));
+}
+const COMUNIDAD_PENDIENTE = "La alerta a la Comunidad está pendiente de que la revisemos.";
+
 function traducirError(error) {
   const m = (error && error.message) || "";
   if (m.includes("Invalid login credentials")) return "El email y la contraseña no coinciden. Revísalos y vuelve a probar.";

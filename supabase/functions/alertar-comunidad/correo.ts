@@ -42,6 +42,27 @@ export function prepararNotificacion({ tipo, mascota, distanciaKm }: Datos) {
   };
 }
 
+// Para la administración: una cuenta ha llegado a su límite y la alerta espera en el panel (SQL 70).
+const PANEL = "/admin.html#seccion-solicitudes";
+export function prepararRevision(nombre: string) {
+  const titulo = "Alerta por aprobar: " + nombre;
+  const intro = "La cuenta de " + nombre + " ya ha llegado a su límite de alertas a la Comunidad en 30 días. " +
+    "La búsqueda está activa, pero no avisaremos a la Comunidad hasta que lo apruebes.";
+  const html = emailHtml({
+    preencabezado: "La alerta a la Comunidad espera tu aprobación.",
+    pegatina: "Por aprobar",
+    colorPegatina: COLOR.amarillo,
+    titulo,
+    intro,
+    boton: { texto: "Revisar en el panel", url: WEB + PANEL },
+    pie: "Recibes este email porque administras AlertaPatas.",
+  });
+  return {
+    notificacion: { titulo, cuerpo: "Ha llegado al límite de 30 días. Toca aquí para revisarla.", url: PANEL, etiqueta: "revision-comunidad" },
+    correo: { asunto: titulo.slice(0, 200), html, texto: [titulo, "", intro, "", "Revisar en el panel: " + WEB + PANEL].join("\n") },
+  };
+}
+
 export function prepararCorreo(datos: Datos) {
   const { tipo, mascota, foto } = datos;
   const nombre = limpio(mascota.nombre);

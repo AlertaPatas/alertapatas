@@ -234,7 +234,7 @@ async function cargarPerfil() {
   formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
   estadoPerfil.textContent = "Comprobando tus datos…";
   try {
-    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, tarjeta_preparada").eq("id", usuarioId).single();
+    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, tarjeta_preparada, alertas_meses").eq("id", usuarioId).single();
     if (error || !data) throw error || Error();
     formPerfil.nombre.value = data.nombre || "";
     formPerfil.telefono.value = data.telefono || "";
@@ -249,6 +249,7 @@ async function cargarPerfil() {
     if (opcionQr) opcionQr.checked = true;
     if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
     if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);
+    if (typeof mostrarMesesAlertas === "function") mostrarMesesAlertas(data.alertas_meses);   // js/avisos.js
     cambiosGuardados(formPerfil);
     pintarSaludo(data.nombre);
     estadoPerfil.textContent = "";
@@ -293,6 +294,7 @@ formPerfil.addEventListener("submit", async (e) => {
 });
 
 // ---------- 3. LISTA DE MASCOTAS ----------
+let solicitudes = new Map();   // alertas a la Comunidad que esperan revisión
 async function cargarMascotas() {
   const turno = ++turnoCargarMascotas;
   // Tus mascotas: las que creaste y las que compartes como propietario (SQL 21, js/propietarios.js)
@@ -333,6 +335,8 @@ async function cargarMascotas() {
     ? mascotas.some(m => m.id === p.mascota_id) || (!p.mascota_id && p.usuario_id === usuarioId && (p.liberado_en || p.revocado_en)) : p.usuario_id === usuarioId));
   placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id, p.codigo]));
   pintarVinculosKit();
+  solicitudes = await solicitudesComunidad(mascotas);   // está en js/conexion.js
+  if (turno !== turnoCargarMascotas) return false;
   await pintarMascotas();
   return turno === turnoCargarMascotas;
 }
@@ -640,7 +644,7 @@ function pintarBotonesPlacas() {
       const sustituir = document.createElement("button");
       sustituir.type = "button";
       sustituir.className = "boton boton--secundario";
-      sustituir.textContent = "Sustituir QR descargable";
+      sustituir.textContent = "Generar nuevo QR";
       sustituir.addEventListener("click", () => abrirRotacionQr("placa", m));
       acciones.append(sustituir);
     }
@@ -759,6 +763,14 @@ function barraModoBusqueda(m) {
       desde.textContent = desdeCuando(m.perdida_desde);   // está en js/conexion.js
       barra.append(desde);
     }
+    const revision = !m.difusion_bloqueada_en && solicitudes.get(m.id);
+    if (revision === "pendiente" || revision === "rechazada") {
+      const espera = document.createElement("p");
+      espera.className = "modo-busqueda__desde";
+      espera.textContent = revision === "pendiente" ? COMUNIDAD_PENDIENTE + " Lo demás ya funciona."
+        : "Hemos revisado esta búsqueda y no enviaremos la alerta a la Comunidad. Lo demás funciona igual.";
+      barra.append(espera);
+    }
     const publicacion = estadoPublicacionMapa(m);
     if (publicacion) {
       const texto = document.createElement("p");
@@ -872,9 +884,11 @@ async function cambiarModoPerdida(m, etiqueta) {
       mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
       return;
     }
+    const enRevision = solicitudes.get(m.id) === "pendiente";
     mostrarAviso(aviso, activar
       ? "Modo búsqueda activado. Avisamos a los contactos de confianza que tenga asignados" +
-        (cambios.avisar_comunidad ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
+        (cambios.avisar_comunidad && !enRevision ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
+        (enRevision ? " " + COMUNIDAD_PENDIENTE : "") +
         (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
       : volvio ? "¡Qué alegría! Búsqueda desactivada porque tu mascota ha vuelto a casa." : "Modo búsqueda desactivado.");
   } catch {
@@ -1612,6 +1626,7 @@ function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
   });
   // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
   guardarRutaCuenta(nombre,null,historial);
+  if (nombre === "alertas" && typeof repintarAvisos === "function") repintarAvisos();   // lo ya leído pasa a «Anteriores»
   if (nombre === "ajustes") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
   if (nombre === "ajustes" && formComunidad.activo.checked) prepararMapaComunidad();
@@ -1640,7 +1655,7 @@ window.addEventListener("popstate", recuperarRutaCuenta);
 
 // Número rojo en «Alertas» y franja amarilla con las alertas sin leer
 function actualizarContadorAlertas() {
-  const sinLeer = (typeof avisos === "undefined" ? [] : avisos).filter((a) => !a.leido).length;   // avisos: js/avisos.js
+  const sinLeer = (typeof avisos === "undefined" ? [] : avisos).filter((a) => !a.leido && !esAnterior(a)).length;   // js/avisos.js
   const contador = document.getElementById("contador-alertas");
   contador.hidden = sinLeer === 0;
   contador.textContent = sinLeer > 9 ? "9+" : sinLeer;
@@ -2089,10 +2104,13 @@ function abrirRotacionQr(tipo, mascota = null) {
   if (!codigo) return;
   qrARotar = {tipo, codigo, id: mascota?.id || null};
   document.getElementById("rotar-qr-explicacion").textContent = tipo === "placa"
-    ? "Todas las copias del QR descargable de " + mascota.nombre + " dejarán de funcionar. Descarga e imprime la nueva placa."
+    ? "Las copias que hayas impreso con el QR anterior de " + mascota.nombre + " dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán."
     : tipo === "tarjeta"
-      ? "La tarjeta, el llavero, el fondo del móvil y la tarjeta digital que usan este QR dejarán de funcionar. Tendrás que prepararlos de nuevo."
-      : "Todas las copias descargadas del QR de casa dejarán de funcionar. Descarga e imprime otro cartel.";
+      ? "Las copias que hayas impreso con el QR anterior, el fondo del móvil y la tarjeta digital dejarán de funcionar. Tendrás que prepararlos de nuevo. Las alertas que ya has recibido no se eliminarán."
+      : "Las copias que hayas impreso con el QR anterior dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán.";
+  // Solo para quien tiene alguna pieza ya hecha y activada (lleva su propio QR, que no cambia)
+  document.getElementById("rotar-qr-activadas").hidden = !productosFisicos.some(p => p.tipo === tipo && p.usuario_id === usuarioId
+    && !p.revocado_en && !p.liberado_en && (tipo !== "placa" || p.mascota_id === mascota.id));
   document.getElementById("rotar-qr-aviso").hidden = true;
   dialogoQr.showModal();
 }
@@ -2120,7 +2138,7 @@ document.getElementById("rotar-qr-confirmar").addEventListener("click", async ()
     pintarBotonesPlacas(); actualizarPlan();
     if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
     dialogoQr.close();
-    mostrarAviso(document.getElementById("aviso-kit"), "QR anterior desactivado. Prepara y comprueba las nuevas copias antes de utilizarlas.");
+    mostrarAviso(document.getElementById("aviso-kit"), "QR anterior anulado. Prepara y comprueba las nuevas copias antes de utilizarlas.");
   } catch {
     mostrarAviso(mensaje,"No hemos podido confirmar el cambio. Reintenta o recarga antes de usar las copias anteriores.","error");
   } finally { rotacionEnCurso = confirmar.disabled = cancelar.disabled = false; }

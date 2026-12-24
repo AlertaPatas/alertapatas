@@ -8,7 +8,7 @@ const get=id=>{if(!nodes.has(id))nodes.set(id,{events:{},hidden:false,open:false
   addEventListener(k,f){this.events[k]=f},showModal(){this.open=true},close(){this.open=false;this.events.close?.()}});return nodes.get(id)};
 const m={id:'m',propietario_id:'a',codigo_placa:'OLDPL123',nombre:'Lua'};
 let calls=[], result={data:'NEWQR123'}, updates=0, messages=[];
-const ctx=vm.createContext({document:{getElementById:get},usuarioId:'a',mascotas:[m],fichaAbierta:{...m},
+const ctx=vm.createContext({document:{getElementById:get},usuarioId:'a',productosFisicos:[],mascotas:[m],fichaAbierta:{...m},
   codigoTarjeta:'OLDCAR12',codigoCartel:'OLDHOM12',turnoCargarMascotas:0,planDatos:{perfil:true},perfilCargando:false,
   pintarBotonesPlacas(){},actualizarPlan(){updates++},mostrarAviso:(_a,b,c)=>messages.push([b,c]),
   bd:{rpc:async(r,p)=>{calls.push(JSON.parse(JSON.stringify(p)));assert.equal(r,'rotar_qr_digital_v2');return result}}});
@@ -21,6 +21,10 @@ const key=vm.runInContext('claveTarjetaLista()',ctx);
 ctx.abrirRotacionQr('tarjeta');assert.equal(dialog.open,true);assert.match(get('rotar-qr-explicacion').textContent,/fondo del móvil/);
 result={error:Error()};await confirm();assert.equal(dialog.open,true);assert.equal(ctx.codigoTarjeta,'OLDCAR12');assert.equal(messages.at(-1)[1],'error');
 result={data:'NEWQR123'};await confirm();assert.deepEqual(calls[0],calls[1]);assert.equal(dialog.open,false);assert.equal(ctx.codigoTarjeta,'NEWQR123');assert.notEqual(vm.runInContext('claveTarjetaLista()',ctx),key);
-ctx.abrirRotacionQr('placa',m);result={data:'NEWPL123'};await confirm();assert.equal(m.codigo_placa,'NEWPL123');assert.equal(ctx.fichaAbierta.codigo_placa,'NEWPL123');assert.equal(ctx.turnoCargarMascotas,1);
+// La frase de las piezas activadas solo sale si hay una en uso, de ese tipo y de esa mascota
+for(const [pieza,oculta] of [[{},false],[{mascota_id:'z'},true],[{usuario_id:'b'},true],[{revocado_en:'x'},true],[{liberado_en:'x'},true],[{tipo:'cartel'},true]]){
+  ctx.productosFisicos=[{tipo:'placa',mascota_id:'m',usuario_id:'a',...pieza}];ctx.abrirRotacionQr('placa',m);assert.equal(get('rotar-qr-activadas').hidden,oculta);dialog.close();
+}
+ctx.productosFisicos=[];ctx.abrirRotacionQr('placa',m);assert.equal(get('rotar-qr-activadas').hidden,true);result={data:'NEWPL123'};await confirm();assert.equal(m.codigo_placa,'NEWPL123');assert.equal(ctx.fichaAbierta.codigo_placa,'NEWPL123');assert.equal(ctx.turnoCargarMascotas,1);
 ctx.abrirRotacionQr('cartel');result={data:'NEWHOM12'};await confirm();assert.equal(ctx.codigoCartel,'NEWHOM12');assert.equal(updates,3);
 console.log('Rotación QR: permisos de interfaz, aviso explícito, fallo y reintento idéntico, copias de tarjeta, placa y cartel.');
