@@ -9,7 +9,8 @@
 //   SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya vienen puestos por Supabase.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-import { destinoPushValido, resultadoEmail, resultadoPush, vaciarCola, type Correo, type Reserva, type Resultado } from "./trabajador.ts";
+import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
+import { resultadoEmail, resultadoPush, vaciarCola, type Correo, type Reserva, type Resultado } from "./trabajador.ts";
 import type { Confirmacion, Contexto, Notificacion } from "./mensajes.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
@@ -43,6 +44,7 @@ async function enviarEmail(c: Correo): Promise<Resultado> {
 
 async function enviarPush(movil: NonNullable<Contexto["movil"]>, n: Notificacion, entrega: string): Promise<Resultado> {
   if (!destinoPushValido(movil.endpoint)) return { estado: "fallida", motivo: "rechazo" };
+  if (!clavesPushValidas(movil.p256dh, movil.auth)) return { estado: "fallida", motivo: "dispositivo_retirado" };
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY"), privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   if (!publicKey || !privateKey) { console.error("Faltan las claves VAPID"); return { estado: "reintento", motivo: "temporal" }; }
   try {

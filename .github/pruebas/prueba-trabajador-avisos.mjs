@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import {destinoPushValido,procesarReserva,resultadoEmail,resultadoPush,vaciarCola} from "../../supabase/functions/procesar-avisos/trabajador.ts";
+import {readFileSync} from "node:fs";
+import {createECDH} from "node:crypto";
+import {clavesPushValidas,destinoPushValido} from "../../supabase/functions/procesar-avisos/clave-push.ts";
+import {procesarReserva,resultadoEmail,resultadoPush,vaciarCola} from "../../supabase/functions/procesar-avisos/trabajador.ts";
 import {prepararConfirmacion,prepararMensaje} from "../../supabase/functions/procesar-avisos/mensajes.ts";
 const r={id:"entrega-1",lease_id:"reserva-1",canal:"email"};
 const aviso={id:"aviso-1",tipo:"accidente",mensaje:"Se ha caído",lugar:"Calle Mayor",telefono:"600111222",latitud:null,longitud:null,creado_en:"2026-12-23T10:00:00Z",es_prueba:false,resuelto_por:null};
@@ -29,6 +32,15 @@ for(const s of [401,403,408,409,429,500,503]) assert.equal(resultadoEmail(s).est
 assert.equal(resultadoEmail(422).estado,"fallida");
 for(const s of [404,410]) assert.equal(resultadoPush(s).motivo,"dispositivo_retirado");
 assert.equal(resultadoPush(429).estado,"reintento");
+// Una clave dañada no debe llegar a la librería de envío: puede parar los avisos de los demás
+const curva=createECDH("prime256v1"); curva.generateKeys();
+const clave=curva.getPublicKey(), secreto="A".repeat(22);
+assert.equal(clavesPushValidas(clave.toString("base64url"),secreto),true);
+const fuera=Buffer.from(clave); fuera[64]^=1;
+for(const c of [fuera.toString("base64url"),"a".repeat(87),Buffer.alloc(65).toString("base64url"),"","%"]) assert.equal(clavesPushValidas(c,secreto),false);
+assert.equal(clavesPushValidas(clave.toString("base64url"),"corta"),false);
+const [una,otra]=["procesar-avisos","alertar-comunidad"].map(f=>readFileSync(new URL("../../supabase/functions/"+f+"/clave-push.ts",import.meta.url),"utf8"));
+assert.equal(una,otra);
 for(const u of ["https://fcm.googleapis.com/x","https://updates.push.services.mozilla.com/x","https://web.push.apple.com/x","https://db5p.notify.windows.com/x"]) assert.ok(destinoPushValido(u),u);
 for(const u of ["http://fcm.googleapis.com/x","https://fcm.googleapis.com.example.com/x","https://example.com/","https://a:b@fcm.googleapis.com/x","https://fcm.googleapis.com:8443/x","no"]) assert.ok(!destinoPushValido(u),u);
 // Una entrega

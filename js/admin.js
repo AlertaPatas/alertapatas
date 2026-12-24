@@ -73,7 +73,7 @@ function pintarResumen(r) {
         (r.horas_mediana != null ? " · mitad en menos de " + n(r.horas_mediana) + " h" : "")
       : "Se cuenta desde hoy, al desactivar el modo búsqueda"],
     ["Contactos de confianza", n(r.confianza_aceptadas), n(r.confianza_pendientes) + " invitaciones sin aceptar"],
-    ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta Patas en buenas manos"],
+    ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta de emergencia"],
     ["Comunidad AlertaPatas", n(r.miembros), n(r.miembros_sin_mascota) + " miembros sin mascota"],
     ["Zonas de la Comunidad", n(r.zonas), r.radio_medio != null ? "Radio medio " + n(r.radio_medio) + " km" : "Todavía ninguna"],
     ["Cómo se enteran", n(r.miembros_movil) + " / " + n(r.miembros_email),

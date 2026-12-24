@@ -15,6 +15,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
 import { prepararCorreo, prepararNotificacion, prepararRevision, type Mascota } from "./correo.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
@@ -101,6 +102,10 @@ async function mandarNotificaciones(usuarios: string[], preparar: (usuario: stri
     .select("id, usuario_id, endpoint, p256dh, auth")
     .in("usuario_id", usuarios);
   await Promise.all((moviles ?? []).map(async (m) => {
+    if (!destinoPushValido(m.endpoint) || !clavesPushValidas(m.p256dh, m.auth)) {   // no podría recibir nada
+      await bd.from("suscripciones_push").delete().eq("id", m.id);
+      return;
+    }
     try {
       await webpush.sendNotification(
         { endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } },

@@ -2098,7 +2098,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .aviso-anterior__papelera:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 
 /* Panel: fichas por revisar (alertas por aprobar y denuncias) */
-#lista-solicitudes:empty, #lista-denuncias:empty { display: none; }
+#lista-solicitudes:empty, #lista-denuncias:empty, #lista-lotes:empty { display: none; }
 :is(#lista-solicitudes, #lista-denuncias) section { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0; }
 :is(#lista-solicitudes, #lista-denuncias) section + section { border-top: 1px solid var(--borde); padding-top: 20px; margin-top: 20px; }
 :is(#lista-solicitudes, #lista-denuncias) :is(h3, p) { flex-basis: 100%; margin: 0; }
