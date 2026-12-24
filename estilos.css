@@ -1351,6 +1351,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 /* ---------- Mapa «Se buscan ahora» de la portada (js/mapa-perdidas.js) ---------- */
 .se-buscan { padding: 56px 0; }
 .se-buscan h2 { margin: 8px 0 10px; }
+.se-buscan h2 { text-align: left; }
 .se-buscan__texto { color: var(--gris); margin-bottom: 16px; }
 .se-buscan__mapa { height: 380px; border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); overflow: hidden; z-index: 0; margin-bottom: 10px; }
 .etiqueta--alerta { background: var(--alerta); color: var(--sobre-alerta); }
