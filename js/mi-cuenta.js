@@ -234,7 +234,7 @@ async function cargarPerfil() {
   formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
   estadoPerfil.textContent = "Comprobando tus datos…";
   try {
-    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, tarjeta_preparada").eq("id", usuarioId).single();
+    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, tarjeta_preparada, alertas_meses").eq("id", usuarioId).single();
     if (error || !data) throw error || Error();
     formPerfil.nombre.value = data.nombre || "";
     formPerfil.telefono.value = data.telefono || "";
@@ -249,6 +249,7 @@ async function cargarPerfil() {
     if (opcionQr) opcionQr.checked = true;
     if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
     if (typeof mostrarEspera === "function") mostrarEspera(data.espera_cadena_min);
+    if (typeof mostrarMesesAlertas === "function") mostrarMesesAlertas(data.alertas_meses);   // js/avisos.js
     cambiosGuardados(formPerfil);
     pintarSaludo(data.nombre);
     estadoPerfil.textContent = "";

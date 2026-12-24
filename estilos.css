@@ -2193,3 +2193,9 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 #panel .aviso-anterior .aviso-item { padding: 0 0 14px; background: none; border: 0; box-shadow: none !important; }
 #avisos-mas { margin-top: 16px; }
 #panel .aviso-item .persona__acciones > a { display: inline-flex; align-items: center; justify-content: center; }
+/* Papelera de una alerta anterior: arriba a la derecha, en la línea de la fecha */
+#panel .aviso-anterior .aviso-item { position: relative; }
+#panel .aviso-anterior .aviso-item__fecha { min-height: 28px; padding-right: 44px; }
+.aviso-anterior__papelera { position: absolute; top: -10px; right: -12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--gris); font-size: 1.15rem; cursor: pointer; }
+.aviso-anterior__papelera:hover { color: var(--error-texto); }
+.aviso-anterior__papelera:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }

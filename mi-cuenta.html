@@ -556,6 +556,22 @@
           <details id="notificaciones-pasos" class="pasos-iphone" hidden><summary>Cómo activarlas en este iPhone</summary></details>
         </section>
 
+        <!-- ========== CUÁNTO SE GUARDAN LAS ALERTAS (js/avisos.js, SQL 69) ========== -->
+        <section class="bloque" id="bloque-guardar-alertas">
+          <h2>Alertas anteriores</h2>
+          <div class="formulario formulario--compacto">
+            <label>Eliminarlas después de
+              <select id="alertas-meses" aria-describedby="nota-alertas-meses" data-sin-aviso>
+                <option value="1">1 mes</option>
+                <option value="3">3 meses</option>
+                <option value="6">6 meses</option>
+                <option value="12" selected>12 meses</option>
+              </select>
+            </label>
+          </div>
+          <p id="nota-alertas-meses" class="grupo__nota">Son las de tus mascotas y tu plan. También desaparecen para tus contactos de confianza. Las pendientes se guardan hasta 12 meses.</p>
+        </section>
+
         <!-- ========== INVITA A ALGUIEN Y RESEÑAS (js/invitar.js) ========== -->
         <section class="bloque" id="bloque-invitar">
           <h2>Invita a alguien</h2>
@@ -1012,6 +1028,16 @@
           </div>
         </fieldset>
         <button type="submit" value="eliminar" class="boton boton--alerta">Eliminar ficha definitivamente</button>
+        <button type="submit" value="cancelar" class="boton boton--secundario" autofocus>Cancelar</button>
+      </form>
+    </dialog>
+
+    <!-- Papelera de «Anteriores» y plazo más corto en Ajustes (js/avisos.js) -->
+    <dialog id="ventana-eliminar-alertas" class="ventana" aria-labelledby="eliminar-alertas-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="eliminar-alertas-titulo"></h2>
+        <p id="eliminar-alertas-texto"></p>
+        <button type="submit" value="eliminar" class="boton boton--alerta">Eliminar</button>
         <button type="submit" value="cancelar" class="boton boton--secundario" autofocus>Cancelar</button>
       </form>
     </dialog>

@@ -82,7 +82,7 @@ async function cargarAvisos() {
   const mas = document.getElementById("avisos-mas"), reintentar = document.getElementById("avisos-reintentar");
   cargandoAvisos = true; mas.disabled = true; reintentar.disabled = true;
   try {
-    const campos = "*, mascotas(nombre, especie, fotos, modo_perdida), propietarios(nombre), avisos_personales(leido, oculto), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
+    const campos = "*, mascotas(nombre, especie, fotos, modo_perdida), propietarios(nombre), avisos_personales(leido, oculto, eliminada), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
     // Las emergencias abiertas no dependen de la página de historial cargada.
     const [historial, abiertas] = await Promise.all([
       bd.from("avisos").select(campos).order("creado_en",{ascending:false}).order("id",{ascending:false}).limit(limiteAvisos),
@@ -98,8 +98,9 @@ async function cargarAvisos() {
       const mio=(a.avisos_personales||[])[0]||{};
       a.leido=!!mio.leido||(a.propietario_id===usuarioId&&!!a.leido);
       a.oculto=!!mio.oculto;
+      a.eliminada=!!mio.eliminada;
       return a;
-    });
+    }).filter(a=>!a.eliminada);   // la has quitado de tu lista
     // Las emergencias abiertas visibles encabezan la lista, aunque sean anteriores.
     avisos.sort((a,b)=>Number(esEmergenciaAbierta(b))-Number(esEmergenciaAbierta(a)) || (new Date(b.creado_en)-new Date(a.creado_en)));
     document.getElementById("avisos-limite-abiertas").hidden = (abiertas.data||[]).length < 100;
@@ -200,6 +201,64 @@ function botonResuelta(a, resuelta) {
   return boton;
 }
 
+// Papelera de una alerta anterior (SQL 69). Si es tuya se elimina para todo el mundo;
+// si eres contacto de confianza, solo desaparece de tu lista.
+function papeleraDeAviso(a) {
+  const boton = crear("button", "aviso-anterior__papelera i i-solo i-papelera");
+  boton.type = "button";
+  boton.title = "Eliminar alerta";
+  boton.setAttribute("aria-label", "Eliminar alerta");
+  boton.addEventListener("click", async () => {
+    const mia = a.propietario_id === usuarioId || mascotas.some((m) => m.id === a.mascota_id);
+    const compartida = mia && ["encontrada", "escaneo", "perdida", "en_casa", "busqueda_quitada", "accidente", "casa"].includes(a.tipo);
+    if (!(await confirmarEliminarAlertas("¿Eliminar esta alerta?", mia
+      ? (compartida ? "También desaparecerá para las demás personas que la ven. No se puede deshacer." : "No se puede deshacer.")
+      : "Desaparecerá solo de tu lista. No se puede deshacer."))) return;
+    boton.disabled = true;
+    try {
+      const { error } = await bd.rpc("eliminar_alerta_v2", { p_aviso: a.id });
+      if (error) throw error;
+      await cargarAvisos();
+      mostrarAviso(aviso, "Alerta eliminada.");
+    } catch { mostrarAviso(aviso, "No hemos podido eliminar la alerta. Vuelve a intentarlo.", "error"); }
+    finally { boton.disabled = false; }
+  });
+  return boton;
+}
+function confirmarEliminarAlertas(titulo, texto) {
+  const ventana = document.getElementById("ventana-eliminar-alertas");
+  document.getElementById("eliminar-alertas-titulo").textContent = titulo;
+  document.getElementById("eliminar-alertas-texto").textContent = texto;
+  return new Promise((resolver) => {
+    ventana.returnValue = "";
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "eliminar"), { once: true });
+    ventana.showModal();
+  });
+}
+
+// Ajustes → «Alertas anteriores»: cuánto se guardan (propietarios.alertas_meses, SQL 69)
+let mesesGuardados = 12;
+const selectorMeses = document.getElementById("alertas-meses");
+function mostrarMesesAlertas(meses) {
+  mesesGuardados = [1, 3, 6, 12].includes(meses) ? meses : 12;
+  selectorMeses.value = String(mesesGuardados);
+}
+selectorMeses.addEventListener("change", async () => {
+  const meses = Number(selectorMeses.value), enTexto = meses === 1 ? "1 mes" : meses + " meses";
+  if (meses < mesesGuardados && !(await confirmarEliminarAlertas("¿Guardar las alertas solo " + enTexto + "?",
+    "Las alertas anteriores con más de " + enTexto + " se eliminarán en menos de una hora. No se puede deshacer."))) return mostrarMesesAlertas(mesesGuardados);
+  selectorMeses.disabled = true;
+  try {
+    const { error } = await bd.from("propietarios").update({ alertas_meses: meses }).eq("id", usuarioId);
+    if (error) throw error;
+    mostrarMesesAlertas(meses);
+    mostrarAviso(aviso, "Guardado. Las alertas anteriores se eliminarán " + (meses === 1 ? "al cabo de " : "a los ") + enTexto + ".");
+  } catch {
+    mostrarMesesAlertas(mesesGuardados);
+    mostrarAviso(aviso, "No hemos podido guardar el cambio. Vuelve a intentarlo.", "error");
+  } finally { selectorMeses.disabled = false; }
+});
+
 // La tarjeta de una alerta: en «Pendientes», en la ficha de una mascota que cuidas (js/confianza.js)
 // o dentro de una línea de «Anteriores» (enFila: el título ya se ve en la línea)
 function tarjetaDeAviso(a, enFila = false) {
@@ -222,6 +281,7 @@ function tarjetaDeAviso(a, enFila = false) {
     cabecera.append(crear("h3", "i i-" + (ICONO_AVISO[a.tipo] || "campana"), tituloDeAviso(a)));
     tarjeta.append(cabecera);
   }
+  if (enFila) tarjeta.append(papeleraDeAviso(a));
   if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
   tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
     { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
