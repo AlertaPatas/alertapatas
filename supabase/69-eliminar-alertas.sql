@@ -118,6 +118,9 @@ drop trigger if exists acortar_alertas_v2 on public.propietarios;
 create trigger acortar_alertas_v2 after update of alertas_meses on public.propietarios
 for each row when (new.alertas_meses<old.alertas_meses) execute function public.al_acortar_alertas_v2();
 
+-- Contactos de confianza gratis: dos (los límites siguen sin aplicarse).
+update public.ajustes set valor_gratis=2 where clave='plan_confianza_max' and valor_gratis=1;
+
 -- Aprovecha la limpieza que ya se hace cada hora (tarea «limpiar-fotos»): no hace falta otra tarea.
 create or replace function public.revisar_limpieza_v2() returns void
 language plpgsql security definer set search_path='' as $$
