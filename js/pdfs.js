@@ -107,22 +107,33 @@ function rectSuave(doc, x, y, w, h, r, modo) {
   if (modo === "F") doc.fill(); else if (modo === "S") doc.stroke(); else if (modo === "FD") doc.fillStroke();
 }
 
+// QR de un texto. En los enlaces propios (/p/, /t/ y /c/) la dirección va en mayúsculas, que ocupan menos dentro
+// de un QR: sale con 25 cuadros por lado en vez de 29, más grandes y fáciles de leer. El móvil abre la misma página,
+// porque en una dirección las mayúsculas del dominio dan igual. La «p», «t» o «c» y el código se quedan como están.
+function crearQR(texto) {
+  const qr = window.qrcode(0, "M");
+  const partes = texto.match(/^(https:\/\/[a-z0-9.-]+\/)([ptc])(\/[A-Z0-9]+)$/);
+  if (partes) {
+    qr.addData(partes[1].toUpperCase(), "Alphanumeric");
+    qr.addData(partes[2]);
+    qr.addData(partes[3], "Alphanumeric");
+  } else qr.addData(texto);
+  qr.make();
+  return qr;
+}
+
 // Dibuja un QR de "tam" mm con la esquina de arriba a la izquierda en (x, y)
 // (el tamaño incluye una zona blanca libre de cuatro cuadros a cada lado)
 function dibujarQR(doc, texto, x, y, tam, c = COLOR.tinta) {
   color(doc, "relleno", COLOR.blanco);
   rectSuave(doc, x, y, tam, tam, tam * 0.08, "F");
-  const qr = window.qrcode(0, "M");
-  qr.addData(texto);
-  qr.make();
+  const qr = crearQR(texto);
   const borde = tam * 4 / (qr.getModuleCount() + 8);
   dibujarQRSinMargen(doc, texto, x + borde, y + borde, tam - 2 * borde, c);
 }
 // Solo los cuadros: el fondo claro de alrededor lo tiene que poner quien lo usa
 function dibujarQRSinMargen(doc, texto, x, y, tam, c = COLOR.tinta) {
-  const qr = window.qrcode(0, "M");
-  qr.addData(texto);
-  qr.make();
+  const qr = crearQR(texto);
   const n = qr.getModuleCount();
   const celda = tam / n;
   color(doc, "relleno", c);
@@ -373,12 +384,29 @@ function lineaDeDoblar(doc, x, y1, y2, nota = "doblar") {
 }
 
 // Cara cuadrada de "d" mm con una pestaña arriba para la anilla
-const PESTANA = 5, AGUJERO = 2.2;   // radios en milímetros
+const PESTANA = 6.2, AGUJERO = 2.2, PESTANA_ALTO = 1.8;   // radios y altura del centro sobre el borde, en milímetros
+// La pestaña se une a la placa con una curva a cada lado: en un ángulo cerrado se rasgaría antes.
+// "margen" la agranda un poco para la línea de corte.
+function trazoPestana(doc, cx, y, d, margen, modo) {
+  const r = PESTANA + margen, cy = y - PESTANA_ALTO, borde = y - margen;
+  const ancho = Math.min(10.2, d * 0.3) + margen, giro = 24 * Math.PI / 180, tira = 3.2;
+  const px = r * Math.cos(giro), py = cy - r * Math.sin(giro), sen = Math.sin(giro), cos = Math.cos(giro);
+  const k = r * 4 / 3 * Math.tan((Math.PI / 2 - giro) / 4);
+  doc.path([
+    { op: "m", c: [cx - ancho, borde] },
+    { op: "c", c: [cx - ancho + tira, borde, cx - px - sen * tira, py + cos * tira, cx - px, py] },
+    { op: "c", c: [cx - px + sen * k, py - cos * k, cx - k, cy - r, cx, cy - r] },
+    { op: "c", c: [cx + k, cy - r, cx + px - sen * k, py - cos * k, cx + px, py] },
+    { op: "c", c: [cx + px + sen * tira, py + cos * tira, cx + ancho - tira, borde, cx + ancho, borde] },
+    ...(modo === "F" ? [{ op: "l", c: [cx + ancho, y + 1.5] }, { op: "l", c: [cx - ancho, y + 1.5] }, { op: "h" }] : []),
+  ]);
+  if (modo === "F") doc.fill(); else doc.stroke();
+}
 function siluetaPlaca(doc, x, y, d, c) {
-  const cx = x + d / 2, py = y - 1.4;
-  lineaDeCorte(doc); rectSuave(doc, x - 0.3, y - 0.3, d + 0.6, d + 0.6, d * 0.2, "S"); doc.circle(cx, py, PESTANA + 0.3, "S"); sinRayas(doc);
+  const cx = x + d / 2, py = y - PESTANA_ALTO;
+  lineaDeCorte(doc); rectSuave(doc, x - 0.3, y - 0.3, d + 0.6, d + 0.6, d * 0.2, "S"); trazoPestana(doc, cx, y, d, 0.3, "S"); sinRayas(doc);
   color(doc, "relleno", c);
-  rectSuave(doc, x, y, d, d, d * 0.2, "F"); doc.circle(cx, py, PESTANA, "F");
+  rectSuave(doc, x, y, d, d, d * 0.2, "F"); trazoPestana(doc, cx, y, d, 0, "F");
   color(doc, "relleno", COLOR.blanco); doc.circle(cx, py, AGUJERO, "F");
   color(doc, "linea", [120, 120, 120]); doc.setLineWidth(0.2); doc.circle(cx, py, AGUJERO, "S");
 }
