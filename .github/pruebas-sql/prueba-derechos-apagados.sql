@@ -1,4 +1,4 @@
--- 90 días y producto físico: apagado no cambia nada; encendido (solo aquí, con datos ficticios) nunca toca lo esencial (SQL 78)
+-- 60 días y producto físico: apagado no cambia nada; encendido (solo aquí, con datos ficticios) nunca toca lo esencial (SQL 78)
 create function prueba.derecho(p_u uuid,p_t text,p_m uuid default null) returns text language sql security definer as $$ select public.derechos_v2(p_u,p_t,p_m)->>'estado' $$;
 create function prueba.dia(p_u uuid,p_dias int) returns void language sql security definer as $$ update public.prueba_cuenta_v2 set iniciada_en=now()-make_interval(days=>p_dias) where usuario_id=p_u $$;
 create function prueba.reloj(p_u uuid) returns text language sql security definer as $$ select iniciada_en::text from public.prueba_cuenta_v2 where usuario_id=p_u $$;
@@ -39,8 +39,8 @@ begin
   perform prueba.igual('nueva sin preparar nada: aún no corre',prueba.derecho(ana,'tarjeta'),'sin_empezar');
   perform prueba.como(ana); update public.propietarios set tarjeta_preparada=null where id=ana; update public.propietarios set tarjeta_preparada=t where id=ana; perform prueba.servidor();
   perform prueba.cierto('preparar la tarjeta lo empieza',prueba.reloj(ana) is not null);
-  perform prueba.dia(ana,89); f:=prueba.reloj(ana);
-  perform prueba.igual('día 89',prueba.derecho(ana,'tarjeta'),'prueba');
+  perform prueba.dia(ana,59); f:=prueba.reloj(ana);
+  perform prueba.igual('día 59',prueba.derecho(ana,'tarjeta'),'prueba');
   -- Nada lo reinicia
   perform prueba.como(ana); perform public.rotar_qr_digital_v2('tarjeta',t,null);
   t:=(select codigo_tarjeta from public.propietarios where id=ana);
@@ -48,13 +48,13 @@ begin
   perform prueba.servidor(); perform prueba.mascota(ana,'Nube'); update public.mascotas set placa='impresa' where nombre='Nube';
   perform prueba.igual('otro QR, otro PDF u otra mascota no lo reinician',prueba.reloj(ana),f);
   perform prueba.igual('la mascota compartida sigue el reloj de su titular',prueba.derecho(ana,'placa',luna),'prueba');
-  -- Emergencia que empieza el día 89 y cruza el 90
+  -- Emergencia que empieza el día 59 y cruza el 60
   perform prueba.como(null); perform public.registrar_aviso_v2('accidente',t,gen_random_uuid(),'Se ha caído','Calle','600111222'); perform prueba.servidor();
   select id into a from public.avisos where tipo='accidente';
-  perform prueba.dia(ana,90);
+  perform prueba.dia(ana,60);
   perform prueba.igual('sin nada a la venta, se prorroga',prueba.derecho(ana,'tarjeta'),'prorroga');
   update public.comercial_v2 set hay_stock=true;
-  perform prueba.igual('día 90, con producto a la venta: básico',prueba.derecho(ana,'tarjeta'),'basico');
+  perform prueba.igual('día 60, con producto a la venta: básico',prueba.derecho(ana,'tarjeta'),'basico');
   update public.avisos set creado_en=now()-interval '2 days' where id=a;
   perform prueba.igual('la emergencia abierta conserva lo suyo',public.derechos_aviso_v2(a)->>'estado','prueba');
   -- Lo esencial es idéntico
@@ -77,13 +77,13 @@ begin
   insert into public.codigos_fisicos(codigo,tipo,activado_en,usuario_id) values('FICTIC24','tarjeta',now(),ana);
   perform prueba.igual('con tarjeta física, su QR en papel o en el móvil también es completo',prueba.objeto(t),'email,push');
   -- Recordatorios: preparados, apagados, y nunca en plena emergencia
-  update public.codigos_fisicos set revocado_en=now(); perform prueba.dia(ana,84);
+  update public.codigos_fisicos set revocado_en=now(); perform prueba.dia(ana,54);
   perform prueba.igual('recordatorios apagados',(select count(*)::text from public.recordatorios_pendientes_v2()),'0');
   update public.comercial_v2 set recordatorios=true;
   perform prueba.igual('con una emergencia abierta, tampoco',(select count(*)::text from public.recordatorios_pendientes_v2()),'0');
   update public.avisos set terminado_en=now() where id=a;
-  perform prueba.igual('día 84: toca el del 83',(select dia::text from public.recordatorios_pendientes_v2()),'83');
-  insert into public.recordatorios_prueba_v2 values(ana,83); perform prueba.igual('una sola vez',(select count(*)::text from public.recordatorios_pendientes_v2()),'0');
+  perform prueba.igual('día 54: toca el del 53',(select dia::text from public.recordatorios_pendientes_v2()),'53');
+  insert into public.recordatorios_prueba_v2 values(ana,53); perform prueba.igual('una sola vez',(select count(*)::text from public.recordatorios_pendientes_v2()),'0');
   -- Apagar lo devuelve todo
   update public.comercial_v2 set activo=false; perform prueba.dia(ana,400); perform prueba.igual('al apagarlo, sin límites',prueba.derecho(ana,'tarjeta'),'sin_limites');
 end $$;

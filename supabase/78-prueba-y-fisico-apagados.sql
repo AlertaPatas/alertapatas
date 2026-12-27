@@ -1,4 +1,4 @@
--- 78: base para los 90 días de prueba y el producto físico. APAGADA: no cambia nada para nadie.
+-- 78: base para los 60 días de prueba y el producto físico. APAGADA: no cambia nada para nadie.
 --   · Un solo sitio decide qué incluye cada identificador, siempre en el servidor y con su reloj.
 --   · Mientras «activo» sea falso, todo está incluido, no corre ningún plazo y no se envía ningún recordatorio.
 --   · Lo esencial (fichas, contactos, emergencias, hallazgos, búsqueda, Comunidad, hogar, QR y PDF) no pasa por aquí: no se puede recortar.
@@ -13,7 +13,7 @@ create table if not exists public.comercial_v2(
   unica boolean primary key default true check(unica),
   activo boolean not null default false,
   activo_desde timestamptz,                               -- las cuentas anteriores conservan todo salvo que acepten las condiciones nuevas
-  dias_prueba integer not null default 90 check(dias_prueba between 30 and 365),
+  dias_prueba integer not null default 60 check(dias_prueba between 30 and 365),
   hay_stock boolean not null default false,               -- sin nada que comprar, la prueba se prorroga
   recordatorios boolean not null default false,
   -- Qué identificadores completa cada producto. La placa, solo su mascota. PENDIENTE de decidir para el kit completo.
@@ -27,7 +27,7 @@ create table if not exists public.prueba_cuenta_v2(
   condiciones_aceptadas_en timestamptz
 );
 create table if not exists public.recordatorios_prueba_v2(
-  usuario_id uuid not null references public.propietarios(id) on delete cascade, dia integer not null check(dia in (60,83,90)),
+  usuario_id uuid not null references public.propietarios(id) on delete cascade, dia integer not null check(dia in (30,53,60)),
   enviado_en timestamptz not null default now(), primary key(usuario_id,dia)
 );
 alter table public.comercial_v2 enable row level security;
@@ -92,7 +92,7 @@ language sql stable security definer set search_path='' as $$
 create or replace function public.recordatorios_pendientes_v2() returns table(usuario_id uuid,dia integer)
 language sql stable security definer set search_path='' as $$
   select t.usuario_id,max(d.dia)::integer from public.comercial_v2 c join public.prueba_cuenta_v2 t on t.iniciada_en is not null
-    cross join (values(60),(83),(90)) d(dia)
+    cross join (values(30),(53),(60)) d(dia)
   where c.activo and c.recordatorios and c.hay_stock and now()>=t.iniciada_en+make_interval(days=>d.dia) and now()<t.iniciada_en+make_interval(days=>d.dia+7)
     and public.derechos_v2(t.usuario_id,'tarjeta')->>'estado' in ('prueba','basico')
     and not exists(select 1 from public.recordatorios_prueba_v2 r where r.usuario_id=t.usuario_id and r.dia>=d.dia)
