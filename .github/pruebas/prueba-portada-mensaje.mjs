@@ -23,17 +23,18 @@ assert.equal(portada.match(/id="form-lista-espera"/g).length,1);
 const zona=portada.slice(portada.indexOf('id="lista-espera"')); const antes=portada.slice(0,portada.indexOf('id="lista-espera"'));
 assert.equal((antes.match(/<details/g)||[]).length,(antes.match(/<\/details>/g)||[]).length,'no puede ir dentro de un desplegable');
 for(const algo of ['bot-field','name="email"','acepta-privacidad','Avísame cuando salga el kit','El kit AlertaPatas, listo para usar','En desarrollo']) assert.ok(zona.includes(algo),algo);
+assert.ok(!zona.includes('name="nombre"'),'la lista solo pide el email');
 assert.ok(portada.indexOf('id="precio"')<portada.indexOf('id="lista-espera"'));
 // Envío: correcto, repetido, robot, rechazo y sin conexión
 async function enviar(estado,robot=''){
   let accion,destino=null,peticiones=[];const caja={hidden:true},boton={disabled:false};
-  const form={'bot-field':{value:robot},nombre:{value:' Ana '},email:{value:' ana@prueba.test '},servicio:{value:'todos'},'acepta-privacidad':{checked:true},
+  const form={'bot-field':{value:robot},email:{value:' ana@prueba.test '},servicio:{value:'todos'},'acepta-privacidad':{checked:true},
     querySelector:()=>boton,addEventListener:(_,f)=>accion=f};
   const ctx=vm.createContext({AP_CONFIG:{url:'http://prueba',clave:'x'},cambiosGuardados(){},document:{getElementById:i=>i==='form-lista-espera'?form:caja},
     location:{set href(v){destino=v}},fetch:async(u,o)=>{peticiones.push([u,JSON.parse(o.body)]);if(!estado)throw Error();return {ok:estado===201,status:estado}}});
   vm.runInContext(lee('js/lista-espera.js'),ctx);await accion({preventDefault(){}});return {destino,peticiones,caja,boton};
 }
-let r=await enviar(201);assert.equal(r.destino,'/gracias.html');assert.deepEqual(r.peticiones[0],['http://prueba/rest/v1/lista_espera',{nombre:'Ana',email:'ana@prueba.test',servicio:'todos',acepta_privacidad:true}]);
+let r=await enviar(201);assert.equal(r.destino,'/gracias.html');assert.deepEqual(r.peticiones[0],['http://prueba/rest/v1/lista_espera',{nombre:'(sin nombre)',email:'ana@prueba.test',servicio:'todos',acepta_privacidad:true}]);
 assert.equal((await enviar(409)).destino,'/gracias.html');
 r=await enviar(201,'soy un robot');assert.equal(r.peticiones.length,0);
 for(const mal of [400,0]){r=await enviar(mal);assert.equal(r.destino,null);assert.equal(r.caja.hidden,false);assert.equal(r.boton.disabled,false)}
