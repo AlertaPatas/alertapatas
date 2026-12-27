@@ -107,12 +107,17 @@ async function ponerEnMiUbicacion() {
 }
 document.getElementById("perdida-ubicacion").addEventListener("click", ponerEnMiUbicacion);
 
+// Lo que ha elegido la persona sobre avisar a la Comunidad. Se guarda aparte de la casilla:
+// sin lugar no se puede avisar, pero al volver a indicarlo se respeta su elección.
+let quiereComunidad = form.avisar_comunidad.checked;
+form.avisar_comunidad.addEventListener("change", () => { quiereComunidad = form.avisar_comunidad.checked; });
+
 // «No sé por dónde se ha perdido»: se esconde el mapa y no se puede avisar a la Comunidad
 form.sin_lugar.addEventListener("change", () => {
   revisionLugar++;
   const sinLugar = form.sin_lugar.checked;
   document.getElementById("perdida-donde").hidden = sinLugar;
-  form.avisar_comunidad.checked = !sinLugar;
+  form.avisar_comunidad.checked = !sinLugar && quiereComunidad;
   form.avisar_comunidad.disabled = sinLugar;
   if (!sinLugar && mapa) setTimeout(() => mapa.invalidateSize(), 50);
 });

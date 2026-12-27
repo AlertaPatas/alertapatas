@@ -1391,6 +1391,9 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .contactar { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
 .contactar .boton { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; width: auto; margin: 0; }
 .persona p.persona__canales { margin-top: 10px; color: var(--texto); }
+.persona__permiso { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borde); }
+.persona .persona__permiso p { margin: 0; color: var(--texto); }
+.persona__permiso .persona__acciones { margin: 0; }
 .persona p.persona__canales[data-estado="sin"] { color: var(--error-texto); font-weight: 600; }
 .probar-plan__resultado li.bien { color: var(--ok-texto); font-weight: 600; }
 .probar-plan__resultado li.mal { color: var(--error-texto); font-weight: 600; }

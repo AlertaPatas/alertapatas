@@ -82,6 +82,10 @@ function traducirError(error) {
   if (m.includes("DIFUSION_LIMITE_DIARIO")) return "Ya se han solicitado tres difusiones en las últimas 24 horas. Puedes continuar la búsqueda sin avisar a la Comunidad o volver a intentarlo más tarde.";
   if (m.includes("LOTE_DATOS_DISTINTOS")) return "Este pedido ya se registró con otros datos. Revisa los lotes antes de generar otro.";
   if (m.includes("MAXIMO_ZONAS")) return "Ya tienes el máximo de zonas.";
+  if (m.includes("CONTACTO_DEBE_ACEPTAR")) return "Este contacto dejó de cuidar de esa mascota. Pídeselo desde su tarjeta, en «Plan».";
+  if (m.includes("CONTACTO_NO_ADMITE_SOLICITUDES")) return "Este contacto no quiere más solicitudes para esa mascota. Elige a otra persona.";
+  if (m.includes("DEMASIADAS_SOLICITUDES")) return "Ya se lo has pedido hace poco. Espera unos días o elige a otra persona.";
+  if (m.includes("SOLICITUD_YA_NO_VALE")) return "Esta solicitud ya no está vigente.";
   if (m.includes("INVITACION_EMAIL_DISTINTO")) return "Esta invitación corresponde a otro correo. Entra con ese correo o pide una nueva invitación.";
   if (m.includes("EMAIL_NO_CONFIRMADO")) return "Confirma primero tu correo para unir la invitación a tu cuenta.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe, ha caducado o ya se ha usado.";

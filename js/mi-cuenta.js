@@ -187,7 +187,9 @@ async function empezar() {
   if (usuario.is_anonymous) mostrarCuentaProvisional(usuario);
   // cargarPersonas y cargarCuidadas están en js/confianza.js
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
-  const cargas = await Promise.allSettled([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
+  // Lo que aceptaste solo con tu email antes de tener cuenta, o sin entrar en ella (SQL 72). Si falla, se repite la próxima vez.
+  try { await bd.rpc("vincular_mis_contactos_v2"); } catch { /* no impide entrar */ }
+  const cargas = await Promise.allSettled([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarSolicitudesConfianza(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
   if (cargas.some(c => c.status === "rejected")) mostrarAviso(aviso, "No hemos podido cargar todos tus datos. Recarga para comprobarlos.", "error");
   planCargaTerminada = true;
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
@@ -1910,7 +1912,7 @@ async function guardarFicha() {
 
   // La ficha y las asignaciones no constituyen una única transacción.
   if (!(await sesionValidaParaFicha())) return sesionCerrada();
-  const {sinMascotas:sinQuitar, fallos} = await guardarConfianzaFicha(id);
+  const {sinMascotas:sinQuitar, fallos, solicitados = []} = await guardarConfianzaFicha(id);
   if (fallos.length || limpiezaPendiente) {
     mostrarAviso(aviso, "La ficha se ha guardado, pero quedan cambios pendientes en contactos o fotos. Reintenta antes de salir.", "error");
     return;
@@ -1920,7 +1922,7 @@ async function guardarFicha() {
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada" + (sinQuitar.length
     ? ". " + listaNombres(sinQuitar) + " sigue cuidando de " + ficha.nombre +
       " porque es la única mascota que cuida: si ya no quieres que sea tu contacto de confianza, pulsa «Eliminar contacto» en su tarjeta."
-    : ""));
+    : solicitados.length ? ". Falta que acepte: " + listaNombres(solicitados) + "." : ""));
   await cargarMascotas();
   cargarPersonas();
 }

@@ -40,7 +40,7 @@ function seCierraSola(a) {
 function haElegidoOtraPersona(a) {
   const nombres = a.mascota_id ? [] : (a.lugar || "").split(", ").filter(Boolean);
   const afectadas = mascotas.filter((m) => a.mascota_id ? m.id === a.mascota_id : nombres.includes(m.nombre));
-  return afectadas.length > 0 && afectadas.every((m) => personas.some((p) =>
+  return afectadas.length > 0 && afectadas.every((m) => personas.some((p) => p.estado === "aceptada" &&
     (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id && c.creado_en && despuesDe(c.creado_en, a))));
 }
 const esAnterior = (a) => !esEmergenciaAbierta(a) && (a.oculto || seCierraSola(a));
@@ -334,13 +334,17 @@ function tarjetaDeAviso(a, enFila = false) {
     acciones.append(correo);
   }
   // Abre la ficha de la mascota, donde se eligen sus contactos de confianza (js/mi-cuenta.js)
-  const mascotaSinPersona = (a.tipo === "confianza_baja" || a.tipo === "traspaso_mascota") &&
-    a.propietario_id === usuarioId && mascotas.find((m) => m.id === a.mascota_id);
-  if (mascotaSinPersona) {
-    const elegir = crear("button", "boton boton--pequeno i i-personas", a.tipo === "traspaso_mascota" ? "Revisar ficha y contactos" : "Elegir a otra persona");
-    elegir.type = "button";
-    elegir.addEventListener("click", () => abrirFicha(mascotaSinPersona));
-    acciones.append(elegir);
+  // Si eran varias, un botón por mascota: cada una tiene sus contactos.
+  if ((a.tipo === "confianza_baja" || a.tipo === "traspaso_mascota") && a.propietario_id === usuarioId) {
+    const nombres = a.mascota_id ? [] : (a.lugar || "").split(", ");
+    const afectadas = mascotas.filter((m) => a.mascota_id ? m.id === a.mascota_id : a.tipo === "confianza_baja" && nombres.includes(m.nombre));
+    afectadas.forEach((m) => {
+      const elegir = crear("button", "boton boton--pequeno i i-personas", a.tipo === "traspaso_mascota" ? "Revisar ficha y contactos"
+        : "Elegir a otra persona" + (afectadas.length > 1 ? " para " + m.nombre : ""));
+      elegir.type = "button";
+      elegir.addEventListener("click", () => abrirFicha(m, "cuidadores"));
+      acciones.append(elegir);
+    });
   }
   let cajaMapa = null;
   if (Number.isFinite(a.latitud) && Number.isFinite(a.longitud) && Math.abs(a.latitud)<=90 && Math.abs(a.longitud)<=180) {

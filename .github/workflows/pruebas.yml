@@ -10,6 +10,13 @@ permissions:
 jobs:
   regresion:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,3 +25,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y inkscape
       - run: node --test .github/pruebas/prueba-*.mjs
         # Las pruebas de PDF requieren Inkscape. Se instala antes de ejecutar.
+      # Todas las migraciones en una base de datos vacía y las pruebas de permisos con cuentas ficticias
+      - run: .github/pruebas-sql/probar.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres

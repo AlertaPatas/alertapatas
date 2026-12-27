@@ -95,6 +95,8 @@
         (lo pinta js/plan.js). Debajo, quién cuida de tus mascotas y tus mascotas. -->
       <div class="apartado" id="apartado-plan">
         <!-- Mascotas de otra persona que cuidas mientras dura su emergencia (js/encargos.js) -->
+        <!-- Te piden que vuelvas a cuidar de una mascota (js/confianza.js) -->
+        <div id="solicitudes-confianza" class="encargos" role="region" aria-label="Solicitudes para cuidar mascotas" hidden></div>
         <div id="encargos" class="encargos" role="region" aria-label="Mascotas que cuidas ahora" hidden></div>
 
         <!-- Alerta activa de tu tarjeta de emergencia: cómo va el aviso en cadena y «Estoy bien» (js/estoy-bien.js) -->
@@ -171,7 +173,7 @@
         <section class="bloque" id="bloque-cuidadas" hidden>
           <h2>Mascotas que te han confiado</h2>
           <p id="nota-cuidadas" class="grupo__nota nota-visible">Te han elegido como contacto de confianza. Puedes ver toda su información.
-            Si ya no puedes ayudar a alguna mascota en caso de emergencia, puedes renunciar a tus permisos. Avisaremos a quien te invitó.</p>
+            Si ya no puedes ayudar a alguna mascota en caso de emergencia, puedes dejarlo. Avisaremos a quien te invitó.</p>
           <div id="lista-cuidadas" class="mascotas"></div>
         </section>
 
