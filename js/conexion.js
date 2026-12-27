@@ -137,6 +137,8 @@ function traducirError(error) {
   if (m.includes("CONTACTO_DATOS_NO_VALIDOS")) return "Revisa los datos del contacto.";
   if (m.includes("CONTACTO_NO_CONFIRMADO")) return "No hemos podido confirmar el contacto. Reintenta sin cambiar los datos o revisa tu lista.";
   if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
+  if (m.includes("FALTA_CLAVE")) return "Escribe la clave de activación que viene en la caja.";
+  if (m.includes("SUSTITUCION_NO_VALIDA")) return "No se puede cambiar. Comprueba que las dos son del mismo tipo y que la nueva tiene clave y está sin entregar.";
   if (m.includes("PRODUCTO_REVOCADO")) return "Este producto se ha retirado y no puede volver a vincularse.";
   if (m.includes("SOLICITUD_YA_REGISTRADA")) return "Esta solicitud ya fue registrada con otros datos. No se ha creado otro aviso.";
   if (m.includes("AVISO_SIN_DATOS")) return "Añade un mensaje, tu teléfono o comparte tu ubicación.";

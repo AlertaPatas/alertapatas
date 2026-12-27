@@ -61,6 +61,13 @@
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
         <h2 class="admin-titulo" id="ahora">Ahora mismo</h2>
         <div class="admin-cifras" id="cifras"></div>
+        <div id="camino" hidden>
+          <details class="admin-tabla">
+            <summary>Del registro al plan completo</summary>
+            <p class="grupo__nota">Personas distintas que hoy cumplen cada paso. La tuya no cuenta.</p>
+            <ul id="lista-camino"></ul>
+          </details>
+        </div>
         <div id="envios" hidden>
           <p class="aviso aviso--error" id="envios-problema" hidden></p>
           <details class="admin-tabla">
@@ -110,8 +117,8 @@
 
         <!-- ===== CÓDIGOS PARA FABRICAR (Colección AlertaPatas) ===== -->
         <h2 class="admin-titulo" id="seccion-codigos">Códigos para fabricar</h2>
-        <p class="grupo__nota">Cada producto físico lleva un código que aún no es de nadie. Su dueño lo activa
-          al escanearlo por primera vez. Genera los que vayas a fabricar y descarga la lista con las direcciones de los QR.</p>
+        <p class="grupo__nota">Cada producto físico lleva un código que aún no es de nadie. Se activa
+          con su clave, que va dentro de la caja y nunca junto al QR. Orden: generar el lote, crear sus claves y marcar cada unidad como entregada.</p>
         <form id="form-codigos" class="formulario formulario--compacto" data-sin-aviso>
           <label>Producto
             <select name="tipo">
@@ -134,14 +141,27 @@
         <div id="lista-lotes" class="formulario formulario--compacto"></div>
         <button type="button" class="boton boton--secundario" id="recargar-lotes">Actualizar lotes</button>
         <button type="button" class="boton boton--secundario" id="mas-lotes" hidden>Ver lotes anteriores</button>
+        <h3 style="margin-top: 24px">Una unidad</h3>
+        <form id="form-unidad" class="formulario formulario--compacto" data-sin-aviso>
+          <label>Qué ha pasado
+            <select name="accion">
+              <option value="entregar">Entregada (ya se puede activar)</option>
+              <option value="retirar">Perdida, defectuosa o devuelta</option>
+              <option value="sustituir">Cambiada por otra</option>
+            </select>
+          </label>
+          <label>Código <input type="text" name="codigo" maxlength="9000" autocomplete="off" autocapitalize="characters"></label>
+          <label id="unidad-nuevo" hidden>Código de la nueva <input type="text" name="nuevo" maxlength="16" autocomplete="off" autocapitalize="characters"></label>
+          <label id="unidad-referencia">Pedido (opcional, sin datos personales) <input type="text" name="referencia" maxlength="80" autocomplete="off"></label>
+          <button type="submit" class="boton boton--secundario">Guardar</button>
+        </form>
 
         <!-- ===== AJUSTES ===== -->
         <h2 class="admin-titulo" id="seccion-ajustes">Ajustes</h2>
         <p class="grupo__nota">Los cambios valen al momento para toda la web, sin publicar nada.
           Cada número tiene un mínimo y un máximo para que nada se rompa. Cambia lo que quieras y pulsa «Guardar» en esa fila.</p>
-        <p class="aviso aviso--nota">Hasta que empiece la suscripción, todas las cuentas tienen lo de
-          «Con suscripción», como si estuvieran en la prueba gratis. Los valores de «Gratis» ya quedan
-          guardados para entonces.</p>
+        <p class="aviso aviso--nota">No hay ninguna suscripción ni límite en marcha: todas las cuentas tienen
+          todo. Los ajustes marcados «Sin uso» están guardados, pero no hacen nada.</p>
         <form id="form-ajustes" class="formulario" data-sin-aviso></form>
       </section>
     </div>

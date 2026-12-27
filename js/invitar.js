@@ -2,14 +2,11 @@
   invitar.js: «Invita a alguien» y «Danos tu opinión» (Ajustes de Mi cuenta) · SQL 23
   - Tu enlace es alertapatas.es/?r=TUCODIGO. Quien entra por él queda guardado en su aparato
     (js/app.js) y, al crear su cuenta y entrar, se apunta quién le invitó (apuntarInvitacion).
-  - Cuando la persona invitada tiene su plan listo, la base de datos comprueba que de verdad
-    tiene mascota y un contacto que ha aceptado, y da los meses gratis a las dos.
+  - No hay ningún premio por invitar: el modelo comercial está sin decidir.
   - Reseñas: cuando exista el perfil público de AlertaPatas, poner su enlace en ENLACE_RESENAS
     y aparece el bloque. Mientras esté vacío, no se ve nada.
 */
 const ENLACE_RESENAS = "";   // p. ej. el enlace «Pedir reseñas» de tu Perfil de Empresa de Google
-let premioRevisado = false;
-let invitacionApuntada = false, premioPendiente = false;   // primero se apunta quién invitó, luego el premio
 
 async function apuntarInvitacion() {
   let codigo = null;
@@ -17,21 +14,6 @@ async function apuntarInvitacion() {
   if (codigo) {
     await bd.rpc("apuntar_invitacion", { p_codigo: codigo });
     try { localStorage.removeItem("alertapatas-invitado-por"); } catch (e) { /* nada */ }
-  }
-  invitacionApuntada = true;
-  if (premioPendiente) revisarPremioInvitacion();
-}
-
-// Se llama desde «Tu plan» (js/plan.js) cuando el plan está listo. Una vez por visita.
-async function revisarPremioInvitacion() {
-  if (!invitacionApuntada) { premioPendiente = true; return; }
-  if (premioRevisado) return;
-  premioRevisado = true;
-  const { data } = await bd.rpc("revisar_premio_invitacion");
-  if (data > 0) {
-    mostrarAviso(aviso, "¡Tu plan está listo! Por venir con una invitación, ganáis " +
-      (data === 1 ? "1 mes" : data + " meses") + " gratis de suscripción tú y quien te invitó.");
-    cargarInvitaciones();
   }
 }
 
@@ -48,7 +30,7 @@ async function cargarInvitaciones() {
 }
 
 async function compartirEnlace(enlace) {
-  const texto = "Yo ya tengo el plan de emergencia de mis mascotas en AlertaPatas: si me pasa algo, no se quedan solas. Hazlo en 5 minutos:";
+  const texto = "Yo ya tengo el plan de emergencia de mis mascotas en AlertaPatas: si me pasa algo, no se quedan solas. Haz el tuyo:";
   if (navigator.share) {
     try { await navigator.share({ title: "AlertaPatas", text: texto, url: enlace }); return; }
     catch (e) { if (e.name === "AbortError") return; }

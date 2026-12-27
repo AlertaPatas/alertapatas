@@ -11,7 +11,12 @@ const QUE_HACE = {
   tarjeta: "Vincula este producto a tu tarjeta personal para emergencias y objetos perdidos.",
   cartel: "Vincula el cartel con la configuración de emergencia de tu hogar.",
 };
-let tipo = null, usuario = null, ocupado = false;
+let tipo = null, usuario = null, ocupado = false, conClave = true;   // volver a poner una placa propia no la pide
+const RESPUESTA_CLAVE = {
+  no_valida: "No hemos podido activarlo con esa clave. Revísala. Si sigue fallando, escríbenos a hola@alertapatas.es.",
+  espera: "Has hecho varios intentos. Espera una hora y vuelve a probar.",
+  elige_mascota: "Elige la mascota que llevará esta placa.",
+};
 function poner(titulo, texto) {
   document.getElementById("titulo").textContent = titulo;
   document.getElementById("texto").textContent = texto;
@@ -71,6 +76,9 @@ async function empezar() {
         return;
       }
     }
+    conClave = !data.liberado;
+    document.getElementById("campo-clave").hidden = !conClave;
+    form.clave.required = conClave;
     if (tipo === "placa") await pintarMascotas();
     form.hidden = false;
     boton.textContent = "Vincular producto";
@@ -111,8 +119,17 @@ form.addEventListener("submit", async e => {
   aviso.hidden = true;
   boton.textContent = "Vinculando…";
   try {
-    const { error } = await bd.rpc("activar_codigo", { p_codigo: codigo, p_mascota: mascota });
-    if (error) throw error;
+    if (conClave) {
+      const { data, error } = await bd.rpc("activar_producto_v2", { p_codigo: codigo, p_clave: form.clave.value, p_mascota: mascota });
+      if (error) throw error;
+      if (data !== "activado") {
+        if (data !== "elige_mascota") form.clave.focus();
+        return mostrarAviso(aviso, RESPUESTA_CLAVE[data] || RESPUESTA_CLAVE.no_valida, "error");
+      }
+    } else {
+      const { error } = await bd.rpc("activar_codigo", { p_codigo: codigo, p_mascota: mascota });
+      if (error) throw error;
+    }
     cambiosGuardados(form);
     mostrarActivado();
   } catch (error) {

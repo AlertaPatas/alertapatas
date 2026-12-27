@@ -48,6 +48,11 @@
       </div>
 
       <form id="form-activar" class="formulario" hidden>
+        <div class="campo" id="campo-clave" hidden>
+          <label for="clave-activacion">Clave de activación</label>
+          <input type="text" id="clave-activacion" name="clave" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="nota-clave">
+          <p class="grupo__nota" id="nota-clave">Viene dentro de la caja. No es el código del QR.</p>
+        </div>
         <fieldset id="elegir-mascota" class="elegir" hidden>
           <legend>¿Quién va a llevar esta placa?</legend>
           <div id="lista-mascotas" class="elegir__lista"></div>

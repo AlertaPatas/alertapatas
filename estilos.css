@@ -958,9 +958,12 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .oferta__lista li { position: relative; padding-left: 34px; line-height: 1.45; color: #c6cfe0; }
 .oferta__lista strong { color: #f1f4fb; }
 .oferta__lista li::before { content: ""; position: absolute; left: 4px; top: 0.3em; width: 7px; height: 13px; border: solid #ff9a4d; border-width: 0 3px 3px 0; transform: rotate(42deg); }
-.oferta__kit { margin-top: 20px; background: var(--suave); }
-.oferta__form { padding: 0 16px 18px; }
-.oferta__form .formulario { box-shadow: none; }
+.kit-espera__dentro { display: grid; gap: 28px; align-items: center; }
+.kit-espera__texto p { line-height: 1.5; }
+.kit-espera h2 { margin: 12px 0; text-align: left; text-wrap: balance; }
+.kit-espera .problema__puntos { margin-top: 18px; }
+.kit-espera .boton { width: 100%; }
+@media (min-width: 800px) { .kit-espera__dentro { grid-template-columns: 1fr 1fr; gap: 56px; } }
 .dudas .pregunta p a { color: var(--texto-accion); }
 @media (min-width: 800px) { .oferta__caja { grid-template-columns: 1fr 1.25fr; gap: 56px; padding: 52px 56px; align-items: center; } }
 @media (max-width: 599px) { .portada .foto-portada img { aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; } }

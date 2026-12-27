@@ -23,6 +23,10 @@ const GRAFICAS = [
   { titulo: "Miembros nuevos de la Comunidad", tipo: "miembro_nuevo" },
   { titulo: "Alertas de la tarjeta de emergencia", tipo: "aviso_accidente" },
   { titulo: "Pruebas del plan («Probar tu plan»)", tipo: "prueba_plan" },
+  { titulo: "Simulacros completos (todas las mascotas cubiertas)", tipo: "simulacro_completo" },
+  { titulo: "Tarjetas comprobadas", tipo: "tarjeta_comprobada" },
+  { titulo: "Productos activados", tipo: "producto_activado" },
+  { titulo: "Apuntadas a la lista del kit", tipo: "lista_espera" },
   { titulo: "Contactos de confianza que aceptan", tipo: "invitacion_aceptada" },
 ];
 
@@ -41,6 +45,7 @@ async function empezar() {
     if (error || !resumen) throw error || new Error("Respuesta incompleta");
     pintarResumen(resumen);
     document.getElementById("panel").hidden = false;
+    cargarCamino();
     cargarEnvios();
     cargarHistorico();
     cargarAjustes();
@@ -99,6 +104,21 @@ function pintarResumen(r) {
     ? "El contador funciona desde el " + new Date(r.contando_desde).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) +
       ". Lo anterior se ha recuperado de lo que seguía guardado."
     : "El contador empieza a contar con lo próximo que pase en la web. Lo anterior se ha recuperado de lo que seguía guardado.";
+}
+
+// Del registro al plan completo (SQL 79): cuántas personas llegan a cada paso, sin decir quiénes
+async function cargarCamino() {
+  let data;
+  try { ({ data } = await bd.rpc("admin_camino_v2")); } catch { return; }
+  if (!data || Array.isArray(data)) return;
+  const pasos = [["Con el email confirmado", data.confirmadas], ["Con mascota", data.con_mascota],
+    ["Con contacto para todas sus mascotas", data.con_contacto], ["Y con la tarjeta comprobada", data.con_tarjeta]];
+  document.getElementById("camino").hidden = false;
+  document.getElementById("lista-camino").replaceChildren(...pasos.map(([nombre, total]) => {
+    const li = document.createElement("li");
+    li.textContent = nombre + ": " + Number(total || 0).toLocaleString("es-ES") + (data.confirmadas ? " (" + Math.round(100 * total / data.confirmadas) + " %)" : "");
+    return li;
+  }));
 }
 
 // Cómo van los envíos de avisos (SQL 73): cuántos y por qué fallan, sin direcciones
@@ -302,7 +322,7 @@ function pintarTabla(series, lista) {
 
 // ---------- 4. AJUSTES ----------
 // Hay dos tipos: los que son iguales para todo el mundo («Para todos») y los
-// que cambian según el plan («Gratis» y «Con suscripción»).
+// que cambian según el plan («Gratis» y «Completo», hoy sin uso).
 const formAjustes = document.getElementById("form-ajustes");
 // Hay cambios sin guardar si algún botón «Guardar» está activo: entonces, antes de salir
 // de la página, se pregunta. (vigilarCambios está en js/app.js, que se carga después de este archivo)
@@ -313,9 +333,9 @@ document.addEventListener("DOMContentLoaded", () => vigilarCambios(
 const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Invitaciones", "Ficha completa", "Fichas de mascotas",
   "Placa y tarjeta", "Comunidad AlertaPatas"];
 const INTRO_GRUPOS = {
-  "Suscripción": "Precio y prueba gratis.",
-  "Gratis y suscripción": "Lo que tiene cada cuenta según su plan.",
-  "Invitaciones": "El premio por invitar a alguien.",
+  "Suscripción": "Sin uso: no hay suscripción en marcha.",
+  "Gratis y suscripción": "Sin uso: hoy todas las cuentas tienen todo.",
+  "Invitaciones": "Sin uso: hoy no hay premio por invitar.",
   "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Plan» cuente como hecho. " +
     "En la ficha salen marcados como «Necesario». Nunca impiden guardarla.",
   "Fichas de mascotas": "Límites de cada ficha.",
@@ -389,7 +409,7 @@ function filaAjuste(a) {
   if (a.se_aplica === false) {
     const marca = document.createElement("span");
     marca.className = "admin-ajuste__pronto";
-    marca.textContent = "Se aplicará con la suscripción";
+    marca.textContent = "Sin uso";
     etiqueta.append(" ", marca);
   }
   texto.append(etiqueta);
@@ -402,7 +422,7 @@ function filaAjuste(a) {
   }
 
   const gratis = doble ? casilla(a, "ajuste-" + a.clave + "-gratis", a.valor_gratis, "Gratis") : null;
-  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Con suscripción" : siNo ? "Sí" : "Para todos");
+  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Completo" : siNo ? "Sí" : "Para todos");
   const guardar = document.createElement("button");
   guardar.type = "button";
   guardar.className = "boton boton--pequeno";
@@ -434,7 +454,7 @@ function filaAjuste(a) {
     if (doble) { a.valor_gratis = redondear(valorGratis); gratis.poner(a.valor_gratis); }
     const decir = (v) => (siNo ? (v === 1 ? "sí" : "no") : conDecimales(a, v));
     mostrarAviso(aviso, "Guardado: «" + a.nombre + "» ahora es " +
-      (doble ? decir(a.valor_gratis) + " gratis y " + decir(a.valor) + " con suscripción." : decir(a.valor) + "."));
+      (doble ? decir(a.valor_gratis) + " gratis y " + decir(a.valor) + " completo." : decir(a.valor) + "."));
   });
 
   const controles = document.createElement("div");
@@ -628,13 +648,15 @@ function csvCelda(v) {
   return '"' + (/^[\s]*[=+@-]|^[\t\r\n]/.test(valor) ? "'" + valor : valor).replace(/"/g, '""') + '"';
 }
 function descargarLote(lote) {
-  const filas = [["codigo", "producto", "lote", "direccion_qr"]].concat(
-    lote.codigos.map(c => [c,lote.tipo,lote.nombre,AP_CONFIG.web + "/" + RUTA_QR[lote.tipo] + "/" + c]));
+  descargarCsv("codigos-" + lote.tipo + "-" + lote.id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
+    lote.codigos.map(c => [c,lote.tipo,lote.nombre,AP_CONFIG.web + "/" + RUTA_QR[lote.tipo] + "/" + c])));
+}
+function descargarCsv(nombre, filas) {
   const csv = filas.map(f => f.map(csvCelda).join(";")).join("\r\n");
   const enlace = document.createElement("a");
   const url = URL.createObjectURL(new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"}));
   enlace.href = url;
-  enlace.download = "codigos-" + lote.tipo + "-" + lote.id + ".csv";
+  enlace.download = nombre + ".csv";
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -671,7 +693,22 @@ async function cargarLotes(anteriores = false) {
         } catch(e) { mostrarAviso(avisoCodigos,traducirError(e),"error"); }
         finally { boton.disabled = false; }
       });
-      fila.append(titulo,boton); lista.append(fila);
+      // Claves de activación: van en la caja, nunca junto al QR. Solo se ven aquí, una vez (SQL 77).
+      const claves = document.createElement("button");
+      claves.type = "button"; claves.className = "enlace"; claves.textContent = "Crear claves de activación";
+      claves.addEventListener("click", async () => {
+        if (!confirm("¿Crear las claves de las unidades sin entregar? Se descargan una sola vez. Si ya las habías creado, las anteriores dejarán de valer.")) return;
+        claves.disabled = true;
+        try {
+          const {data,error} = await bd.rpc("admin_crear_claves_v2",{p_lote:l.id});
+          if (error) throw error;
+          if (!data?.length) return mostrarAviso(avisoCodigos,"Este lote no tiene unidades sin entregar.");
+          descargarCsv("claves-" + l.tipo + "-" + l.id, [["codigo","clave"], ...data.map(c => [c.codigo,c.clave])]);
+          mostrarAviso(avisoCodigos, data.length + " claves descargadas. Guarda el archivo: no se pueden volver a ver.");
+        } catch(e) { mostrarAviso(avisoCodigos,traducirError(e),"error"); }
+        finally { claves.disabled = false; }
+      });
+      fila.append(titulo,boton,claves); lista.append(fila);
     }
     siguienteLote = data.length === 50 ? data.at(-1) : null;
     mas.hidden = !siguienteLote;
@@ -681,6 +718,31 @@ async function cargarLotes(anteriores = false) {
 }
 document.getElementById("recargar-lotes").addEventListener("click", () => cargarLotes());
 document.getElementById("mas-lotes").addEventListener("click", () => cargarLotes(true));
+// Entregar, retirar o cambiar una unidad (SQL 77)
+const formUnidad = document.getElementById("form-unidad");
+const ponerUnidad = () => {
+  document.getElementById("unidad-nuevo").hidden = formUnidad.accion.value !== "sustituir";
+  document.getElementById("unidad-referencia").hidden = formUnidad.accion.value === "retirar";
+};
+formUnidad.accion.addEventListener("change", ponerUnidad);
+formUnidad.addEventListener("submit", async e => {
+  e.preventDefault();
+  const accion = formUnidad.accion.value, codigo = formUnidad.codigo.value.trim(), nuevo = formUnidad.nuevo.value.trim(), referencia = formUnidad.referencia.value.trim();
+  if (!codigo || (accion === "sustituir" && !nuevo)) return mostrarAviso(avisoCodigos,"Escribe el código.","error");
+  if (accion !== "entregar" && !confirm("El código " + codigo.toUpperCase() + " dejará de funcionar para siempre. ¿Continuar?")) return;
+  const boton = formUnidad.querySelector("button");
+  boton.disabled = true;
+  try {
+    const {data,error} = await (accion === "entregar" ? bd.rpc("admin_entregar_v2",{p_codigos:codigo.split(/[\s,;]+/).filter(Boolean),p_referencia:referencia})
+      : accion === "retirar" ? bd.rpc("admin_retirar_v2",{p_codigo:codigo})
+      : bd.rpc("admin_sustituir_v2",{p_anterior:codigo,p_nuevo:nuevo,p_referencia:referencia}));
+    if (error) throw error;
+    if (accion === "entregar" && !data) return mostrarAviso(avisoCodigos,"No hay ninguna unidad por entregar con ese código. Crea antes sus claves.","error");
+    formUnidad.reset(); ponerUnidad();
+    mostrarAviso(avisoCodigos, accion === "entregar" ? "Unidades entregadas: " + data + "." : accion === "retirar" ? "Unidad retirada." : "Unidad cambiada. La nueva ya se puede activar con su clave.");
+  } catch(error) { mostrarAviso(avisoCodigos,traducirError(error),"error"); }
+  finally { boton.disabled = false; }
+});
 restaurarSolicitudLote();
 formCodigos.addEventListener("submit", async e => {
   e.preventDefault();
