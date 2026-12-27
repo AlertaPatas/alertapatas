@@ -50,7 +50,7 @@ function pintarResumenAjustes() {
 const NOMBRE_DATO = Object.fromEntries([...document.querySelectorAll("#quien-lista [data-fila]")].map((li) => [li.dataset.fila, li.firstElementChild.textContent]));
 const botonQuienDe = (campo) => document.querySelector('#quien-lista [data-campo="' + campo + '"]');
 const datoEscrito = (campo) => !!formMascota[campo].value.trim();
-const FRASES_VE = [["todos", "Se ve al escanear su placa:"], ["busqueda", "Se ve solo si se pierde:"], ["confianza", "No se ve:"]];
+const FRASES_VE = [["todos", "Lo ve cualquiera:"], ["busqueda", "Lo ve cualquiera, si se pierde:"], ["confianza", "Solo tus contactos:"]];
 
 function pintarResumenFicha() {
   // Quién ve qué: solo salen los datos que tienen algo escrito

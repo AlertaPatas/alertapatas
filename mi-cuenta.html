@@ -683,8 +683,8 @@
       <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
         Seis apartados plegados; cada uno dice lo que ya tiene (js/resumen-cuenta.js).
         QUIÉN ve cada dato se elige en un solo sitio, «Su placa y lo que ven los demás»:
-          Siempre           → cualquiera que escanee la placa
-          Solo si se pierde → cualquiera, solo con el modo búsqueda activado
+          Cualquiera                → cualquiera que escanee la placa
+          Cualquiera, si se pierde  → cualquiera, solo con el modo búsqueda activado
           Nunca             → solo propietarios y contactos de confianza (valor "confianza") -->
       <form id="form-mascota" class="formulario" hidden>
         <button type="button" class="enlace ficha-volver" id="boton-volver-ficha" data-descarta="form-mascota">‹ Volver</button>
@@ -870,11 +870,11 @@
           <legend>Qué ve quien escanea su placa</legend>
           <p id="nota-vista-placa" class="grupo__nota nota-visible">Su nombre, su especie y su foto de perfil, siempre. Lo demás lo eliges tú. No pongas nunca tu dirección en un dato que se vea.</p>
           <div class="campo">
-            <div class="etiqueta-con-info"><label for="f-telefono_en_placa">¿Cuándo se ve tu teléfono?</label></div>
+            <div class="etiqueta-con-info"><label for="f-telefono_en_placa">¿Quién ve tu teléfono?</label></div>
             <select id="f-telefono_en_placa" name="telefono_en_placa">
-              <option value="perdida">Solo si se pierde</option>
-              <option value="siempre">Siempre</option>
-              <option value="nunca">Nunca</option>
+              <option value="perdida">Cualquiera, si se pierde</option>
+              <option value="siempre">Cualquiera</option>
+              <option value="nunca">Solo mis contactos</option>
             </select>
             <p id="nota-telefono-placa" class="grupo__nota nota-visible">Es el teléfono de «Tus datos». Si no hay ninguno, solo saldrá el botón de aviso.</p>
             <!-- Sale si has elegido enseñar el teléfono pero no tienes ninguno guardado (js/mi-cuenta.js) -->

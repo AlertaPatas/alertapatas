@@ -54,9 +54,9 @@ const VISIBILIDAD_POR_DEFECTO = {
   fecha_nacimiento: "confianza", microchip: "confianza",
 };
 const NIVELES_QUIEN = [
-  { valor: "todos", texto: "Siempre", explica: "Lo ve cualquiera que escanee su placa." },
-  { valor: "busqueda", texto: "Solo si se pierde", explica: "Lo ve cualquiera que escanee su placa, pero solo con el modo búsqueda activado." },
-  { valor: "confianza", texto: "Nunca", explica: "Solo lo veis tú, tu familia y tus contactos de confianza." },
+  { valor: "todos", texto: "Cualquiera", explica: "Lo ve cualquiera que escanee su placa." },
+  { valor: "busqueda", texto: "Cualquiera, si se pierde", explica: "Lo ve cualquiera que escanee su placa, pero solo con el modo búsqueda activado." },
+  { valor: "confianza", texto: "Solo mis contactos", explica: "Solo lo veis tú, tu familia y tus contactos de confianza." },
 ];
 const TEXTO_QUIEN = Object.fromEntries(NIVELES_QUIEN.map((n) => [n.valor, n.texto]));
 const visiblePara = (valor, enBusqueda) => valor === "todos" || (enBusqueda && valor === "busqueda");
