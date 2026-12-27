@@ -42,8 +42,10 @@
       [...cabecera.children].forEach((hijo) => { if (!hijo.classList.contains("logo")) caja.append(hijo); });
       cabecera.append(caja);
     }
-    ponerBotonTema(caja);
     ponerBotonIdioma();
+    // Al escanear un QR lo importante es ayudar: ahí el botón del tema baja al final, junto al idioma
+    const alFinal = document.querySelector("main.publica") && document.querySelector(".idioma-final");
+    ponerBotonTema(alFinal || caja);
   }
 
   // El idioma va al final de la página: en el pie, junto a Instagram, o al
@@ -1497,6 +1499,19 @@
 
     // Entrar y contraseñas
     "Crea tu cuenta": "Create your account",
+    "Crea tu plan": "Create your plan",
+    "Primero, tu cuenta. Después, la ficha de tu mascota y tus contactos de confianza.": "First, your account. Then your pet's profile and your trusted contacts.",
+    "Si te pasa algo, tu mascota": "If something happens to you, your pet",
+    "no se queda sola": "won't be left alone",
+    "O toca el mapa en el lugar aproximado.": "Or tap the map at the approximate spot.",
+    "Avisar a sus contactos": "Alert their contacts",
+    "Avisar ahora": "Send alert now",
+    "Contar qué ha pasado (opcional)": "Say what happened (optional)",
+    "¿Dónde está ahora?": "Where are they now?",
+    "Más detalles": "More details",
+    "Avisaremos a sus contactos de confianza para que alguien se ocupe de sus mascotas. Puedes avisar sin rellenar nada.": "We'll alert their trusted contacts so someone can look after their pets. You can send the alert without filling anything in.",
+    "Alex necesita tu ayuda": "Alex needs your help",
+    "Yo cuido de Lua": "I'll look after Lua",
     "Ya tengo cuenta": "I already have an account",
     "¡Hola de nuevo!": "Welcome back!",
     "Email": "Email",

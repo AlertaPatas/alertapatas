@@ -62,10 +62,10 @@
           <fieldset class="grupo">
             <legend>¿Dónde viste a tu mascota por última vez?</legend>
             <div id="perdida-donde">
-              <p class="grupo__nota">Toca el mapa o arrastra el punto hasta ese sitio.</p>
+              <button type="button" id="perdida-ubicacion" class="boton boton--secundario i i-ubicacion" disabled>Estoy ahí ahora</button>
+              <p class="grupo__nota">O toca el mapa en el lugar aproximado.</p>
               <div id="perdida-mapa" class="mapa-vecinos"></div>
               <p id="perdida-estado-mapa" class="grupo__nota" role="status" aria-live="polite">Cargando mapa…</p>
-              <button type="button" id="perdida-ubicacion" class="enlace i i-ubicacion" disabled>Estoy ahí ahora</button>
             </div>
             <label class="opcion interruptor">
               <input type="checkbox" name="sin_lugar">
@@ -96,7 +96,7 @@
 
           <label class="opcion opcion--privacidad">
             <input type="checkbox" name="acepta_privacidad" required>
-            He leído y acepto la <a href="privacidad.html" target="_blank">política de privacidad</a>.
+            <span>He leído y acepto la <a href="privacidad.html" target="_blank">política de privacidad</a>.</span>
           </label>
 
           <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>

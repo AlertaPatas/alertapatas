@@ -46,6 +46,7 @@ function pintar() {
   // Modo perdida
   if (ficha.modo_perdida) {
     document.getElementById("banda-perdida").hidden = false;
+    document.querySelector(".publica").classList.add("publica--busqueda");   // foto grande para reconocerla
     document.getElementById("bloque-denuncia").hidden = false;
     if (ficha.perdida_desde) {
       document.getElementById("perdida-desde").textContent = " " + desdeCuando(ficha.perdida_desde);

@@ -78,7 +78,7 @@ async function prepararMapa() {
     });
     punto.on("dragend", confirmarLugar);
     // El centro inicial es solo una referencia. No pedir GPS automáticamente.
-    estadoLugar("Elige el lugar aproximado en el mapa. No se usará tu ubicación sin que pulses el botón.");
+    estadoLugar("");
     document.getElementById("perdida-ubicacion").disabled = buscando;
   } catch {
     mapa = punto = null;

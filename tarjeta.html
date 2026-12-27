@@ -73,8 +73,20 @@
         <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
         <form id="form-accidente" class="formulario" hidden>
-          <h2 tabindex="-1">Avisar de una emergencia</h2>
+          <h2 tabindex="-1">Avisar a sus contactos</h2>
           <p id="sin-personas" class="aviso aviso--nota" hidden>No hay contactos de confianza confirmados. No podemos garantizar que alguien reciba la alerta.</p>
+          <p class="nota-publica">Avisaremos a sus contactos de confianza para que alguien se ocupe de sus mascotas. Puedes avisar sin rellenar nada.</p>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="ubicacion">
+            <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
+          </label>
+          <label>Tu teléfono, para que te puedan llamar (opcional)
+            <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
+          </label>
+          <button type="submit" class="boton boton--grande">Avisar ahora</button>
+          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a sus contactos de confianza.
+            <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
+          <details class="emergencia-detalles"><summary>Contar qué ha pasado (opcional)</summary>
           <label>¿Qué ha pasado?
             <select name="que">
               <option>No sé exactamente qué ha pasado</option>
@@ -84,25 +96,13 @@
               <option>Otra cosa</option>
             </select>
           </label>
-          <label>¿Dónde está ahora? (opcional)
+          <label>¿Dónde está ahora?
             <input type="text" name="lugar" maxlength="200" placeholder="Ej.: Hospital La Paz">
           </label>
-          <label>Tu teléfono, para que te puedan llamar (opcional)
-            <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
-          </label>
-          <label class="opcion interruptor">
-            <input type="checkbox" name="ubicacion">
-            <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
-          </label>
-          <details class="emergencia-detalles"><summary>Añadir más detalles (opcional)</summary>
-          <label>Más detalles (opcional)
+          <label>Más detalles
             <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Ha salido en ambulancia hace 10 minutos."></textarea>
           </label>
           </details>
-          <p class="nota-publica">Avisaremos a sus contactos de confianza para que alguien se ocupe de sus mascotas.</p>
-          <button type="submit" class="boton">Enviar aviso</button>
-          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a sus contactos de confianza.
-            <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
         </form>
 
         <form id="form-objeto" class="formulario" hidden>

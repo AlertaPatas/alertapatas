@@ -38,6 +38,7 @@
   --principal: #ff7a1a;      /* naranja rescate: botones y enlaces */
   --sobre-principal: #14213d;/* letra encima del naranja (oscura: se lee mejor) */
   --amarillo: #ffc069;       /* naranja suave: resaltar y destacar */
+  --subrayado: #ffc069;      /* raya bajo el titular de la portada */
   --verde: #34c38f;          /* verde: "en casa", todo bien */
   --lila: #dbe6ff;           /* azul claro: fondos suaves */
   --alerta: #c6212c;         /* rojo emergencia (el de la placa de puerta): SOLO urgencias */
@@ -90,6 +91,7 @@
     --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
+    --subrayado: #9a4f12;
     --sobre-principal: #0f1628;
     --lila: #1c2a45;
     --sobre-color: #14213d;
@@ -122,6 +124,7 @@
     --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
+    --subrayado: #9a4f12;
     --sobre-principal: #0f1628;
     --lila: #1c2a45;
     --sobre-color: #14213d;
@@ -2139,3 +2142,84 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 :is(#lista-solicitudes, #lista-denuncias) :is(h3, p) { flex-basis: 100%; margin: 0; }
 :is(#lista-solicitudes, #lista-denuncias) a { flex-basis: 100%; }
 :is(#recargar-solicitudes, #recargar-denuncias) { margin-top: 16px; }
+
+/* =====================================================================
+   REVISIÓN DEL DISEÑO (27-dic): lo importante, antes y más claro
+   ===================================================================== */
+@media screen {
+  /* Portada: el titular se subraya, no lleva una caja que parezca un botón */
+  .portada .subrayado { display: inline; padding: 0; margin: 0; border-radius: 0; color: inherit;
+    background: linear-gradient(transparent 64%, var(--subrayado) 64%, var(--subrayado) 92%, transparent 92%);
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .portada h1 { text-wrap: balance; }
+
+  /* Tres problemas: el primero, a todo el ancho y con lo que ve el contacto */
+  .problemas__rejilla { grid-template-columns: minmax(0, 1fr); }
+  .problema--principal .situacion__imagen { height: auto; min-height: 250px; padding: 26px 16px; }
+  .pantalla-alerta { display: flex; flex-direction: column; gap: .7em; flex: 0 1 15.5em; padding: .8em; text-align: left;
+    background: var(--superficie); color: var(--texto); border-radius: calc(1.8em * var(--abrir-curva)); corner-shape: var(--curva-continua);
+    box-shadow: 0 6px 18px rgba(20, 33, 61, .18); line-height: 1.25; }
+  .pantalla-alerta__cabecera { display: grid; gap: .3em; padding: 1em .9em; background: var(--alerta); color: var(--sobre-alerta);
+    border-radius: calc(1.2em * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+  .pantalla-alerta__cabecera small { font-size: 1em; }
+  .pantalla-alerta__cabecera strong { font-size: 1.45em; line-height: 1.15; letter-spacing: -.02em; }
+  .pantalla-alerta__pregunta { padding: 0 .3em; font-size: 1.1em; font-weight: 600; }
+  .pantalla-alerta__boton { padding: .75em; text-align: center; font-size: 1.1em; font-weight: 700; background: var(--principal); color: #14213d;
+    border-radius: calc(.8em * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+  .pantalla-alerta__boton--no { background: var(--suave); color: var(--texto); }
+
+  /* Casilla de privacidad: el texto no se mete debajo de la casilla */
+  .formulario .opcion--privacidad { display: flex; align-items: flex-start; gap: 10px; }
+  .opcion--privacidad input { flex: 0 0 auto; margin: 3px 0 0; }
+
+  /* Recuadros grises: su título va dentro, no a caballo del borde */
+  .grupo > legend { float: left; width: 100%; margin: 0; padding: 0; }
+
+  /* He perdido a mi mascota: primero el botón, después el mapa */
+  #perdida-donde { display: grid; gap: 10px; }
+  #perdida-donde[hidden] { display: none; }
+  #perdida-donde .grupo__nota { margin: 0; }
+  #perdida-ubicacion { width: 100%; background: var(--superficie); }
+  #perdida-estado-mapa:empty { display: none; }
+
+  .entrar__perdida { margin: 20px 0 0; }
+  #form-registro > h1 + p { margin: -10px 0 0; }
+  #form-entrar > .enlace { justify-self: start; text-align: left; }
+
+  /* Placa en modo búsqueda: la foto, grande, para reconocerla */
+  .publica--busqueda .presentacion__foto { width: 100%; height: auto; aspect-ratio: 4 / 3; border: 0; border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+  .contacto-publico:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contacto-publico:not([hidden]) + .accion-publica { margin-top: -4px; }
+
+  .publica .idioma-final { align-items: center; gap: 10px; }
+
+  /* Parte privada: sin huecos vacíos encima de los títulos de las tarjetas */
+  #panel h3:first-child, #panel .aviso-item__cabecera h3 { margin-top: 0; }
+  #panel .avisos-busquedas > h2:first-child, #panel #avisos-busquedas > h2 { margin-top: 0; }
+  #panel .kit-vinculos { padding: 28px 0; }
+  #panel .persona__acciones { align-items: stretch; }
+  #panel #lista-cuidadas .mascota { grid-template-columns: 60px minmax(0, 1fr); }
+  #panel #lista-cuidadas .mascota > :not(.mascota__icono):not(.mascota__icono + *) { grid-column: 1 / -1; justify-self: start; }
+  #abrir-orden-contactos { margin-top: 12px; }
+  #form-mascota > .botones { align-items: stretch; }
+  #busqueda-ubicacion { width: 100%; margin: 0 0 12px; }
+  #asistente :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
+
+  /* Enlaces del pie: que se acierte con el dedo */
+  .pie__dentro > p > a { display: inline-block; padding: 10px 2px; }
+}
+@media screen and (min-width: 760px) {
+  .problemas__rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .problema--principal { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; }
+  .problema--principal .situacion__imagen { font-size: 13px; gap: 2em; }
+  .problema--principal .problema__texto { padding: 36px 36px 32px; justify-content: center; }
+  .problema--principal h3 { font-size: 2rem; }
+}
+@media screen and (max-width: 599px) {
+  .portada { padding: 32px 0 56px; }
+  .portada__dentro { gap: 28px; }
+  .portada__texto { font-size: 1.1rem; line-height: 1.5; margin-bottom: 22px; }
+  .pagina-simple:not(.publica) { padding: 28px 0 56px; }
+  .problema--principal .situacion__imagen { font-size: 10px; gap: 1.2em; }
+  .problema--principal .pieza--tarjeta { font-size: 9px; }
+}

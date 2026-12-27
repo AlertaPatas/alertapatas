@@ -100,8 +100,7 @@
     <section class="portada">
       <div class="contenedor portada__dentro">
         <div class="portada__textos">
-          <p class="etiqueta">Plan de emergencia · Gratis</p>
-          <h1>Si te pasa algo,<br><span class="subrayado">tu mascota no se queda sola</span></h1>
+          <h1>Si te pasa algo, tu mascota <span class="subrayado">no se queda sola</span></h1>
           <p class="portada__texto">
             Quien te ayuda escanea tu tarjeta, pulsa un botón y avisamos a tus contactos de confianza. También te ayuda si tu mascota se pierde o si hay una emergencia en casa.
           </p>
@@ -131,8 +130,15 @@
       <div class="contenedor">
         <h2>Tres problemas, un solo plan</h2>
         <div class="problemas__rejilla">
-          <article class="problema">
-            <div class="situacion__imagen situacion__imagen--naranja" aria-hidden="true" data-sin-traducir><span class="pieza pieza--tarjeta"><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span><span class="pieza pieza--llavero"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span></div>
+          <article class="problema problema--principal">
+            <div class="situacion__imagen situacion__imagen--naranja" aria-hidden="true"><span class="pieza pieza--tarjeta" data-sin-traducir><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span>
+              <!-- Lo que ve el contacto en su móvil (alerta.html) -->
+              <span class="pantalla-alerta">
+                <span class="pantalla-alerta__cabecera"><small>Alerta urgente</small><strong>Alex necesita tu ayuda</strong></span>
+                <span class="pantalla-alerta__pregunta">¿Puedes encargarte de las mascotas indicadas?</span>
+                <span class="pantalla-alerta__boton">Yo cuido de Lua</span>
+                <span class="pantalla-alerta__boton pantalla-alerta__boton--no">No puedo</span>
+              </span></div>
             <div class="problema__texto">
               <h3>Te pasa algo a ti</h3>
               <p class="problema__que">Tienes un accidente. Tu mascota te espera en casa y nadie lo sabe.</p>
@@ -199,41 +205,6 @@
       </div>
     </section>
 
-    <!-- ========== 5. EL KIT YA HECHO: en desarrollo, solo lista de espera (sin precio ni fechas) ========== -->
-    <section class="kit-espera" id="lista-espera">
-      <div class="contenedor kit-espera__dentro">
-        <div class="kit-espera__texto">
-          <p class="etiqueta">En desarrollo</p>
-          <h2>El kit AlertaPatas, listo para usar</h2>
-          <p>En tu casa, sin imprimir ni recortar. Mientras lo preparamos, puedes imprimirlo gratis desde tu cuenta.</p>
-          <ul class="problema__puntos">
-            <li class="i i-huella"><span>Placa QR y NFC para cada mascota</span></li>
-            <li class="i i-imprimir"><span>Cartel modular para casa</span></li>
-            <li class="i i-documento"><span>Tarjeta y llavero de emergencia</span></li>
-          </ul>
-        </div>
-        <form class="formulario kit__formulario" id="form-lista-espera" name="lista-espera">
-          <p class="oculto"><label>No rellenes esto: <input name="bot-field"></label></p>
-          <input type="hidden" name="servicio" value="todos">
-          
-          <div class="kit__campos">
-            <label>Tu nombre
-              <input type="text" name="nombre" required autocomplete="given-name">
-            </label>
-            <label>Tu email
-              <input type="email" name="email" required autocomplete="email">
-            </label>
-          </div>
-          <label class="opcion opcion--privacidad">
-            <input type="checkbox" name="acepta-privacidad" required>
-            He leído y acepto la <a href="privacidad.html">política de privacidad</a>.
-          </label>
-          <p id="aviso-lista-espera" class="aviso" hidden></p>
-          <button type="submit" class="boton boton--secundario">Avísame cuando salga el kit</button>
-        </form>
-      </div>
-    </section>
-
     <!-- Mapa «Se buscan ahora»: solo aparece si hay alguna mascota en búsqueda (js/mapa-perdidas.js) -->
     <div id="se-buscan-ancla"></div>
     <section class="se-buscan" id="se-buscan" hidden>
@@ -246,7 +217,7 @@
       </div>
     </section>
 
-    <!-- ========== 6. LO QUE FRENA A LA GENTE ========== -->
+    <!-- ========== 5. LO QUE FRENA A LA GENTE ========== -->
     <section class="dudas" id="dudas">
       <div class="contenedor contenedor--estrecho">
         <h2>Despeja tus dudas</h2>
@@ -279,6 +250,36 @@
           <p>AlertaPatas es un proyecto español e independiente. Si tienes cualquier duda, escríbenos a <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a>.</p>
         </details>
         <p class="dudas__mas"><a href="preguntas.html">Ver todas las preguntas</a></p>
+      </div>
+    </section>
+
+    <!-- ========== 6. EL KIT YA HECHO: en desarrollo, solo lista de espera (sin precio ni fechas) ========== -->
+    <section class="kit-espera" id="lista-espera">
+      <div class="contenedor kit-espera__dentro">
+        <div class="kit-espera__texto">
+          <p class="etiqueta">En desarrollo</p>
+          <h2>El kit AlertaPatas, listo para usar</h2>
+          <p>En tu casa, sin imprimir ni recortar. Mientras lo preparamos, puedes imprimirlo gratis desde tu cuenta.</p>
+          <ul class="problema__puntos">
+            <li class="i i-huella"><span>Placa QR y NFC para cada mascota</span></li>
+            <li class="i i-imprimir"><span>Cartel modular para casa</span></li>
+            <li class="i i-documento"><span>Tarjeta y llavero de emergencia</span></li>
+          </ul>
+        </div>
+        <form class="formulario kit__formulario" id="form-lista-espera" name="lista-espera">
+          <p class="oculto"><label>No rellenes esto: <input name="bot-field"></label></p>
+          <input type="hidden" name="servicio" value="todos">
+          
+          <label>Tu email
+            <input type="email" name="email" required autocomplete="email">
+          </label>
+          <label class="opcion opcion--privacidad">
+            <input type="checkbox" name="acepta-privacidad" required>
+            <span>He leído y acepto la <a href="privacidad.html">política de privacidad</a>.</span>
+          </label>
+          <p id="aviso-lista-espera" class="aviso" hidden></p>
+          <button type="submit" class="boton boton--secundario">Avísame cuando salga el kit</button>
+        </form>
       </div>
     </section>
 

@@ -29,6 +29,11 @@ if (paginaDeVuelta().includes("comunidad")) localStorage.setItem("quiere_comunid
 
 // Si la dirección acaba en #registro, abre directamente "Crear cuenta"
 if (location.hash === "#registro") abrirPestana("registro");
+// Quien viene por una invitación o por la Comunidad no viene a crear un plan
+if (new URLSearchParams(location.search).has("volver")) {
+  document.getElementById("titulo-registro").textContent = "Crea tu cuenta";
+  document.getElementById("pasos-registro").hidden = true;
+}
 
 // Viene de un botón de email que ya no funciona (caducado o ya usado): lo explicamos
 const enlaceFallido = new URLSearchParams(location.search).get("enlace");
