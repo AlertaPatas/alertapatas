@@ -130,7 +130,7 @@
           <progress id="estado-plan-progreso" value="0" max="3" aria-label="Pasos esenciales completados"></progress>
           <div class="tarjeta-comprobar" data-comprobar-tarjeta="plan" hidden></div>
           <button type="button" id="estado-plan-boton" class="boton" hidden></button>
-          <button type="button" id="estado-plan-pdf" class="boton boton--secundario" hidden>Descargar el plan en PDF</button>
+          <button type="button" id="estado-plan-hoja" class="boton boton--secundario" data-plan-ir="kit-documento" hidden>Preparar una hoja de cuidados</button>
           <!-- «Probar tu plan» (js/probar-plan.js, SQL 30): simulacro con los contactos, solo con el plan listo -->
           <div class="probar-plan" id="probar-plan" hidden>
             <h3 id="probar-plan-titulo">Prueba tu plan</h3>
@@ -334,10 +334,14 @@
             </details>
 
             <details class="ficha-seccion kit-seccion" id="kit-documento">
-              <summary><h2 class="i i-documento">Tu plan de emergencia en PDF</h2><small>Cuidados y contactos, para quien te ayuda</small></summary>
+              <summary><h2 class="i i-documento">Hoja de cuidados (PDF)</h2><small>En papel, para quien cuida sin cuenta o sin internet</small></summary>
               <div class="kit-producto">
-              <p>Entrega una copia a las personas que te ayudan. Contiene información privada.</p>
-              <button type="button" id="boton-pdf-plan" class="boton boton--secundario i i-documento">Descargar mi plan (PDF)</button>
+              <p>Para la nevera o para entregar en mano: a tu familia, a una residencia o a quien se quede en casa.</p>
+              <fieldset class="elegir" id="hoja-mascotas"><legend>¿Qué mascotas incluimos?</legend><div class="elegir__lista" id="hoja-mascotas-lista"></div></fieldset>
+              <fieldset class="elegir"><legend>¿A quién llamar si no contestas?</legend><div class="elegir__lista" id="hoja-reserva-lista"></div>
+                <p id="hoja-reserva-nota" class="grupo__nota" hidden>Aquí salen tus contactos de confianza que han aceptado y tienen teléfono.</p></fieldset>
+              <p class="grupo__nota">Lleva tu teléfono, el del contacto que elijas y los cuidados de tus mascotas. Entrégala solo a quien vaya a cuidarlas y descarga otra si cambia algo.</p>
+              <button type="button" id="boton-pdf-hoja" class="boton boton--secundario i i-documento">Descargar hoja de cuidados</button>
               </div>
             </details>
 

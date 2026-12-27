@@ -1,12 +1,11 @@
 /*
-  pdf-plan.js: el plan de emergencia en PDF, con el estilo de la web.
-  Primera página: responsable, contactos de confianza, lista de mascotas y QR de la tarjeta de emergencia.
-  Después, una página nueva para cada mascota. Los textos largos siguen en otra página: nunca se cortan.
+  pdf-plan.js: la hoja de cuidados en PDF, con el estilo de la web. Es para quien cuida sin cuenta o sin internet.
+  Arriba, la fecha de los datos, el responsable y un contacto de reserva. Después, las mascotas elegidas,
+  varias por página si caben, y el QR de la tarjeta de emergencia. Los textos largos siguen en otra página: nunca se cortan.
 */
 const PLAN = {
   tinta: [20, 33, 61], gris: [83, 91, 107], linea: [220, 225, 232], suave: [246, 247, 250], naranja: [255, 122, 26],
-  naranjaSuave: [255, 240, 227], naranjaTexto: [166, 68, 0], rojo: [198, 33, 44], blanco: [255, 255, 255],
-  verdeFondo: [220, 247, 238], verdeTexto: [15, 92, 69],
+  naranjaSuave: [255, 240, 227], naranjaTexto: [166, 68, 0], blanco: [255, 255, 255],
 };
 const PLAN_X = 14, PLAN_ANCHO = 182, PLAN_INICIO = 18, PLAN_FIN = 277, PLAN_RENGLON = 5.4;
 
@@ -20,8 +19,6 @@ const PLAN_ICONOS = {
   microchip: '<path d="M10 12h4"/><path d="M10 17h4"/><path d="M10 7h4"/><path d="M18 12h2"/><path d="M18 18h2"/><path d="M18 6h2"/><path d="M4 12h2"/><path d="M4 18h2"/><path d="M4 6h2"/><rect x="6" y="2" width="12" height="20" rx="2"/>',
   otros: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
   telefono: '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>',
-  email: '<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/>',
-  contactos: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
 };
 // Pasa los iconos a imagen una sola vez. Si el navegador no puede, el plan sale igual, sin iconos.
 async function planCargarIconos() {
@@ -63,20 +60,6 @@ function planLineas(doc, texto, ancho, tam, estilo = "normal") {
   planLetra(doc, tam, estilo);
   return doc.splitTextToSize(limpio, ancho);
 }
-function planTitulo(doc, texto, y) {
-  planLetra(doc, 16, "titulo");
-  doc.text(texto, PLAN_X, y);
-  return y + 6;
-}
-// Etiqueta redondeada («Confirmado»). Devuelve dónde acaba.
-function planEtiqueta(doc, texto, x, y, bien) {
-  planLetra(doc, 8.5, "bold", bien ? PLAN.verdeTexto : PLAN.gris);
-  const w = doc.getTextWidth(texto) + 6;
-  doc.setFillColor(...(bien ? PLAN.verdeFondo : PLAN.suave));
-  rectSuave(doc, x, y - 4.2, w, 6, 3, "F");
-  doc.text(texto, x + 3, y);
-  return x + w;
-}
 // Foto con las esquinas redondeadas o, si no hay, el dibujo de su especie
 async function planFoto(doc, m, enlacesFotos, x, y, lado) {
   const perfil = fotoDePerfil(m.fotos);
@@ -117,167 +100,104 @@ function planDato(doc, dato, x, y, ancho, iconos, altoMinimo = 0) {
   } while (pos < lineas.length);
   return y;
 }
-// Los datos cortos van de dos en dos; los largos, a todo el ancho.
-function planTarjetas(doc, datos, y, iconos) {
-  const medio = (PLAN_ANCHO - 4) / 2;
-  const alto = (d) => {
-    const n = planLineas(doc, d.texto, medio - 10, 11).length;
-    return n <= 5 ? 10.5 + planLineas(doc, d.titulo, medio - 17, 10.5, "bold").length * 4.8 + n * PLAN_RENGLON : Infinity;
-  };
+// Los datos cortos van de dos en dos; los largos, a todo el ancho. Cada fila lleva su altura.
+function planFilas(doc, datos) {
+  const medio = (PLAN_ANCHO - 4) / 2, filas = [];
+  const alto = (d, ancho) => 10.5 + planLineas(doc, d.titulo, ancho - 17, 10.5, "bold").length * 4.8 + planLineas(doc, d.texto, ancho - 10, 11).length * PLAN_RENGLON;
+  const corto = (d) => d && planLineas(doc, d.texto, medio - 10, 11).length <= 5;
   for (let i = 0; i < datos.length; i++) {
-    const a = alto(datos[i]), b = datos[i + 1] ? alto(datos[i + 1]) : Infinity;
-    if (a < Infinity && b < Infinity) {
-      const comun = Math.max(a, b);
-      y = planSitio(doc, y, comun);
-      planDato(doc, datos[i], PLAN_X, y, medio, iconos, comun);
-      planDato(doc, datos[++i], PLAN_X + medio + 4, y, medio, iconos, comun);
-      y += comun + 4;
-    } else y = planDato(doc, datos[i], PLAN_X, y, PLAN_ANCHO, iconos);
+    if (corto(datos[i]) && corto(datos[i + 1])) {
+      filas.push({ datos: [datos[i], datos[i + 1]], ancho: medio, alto: Math.max(alto(datos[i], medio), alto(datos[i + 1], medio)) });
+      i++;
+    } else filas.push({ datos: [datos[i]], ancho: PLAN_ANCHO, alto: alto(datos[i], PLAN_ANCHO) });
+  }
+  return filas;
+}
+function planTarjetas(doc, filas, y, iconos) {
+  for (const f of filas) {
+    if (f.datos.length === 1) { y = planDato(doc, f.datos[0], PLAN_X, y, PLAN_ANCHO, iconos); continue; }
+    y = planSitio(doc, y, f.alto);
+    f.datos.forEach((d, i) => planDato(doc, d, PLAN_X + i * (f.ancho + 4), y, f.ancho, iconos, f.alto));
+    y += f.alto + 4;
   }
   return y;
 }
 
-function planContacto(doc, p, numero, mascotas, y, iconos) {
-  const asignadas = mascotas.filter((m) => mascotasDe(p).includes(m.id));
-  const xTexto = PLAN_X + 17, anchoTexto = 88, xDatos = PLAN_X + 112, anchoDatos = PLAN_ANCHO - 117;
-  const nombre = planLineas(doc, p.nombre, anchoTexto, 12.5, "bold");
-  const relacion = p.relacion ? planLineas(doc, p.relacion, anchoTexto, 10) : [];
-  const cuida = planLineas(doc, asignadas.length ? "Mascotas: " + asignadas.map((m) => m.nombre).join(", ") : "Sin mascotas asignadas", anchoTexto, 10);
-  const datos = [["telefono", p.telefono, 12.5, "bold"], ["email", p.email, 10, "normal"]].filter((d) => d[1])
-    .map(([icono, texto, tam, estilo]) => ({ icono, tam, estilo, lineas: planLineas(doc, texto, anchoDatos - 7, tam, estilo) }));
-  const altoIzq = nombre.length * 5.6 + 7.5 + (relacion.length + cuida.length) * 4.8;
-  const altoDer = datos.reduce((s, d) => s + d.lineas.length * 5.4 + 2.5, 0);
-  const alto = Math.max(altoIzq, altoDer) + 9;
-  y = planSitio(doc, y, alto);
-  planCaja(doc, PLAN_X, y, PLAN_ANCHO, alto);
-  doc.setFillColor(...PLAN.tinta); doc.circle(PLAN_X + 9, y + 9, 4, "F");
-  planLetra(doc, 10, "bold", PLAN.blanco);
-  doc.text(String(numero), PLAN_X + 9, y + 9, { align: "center", baseline: "middle" });
-  let ty = y + 8.5;
-  const escribe = (lineas, salto) => lineas.forEach((l) => { doc.text(l, xTexto, ty); ty += salto; });
-  planLetra(doc, 12.5, "bold"); escribe(nombre, 5.6);
-  ty += 1.2;
-  planEtiqueta(doc, p.estado === "aceptada" ? "Confirmado" : p.estado === "pendiente" ? "Invitación pendiente" : "No confirmado", xTexto, ty, p.estado === "aceptada");
-  ty += 6.3;
-  planLetra(doc, 10, "normal", PLAN.gris); escribe(relacion, 4.8);
-  planLetra(doc, 10); escribe(cuida, 4.8);
-  let dy = y + 8.5;
-  for (const d of datos) {
-    if (iconos[d.icono]) doc.addImage(iconos[d.icono], "PNG", xDatos, dy - 3.7, 4.5, 4.5, d.icono);
-    planLetra(doc, d.tam, d.estilo);
-    d.lineas.forEach((l) => { doc.text(l, xDatos + 7, dy); dy += 5.4; });
-    dy += 2.5;
-  }
-  return y + alto + 3;
-}
-
-// Página de una mascota: foto, quién puede ayudar y todo lo que necesita
-async function planPaginaMascota(doc, m, personas, enlacesFotos, iconos) {
-  let y = PLAN_INICIO;
-  const primera = doc.getNumberOfPages();
-  const lado = 44, x = PLAN_X + lado + 8, ancho = PLAN_ANCHO - lado - 8;
-  await planFoto(doc, m, enlacesFotos, PLAN_X, y, lado);
-  const nombre = planLineas(doc, m.nombre, ancho, 26, "titulo");
-  let ty = y + 10;
-  planLetra(doc, 26, "titulo"); nombre.forEach((l) => { doc.text(l, x, ty); ty += 10; });
-  const tipo = planLineas(doc, [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · "), ancho, 12);
-  planLetra(doc, 12, "normal", PLAN.gris); tipo.forEach((l) => { doc.text(l, x, ty); ty += 5.6; });
-  ty += 3;
-  const cuidan = personas.filter((p) => mascotasDe(p).includes(m.id));
-  const confirmados = cuidan.filter((p) => p.estado === "aceptada"), pendientes = cuidan.filter((p) => p.estado !== "aceptada");
-  const ayuda = (titulo, texto) => {
-    planLetra(doc, 9.5, "bold", PLAN.naranjaTexto); doc.text(titulo, x, ty); ty += 5.2;
-    const lineas = planLineas(doc, texto, ancho, 11);
-    planLetra(doc, 11);
-    lineas.forEach((l) => { if (ty > PLAN_FIN) { doc.addPage(); ty = PLAN_INICIO; } doc.text(l, x, ty); ty += 5.2; });
-    ty += 2;
-  };
-  ayuda("Puede cuidar de " + textoWeb(doc, m.nombre), confirmados.length
-    ? confirmados.map((p) => p.nombre + (p.telefono ? " (" + p.telefono + ")" : "")).join(", ") : "Nadie ha confirmado todavía.");
-  if (pendientes.length) ayuda("Pendientes de confirmar", pendientes.map((p) => p.nombre).join(", "));
-  y = Math.max(ty, doc.getNumberOfPages() === primera ? y + lado : ty) + 6;
-
+// Lo que necesita una mascota, en el orden en que hace falta
+function planDatosMascota(m) {
   const datos = [
     ["Comida", m.dieta, "comida"], ["Medicación", m.medicacion, "medicacion", true], ["Alergias", m.alergias, "alergias", true],
-    ["Cuidados", m.cuidados, "cuidados"],
     ["Veterinario", [m.veterinario_nombre, m.veterinario_telefono].filter(Boolean).join("\n"), "veterinario"],
-    ["Microchip", m.microchip, "microchip"], ["Señas", m.senas, "otros"],
+    ["Cuidados y manías", m.cuidados, "cuidados"],
     ...(m.campos_extra || []).map((d) => [d.nombre, d.valor, "otros"]),
+    ["Microchip", m.microchip, "microchip"],
   ].filter((d) => String(d[1] || "").trim()).map(([titulo, texto, icono, destacado]) => ({ titulo, texto: String(texto), icono, destacado }));
-  if (!(m.dieta || m.medicacion || m.alergias || m.cuidados || m.veterinario_nombre))
-    datos.push({ titulo: "Ficha sin completar", texto: "Faltan sus cuidados. Añádelos en alertapatas.es y descarga el plan otra vez.", icono: "alergias", destacado: true });
-  planTarjetas(doc, datos, y, iconos);
+  if (!(m.dieta || m.medicacion || m.alergias || m.cuidados))
+    datos.push({ titulo: "Faltan sus cuidados", texto: "Añádelos en alertapatas.es y descarga la hoja otra vez.", icono: "alergias", destacado: true });
+  return datos;
+}
+// Bloque de una mascota: foto, nombre y sus datos. Si cabe entero en una página, no se parte entre dos.
+async function planMascota(doc, m, enlacesFotos, y, iconos) {
+  const lado = 18, x = PLAN_X + lado + 5, ancho = PLAN_ANCHO - lado - 5;
+  const filas = planFilas(doc, planDatosMascota(m));
+  const nombre = planLineas(doc, m.nombre, ancho, 20, "titulo");
+  const tipo = planLineas(doc, [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · "), ancho, 11);
+  const cabeza = Math.max(lado, 2 + nombre.length * 8 + tipo.length * 5.2) + 4;
+  const total = cabeza + filas.reduce((s, f) => s + f.alto + 4, 0) - 4;
+  const minimo = cabeza + Math.min(filas[0].alto, 45);
+  y = planSitio(doc, y, total <= PLAN_FIN - PLAN_INICIO ? total : minimo);
+  await planFoto(doc, m, enlacesFotos, PLAN_X, y, lado);
+  let ty = y + 8;
+  planLetra(doc, 20, "titulo"); nombre.forEach((l) => { doc.text(l, x, ty); ty += 8; });
+  planLetra(doc, 11, "normal", PLAN.gris); tipo.forEach((l) => { doc.text(l, x, ty - 1); ty += 5.2; });
+  return planTarjetas(doc, filas, y + cabeza, iconos);
 }
 
-async function pdfPlanDeEmergencia({ mascotas, personas, nombre, telefono, codigoTarjeta, enlacesFotos }) {
+// A quién llamar: nombre y teléfono en su caja
+function planLlamar(doc, titulo, persona, x, y, ancho, alto) {
+  planCaja(doc, x, y, ancho, alto);
+  planLetra(doc, 9.5, "bold", PLAN.naranjaTexto); doc.text(titulo, x + 5, y + 7.5);
+  planLetra(doc, 13, "bold"); persona.lineas.forEach((l, i) => doc.text(l, x + 5, y + 14 + i * 5.6));
+  if (persona.telefono) { planLetra(doc, 13); doc.text(textoWeb(doc, persona.telefono), x + 5, y + 15 + persona.lineas.length * 5.6); }
+}
+
+async function pdfHojaDeCuidados({ mascotas, nombre, telefono, reserva, codigoTarjeta, enlacesFotos }) {
   await cargarLibrerias();
   const doc = nuevoPDF();
   await usarLetraWeb(doc);
   const iconos = await planCargarIconos();
   const hoy = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
-  // Cabecera
-  doc.setFillColor(...PLAN.tinta); doc.rect(0, 0, 210, 46, "F");
-  doc.setFillColor(...PLAN.naranja); doc.rect(0, 46, 210, 1.6, "F");
-  dibujarLogo(doc, PLAN_X, 10, 44, PLAN.blanco);
-  planLetra(doc, 27, "titulo", PLAN.blanco); doc.text("Plan de emergencia", PLAN_X, 31);
-  planLetra(doc, 10.5, "normal", PLAN.blanco);
-  doc.text("Si me pasa algo, aquí está lo que " + (mascotas.length === 1 ? "necesita mi mascota." : "necesitan mis mascotas."), PLAN_X, 39);
-  doc.text(hoy, PLAN_X + PLAN_ANCHO, 15, { align: "right" });
+  // Cabecera, con la fecha bien visible: así se sabe si la hoja se ha quedado antigua
+  doc.setFillColor(...PLAN.tinta); doc.rect(0, 0, 210, 38, "F");
+  doc.setFillColor(...PLAN.naranja); doc.rect(0, 38, 210, 1.6, "F");
+  dibujarLogo(doc, PLAN_X, 9, 40, PLAN.blanco);
+  planLetra(doc, 25, "titulo", PLAN.blanco); doc.text("Hoja de cuidados", PLAN_X, 29);
+  planLetra(doc, 12, "bold");
+  const fecha = "Datos del " + hoy, anchoFecha = doc.getTextWidth(fecha) + 10;
+  doc.setFillColor(...PLAN.blanco); rectSuave(doc, PLAN_X + PLAN_ANCHO - anchoFecha, 20.5, anchoFecha, 11, 4, "F");
+  doc.text(fecha, PLAN_X + PLAN_ANCHO - anchoFecha + 5, 27.5);
 
-  // Responsable y 112
-  let y = 56;
-  const medio = (PLAN_ANCHO - 4) / 2;
-  const quien = planLineas(doc, nombre || "Sin nombre guardado", medio - 10, 13, "bold");
-  const altoArriba = 20 + quien.length * 5.6 - 5.6 + (telefono ? 7 : 0);
-  planCaja(doc, PLAN_X, y, medio, altoArriba);
-  planLetra(doc, 9.5, "bold", PLAN.naranjaTexto); doc.text("Responsable", PLAN_X + 5, y + 7.5);
-  planLetra(doc, 13, "bold"); quien.forEach((l, i) => doc.text(l, PLAN_X + 5, y + 14 + i * 5.6));
-  if (telefono) { planLetra(doc, 13); doc.text(textoWeb(doc, telefono), PLAN_X + 5, y + 14 + quien.length * 5.6 + 1); }
-  doc.setFillColor(...PLAN.rojo); rectSuave(doc, PLAN_X + medio + 4, y, medio, altoArriba, 4, "F");
-  planLetra(doc, 9.5, "bold", PLAN.blanco); doc.text("Si es urgente", PLAN_X + medio + 9, y + 7.5);
-  planLetra(doc, 20, "titulo", PLAN.blanco); doc.text("Llama al 112", PLAN_X + medio + 9, y + 16.5);
-  y += altoArriba + 12;
+  // Responsable y contacto de reserva
+  let y = 47;
+  const ancho = reserva ? (PLAN_ANCHO - 4) / 2 : PLAN_ANCHO;
+  const llamar = [["Responsable", nombre || "Sin nombre guardado", telefono], ...(reserva ? [["Si no contesta", reserva.nombre, reserva.telefono]] : [])]
+    .map(([titulo, quien, tel]) => ({ titulo, telefono: tel, lineas: planLineas(doc, quien, ancho - 10, 13, "bold") }));
+  const altoLlamar = Math.max(...llamar.map((p) => 14.5 + p.lineas.length * 5.6 + (p.telefono ? 5 : 0)));
+  llamar.forEach((p, i) => planLlamar(doc, p.titulo, p, PLAN_X + i * (ancho + 4), y, ancho, altoLlamar));
+  y += altoLlamar + 7;
 
-  // Contactos
-  y = planTitulo(doc, "Contactos de confianza", y);
-  if (!personas.length) y = planDato(doc, { titulo: "Aún no hay contactos", texto: "Añádelos en alertapatas.es y descarga el plan otra vez.", icono: "contactos", destacado: true }, PLAN_X, y, PLAN_ANCHO, iconos);
-  personas.forEach((p, i) => { y = planContacto(doc, p, i + 1, mascotas, y, iconos); });
-
-  // Lista de mascotas: la página se escribe al final, cuando ya se sabe cuál es
-  y = planSitio(doc, y + 9, 26);
-  y = planTitulo(doc, mascotas.length === 1 ? "Mi mascota" : "Mis mascotas", y);
-  const indice = [];
-  for (const m of mascotas) {
-    y = planSitio(doc, y, 18);
-    planCaja(doc, PLAN_X, y, PLAN_ANCHO, 18);
-    await planFoto(doc, m, enlacesFotos, PLAN_X + 3, y + 3, 12);
-    const linea = planLineas(doc, m.nombre, 120, 12.5, "bold");
-    planLetra(doc, 12.5, "bold"); doc.text(linea[0] + (linea.length > 1 ? "…" : ""), PLAN_X + 20, y + 8);
-    planLetra(doc, 10, "normal", PLAN.gris); doc.text(nombreDeEspecie(m.especie), PLAN_X + 20, y + 13.2);
-    indice.push({ pagina: doc.getNumberOfPages(), y: y + 10.8 });
-    y += 21;
-  }
+  for (const [i, m] of mascotas.entries()) y = await planMascota(doc, m, enlacesFotos, y + (i ? 3 : 0), iconos);
 
   // QR de la tarjeta de emergencia
   if (codigoTarjeta) {
-    y = planSitio(doc, y + 2, 42);
-    planCaja(doc, PLAN_X, y, PLAN_ANCHO, 40, PLAN.suave);
-    dibujarQR(doc, AP_CONFIG.web + "/t/" + codigoTarjeta, PLAN_X + 4, y + 4, 32, PLAN.tinta);
-    planLetra(doc, 13, "bold"); doc.text("Avisa a todos a la vez", PLAN_X + 43, y + 13);
-    planLetra(doc, 11);
-    doc.text(planLineas(doc, "Escanea el QR de su tarjeta de emergencia con la cámara del móvil y avisaremos a sus contactos de confianza.", PLAN_ANCHO - 50, 11), PLAN_X + 43, y + 20, { lineHeightFactor: 1.35 });
-  }
-
-  for (const [i, m] of mascotas.entries()) {
-    doc.addPage();
-    const pagina = doc.getNumberOfPages();
-    await planPaginaMascota(doc, m, personas, enlacesFotos, iconos);
-    const fin = doc.getNumberOfPages();
-    doc.setPage(indice[i].pagina);
-    planLetra(doc, 10.5, "bold", PLAN.naranjaTexto);
-    doc.text("Página " + pagina, PLAN_X + PLAN_ANCHO - 6, indice[i].y, { align: "right" });
-    doc.setPage(fin);
+    y = planSitio(doc, y + 2, 34);
+    planCaja(doc, PLAN_X, y, PLAN_ANCHO, 34, PLAN.suave);
+    dibujarQR(doc, AP_CONFIG.web + "/t/" + codigoTarjeta, PLAN_X + 4, y + 2, 30, PLAN.tinta);
+    const titulo = planLineas(doc, nombre ? "¿Le ha pasado algo a " + nombre + "?" : "¿Le ha pasado algo a su responsable?", PLAN_ANCHO - 50, 13, "bold").slice(0, 2);
+    planLetra(doc, 13, "bold"); doc.text(titulo, PLAN_X + 40, y + 9);
+    const texto = planLineas(doc, "Escanea este QR con la cámara del móvil y avisaremos a sus contactos de confianza. Si una persona está en peligro, llama al 112.", PLAN_ANCHO - 50, 11);
+    planLetra(doc, 11); doc.text(texto, PLAN_X + 40, y + 9.5 + titulo.length * 6, { lineHeightFactor: 1.35 });
   }
 
   const paginas = doc.getNumberOfPages();
@@ -285,9 +205,8 @@ async function pdfPlanDeEmergencia({ mascotas, personas, nombre, telefono, codig
     doc.setPage(i);
     doc.setDrawColor(...PLAN.linea); doc.setLineWidth(0.3); doc.line(PLAN_X, 283, PLAN_X + PLAN_ANCHO, 283);
     planLetra(doc, 8.5, "normal", PLAN.gris);
-    doc.text("Documento privado. Compártelo solo con tus contactos de confianza.", PLAN_X, 289);
+    doc.text((i > 1 ? fecha + ". " : "") + "Documento privado. Si cambian sus cuidados, descarga una hoja nueva.", PLAN_X, 289);
     doc.text(i + " de " + paginas, PLAN_X + PLAN_ANCHO, 289, { align: "right" });
   }
-  const archivo = mascotas.length === 1 ? "plan-de-emergencia-" + nombreDeArchivo(mascotas[0].nombre) : "plan-de-emergencia";
-  doc.save(archivo + ".pdf");
+  doc.save("hoja-de-cuidados" + (mascotas.length === 1 ? "-" + nombreDeArchivo(mascotas[0].nombre) : "") + ".pdf");
 }
