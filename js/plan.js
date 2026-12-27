@@ -123,16 +123,18 @@ function fichaCompleta(m) { return faltaEnFicha(m).length === 0; }
 function listaConY(cosas) { return cosas.length < 2 ? cosas.join("") : cosas.slice(0, -1).join(", ") + " y " + cosas[cosas.length - 1]; }
 
 // These are preparation steps, not a guarantee of response or physical protection.
+// Ha aceptado y hay una forma de avisarle (js/confianza.js)
+const contactoUtil = (p) => p.estado === "aceptada" && (typeof sePuedeAvisar !== "function" || sePuedeAvisar(p));
 function coberturaDeMascota(m, contactos = personas) {
-  return contactos.filter((p) => p.estado === "aceptada" && mascotasDe(p).includes(m.id));
+  return contactos.filter((p) => contactoUtil(p) && mascotasDe(p).includes(m.id));
 }
 function resumenProteccion(misMascotas, contactos, tarjetaPreparada) {
   const sinCuidador = misMascotas.filter((m) =>
-    !contactos.some((p) => p.estado === "aceptada" &&
+    !contactos.some((p) => contactoUtil(p) &&
       (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id)));
   const tieneMascotas = misMascotas.length > 0;
   // Si aún no se ha aplicado la migración individual, mantener la protección conservadora.
-  const elegibles = contactos.filter(p => p.estado === "aceptada" &&
+  const elegibles = contactos.filter(p => contactoUtil(p) &&
     misMascotas.some(m => (p.confianza_mascotas || []).some(c => c.mascota_id === m.id)));
   const coberturaIntegral = tieneMascotas && !sinCuidador.length && (coberturaIndividualDisponible || (elegibles.length > 0 && elegibles.every(p =>
     misMascotas.every(m => (p.confianza_mascotas || []).some(c => c.mascota_id === m.id)))));

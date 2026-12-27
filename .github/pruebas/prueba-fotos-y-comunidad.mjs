@@ -1,4 +1,4 @@
-// Enlaces de fotos cortos y renovables, y mensajes de la Comunidad sin foto dentro.
+// Enlaces de fotos cortos y renovables, y mensajes de la Comunidad sin enlaces a las fotos guardadas.
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync,readdirSync} from "node:fs";
@@ -28,4 +28,4 @@ const mascota={nombre:"Luna",especie:"perro",codigo_placa:"ABCD2345"};
 const m=prepararCorreo({tipo:"busqueda",mascota,distanciaKm:2});
 assert.match(m.html,/\/p\/ABCD2345\?desde=alerta/);assert.doesNotMatch(m.html+JSON.stringify(prepararNotificacion({tipo:"busqueda",mascota,distanciaKm:2})),/fotos-mascotas|storage/);
 assert.doesNotMatch(prepararCorreo({tipo:"en_casa",mascota,distanciaKm:null}).html,/ABCD2345/);
-console.log("Fotos: 5 minutos, renovación solo con permiso y Comunidad sin fotos dentro del mensaje.");
+console.log("Fotos: 5 minutos, renovación solo con permiso y Comunidad sin enlaces directos a las fotos.");

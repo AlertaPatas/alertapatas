@@ -1,0 +1,35 @@
+// Avisos del servicio de envío: solo valen firmados y recientes, y se saca lo justo. Y la foto que cambia en los emails de la Comunidad.
+import assert from "node:assert/strict";
+import {createHmac} from "node:crypto";
+import {existsSync} from "node:fs";
+import {firmaValida,leerAviso} from "../../supabase/functions/estado-correos/firma.ts";
+import {EN_CASA,TERMINADA,direccionFoto,fotoDePerfil,queEnsenar} from "../../supabase/functions/alertar-comunidad/foto.ts";
+import {prepararCorreo} from "../../supabase/functions/alertar-comunidad/correo.ts";
+const clave=Buffer.from("clave-ficticia-para-pruebas"),secreto="whsec_"+clave.toString("base64"),ahora=1.8e12,ts=String(ahora/1000),cuerpo='{"type":"email.bounced"}';
+const firmar=(c=cuerpo,t=ts,k=clave)=>"v1,"+createHmac("sha256",k).update(`msg_1.${t}.${c}`).digest("base64");
+const cab=(firma,t=ts)=>new Headers({"svix-id":"msg_1","svix-timestamp":t,"svix-signature":firma});
+const ok=(c,h,s=secreto)=>firmaValida(c,h,s,ahora);
+assert.equal(await ok(cuerpo,cab(firmar())),true);
+assert.equal(await ok(cuerpo,cab("v1,AAAA "+firmar())),true,"puede traer varias firmas");
+assert.equal(await ok(cuerpo+" ",cab(firmar())),false);assert.equal(await ok(cuerpo,cab(firmar(cuerpo,ts,Buffer.from("otra")))),false);
+const viejo=String(ahora/1000-301);assert.equal(await ok(cuerpo,cab(firmar(cuerpo,viejo),viejo)),false,"un aviso viejo no se puede repetir");
+assert.equal(await ok(cuerpo,new Headers()),false);assert.equal(await ok(cuerpo,cab(firmar()),"mal puesta!"),false);assert.equal(await ok(cuerpo,cab(firmar().replace("v1","v2"))),false);
+const a=(type,data={})=>({type,created_at:"2026-12-27T01:00:00Z",data:{to:["qa@example.invalid"],subject:"privado",...data}});
+assert.deepEqual(leerAviso(a("email.delivered")),{tipo:"entregado",emails:["qa@example.invalid"],cuando:"2026-12-27T01:00:00Z"});
+assert.equal(leerAviso(a("email.bounced",{bounce:{type:"Permanent"}})).tipo,"rechazado");assert.equal(leerAviso(a("email.suppressed")).tipo,"rechazado");
+assert.equal(leerAviso(a("email.complained")).tipo,"no_deseado");
+for(const x of [a("email.bounced",{bounce:{type:"Transient"}}),a("email.opened"),a("email.delivered",{to:[]}),{...a("email.delivered"),created_at:"ayer"},{}]) assert.equal(leerAviso(x),null);
+
+const desde="2026-12-20T10:00:00.123456+00:00",b=Date.parse(desde);
+const luna={modo_perdida:true,perdida_desde:desde,difusion_bloqueada_en:null,fotos:[{ruta:"u/m/otra.jpg",perfil:false,visibilidad:"todos"},{ruta:"u/m/perfil.jpg",perfil:true,visibilidad:"todos"}]};
+const url=direccionFoto("https://x.test","ABCD2345",luna);assert.equal(url,"https://x.test/functions/v1/alertar-comunidad?foto=ABCD2345&b="+b);
+assert.deepEqual(queEnsenar(luna,b,false),{ruta:"u/m/perfil.jpg"});
+assert.deepEqual(queEnsenar({...luna,modo_perdida:false},b,true),{dibujo:EN_CASA});
+assert.deepEqual(queEnsenar({...luna,modo_perdida:false},b,false),{dibujo:TERMINADA},"si no volvió, no se dice que está en casa");
+assert.deepEqual(queEnsenar({...luna,perdida_desde:"2027-01-05T10:00:00Z"},b,true),{dibujo:EN_CASA},"otra búsqueda no reactiva un email viejo");
+assert.deepEqual(queEnsenar({...luna,difusion_bloqueada_en:desde},b,false),{dibujo:TERMINADA});assert.deepEqual(queEnsenar(null,b,false),{dibujo:TERMINADA});
+assert.equal(fotoDePerfil([{ruta:"x",visibilidad:"privado"}]),null);assert.equal(direccionFoto("https://x.test","A",{...luna,fotos:[]}),null);
+for(const d of [EN_CASA,TERMINADA]) assert.ok(existsSync(new URL("../.."+d,import.meta.url)));
+const correo=(tipo,foto)=>prepararCorreo({tipo,distanciaKm:2,mascota:{nombre:'Lu"na',especie:"perro",codigo_placa:"ABCD2345",foto}}).html;
+assert.match(correo("busqueda",url),/foto=ABCD2345&amp;b=\d+" alt="Foto de Lu&quot;na"/);assert.doesNotMatch(correo("busqueda",null),/alt="Foto de/);assert.doesNotMatch(correo("en_casa",url),/alt="Foto de/);
+console.log("Avisos de envío firmados y foto que cambia al terminar la búsqueda: correctos.");

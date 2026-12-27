@@ -185,8 +185,10 @@ async function cargarCanalesContactos(turno) {
   } catch { /* sin conexión: no se enseña */ }
   if (turno !== turnoContactos) return;
   canalesContactos = nuevos;
+  if (typeof actualizarPlan === "function") actualizarPlan();   // sin forma de avisarle, no cuenta en el plan
   document.querySelectorAll("#lista-personas [data-canales]").forEach(el => ponerCanales(el, personas.find(p => p.id === el.dataset.canales)));
 }
+const sePuedeAvisar = (p) => { const c = canalesContactos?.[p.id]; return !c || c.email || c.movil; };
 function ponerCanales(el, p) {
   const c = p && canalesContactos?.[p.id];
   el.hidden = !c;
@@ -196,7 +198,8 @@ function ponerCanales(el, p) {
     : c.movil ? "Recibe los avisos con notificaciones en el móvil."
     : c.email && p.usuario_id ? "Solo recibe los avisos por email. Pídele que active las notificaciones en Ajustes: las verá antes."
     : c.email ? "Solo recibe los avisos por email. Para recibir notificaciones en el móvil necesita crear una cuenta."
-    : "Ahora mismo no podemos avisarle. Revisa su email.";
+    : p.usuario_id ? "Los correos no le llegan. Pídele que revise el email de su cuenta o active las notificaciones."
+    : "Los correos no le llegan. Pídele otro email y cámbialo en «Editar».";
 }
 
 // «Llamar» y «WhatsApp» para un contacto que no ha respondido. null si no guardaste su teléfono.

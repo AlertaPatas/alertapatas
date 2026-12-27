@@ -17,6 +17,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
 import { prepararCorreo, prepararNotificacion, prepararRevision, type Mascota } from "./correo.ts";
+import { direccionFoto, queEnsenar, type MascotaFoto } from "./foto.ts";
+import { WEB } from "./plantilla.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
 const RESPONDER_A = "hola@alertapatas.es";
@@ -123,7 +125,31 @@ async function avisarRevision(mascotaId: string, nombre: string): Promise<boolea
   return true;
 }
 
+// La foto de un email ya enviado: la de verdad mientras dura la búsqueda y, después, un dibujo.
+async function servirFoto(url: URL): Promise<Response> {
+  const codigo = url.searchParams.get("foto") ?? "", busqueda = Number(url.searchParams.get("b"));
+  const sinGuardar = { "Cache-Control": "no-store, max-age=0", "X-Robots-Tag": "noindex" };
+  if (!/^[A-Za-z0-9]{1,16}$/.test(codigo) || !Number.isSafeInteger(busqueda) || busqueda <= 0) return new Response("No encontrada", { status: 404 });
+  const { data, error } = await bd.from("mascotas").select("id, modo_perdida, perdida_desde, difusion_bloqueada_en, fotos").eq("codigo_compartir", codigo).maybeSingle();
+  if (error) return new Response("Inténtalo de nuevo", { status: 503, headers: sinGuardar });
+  let volvio = false;
+  if (data && !data.modo_perdida) {
+    const { data: avisadas } = await bd.from("alertas_comunidad").select("perdida_desde").eq("mascota_id", data.id).not("en_casa_en", "is", null)
+      .order("en_casa_en", { ascending: false }).limit(1000);
+    volvio = (avisadas ?? []).some((a) => Date.parse(a.perdida_desde) === busqueda);
+  }
+  const que = queEnsenar(data as MascotaFoto | null, busqueda, volvio);
+  if ("ruta" in que) {
+    const { data: foto } = await bd.storage.from("fotos-mascotas").download(que.ruta);
+    if (foto) return new Response(foto, { headers: { ...sinGuardar, "Content-Type": foto.type || "image/jpeg", "X-Content-Type-Options": "nosniff" } });
+    return new Response("Inténtalo de nuevo", { status: 503, headers: sinGuardar });
+  }
+  return new Response(null, { status: 302, headers: { ...sinGuardar, Location: WEB + que.dibujo } });
+}
+
 Deno.serve(async (req) => {
+  const url = new URL(req.url);
+  if (req.method === "GET" && url.searchParams.has("foto")) return await servirFoto(url);
   if (req.method !== "POST") return new Response("Solo POST", { status: 405 });
   let cuerpo: { mascota_id?: string; tipo?: string; perdida_desde?: string } = {};
   try { cuerpo = await req.json(); } catch { /* cuerpo vacío */ }
@@ -132,7 +158,7 @@ Deno.serve(async (req) => {
   if (tipo !== "busqueda" && tipo !== "en_casa") return new Response("Tipo no válido", { status: 400 });
 
   const { data: mascota } = await bd.from("mascotas")
-    .select("nombre, especie, codigo_placa, codigo_compartir").eq("id", mascota_id).maybeSingle();
+    .select("nombre, especie, codigo_placa, codigo_compartir, perdida_desde, fotos").eq("id", mascota_id).maybeSingle();
   if (!mascota) return new Response("Mascota no encontrada", { status: 200 });
 
   if (tipo === "busqueda" && await avisarRevision(mascota_id!, mascota.nombre))
@@ -148,7 +174,8 @@ Deno.serve(async (req) => {
   }
   if (!miembros || miembros.length === 0) return new Response("Nadie a quien avisar", { status: 200 });
 
-  const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_compartir || mascota.codigo_placa };   // enlace sin teléfono (SQL 28)
+  const datosMascota: Mascota = { nombre: mascota.nombre, especie: mascota.especie, codigo_placa: mascota.codigo_compartir || mascota.codigo_placa,
+    foto: tipo === "busqueda" && mascota.codigo_compartir ? direccionFoto(Deno.env.get("SUPABASE_URL")!, mascota.codigo_compartir, mascota) : null };   // enlace sin teléfono (SQL 28)
   // La base de datos decide para cada miembro notificación o email, nunca las dos cosas (SQL 70)
   const [emails, recibidas] = await Promise.all([
     enviarEmails(miembros, datosMascota, tipo),

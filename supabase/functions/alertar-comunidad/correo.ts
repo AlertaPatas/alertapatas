@@ -5,6 +5,7 @@ export type Mascota = {
   nombre: string;
   especie: string | null;
   codigo_placa: string;
+  foto?: string | null;   // dirección que enseña la foto mientras dure la búsqueda (foto.ts)
 };
 export type Datos = {
   tipo: "busqueda" | "en_casa";
@@ -12,7 +13,7 @@ export type Datos = {
   distanciaKm: number | null;   // a qué distancia de la zona del miembro
 };
 
-import { COLOR, WEB, emailHtml, enlace as enlaceWeb } from "./plantilla.ts";
+import { COLOR, WEB, emailHtml, enlace as enlaceWeb, foto as fotoRedonda, limpio } from "./plantilla.ts";
 
 // "a menos de 1 km" · "a unos 3 km"
 export function distanciaEnTexto(km: number | null): string {
@@ -78,7 +79,8 @@ export function prepararCorreo(datos: Datos) {
     preencabezado: enBusqueda ? "Si ves a " + mascota.nombre + ", avisa a su familia con un toque." : "Gracias por estar pendiente.",
     pegatina: enBusqueda ? "Se busca cerca de ti" : "¡Ya está en casa!",
     colorPegatina: enBusqueda ? COLOR.amarillo : COLOR.verde,
-    // Sin foto dentro del email: está en su página, que deja de enseñarla cuando vuelve a casa.
+    // La foto se pide cada vez que se abre el email: al terminar la búsqueda, enseña «Ya está en casa».
+    fotoArriba: enBusqueda && mascota.foto ? fotoRedonda(mascota.foto, "Foto de " + limpio(mascota.nombre)) : undefined,
     titulo: enBusqueda ? "Se busca a " + mascota.nombre : "¡" + mascota.nombre + " ya está en casa!",   // sin emoji: el del asunto es solo para la bandeja
     intro,
     boton: enBusqueda ? { texto: "Ver a " + mascota.nombre + " y la zona", url: enlace } : undefined,

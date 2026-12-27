@@ -137,6 +137,13 @@ async function cargarEnvios() {
     li.textContent = !f ? "No ha habido envíos." : canal(f.canal) + " · " + (ESTADO_ENVIO[f.estado] || f.estado) + (f.motivo && f.estado !== "aceptada" ? " (" + (MOTIVO_ENVIO[f.motivo] || f.motivo) + ")" : "") + ": " + Number(f.total).toLocaleString("es-ES");
     return li;
   }));
+  try {   // lo que contestan los buzones (SQL 80)
+    const { data: buzones } = await bd.rpc("admin_estado_correos_v2");
+    const NOMBRE = { entregado: "Han llegado al buzón", rechazado: "El buzón los ha rechazado", no_deseado: "Alguien los ha marcado como no deseados" };
+    if (Array.isArray(buzones)) lista.append(...buzones.filter((b) => NOMBRE[b.tipo]).map((b) => {
+      const li = document.createElement("li"); li.textContent = NOMBRE[b.tipo] + ": " + Number(b.total).toLocaleString("es-ES"); return li;
+    }));
+  } catch { /* se queda sin ese dato */ }
   const rotos = [...new Set(data.filter((f) => f.motivo === "configuracion" && f.estado === "reintento").map((f) => f.canal))];
   const problema = document.getElementById("envios-problema");
   problema.hidden = !rotos.length;
