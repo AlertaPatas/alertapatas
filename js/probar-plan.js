@@ -56,7 +56,17 @@ function resultadoDeContacto(p) {
   return p.nombre + ": no respondió";
 }
 
+// Preparado no es lo mismo que probado: se dice junto a «Plan básico preparado»
+function pintarPlanProbado() {
+  if (!planListo) return;   // js/plan.js
+  const completa = !!ultimaPrueba?.terminado_en && !!resumirCoberturaAviso(ultimaPrueba.cobertura)?.completa;   // js/estoy-bien.js
+  document.getElementById("estado-plan-sub").textContent = completa
+    ? "Probado con tus contactos el " + new Date(ultimaPrueba.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + "."
+    : "Falta probarlo con tus contactos.";
+}
+
 function pintarProbarPlan() {
+  pintarPlanProbado();
   const caja = document.getElementById("probar-plan");
   caja.hidden = !planProbable;   // js/plan.js
   if (!planProbable) return;

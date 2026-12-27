@@ -375,6 +375,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
   background: none; border: none; padding: 0; font: inherit;
   color: var(--gris); text-decoration: underline; cursor: pointer; justify-self: start;
 }
+button.enlace { min-height: 44px; }   /* que se acierte con el dedo */
 .enlace--peligro { color: var(--error-texto); }
 
 .boton--secundario { background: var(--superficie); color: var(--texto); }
@@ -1025,6 +1026,7 @@ section[id] { scroll-margin-top: 76px; }
 /* ===== «👀 Lo que se ve al escanear su placa»: vista previa en pequeño (js/mi-cuenta.js) ===== */
 .vista-placa__pestanas { display: flex; gap: 6px; margin-top: 6px; }
 .vista-placa__pestanas button {
+  min-height: 44px;
   flex: 1; font: inherit; font-weight: 700; font-size: 0.9rem; padding: 8px 10px; cursor: pointer;
   border: var(--grosor) solid var(--borde); border-radius: calc(999px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--superficie); color: var(--texto);
 }

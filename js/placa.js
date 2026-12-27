@@ -56,6 +56,7 @@ function pintar() {
       m.hidden = false;
     }
     if (ficha.zona) pintarZona(ficha.zona);
+    else document.getElementById("zona-desconocida").hidden = false;
   }
 
   // Sin teléfono de la familia (enlace compartido, o no quiere enseñarlo): el móvil de quien

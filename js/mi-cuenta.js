@@ -1303,7 +1303,8 @@ function pintarVistaPrevia() {
     const mensaje = fichaAbierta && fichaAbierta.modo_perdida && fichaAbierta.mensaje_perdida;
     crearEn(banda, "em", "", mensaje ? "«" + mensaje + "»"
       : "(Aquí saldrá el mensaje que escribas al pulsar «Activar modo búsqueda»)");
-    crearEn(caja, "p", "vista-placa__zona", "Se perdió por esta zona (mapa con la zona aproximada)");
+    crearEn(caja, "p", "vista-placa__zona", !fichaAbierta?.modo_perdida ? "(Aquí saldrá un mapa con la zona aproximada, si la marcas)"
+      : fichaAbierta.zona_latitud != null ? "Se perdió por esta zona (mapa con la zona aproximada)" : "No se sabe por qué zona se ha perdido.");
   }
 
   const presentacion = crearEn(caja, "div", "vista-placa__presentacion");
