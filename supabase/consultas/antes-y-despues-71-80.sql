@@ -9,7 +9,7 @@ select orden, comprobacion, case when bien then 'sí' else 'NO' end resultado fr
   (74,'Aplicado el 74',to_regclass('public.correos_cuenta_v2') is not null),
   (75,'Aplicado el 75',to_regprocedure('public.mis_encargos_v2()') is not null),
   (76,'Aplicado el 76 (un día después de la web)',not has_column_privilege('authenticated','public.avisos','mensaje','select')),
-  (77,'Aplicado el 77',to_regclass('public.claves_activacion_v2') is not null),
+  (77,'Aplicado el 77',to_regclass('public.cajas_v2') is not null),
   (78,'Aplicado el 78',to_regclass('public.comercial_v2') is not null),
   (79,'Aplicado el 79',to_regprocedure('public.admin_camino_v2()') is not null),
   (80,'Aplicado el 80',to_regclass('public.correos_rotos_v2') is not null)

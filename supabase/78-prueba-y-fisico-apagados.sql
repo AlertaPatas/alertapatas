@@ -6,7 +6,7 @@
 -- Se pega entero en Supabase, SQL Editor, DESPUÉS del 77. Se puede repetir.
 begin;
 do $$ begin
-  if to_regclass('public.claves_activacion_v2') is null then raise exception 'Aplica primero el SQL 77'; end if;
+  if to_regclass('public.cajas_v2') is null then raise exception 'Aplica primero el SQL 77'; end if;
 end $$;
 
 create table if not exists public.comercial_v2(

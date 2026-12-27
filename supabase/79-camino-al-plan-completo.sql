@@ -3,7 +3,7 @@
 begin;
 do $$ begin
   if to_regclass('public.estadisticas') is null or to_regprocedure('public.fallos_prueba_v2(uuid)') is null
-    or to_regclass('public.claves_activacion_v2') is null then raise exception 'Faltan SQL anteriores (12, 71 o 77)'; end if;
+    or to_regclass('public.cajas_v2') is null then raise exception 'Faltan SQL anteriores (12, 71 o 77)'; end if;
 end $$;
 
 create or replace function public.contar_camino_v2() returns trigger
@@ -30,7 +30,7 @@ create trigger contar_simulacro_v2 after update of terminado_en,resuelto_en on p
     and coalesce(new.terminado_en,new.resuelto_en) is not null) execute function public.contar_camino_v2();
 drop trigger if exists contar_producto_v2 on public.codigos_fisicos;
 create trigger contar_producto_v2 after update of activado_en on public.codigos_fisicos for each row
-  when (old.activado_en is null and new.activado_en is not null) execute function public.contar_camino_v2();
+  when (old.activado_en is null and new.activado_en is not null and new.revocado_en is null) execute function public.contar_camino_v2();
 
 -- Personas distintas (no veces) que han llegado a cada paso. Las cuentas de administración no cuentan.
 create or replace function public.admin_camino_v2() returns jsonb

@@ -34,11 +34,11 @@ let resolve;const b=get('test');const pending=ctx.descargarKit(b,()=>new Promise
 await ctx.descargarKit(b,async()=>{throw Error()});assert.equal(errores.at(-1)[1],'error');assert.equal(b.disabled,false);
 console.log('Mi kit: 8 escenarios ficticios correctos (vínculos, código manual, selección de vivienda y generación de PDF).');
 
-async function activar({code='TEST1234',estado={tipo:'placa',activado:false},consultaError=false,session=true,pets=[{id:'a',nombre:'Lua',especie:'gato'}],writeError=null,verified=null,clave='CLAVE',respuesta='activado'}={}){
+async function activar({code='TEST1234',estado={tipo:'placa',activado:false},consultaError=false,session=true,pets=[{id:'a',nombre:'Lua',especie:'gato'}],writeError=null,verified=null,clave='CLAVE',respuesta='activado',pendientes={}}={}){
  const {get,doc}=entorno();let writes=0, payload, funcion;
  const form=get('form-activar');form.hidden=true;form.querySelector=()=>get('lista-mascotas').querySelectorAll().find(x=>x.checked);form.clave=Object.assign(get('clave-activacion'),{value:clave,focus(){}});
  const c=vm.createContext({document:doc,URLSearchParams,location:{search:'?c='+encodeURIComponent(code),reload(){}},emojiDeEspecie:()=> '🐾',mostrarAviso:(a,m,t)=>{a.textContent=m;a.tipo=t},traducirError:e=>e.message,cambiosGuardados(){},
- bd:{rpc:async(r,p)=>{if(r==='estado_codigo')return {data:estado,error:consultaError?Error():null};writes++;payload=p;funcion=r;return {data:writeError?null:respuesta,error:writeError}},auth:{getSession:async()=>({data:{session:session?{user:{id:'u'}}:null}})},
+ bd:{rpc:async(r,p)=>{if(r==='estado_codigo')return {data:estado,error:consultaError?Error():null};if(r==='pendientes_caja_v2')return {data:pendientes};writes++;payload=p;funcion=r;return {data:writeError?null:respuesta,error:writeError}},auth:{getSession:async()=>({data:{session:session?{user:{id:'u'}}:null}})},
  from:t=>({select:()=>({or:f=>{assert.match(f,/propietario_id.eq.u/);return {order:async()=>({data:pets})}},eq:()=>t==="mascota_propietarios"?Promise.resolve({data:[]}):({maybeSingle:async()=>({data:verified})})})})}});
  vm.runInContext(src('activar.js').replace(/\nempezar\(\);\s*$/,''),c);await c.empezar();
  return {get,submit:()=>form.events.submit({preventDefault(){}}),writes:()=>writes,payload:()=>payload,funcion:()=>funcion};
@@ -51,10 +51,12 @@ a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();asse
 a=await activar({writeError:Error(),verified:{tipo:'placa',usuario_id:'u',mascota_id:'a',activado_en:'hoy'}});a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();assert.equal(a.get('titulo').textContent,'Producto vinculado');
 a=await activar({writeError:Error(),verified:{tipo:'placa',usuario_id:'otro',mascota_id:'a',activado_en:'hoy'}});a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();assert.match(a.get('titulo').textContent,/No podemos confirmar/);
 assert.equal((a=await activar()).get('campo-clave').hidden,false);
-for(const respuesta of ['no_valida','espera','cualquier cosa']){a=await activar({respuesta});a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();
+a=await activar({pendientes:{placa:1}});assert.equal(a.get('campo-clave').hidden,true);a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();await null;assert.equal(a.funcion(),'activar_producto_v2');assert.equal(a.payload().p_clave,null);await new Promise(r=>setTimeout(r));assert.match(a.get('texto').textContent,/demás piezas/);
+a=await activar({pendientes:{placa:1},respuesta:'falta_clave'});a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();assert.equal(a.get('campo-clave').hidden,false);
+for(const respuesta of ['no_valida','completa','espera','cualquier cosa']){a=await activar({respuesta});a.get('lista-mascotas').querySelectorAll()[0].checked=true;await a.submit();
  assert.equal(a.funcion(),'activar_producto_v2');assert.equal(a.payload().p_clave,'CLAVE');assert.notEqual(a.get('titulo').textContent,'Producto vinculado');assert.equal(a.get('aviso').tipo,'error')}
 a=await activar({pets:[]});assert.equal(a.get('sin-mascotas').hidden,false);assert.equal(a.get('boton-activar').hidden,true);
-console.log('Activación: 11 escenarios ficticios correctos (código, conexión, sesión, elección, confirmación y respuesta incierta).');
+console.log('Activación: 14 escenarios ficticios correctos (código, conexión, sesión, elección, confirmación y respuesta incierta).');
 
 const liberada={tipo:'placa',activado:true,revocado:false,liberado:true};
 a=await activar({estado:liberada,verified:null});assert.equal(a.get('form-activar').hidden,true);

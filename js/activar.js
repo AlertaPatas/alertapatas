@@ -11,12 +11,23 @@ const QUE_HACE = {
   tarjeta: "Vincula este producto a tu tarjeta personal para emergencias y objetos perdidos.",
   cartel: "Vincula el cartel con la configuración de emergencia de tu hogar.",
 };
-let tipo = null, usuario = null, ocupado = false, conClave = true;   // volver a poner una placa propia no la pide
+let tipo = null, usuario = null, ocupado = false, conClave = true, enCaja = false;   // volver a poner una placa propia no la pide
 const RESPUESTA_CLAVE = {
   no_valida: "No hemos podido activarlo con esa clave. Revísala. Si sigue fallando, escríbenos a hola@alertapatas.es.",
   espera: "Has hecho varios intentos. Espera una hora y vuelve a probar.",
   elige_mascota: "Elige la mascota que llevará esta placa.",
+  completa: "Con esta clave ya se han activado todas las piezas de este tipo.",
+  falta_clave: "Escribe la clave de activación que viene en la caja.",
 };
+// Quien ya usó la clave de su caja activa el resto sin repetirla (SQL 77).
+async function pendientesDeCaja() {
+  try { const { data, error } = await bd.rpc("pendientes_caja_v2"); return error ? {} : data || {}; } catch { return {}; }
+}
+function pedirClave(si) {
+  conClave = si;
+  document.getElementById("campo-clave").hidden = !si;
+  form.clave.required = si;
+}
 function poner(titulo, texto) {
   document.getElementById("titulo").textContent = titulo;
   document.getElementById("texto").textContent = texto;
@@ -31,6 +42,9 @@ function mostrarActivado() {
   poner("Producto vinculado", "Ya está asociado a tu cuenta y listo para usar.");
   document.getElementById("hecho").hidden = false;
   document.getElementById("titulo").focus();
+  pendientesDeCaja().then(p => {
+    if (p.placa || p.tarjeta || p.cartel) document.getElementById("texto").textContent = "Ahora escanea el QR de las demás piezas de tu caja. No te pediremos la clave otra vez.";
+  });
 }
 async function comprobarVinculo(mascota) {
   // RLS no permite leer un producto ajeno; verificar dueño y destino exactos.
@@ -76,9 +90,8 @@ async function empezar() {
         return;
       }
     }
-    conClave = !data.liberado;
-    document.getElementById("campo-clave").hidden = !conClave;
-    form.clave.required = conClave;
+    enCaja = !data.liberado && (await pendientesDeCaja())[tipo] > 0;
+    pedirClave(!data.liberado && !enCaja);
     if (tipo === "placa") await pintarMascotas();
     form.hidden = false;
     boton.textContent = "Vincular producto";
@@ -119,11 +132,12 @@ form.addEventListener("submit", async e => {
   aviso.hidden = true;
   boton.textContent = "Vinculando…";
   try {
-    if (conClave) {
-      const { data, error } = await bd.rpc("activar_producto_v2", { p_codigo: codigo, p_clave: form.clave.value, p_mascota: mascota });
+    if (conClave || enCaja) {
+      const { data, error } = await bd.rpc("activar_producto_v2", { p_codigo: codigo, p_clave: conClave ? form.clave.value : null, p_mascota: mascota });
       if (error) throw error;
       if (data !== "activado") {
-        if (data !== "elige_mascota") form.clave.focus();
+        if (data === "falta_clave") pedirClave(true);
+        if (data !== "elige_mascota" && conClave) form.clave.focus();
         return mostrarAviso(aviso, RESPUESTA_CLAVE[data] || RESPUESTA_CLAVE.no_valida, "error");
       }
     } else {

@@ -8,7 +8,6 @@ function ele(){return {children:[],textContent:'',hidden:false,disabled:false,
   append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},
   addEventListener(k,f){this[k]=f},click(){descargas.push(this.download)}};}
 nodos.set('form-codigos',Object.assign(ele(),form));
-nodos.set('form-unidad',Object.assign(ele(),{accion:Object.assign(ele(),{value:'entregar'}),codigo:{value:''},nuevo:{value:''},referencia:{value:''},querySelector:()=>boton,reset(){}}));
 const get=id=>{if(!nodos.has(id))nodos.set(id,ele());return nodos.get(id)};
 let cae=true, ids=0;
 const ctx=vm.createContext({

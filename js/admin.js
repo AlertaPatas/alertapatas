@@ -50,6 +50,7 @@ async function empezar() {
     cargarHistorico();
     cargarAjustes();
     cargarCuentas();
+    cargarCajas();
     cargarLotes();
     cargarSolicitudes();
     cargarDenuncias();
@@ -629,10 +630,10 @@ async function cargarDenuncias() {
 }
 document.getElementById("recargar-denuncias").addEventListener("click",cargarDenuncias);
 
-// ---------- CÓDIGOS PARA FABRICAR ----------
+// ---------- KITS: QR PARA FABRICAR ----------
 // Crea códigos sin dueño y descarga un CSV (se abre con Excel o Numbers) con la dirección de cada QR.
 const RUTA_QR = { placa: "p", tarjeta: "t", cartel: "c" };
-const NOMBRES_LOTE = { placa: "Placa para mascota", tarjeta: "Tarjeta y llavero de emergencia", cartel: "Cartel de emergencia para casa" };
+const NOMBRES_LOTE = { placa: "Placa para mascota", tarjeta: "Tarjeta o llavero de emergencia", cartel: "Cartel de emergencia para casa" };
 const formCodigos = document.getElementById("form-codigos");
 const avisoCodigos = document.getElementById("aviso-codigos");
 let solicitudLote = null, siguienteLote = null, cargandoLotes = false;
@@ -700,22 +701,7 @@ async function cargarLotes(anteriores = false) {
         } catch(e) { mostrarAviso(avisoCodigos,traducirError(e),"error"); }
         finally { boton.disabled = false; }
       });
-      // Claves de activación: van en la caja, nunca junto al QR. Solo se ven aquí, una vez (SQL 77).
-      const claves = document.createElement("button");
-      claves.type = "button"; claves.className = "enlace"; claves.textContent = "Crear claves de activación";
-      claves.addEventListener("click", async () => {
-        if (!confirm("¿Crear las claves de las unidades sin entregar? Se descargan una sola vez. Si ya las habías creado, las anteriores dejarán de valer.")) return;
-        claves.disabled = true;
-        try {
-          const {data,error} = await bd.rpc("admin_crear_claves_v2",{p_lote:l.id});
-          if (error) throw error;
-          if (!data?.length) return mostrarAviso(avisoCodigos,"Este lote no tiene unidades sin entregar.");
-          descargarCsv("claves-" + l.tipo + "-" + l.id, [["codigo","clave"], ...data.map(c => [c.codigo,c.clave])]);
-          mostrarAviso(avisoCodigos, data.length + " claves descargadas. Guarda el archivo: no se pueden volver a ver.");
-        } catch(e) { mostrarAviso(avisoCodigos,traducirError(e),"error"); }
-        finally { claves.disabled = false; }
-      });
-      fila.append(titulo,boton,claves); lista.append(fila);
+      fila.append(titulo,boton); lista.append(fila);
     }
     siguienteLote = data.length === 50 ? data.at(-1) : null;
     mas.hidden = !siguienteLote;
@@ -725,31 +711,6 @@ async function cargarLotes(anteriores = false) {
 }
 document.getElementById("recargar-lotes").addEventListener("click", () => cargarLotes());
 document.getElementById("mas-lotes").addEventListener("click", () => cargarLotes(true));
-// Entregar, retirar o cambiar una unidad (SQL 77)
-const formUnidad = document.getElementById("form-unidad");
-const ponerUnidad = () => {
-  document.getElementById("unidad-nuevo").hidden = formUnidad.accion.value !== "sustituir";
-  document.getElementById("unidad-referencia").hidden = formUnidad.accion.value === "retirar";
-};
-formUnidad.accion.addEventListener("change", ponerUnidad);
-formUnidad.addEventListener("submit", async e => {
-  e.preventDefault();
-  const accion = formUnidad.accion.value, codigo = formUnidad.codigo.value.trim(), nuevo = formUnidad.nuevo.value.trim(), referencia = formUnidad.referencia.value.trim();
-  if (!codigo || (accion === "sustituir" && !nuevo)) return mostrarAviso(avisoCodigos,"Escribe el código.","error");
-  if (accion !== "entregar" && !confirm("El código " + codigo.toUpperCase() + " dejará de funcionar para siempre. ¿Continuar?")) return;
-  const boton = formUnidad.querySelector("button");
-  boton.disabled = true;
-  try {
-    const {data,error} = await (accion === "entregar" ? bd.rpc("admin_entregar_v2",{p_codigos:codigo.split(/[\s,;]+/).filter(Boolean),p_referencia:referencia})
-      : accion === "retirar" ? bd.rpc("admin_retirar_v2",{p_codigo:codigo})
-      : bd.rpc("admin_sustituir_v2",{p_anterior:codigo,p_nuevo:nuevo,p_referencia:referencia}));
-    if (error) throw error;
-    if (accion === "entregar" && !data) return mostrarAviso(avisoCodigos,"No hay ninguna unidad por entregar con ese código. Crea antes sus claves.","error");
-    formUnidad.reset(); ponerUnidad();
-    mostrarAviso(avisoCodigos, accion === "entregar" ? "Unidades entregadas: " + data + "." : accion === "retirar" ? "Unidad retirada." : "Unidad cambiada. La nueva ya se puede activar con su clave.");
-  } catch(error) { mostrarAviso(avisoCodigos,traducirError(error),"error"); }
-  finally { boton.disabled = false; }
-});
 restaurarSolicitudLote();
 formCodigos.addEventListener("submit", async e => {
   e.preventDefault();
@@ -782,4 +743,134 @@ formCodigos.addEventListener("submit", async e => {
   } catch(e) {
     mostrarAviso(avisoCodigos, traducirError(e) + " Reintenta el mismo pedido para recuperar sus códigos sin duplicarlos.", "error");
   } finally { boton.disabled = false; }
+});
+
+// ---------- KITS: CAJAS, CLAVES Y PIEZAS (SQL 77) ----------
+// La clave de una caja solo se ve al crearla. Todas las comprobaciones se hacen en la base de datos.
+const avisoKits = document.getElementById("aviso-kits");
+const ESTADOS_CAJA = { todas: "Todas", preparada: "Sin entregar", entregada: "Entregadas", empezada: "A medias", completa: "Completas", anulada: "Anuladas" };
+const ESTADO_CAJA = { preparada: "Sin entregar: su clave aún no vale", entregada: "Entregada, sin estrenar", empezada: "Activada en parte", completa: "Activada del todo", anulada: "Anulada: su clave no vale" };
+const ESTADO_PIEZA = { nueva: "Sin estrenar", activa: "Activa", sin_mascota: "De una cuenta, sin mascota ahora", desactivada: "Desactivada: su QR no abre nada" };
+const TIPO_PIEZA = { placa: "Placa", tarjeta: "Tarjeta o llavero", cartel: "Cartel" };
+let estadoCajas = "todas", ultimaCaja = null, clavesNuevas = [];
+const contenidoCaja = (c) => [[c.placas, "placa", "placas"], [c.carteles, "cartel", "carteles"], [c.tarjetas, "tarjeta o llavero", "tarjetas y llaveros"]]
+  .filter(x => x[0]).map(x => x[0] + " " + (x[0] === 1 ? x[1] : x[2])).join(", ");
+const fechaCorta = (f) => new Date(f).toLocaleDateString("es-ES");
+function nodo(etiqueta, texto, clase) { const e = document.createElement(etiqueta); if (texto) e.textContent = texto; if (clase) e.className = clase; return e; }
+function botonKit(texto, accion, clase = "boton boton--pequeno boton--secundario") {
+  const b = nodo("button", texto, clase); b.type = "button";
+  b.addEventListener("click", async () => {
+    if (b.disabled) return; b.disabled = true;
+    try { await accion(); } catch (e) { mostrarAviso(avisoKits, traducirError(e), "error"); } finally { b.disabled = false; }
+  });
+  return b;
+}
+async function pedirKit(funcion, datos) { const { data, error } = await bd.rpc(funcion, datos); if (error) throw error; return data; }
+
+async function cargarCajas(anteriores = false) {
+  const lista = document.getElementById("lista-cajas"), estado = document.getElementById("estado-cajas"), mas = document.getElementById("mas-cajas");
+  estado.textContent = "Cargando cajas…";
+  try {
+    const data = await pedirKit("admin_cajas_v2", { p_buscar: document.getElementById("form-buscar-cajas").buscar.value.trim(), p_estado: estadoCajas, p_antes: anteriores ? ultimaCaja : null });
+    if (!Array.isArray(data?.cajas)) throw new Error("Respuesta incompleta");
+    const total = Object.values(data.cifras).reduce((a, b) => a + b, 0);
+    document.getElementById("filtro-cajas").replaceChildren(...Object.entries(ESTADOS_CAJA).map(([e, t]) => {
+      const b = botonKit(t + " " + (e === "todas" ? total : data.cifras[e] || 0), () => { estadoCajas = e; return cargarCajas(); }, "boton boton--pequeno" + (e === estadoCajas ? "" : " boton--secundario"));
+      b.setAttribute("aria-pressed", String(e === estadoCajas)); return b;
+    }));
+    if (!anteriores) lista.replaceChildren();
+    lista.append(...data.cajas.map(pintarCaja));
+    ultimaCaja = data.cajas.at(-1)?.numero ?? ultimaCaja;
+    mas.hidden = data.cajas.length < 30;
+    estado.textContent = lista.children.length ? "" : total ? "Ninguna caja coincide." : "Todavía no hay cajas.";
+  } catch { estado.textContent = "No hemos podido cargar las cajas. Vuelve a buscar para reintentar."; }
+}
+function pintarCaja(c) {
+  const caja = nodo("article", "", "admin-kit__caja"), botones = nodo("div", "", "botones"), mas = nodo("details"), otros = nodo("div", "", "botones");
+  const accion = (nombre, hecho, pregunta) => async () => {
+    if (pregunta && !confirm(pregunta)) return;
+    await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: nombre }); mostrarAviso(avisoKits, "Caja " + c.numero + ": " + hecho); await cargarCajas();
+  };
+  caja.append(nodo("h4", "Caja " + c.numero + (c.referencia ? " · " + c.referencia : "")), nodo("p", contenidoCaja(c)),
+    nodo("p", ESTADO_CAJA[c.estado] + " · creada el " + fechaCorta(c.creada_en) + (c.entregada_en ? " · entregada el " + fechaCorta(c.entregada_en) : ""), "grupo__nota"));
+  if (c.piezas.length) {
+    const ul = nodo("ul", "", "admin-kit__piezas");
+    ul.append(...c.piezas.map(p => { const li = nodo("li"); li.append(botonKit(p.codigo, () => consultarPieza(p.codigo), "enlace"), " · " + TIPO_PIEZA[p.tipo] + " · " + (p.cuenta || "cuenta eliminada") + (p.activa ? "" : " · desactivada")); return li; }));
+    caja.append(ul);
+  }
+  if (c.estado === "preparada") botones.append(botonKit("Marcar entregada", accion("entregar", "entregada. Su clave ya vale.")));
+  if (c.estado === "anulada") botones.append(botonKit("Recuperar", accion("recuperar", "recuperada.")));
+  if (c.estado === "entregada") otros.append(botonKit("Marcar sin entregar", accion("no_entregada", "sin entregar. Su clave deja de valer.")));
+  otros.append(botonKit("Cambiar pedido", async () => {
+    const texto = prompt("Pedido de la caja " + c.numero + " (sin datos personales)", c.referencia); if (texto === null) return;
+    await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "pedido", p_texto: texto }); await cargarCajas();
+  }));
+  if (c.estado !== "anulada") otros.append(botonKit("Crear otra clave", async () => {
+    if (!confirm("La clave actual de la caja " + c.numero + " dejará de valer. ¿Crear otra?")) return;
+    ensenarClaves([{ ...c, clave: await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "clave" }) }]);
+  }), botonKit("Anular", accion("anular", "anulada. Lo ya activado sigue funcionando.", "La clave de la caja " + c.numero + " dejará de valer. Las piezas ya activadas seguirán funcionando. ¿Anularla?")));
+  if (c.piezas.some(p => p.activa)) otros.append(botonKit("Devuelta: desactivar todo", accion("retirar", "anulada y con todas sus piezas desactivadas.",
+    "Se anula la caja " + c.numero + " y dejan de funcionar todas sus piezas, también las que lleve puestas una mascota. ¿Continuar?")));
+  mas.append(nodo("summary", "Más opciones"), otros); caja.append(botones, mas);
+  return caja;
+}
+function ensenarClaves(cajas) {
+  clavesNuevas = cajas;
+  document.getElementById("lista-claves").replaceChildren(...cajas.map(c => { const li = nodo("li", "Caja " + c.numero + ": "); li.append(nodo("strong", c.clave)); return li; }));
+  const zona = document.getElementById("claves-nuevas"); zona.hidden = false; zona.scrollIntoView({ block: "center" });
+}
+document.getElementById("form-cajas").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = document.getElementById("form-cajas"), boton = f.querySelector("button"), n = (x) => Number(f[x].value);
+  if (boton.disabled) return;
+  if (!(n("placas") + n("carteles") + n("tarjetas"))) return mostrarAviso(avisoKits, "Pon al menos una pieza.", "error");
+  boton.disabled = true;
+  try {
+    const data = await pedirKit("admin_crear_cajas_v2", { p_cuantas: n("cuantas"), p_placas: n("placas"), p_tarjetas: n("tarjetas"), p_carteles: n("carteles"), p_referencia: f.referencia.value.trim(), p_entregada: f.entregada.checked });
+    mostrarAviso(avisoKits, f.entregada.checked ? "Claves creadas. Ya valen." : data.length === 1 ? "Caja " + data[0].numero + " creada. Mete su clave dentro y márcala como entregada al enviarla." : data.length + " cajas creadas. Mete cada clave en su caja y márcalas como entregadas al enviarlas.");
+    f.reset(); ensenarClaves(data); await cargarCajas();
+  } catch (error) { mostrarAviso(avisoKits, traducirError(error) + " Mira en la lista si se ha creado antes de repetir.", "error"); }
+  finally { boton.disabled = false; }
+});
+document.getElementById("form-buscar-cajas").addEventListener("submit", e => { e.preventDefault(); cargarCajas(); });
+document.getElementById("mas-cajas").addEventListener("click", () => cargarCajas(true));
+document.getElementById("claves-csv").addEventListener("click", () => descargarCsv("claves-cajas",
+  [["caja", "contenido", "clave"], ...clavesNuevas.map(c => [c.numero, contenidoCaja(c), c.clave])]));
+document.getElementById("claves-pdf").addEventListener("click", async () => {
+  try {
+    if (!window.jspdf) await new Promise((bien, mal) => { const s = document.createElement("script"); s.src = "/js/jspdf.umd.min.js"; s.onload = bien; s.onerror = mal; document.head.append(s); });
+    pintarHojaClaves(new window.jspdf.jsPDF({ unit: "mm", format: "a4" })).save("claves-para-las-cajas.pdf");
+  } catch { mostrarAviso(avisoKits, "No hemos podido crear el PDF. Descarga la lista en CSV.", "error"); }
+});
+// Diez tarjetitas por hoja, para recortar y meter una en cada caja.
+function pintarHojaClaves(doc) {
+  clavesNuevas.forEach((c, i) => {
+    if (i && i % 10 === 0) doc.addPage();
+    const x = 12 + (i % 2) * 93, y = 13.5 + Math.floor((i % 10) / 2) * 54;
+    doc.setDrawColor(170); doc.setLineDashPattern([1.5, 1.5], 0); doc.rect(x, y, 93, 54); doc.setTextColor(20, 33, 61);
+    doc.setFont("helvetica", "bold").setFontSize(10).text("AlertaPatas · Tu clave de activación", x + 6, y + 9);
+    doc.setFont("courier", "bold").setFontSize(19).text(c.clave, x + 6, y + 20);
+    doc.setFont("helvetica", "normal").setFontSize(9).text(["1. Escanea el QR de una pieza con tu móvil.", "2. Entra en tu cuenta o créala gratis.", "3. Escribe esta clave. Solo te la pediremos una vez.", "4. Escanea las demás piezas."], x + 6, y + 27, { lineHeightFactor: 1.35 });
+    doc.setFontSize(7.5).setTextColor(91, 99, 117).text("Caja " + c.numero + ": " + contenidoCaja(c), x + 6, y + 49);
+  });
+  return doc;
+}
+async function consultarPieza(entrada) {
+  const codigo = entrada.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop().toUpperCase(), zona = document.getElementById("pieza");
+  const p = await pedirKit("admin_pieza_v2", { p_codigo: codigo });
+  zona.hidden = !p;
+  if (!p) return mostrarAviso(avisoKits, "No hay ninguna pieza con ese código.", "error");
+  const botones = nodo("div", "", "botones"), cambiar = (accion, pregunta) => async () => {
+    if (!confirm(pregunta)) return;
+    await pedirKit("admin_cambiar_pieza_v2", { p_codigo: p.codigo, p_accion: accion }); await Promise.all([consultarPieza(p.codigo), cargarCajas()]);
+  };
+  if (p.estado !== "desactivada") botones.append(botonKit("Desactivar", cambiar("desactivar", "El QR de " + p.codigo + " dejará de abrir nada. ¿Desactivarla?")));
+  if (p.reactivable) botones.append(botonKit("Reactivar", cambiar("reactivar", "Volverá a funcionar con la misma cuenta. ¿Reactivarla?")));
+  if (p.estado !== "nueva") botones.append(botonKit("Dejar como nueva", cambiar("como_nueva", "Se quita de la cuenta que la tenía y pedirá una clave otra vez. Úsalo solo si tienes la pieza en la mano. ¿Continuar?")));
+  zona.replaceChildren(nodo("h4", TIPO_PIEZA[p.tipo] + " " + p.codigo), nodo("p", ESTADO_PIEZA[p.estado]),
+    nodo("p", [p.cuenta, p.caja && "caja " + p.caja, p.lote && "lote " + p.lote, p.activado_en && p.cuenta && "activada el " + fechaCorta(p.activado_en)].filter(Boolean).join(" · "), "grupo__nota"), botones);
+  zona.scrollIntoView({ block: "center" });
+}
+document.getElementById("form-pieza").addEventListener("submit", e => {
+  e.preventDefault(); consultarPieza(document.getElementById("form-pieza").codigo.value).catch(error => mostrarAviso(avisoKits, traducirError(error), "error"));
 });
