@@ -22,7 +22,7 @@ assert.doesNotMatch(lee('js/idioma.js')+lee('js/invitar.js'),/gratis de suscripc
 assert.equal(portada.match(/id="form-lista-espera"/g).length,1);
 const zona=portada.slice(portada.indexOf('id="lista-espera"')); const antes=portada.slice(0,portada.indexOf('id="lista-espera"'));
 assert.equal((antes.match(/<details/g)||[]).length,(antes.match(/<\/details>/g)||[]).length,'no puede ir dentro de un desplegable');
-for(const algo of ['bot-field','name="email"','acepta-privacidad','Avísame cuando salga el kit','Tu plan, también fuera del móvil','En desarrollo']) assert.ok(zona.includes(algo),algo);
+for(const algo of ['bot-field','name="email"','acepta-privacidad','Avísame cuando salga el kit','El kit AlertaPatas, listo para usar','En desarrollo']) assert.ok(zona.includes(algo),algo);
 assert.ok(portada.indexOf('id="precio"')<portada.indexOf('id="lista-espera"'));
 // Envío: correcto, repetido, robot, rechazo y sin conexión
 async function enviar(estado,robot=''){
