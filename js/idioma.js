@@ -227,7 +227,7 @@
     "Alerta cerrada. Avisamos a tus contactos de que estás bien.": "Alert closed. We're letting your contacts know you're OK.",
     "Preparada": "Ready",
     "Comprobada": "Checked",
-    "Así sabrán qué casa es.": "So they know which home it is.",
+    "Ayuda a localizar la casa.": "It helps them find the home.",
     "Contar más detalles (opcional)": "Add more details (optional)",
     "Usaremos estos datos solo para pasárselos a su familia y a sus contactos de confianza.": "We'll only use these details to pass them on to their family and trusted contacts.",
     "Compartir ubicación.": "Share location.",
