@@ -328,16 +328,17 @@ async function mostrarSinActivar(codigo, cajaNoExiste, tipoEsperado) {
   icono.className = "icono-grande i i-solo i-llave";
   icono.setAttribute("aria-hidden", "true");
   const h1 = document.createElement("h1");
-  h1.textContent = (nombres[data.tipo] || "Este producto") + " aún no está activada";
+  const esCartel = data.tipo === "cartel";   // el cartel; la placa y la tarjeta
+  h1.textContent = nombres[data.tipo] + (esCartel ? " aún no está activado" : " aún no está activada");
   const p = document.createElement("p");
   p.className = "texto-suave";
-  p.textContent = "Si es tuya, actívala en un minuto: entra en tu cuenta y listo.";
+  p.textContent = esCartel ? "Si es tuyo, entra en tu cuenta y actívalo." : "Si es tuya, entra en tu cuenta y actívala.";
   const botones = document.createElement("div");
   botones.className = "botones botones--centro";
   const a = document.createElement("a");
   a.className = "boton boton--grande";
   a.href = "/activar.html?c=" + encodeURIComponent(codigo);
-  a.textContent = "Activarla";
+  a.textContent = esCartel ? "Activarlo" : "Activarla";
   botones.append(a);
   cajaNoExiste.append(icono, h1, p, botones);
   if (emergencia) cajaNoExiste.append(emergencia);
