@@ -1373,6 +1373,14 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .marcador__foto.i-huella { display: grid; place-items: center; font-size: 30px; }
 .marcador--zona .marcador__foto::after { display: none; }   /* zona aproximada: sin piquito que señale un punto */
 
+/* «Descargada, falta comprobarla» (js/plan.js): en Plan, sobre fondo azul, y en Kit */
+.tarjeta-comprobar { margin: 14px 0; padding: 14px 16px; background: var(--nota-fondo); color: var(--nota-texto); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.kit-producto .tarjeta-comprobar { margin: 0; border: 1px solid var(--linea); }
+.tarjeta-comprobar h3 { margin: 0 0 8px; color: inherit; }
+.tarjeta-comprobar ol { margin: 0 0 14px; padding-left: 1.3em; }
+.tarjeta-comprobar li { margin: 6px 0; }
+.tarjeta-comprobar .boton { width: 100%; }
+
 /* «Probar tu plan» (js/probar-plan.js, js/estoy-bien.js): la prueba en amarillo, nunca en rojo */
 .alerta-activa--prueba { background: var(--amarillo); color: var(--sobre-color); }
 .probar-plan { margin-top: 20px; padding-top: 16px; border-top: var(--grosor) solid var(--linea); }
@@ -1513,7 +1521,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 #kit-detalles .bloque h3 { font-size:1.2rem; }
 #kit-detalles .bloque .botones { margin-top:12px; gap:8px; }
 #kit-detalles .bloque .boton { min-height:44px; }
-#kit-detalles #bloque-imprimir .boton:first-child { background:var(--principal); color:var(--sobre-principal); }
+#kit-detalles #bloque-imprimir .boton:first-child:not(.boton--secundario) { background:var(--principal); color:var(--sobre-principal); }
 #kit-tarjeta-estado { color:var(--texto-accion); font-weight:600; }
 
 .barra-pestanas button { min-height:52px; }

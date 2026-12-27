@@ -6,13 +6,15 @@
     1. Añadir a tu mascota
     2. Completar su ficha: foto de perfil, cuidados (comida, medicinas o cuidados) y veterinario
     3. Tener al menos un contacto de confianza que haya aceptado
-    4. Llevar tu tarjeta de emergencia: en el móvil (js/movil.js, fondo de pantalla) o en PDF (lo recordamos en este aparato)
+    4. Llevar tu tarjeta de emergencia: se descarga en el móvil (js/movil.js, fondo de pantalla) o en PDF
+       y la persona confirma que la lleva y que el QR funciona (la web no puede saberlo sola)
     5. Guardar AlertaPatas en tus contactos, para que los emails no acaben en spam
   Se recalcula cada vez que cambian tus mascotas o tus contactos (pintarMascotas y pintarPersonas
   llaman a actualizarPlan). Cuando todo está hecho, planListo pasa a true y aparece la invitación
   a la Comunidad (js/comunidad.js).
 */
 let planListo = false;
+let planProbable = false;   // listo, o a falta solo de comprobar la tarjeta descargada
 let coberturaIndividualDisponible = false;
 async function comprobarCoberturaIndividual() {
   try { const {data,error} = await bd.rpc("cobertura_individual_disponible"); coberturaIndividualDisponible = !error && data === true; }
@@ -30,6 +32,54 @@ async function marcarTarjetaPreparada(codigoPreparado) {
     const { error } = await bd.from("propietarios").update({ tarjeta_preparada: codigoPreparado }).eq("id", usuarioId);
     if (!error) tarjetaPreparadaEnCuenta = codigoPreparado;
   } catch { /* queda la marca de este aparato; se sube la próxima vez */ }
+}
+// Descargarla no es llevarla: el paso termina cuando la persona confirma que la lleva y que ha probado el QR.
+let tarjetaComprobadaEnCuenta = null;   // código confirmado (propietarios.tarjeta_comprobada, SQL 71)
+const tarjetaComprobada = () => !!codigoTarjeta && tarjetaComprobadaEnCuenta === codigoTarjeta;
+let confirmandoTarjeta = false;
+async function confirmarTarjeta() {
+  if (confirmandoTarjeta || !codigoTarjeta) return;
+  const codigo = codigoTarjeta;
+  confirmandoTarjeta = true;
+  pintarComprobarTarjeta();
+  try {
+    const { data, error } = await bd.from("propietarios").update({ tarjeta_comprobada: codigo }).eq("id", usuarioId).select("tarjeta_comprobada").maybeSingle();
+    if (error || data?.tarjeta_comprobada !== codigo) throw error || Error();
+    tarjetaComprobadaEnCuenta = codigo;
+    mostrarAviso(aviso, "¡Bien hecho! Tu tarjeta de emergencia está lista.");
+  } catch {
+    mostrarAviso(aviso, "No hemos podido guardarlo. Inténtalo de nuevo.", "error");
+  } finally {
+    confirmandoTarjeta = false;
+    actualizarPlan();
+  }
+}
+// «Descargada, falta comprobarla»: el mismo recuadro en Plan y en Kit
+const PASOS_TARJETA = [
+  "Imprímela al 100 % y recórtala, o pon el fondo en la pantalla de bloqueo.",
+  "Escanea el QR con la cámara de un móvil. Debe abrirse la página de tu tarjeta. No avisa a nadie.",
+  "Llévala siempre encima: en la cartera, las llaves o el móvil.",
+];
+function pintarComprobarTarjeta(enPlan = false) {
+  const pendiente = tarjetaLista() && !tarjetaComprobada();
+  document.querySelectorAll("[data-comprobar-tarjeta]").forEach((caja) => {
+    caja.hidden = !pendiente || (caja.dataset.comprobarTarjeta === "plan" && !enPlan && !confirmandoTarjeta);
+    if (!caja.firstChild) {
+      const titulo = document.createElement("h3");
+      titulo.textContent = "Descargada, falta comprobarla";
+      const lista = document.createElement("ol");
+      PASOS_TARJETA.forEach((t) => { const li = document.createElement("li"); li.textContent = t; lista.append(li); });
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "boton";
+      boton.textContent = "Ya la llevo y el QR funciona";
+      boton.addEventListener("click", confirmarTarjeta);
+      caja.append(titulo, lista, boton);
+    }
+    caja.querySelector("button").disabled = confirmandoTarjeta;
+  });
+  // Un solo botón naranja a la vez: mientras falta comprobarla, es el de confirmar
+  document.getElementById("boton-movil").classList.toggle("boton--secundario", pendiente);
 }
 const CONTACTO_YA_GUARDADO = "alertapatas-contacto-guardado";            // la misma que usa js/avisos.js
 
@@ -109,7 +159,7 @@ function tieneCuidadoBasico(m) {
   return [m.dieta, m.medicacion, m.cuidados].some(v => typeof v === "string" && v.trim());
 }
 function pasosDelPlan() {
-  const r = resumenProteccion(mascotas, personas, tarjetaLista());
+  const r = resumenProteccion(mascotas, personas, tarjetaComprobada());
   const pendiente = personas.some((p) => p.estado === "pendiente");
   const sinCuidados = mascotas.find((m) => !tieneCuidadoBasico(m));
   return [
@@ -119,7 +169,7 @@ function pasosDelPlan() {
     { hecho: r.coberturaIntegral, texto: coberturaIndividualDisponible ? "Confirma un contacto de confianza para cada mascota" : "Confirma contactos que puedan ayudar a todas tus mascotas",
       boton: r.tieneCuidador && !r.coberturaIntegral ? "Revisar contactos asignados" : pendiente ? "Revisar invitaciones" : "Elegir contactos de confianza",
       accion: () => { irABloquePlan("bloque-confianza"); if (!personas.length) document.getElementById("boton-anadir-persona").click(); } },
-    { hecho: r.tarjetaPreparada, texto: "Prepara tu tarjeta de emergencia", boton: "Preparar mi tarjeta de emergencia", accion: prepararTarjetaPlan },
+    { hecho: r.tarjetaPreparada, tarjeta: true, texto: tarjetaLista() ? "Comprueba tu tarjeta de emergencia y llévala encima" : "Prepara tu tarjeta de emergencia", boton: "Preparar mi tarjeta de emergencia", accion: prepararTarjetaPlan },
   ];
 }
 function ponerTextoPlan(id, texto) { document.getElementById(id).textContent = texto; }
@@ -166,9 +216,11 @@ function actualizarPlan() {
   document.getElementById("resumen-cuidadores").textContent = resumenContactos(personas, planDatos.contactos);
   // A contact who has no own animals should see their entrusted animals, not a setup wizard.
   document.getElementById("bloque-confianza").hidden = !!soloCuidador;
-  if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaLista() ? "Preparada" : "Pendiente de preparar");
+  if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "" : "Pendiente de preparar");
+  pintarComprobarTarjeta();
   if (!datosListos) {
-    planListo = false;
+    planListo = planProbable = false;
+    pintarComprobarTarjeta();
     document.getElementById("plan-cobertura-parcial").hidden = true;
     ponerTextoPlan("estado-plan-titulo", "No hemos podido cargar tu plan");
     ponerTextoPlan("estado-plan-sub", "Vuelve a intentarlo para consultar tus datos.");
@@ -183,11 +235,15 @@ function actualizarPlan() {
   }
   progreso.hidden = false;
   document.querySelector(".estado-plan__lista").hidden = false;
-  const r = resumenProteccion(mascotas, personas, tarjetaLista());
+  const r = resumenProteccion(mascotas, personas, tarjetaComprobada());
   const pasos = pasosDelPlan();
   const hechos = pasos.filter((p) => p.hecho).length;
   const siguiente = pasos.find((p) => !p.hecho);
   planListo = hechos === pasos.length;
+  // Falta solo confirmar la tarjeta ya descargada: el simulacro y el PDF del plan no esperan a eso
+  const comprobarTarjeta = !!siguiente?.tarjeta && tarjetaLista();
+  planProbable = planListo || comprobarTarjeta;
+  pintarComprobarTarjeta(comprobarTarjeta && !soloCuidador);
   ponerTextoPlan("estado-plan-titulo", planListo ? "Plan básico preparado" : hechos === 0 ? "Empieza tu plan" : hechos === 2 ? "Te queda un paso esencial" : "Sigue preparando tu plan");
   const avisoCobertura = document.getElementById("plan-cobertura-parcial");
   avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
@@ -195,8 +251,8 @@ function actualizarPlan() {
     ? "Tienes hecho lo esencial."
     : "Pasos esenciales completados: " + hechos + " de 3");
   progreso.value = hechos;
-  boton.hidden = planListo || !!soloCuidador;
-  document.getElementById("estado-plan-pdf").hidden = !planListo;
+  boton.hidden = planProbable || !!soloCuidador;
+  document.getElementById("estado-plan-pdf").hidden = !planProbable;
   if (siguiente) { boton.textContent = siguiente.boton; boton.onclick = siguiente.accion; }
   const lista = document.getElementById("estado-plan-pasos");
   lista.replaceChildren();
@@ -219,7 +275,7 @@ function actualizarPlan() {
   }
   ponerTextoPlan("situacion-propietario", !r.tieneCuidador ? "Falta confirmar un contacto de confianza"
     : !r.coberturaIntegral ? "Cobertura conjunta pendiente de verificar"
-    : !r.tarjetaPreparada ? "Tarjeta pendiente" : planListo ? "Plan básico preparado" : "Cuidados pendientes");
+    : !r.tarjetaPreparada ? (tarjetaLista() ? "Descargada, falta comprobarla" : "Tarjeta pendiente") : planListo ? "Plan básico preparado" : "Cuidados pendientes");
   ponerTextoPlan("situacion-perdida", mascotas.some((m) => m.modo_perdida) ? "Una o más mascotas en búsqueda"
     : mascotas.every((m) => m.placa === "kit" && placasActivadas.has(m.id)) ? "Placas vinculadas"
     : "Consulta las placas de tus mascotas");

@@ -36,6 +36,7 @@ const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "
   "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "telefono_en_placa", "microchip"];
 // (El modo búsqueda y su mensaje no están en la ficha: se activan con «Activar modo búsqueda» en la lista)
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
+let cartelMascotas = null;   // ids elegidos para el cartel; null = aún no ha elegido (salen todas)
 let codigoCartel = null, cartelQr = "avisar";   // QR de la placa para puerta y qué enseña
 
 // Quién ve cada dato si el usuario no lo cambia (SQL 31). Tres niveles:
@@ -234,17 +235,20 @@ async function cargarPerfil() {
   formPerfil.nombre.disabled = formPerfil.telefono.disabled = true;
   estadoPerfil.textContent = "Comprobando tus datos…";
   try {
-    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, tarjeta_preparada, alertas_meses").eq("id", usuarioId).single();
+    const { data, error } = await bd.from("propietarios").select("nombre, telefono, codigo_tarjeta, espera_cadena_min, codigo_cartel, cartel_qr, cartel_mascotas, tarjeta_preparada, tarjeta_comprobada, alertas_meses").eq("id", usuarioId).single();
     if (error || !data) throw error || Error();
     formPerfil.nombre.value = data.nombre || "";
     formPerfil.telefono.value = data.telefono || "";
     planDatos.perfil = true;
     codigoTarjeta = data.codigo_tarjeta;
     tarjetaPreparadaEnCuenta = data.tarjeta_preparada;
+    tarjetaComprobadaEnCuenta = data.tarjeta_comprobada;
     // Preparada en este aparato antes de guardarse en la cuenta: se sube ahora
     if (codigoTarjeta && tarjetaPreparadaEnCuenta !== codigoTarjeta && leerMarca(claveTarjetaLista())) marcarTarjetaPreparada(codigoTarjeta);
     codigoCartel = data.codigo_cartel;
     cartelQr = data.cartel_qr || "avisar";
+    cartelMascotas = Array.isArray(data.cartel_mascotas) ? data.cartel_mascotas : null;
+    pintarMascotasCartel();
     const opcionQr = document.querySelector('#opciones-cartel-qr input[value="' + cartelQr + '"]');
     if (opcionQr) opcionQr.checked = true;
     if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
@@ -1986,21 +1990,59 @@ document.getElementById("guardar-telefono-rapido").addEventListener("click", asy
   mostrarAviso(aviso, "Teléfono guardado. Ya sale en la placa cuando toca.");
 });
 
+const enElCartel = m => cartelMascotas === null || cartelMascotas.includes(m.id);
+// Se guarda en la cuenta: el QR enseña los cuidados de estas mismas mascotas (ver_cartel, SQL 71).
+async function guardarMascotasCartel(ids) {
+  const { data, error } = await bd.from("propietarios").update({ cartel_mascotas: ids }).eq("id", usuarioId).select("cartel_mascotas").maybeSingle();
+  if (error || !Array.isArray(data?.cartel_mascotas)) throw error || Error();
+  cartelMascotas = data.cartel_mascotas;
+}
+async function cambiarMascotasCartel(casilla) {
+  if (guardandoCartel) return;
+  const ids = [...document.querySelectorAll("#mascotas-cartel-lista input:checked")].map(e => e.value);
+  if (!ids.length) {
+    casilla.checked = true;
+    estadoMascotasCartel.textContent = "El cartel necesita al menos una mascota.";
+    return;
+  }
+  guardandoCartel = true;
+  campoCartelQr.disabled = campoMascotasCartel.disabled = botonCartelPdf.disabled = true;
+  estadoMascotasCartel.textContent = "Guardando…";
+  try {
+    await guardarMascotasCartel(ids);
+    estadoMascotasCartel.textContent = cartelQr === "cuidados"
+      ? "Guardado. El QR ya muestra solo estas mascotas. Vuelve a imprimir el cartel para actualizar el dibujo."
+      : "Guardado. Vuelve a imprimir el cartel para actualizar el dibujo.";
+  } catch {
+    estadoMascotasCartel.textContent = "No hemos podido guardar la selección. Inténtalo de nuevo.";
+  } finally {
+    guardandoCartel = false;
+    campoCartelQr.disabled = campoMascotasCartel.disabled = false;
+    botonCartelPdf.disabled = !estadoCartelConfirmado;
+    pintarMascotasCartel();
+    [...document.querySelectorAll("#mascotas-cartel-lista input")].find(e => e.value === casilla.value)?.focus({ preventScroll: true });
+    if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
+  }
+}
+
 function pintarMascotasCartel() {
   const contenedor = document.getElementById("mascotas-cartel-lista");
-  const previas = new Map([...contenedor.querySelectorAll("input")].map(e => [e.value, e.checked]));
   contenedor.replaceChildren();
   mascotas.forEach(m => {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "checkbox"; input.value = m.id;
-    input.checked = previas.has(m.id) ? previas.get(m.id) : true;
+    input.checked = enElCartel(m);
+    input.disabled = !planDatos.perfil || guardandoCartel;
+    input.addEventListener("change", () => cambiarMascotasCartel(input));
     const texto = document.createElement("span");
     texto.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
     label.append(input, texto); contenedor.append(label);
   });
 }
 const campoCartelQr = document.getElementById("opciones-cartel-qr");
+const estadoMascotasCartel = document.getElementById("estado-mascotas-cartel");
+const campoMascotasCartel = document.getElementById("mascotas-cartel");
 const botonCartelPdf = document.getElementById("boton-pdf-puerta");
 const estadoCartelQr = document.getElementById("estado-cartel-qr");
 let guardandoCartel = false;
@@ -2013,7 +2055,9 @@ botonCartelPdf.addEventListener("click", () => {
     estadoCartelQr.textContent = "Selecciona al menos una mascota para imprimir el cartel.";
     return;
   }
-  return descargarKit(botonCartelPdf, () => {
+  return descargarKit(botonCartelPdf, async () => {
+    // Lo impreso y lo que enseña el QR salen siempre de la misma selección
+    await guardarMascotasCartel(incluidas.map(m => m.id));
     if (cartelQr !== "ninguno" && !codigoCartel) throw Error("Falta código del cartel");
     return pdfCartelPuerta(incluidas, cartelQr === "ninguno" ? null : DOMINIO + "/c/" + codigoCartel,
       document.querySelector('input[name="cartel_tamano"]:checked').value);
@@ -2029,7 +2073,7 @@ campoCartelQr.querySelectorAll("input").forEach(input => {
       campoCartelQr.querySelector('input[value="' + antes + '"]').checked = true;
       return;
     }
-    guardandoCartel = true; campoCartelQr.disabled = botonCartelPdf.disabled = true;
+    guardandoCartel = true; campoCartelQr.disabled = campoMascotasCartel.disabled = botonCartelPdf.disabled = true;
     estadoCartelQr.textContent = "Guardando…";
     try {
       if (siguiente === "cuidados") {
@@ -2042,9 +2086,13 @@ campoCartelQr.querySelectorAll("input").forEach(input => {
       }
       estadoCartelQr.textContent = "Guardando…";
       if (cuentaBloqueada || !(await sesionActiva(usuarioId))) return sesionCerrada();
-      const { data: guardado, error } = await bd.from("propietarios").update({ cartel_qr: siguiente }).eq("id", usuarioId).eq("cartel_qr",antes).select("cartel_qr").maybeSingle();
+      // Al enseñar cuidados queda fijada la selección: una mascota nueva no sale hasta marcarla
+      const cambios = { cartel_qr: siguiente };
+      if (siguiente === "cuidados") cambios.cartel_mascotas = mascotas.filter(enElCartel).map(m => m.id);
+      const { data: guardado, error } = await bd.from("propietarios").update(cambios).eq("id", usuarioId).eq("cartel_qr",antes).select("cartel_qr").maybeSingle();
       if (error || guardado?.cartel_qr !== siguiente) throw error || Error();
       cartelQr = siguiente;
+      if (cambios.cartel_mascotas) cartelMascotas = cambios.cartel_mascotas;
       estadoCartelConfirmado = true;
       const reimprimir = (antes === "ninguno") !== (cartelQr === "ninguno");
       estadoCartelQr.textContent = reimprimir ? "Guardado. Descarga e imprime el cartel actualizado." : "Configuración guardada.";
@@ -2052,9 +2100,11 @@ campoCartelQr.querySelectorAll("input").forEach(input => {
     } catch {
       // Una respuesta perdida puede haber cambiado la configuración. Leerla antes de imprimir.
       try {
-        const { data, error } = await bd.from("propietarios").select("cartel_qr").eq("id", usuarioId).single();
+        const { data, error } = await bd.from("propietarios").select("cartel_qr, cartel_mascotas").eq("id", usuarioId).single();
         if (error || !data || !["ninguno","avisar","cuidados"].includes(data.cartel_qr)) throw Error();
         cartelQr = data.cartel_qr;
+        cartelMascotas = Array.isArray(data.cartel_mascotas) ? data.cartel_mascotas : null;
+        pintarMascotasCartel();
         estadoCartelConfirmado = true;
         estadoCartelQr.textContent = "Hemos comprobado la configuración guardada. Revisa la opción seleccionada antes de imprimir.";
         actualizarPlan();
@@ -2065,7 +2115,7 @@ campoCartelQr.querySelectorAll("input").forEach(input => {
       campoCartelQr.querySelector('input[value="' + cartelQr + '"]').checked = true;
     } finally {
       guardandoCartel = false;
-      campoCartelQr.disabled = false;
+      campoCartelQr.disabled = campoMascotasCartel.disabled = false;
       botonCartelPdf.disabled = !estadoCartelConfirmado;
       if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
     }

@@ -10,7 +10,7 @@ const fichas=[{id:'a',nombre:'Lua',especie:'perro',visibilidad:{dieta:'todos',me
 let data={mostrar:'cuidados',mascotas:[{nombre:'Lua',especie:'perro',datos:[{campo:'dieta',valor:'Pienso'}]}]},rows=fichas;
 const c=vm.createContext({document:{getElementById:get,createElement:el},emojiDeEspecie:()=> '🐾',usuarioId:'u',cuentaBloqueada:false,
  pestanaActual:'kit',planDatos:{perfil:true,mascotas:true},mascotas:fichas,estadoCartelConfirmado:true,guardandoCartel:false,cartelQr:'cuidados',codigoCartel:'CODIGO',
- botonCartelPdf:{disabled:false},aviso:{},mostrarAviso:(_a,m)=>avisos.push(m),abrirFicha(){},idsCompartidas:async()=>['b'],
+ botonCartelPdf:{disabled:false},aviso:{},mostrarAviso:(_a,m)=>avisos.push(m),abrirFicha(){},enElCartel:m=>m.id!=='fuera',idsCompartidas:async()=>['b'],
  bd:{rpc:async (n,p)=>{consultas.push([n,p]);return{data}},from:()=>({select:()=>({or:f=>{assert.equal(f,'propietario_id.eq.u,id.in.(b)');return{order:async()=>({data:rows})}}})})}});
 vm.runInContext(src,c);
 const proyeccion=JSON.parse(JSON.stringify(c.proyectarCuidadosCartel(fichas)));
@@ -22,4 +22,5 @@ async function confirmar(valor){const p=c.confirmarCuidadosCartel();for(let i=0;
 assert.equal(await confirmar('cancelar'),false);
 assert.equal(await confirmar('activar'),true);
 const pendiente=c.confirmarCuidadosCartel();for(let i=0;i<8;i++)await Promise.resolve();rows=[{...fichas[0],dieta:'Cambió'}];get('ventana-cuidados-cartel').returnValue='activar';get('ventana-cuidados-cartel').close();assert.equal(await pendiente,false);assert.match(avisos.at(-1),/han cambiado/);
+rows=[...fichas,{...fichas[0],id:'fuera',nombre:'Fuera'}];assert.deepEqual([...await c.consultarProyeccionCartel()].map(m=>m.nombre),['Lua']);
 console.log('Cartel: sin datos privados, consulta sin aviso, sin QR, solo aviso, cancelación, confirmación y cambio concurrente.');

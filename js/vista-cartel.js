@@ -14,7 +14,7 @@ function proyectarCuidadosCartel(fichas) {
 function pintarCuidadosCartelPublicos(contenedor,fichas) {
   contenedor.replaceChildren();
   if (!fichas.length) {
-    const p=document.createElement("p");p.textContent="No hay mascotas asociadas a esta cuenta.";contenedor.append(p);return;
+    const p=document.createElement("p");p.textContent="No hay mascotas elegidas para este cartel.";contenedor.append(p);return;
   }
   for(const m of fichas) {
     const articulo=document.createElement("section");articulo.className="vista-cartel-mascota";
@@ -39,7 +39,7 @@ async function consultarProyeccionCartel() {
   const filtro="propietario_id.eq."+cuenta+(compartidas.length?",id.in.("+compartidas.join(",")+")":"");
   const {data,error}=await bd.from("mascotas").select("id,nombre,especie,visibilidad,"+Object.keys(CAMPOS_CARTEL_PUBLICO).join(",")).or(filtro).order("creado_en");
   if (error||!Array.isArray(data)||cuenta!==usuarioId||cuentaBloqueada) throw error||Error();
-  return proyectarCuidadosCartel(data);
+  return proyectarCuidadosCartel(data.filter(enElCartel));   // js/mi-cuenta.js
 }
 async function confirmarCuidadosCartel() {
   const cuenta=usuarioId, dialogo=document.getElementById("ventana-cuidados-cartel");
@@ -71,7 +71,7 @@ function pintarEnlacesCuidadosCartel() {
   const nota=document.createElement("p");nota.className="grupo__nota";
   nota.textContent="Puedes cambiar quién ve cada cuidado desde la ficha de cada mascota. Los datos públicos también se pueden ver desde su placa.";
   editor.append(nota);
-  for(const m of mascotas) {
+  for(const m of mascotas.filter(enElCartel)) {
     const b=document.createElement("button");b.type="button";b.className="boton boton--secundario boton--pequeno";
     b.textContent="Editar cuidados de "+m.nombre;
     b.addEventListener("click",()=>abrirFicha(m,"cuidados"));

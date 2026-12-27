@@ -124,11 +124,13 @@
           <p id="estado-plan-sub"></p>
           <p id="plan-cobertura-parcial" class="nota-cobertura" hidden>Tus mascotas tienen contactos asignados, pero no todos ellos pueden atenderlas a todas. Asigna al menos un contacto a cada mascota para completar el plan.</p>
           <progress id="estado-plan-progreso" value="0" max="3" aria-label="Pasos esenciales completados"></progress>
+          <div class="tarjeta-comprobar" data-comprobar-tarjeta="plan" hidden></div>
           <button type="button" id="estado-plan-boton" class="boton" hidden></button>
           <button type="button" id="estado-plan-pdf" class="boton boton--secundario" hidden>Descargar el plan en PDF</button>
           <!-- «Probar tu plan» (js/probar-plan.js, SQL 30): simulacro con los contactos, solo con el plan listo -->
           <div class="probar-plan" id="probar-plan" hidden>
             <h3 id="probar-plan-titulo">Prueba tu plan</h3>
+            <p id="probar-plan-fallo" class="nota-cobertura" hidden></p>
             <p id="probar-plan-estado" class="grupo__nota nota-visible"></p>
             <ul id="probar-plan-resultado" class="probar-plan__resultado" hidden></ul>
             <p id="probar-plan-cobertura" class="grupo__nota nota-visible" hidden></p>
@@ -136,7 +138,7 @@
             <p id="probar-plan-consejo" class="grupo__nota nota-visible" hidden></p>
             <button type="button" id="probar-plan-boton" class="boton boton--secundario">Probar tu plan</button>
             <div id="probar-plan-confirmar" class="probar-plan__confirmar" hidden>
-              <p>Avisaremos a tus contactos como en una emergencia de verdad: uno a uno y con tu tiempo de espera, pero todo marcado como prueba. Lo verás aquí en directo y lo terminas con «Terminar la prueba».</p>
+              <p>Avisaremos a tus contactos como en una emergencia de verdad: uno a uno y con tu tiempo de espera, pero todo marcado como prueba. Lo verás aquí en directo y lo terminas con «Terminar la prueba». Puedes hacer una cada 7 días y, si falla, repetirla antes.</p>
               <button type="button" id="probar-plan-empezar" class="boton">Empezar la prueba</button>
               <button type="button" id="probar-plan-cancelar" class="boton boton--secundario">Ahora no</button>
             </div>
@@ -268,6 +270,7 @@
               <p>Si te pasa algo, permiten registrar un aviso para tu familia. También sirven para recuperar tus objetos perdidos.</p>
               <p id="kit-tarjeta-fisica" class="grupo__nota" role="status"></p>
               <p id="kit-tarjeta-estado" class="grupo__nota" role="status"></p>
+              <div class="tarjeta-comprobar" data-comprobar-tarjeta hidden></div>
               <div class="botones kit-acciones">
                 <button type="button" id="boton-movil" class="boton i i-movil">Preparar tarjeta en el móvil</button>
                 <button type="button" id="boton-pdf-tarjeta" class="boton boton--secundario i i-documento">Descargar tarjeta y llavero (PDF)</button>
@@ -284,7 +287,7 @@
             <section class="bloque kit-producto" id="bloque-puerta">
               <h2 class="i i-casa">Cartel de emergencia para casa</h2>
               <p>Indica qué mascotas viven en casa y necesitan ayuda en caso de emergencia.</p>
-              <fieldset class="elegir" id="mascotas-cartel"><legend>¿Qué mascotas viven en esta casa?</legend><div class="elegir__lista" id="mascotas-cartel-lista"></div></fieldset>
+              <fieldset class="elegir" id="mascotas-cartel"><legend>¿Qué mascotas viven en esta casa?</legend><div class="elegir__lista" id="mascotas-cartel-lista"></div><p id="estado-mascotas-cartel" class="grupo__nota" role="status"></p></fieldset>
               <fieldset class="elegir" id="opciones-cartel-qr">
                 <legend>¿Qué podrá hacer quien escanee el cartel?</legend>
                 <div class="elegir__lista">
@@ -307,7 +310,7 @@
               </fieldset>
               <p id="kit-cartel-fisico" class="grupo__nota" role="status"></p>
               <p id="estado-cartel-qr" class="grupo__nota" role="status">Los cambios se guardan automáticamente.</p>
-              <p class="grupo__nota">La selección cambia el cartel impreso, no las mascotas que aparecen al escanear el QR. El QR de cuidados incluye tus mascotas y las que compartes con tu familia. No muestra tu dirección ni tu nombre.</p>
+              <p class="grupo__nota">Las mascotas que elijas son las que salen en el cartel y al escanear su QR. Si añades otra a tu cuenta, no sale hasta que la marques aquí. No muestra tu dirección ni tu nombre.</p>
               <details id="vista-cartel" class="vista-cartel">
                 <summary>Comprobar lo que muestra el QR</summary>
                 <p id="vista-cartel-estado" class="grupo__nota" role="status"></p>
@@ -981,7 +984,7 @@
     <dialog id="ventana-cuidados-cartel" class="ventana" aria-labelledby="cuidados-cartel-titulo">
       <form method="dialog" class="formulario" data-sin-aviso>
         <h2 id="cuidados-cartel-titulo">Revisa los cuidados públicos</h2>
-        <p>Quien escanee el cartel podrá ver los siguientes datos de todas las mascotas de tu cuenta, también las compartidas. Solo se incluyen datos que ya están marcados como públicos.</p>
+        <p>Quien escanee el cartel podrá ver los siguientes datos de las mascotas elegidas para el cartel. Solo se incluyen datos que ya están marcados como públicos.</p>
         <div id="cuidados-cartel-confirmar-lista" class="vista-cartel-lista"></div>
         <div class="botones botones--columna">
           <button type="submit" class="boton" value="activar">Activar cuidados públicos</button>
