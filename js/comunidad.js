@@ -652,10 +652,15 @@ async function moverBusqueda(m) {
   await guardarNuevoSitio(m, donde.latitud, donde.longitud, donde.avisar, donde.falloComunidad);
 }
 
-async function guardarNuevoSitio(m, latitud, longitud, avisar = true, falloComunidad = false) {
-  const { error } = await bd.from("mascotas")
-    .update({ busqueda_latitud: latitud, busqueda_longitud: longitud, avisar_comunidad: avisar }).eq("id", m.id);
+// avisar: true o false si se acaba de elegir. Sin él, se conserva lo que ya hubiera guardado
+// en la cuenta (también si lo cambió otro propietario): mover la zona nunca activa la difusión.
+async function guardarNuevoSitio(m, latitud, longitud, avisar, falloComunidad = false) {
+  const cambios = { busqueda_latitud: latitud, busqueda_longitud: longitud };
+  if (typeof avisar === "boolean") cambios.avisar_comunidad = avisar;
+  const { data, error } = await bd.from("mascotas").update(cambios).eq("id", m.id).select("avisar_comunidad").maybeSingle();
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  if (!data) return mostrarAviso(aviso, "No hemos podido confirmar el cambio. Recarga para consultar la zona de búsqueda.", "error");
+  avisar = data.avisar_comunidad;
   await cargarMascotas();   // está en js/mi-cuenta.js
   const revision = solicitudes.get(m.id);
   mostrarAviso(aviso, "Hecho. Buscamos a " + m.nombre + " por la nueva zona" +
@@ -664,7 +669,21 @@ async function guardarNuevoSitio(m, latitud, longitud, avisar = true, falloComun
 }
 
 // ---------- 3. "BUSCAR POR AQUÍ" (desde un aviso con ubicación, js/avisos.js) ----------
+// Conserva lo elegido sobre la Comunidad. Si no se la está avisando, hacerlo es un botón aparte.
 async function buscarPorAqui(mascota, latitud, longitud) {
-  if (!confirm("¿Buscar a " + mascota.nombre + " por aquí?\n\nCambiaremos la zona de búsqueda y avisaremos a la Comunidad que esté cerca.")) return;
-  await guardarNuevoSitio(mascota, redondear(latitud), redondear(longitud), true);
+  const ventana = document.getElementById("ventana-buscar-aqui");
+  if (ventana.open) return;
+  const avisando = mascota.avisar_comunidad !== false;
+  document.getElementById("buscar-aqui-nombre").textContent = mascota.nombre;
+  document.getElementById("buscar-aqui-nota").textContent = avisando
+    ? "Cambiaremos la zona de búsqueda y avisaremos a la Comunidad que esté cerca."
+    : "Cambiaremos la zona de búsqueda. No avisaremos a la Comunidad, como elegiste.";
+  document.getElementById("buscar-aqui-avisar").hidden = avisando || !!mascota.difusion_bloqueada_en;
+  ventana.returnValue = "";
+  const respuesta = await new Promise((resolver) => {
+    ventana.addEventListener("close", () => resolver(ventana.returnValue), { once: true });   // Esc = cancelar
+    ventana.showModal();
+  });
+  if (respuesta !== "mover" && respuesta !== "avisar") return;
+  await guardarNuevoSitio(mascota, redondear(latitud), redondear(longitud), respuesta === "avisar" ? true : undefined);
 }

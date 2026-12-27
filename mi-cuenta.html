@@ -1095,6 +1095,19 @@
       </form>
     </dialog>
 
+    <!-- ========== VENTANA: BUSCAR POR AQUÍ, DESDE UNA ALERTA CON MAPA (js/comunidad.js) ========== -->
+    <dialog id="ventana-buscar-aqui" class="ventana" aria-labelledby="buscar-aqui-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="buscar-aqui-titulo">Buscar por aquí a <span id="buscar-aqui-nombre"></span></h2>
+        <p id="buscar-aqui-nota"></p>
+        <div class="botones">
+          <button type="submit" value="mover" class="boton">Cambiar la zona</button>
+          <button type="submit" value="avisar" id="buscar-aqui-avisar" class="boton boton--secundario">Cambiar la zona y avisar a la Comunidad</button>
+          <button type="submit" value="cancelar" class="boton boton--secundario">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- ========== VENTANA: CAMBIAR EL MENSAJE DE BÚSQUEDA (js/mi-cuenta.js) ========== -->
     <dialog id="ventana-mensaje" class="ventana">
       <form method="dialog" class="formulario" data-sin-aviso>
