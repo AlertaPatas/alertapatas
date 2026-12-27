@@ -611,6 +611,14 @@
           <button type="submit" class="boton">Siguiente</button>
         </form>
 
+        <form class="asistente__pantalla formulario" data-paso="1b" data-sin-aviso hidden>
+          <h2 id="asistente-pregunta-cuidados">¿Qué tiene que saber quien cuide de tu mascota?</h2>
+          <p class="grupo__nota">Con esto ya podría cuidarla alguien. Si ahora no lo sabes, sigue y complétalo después.</p>
+          <label>Comida <textarea name="dieta" rows="2" maxlength="1000" placeholder="Qué come, cuánto y cuándo"></textarea></label>
+          <label>Medicación <textarea name="medicacion" rows="2" maxlength="1000" placeholder="Si no toma nada, déjalo vacío"></textarea></label>
+          <button type="submit" class="boton">Siguiente</button>
+        </form>
+
         <form class="asistente__pantalla formulario" data-paso="2" data-sin-aviso hidden>
           <h2 id="asistente-pregunta-contacto">¿Quién podría ayudar a tu mascota si te pasa algo?</h2>
           <p class="grupo__nota">Elige a alguien de confianza. Tendrá que aceptar tu invitación. Puedes añadir más personas después.</p>
@@ -628,12 +636,20 @@
 
         <div class="asistente__pantalla" data-paso="3" hidden>
           <h2>Lleva encima tu tarjeta de emergencia</h2>
-          <p class="grupo__nota">Si te pasa algo, quien te ayude puede escanearla y avisaremos a tus contactos de confianza.
-            Imprímela, recórtala y guárdala en la cartera. El PDF trae también dos llaveros.</p>
+          <p class="grupo__nota">Si te pasa algo, quien te ayude puede escanearla y avisaremos a tus contactos de confianza.</p>
           <div class="botones botones--columna">
-            <button type="button" class="boton" id="asistente-tarjeta">Descargar mi tarjeta de emergencia</button>
-            <button type="button" class="boton boton--secundario" id="asistente-terminar">Terminar</button>
+            <button type="button" class="boton" id="asistente-movil">Guardarla en este móvil</button>
+            <button type="button" class="boton boton--secundario" id="asistente-tarjeta">Descargar para imprimir</button>
+            <p class="grupo__nota nota-visible">El PDF trae la tarjeta y dos llaveros.</p>
+            <button type="button" class="enlace" id="asistente-terminar">Lo haré luego</button>
           </div>
+        </div>
+
+        <div class="asistente__pantalla" data-paso="fin" hidden>
+          <h2 id="asistente-fin-titulo"></h2>
+          <p class="grupo__nota" id="asistente-fin-nota"></p>
+          <ul class="asistente__resumen" id="asistente-resumen"></ul>
+          <div class="botones botones--columna" id="asistente-fin-botones"></div>
         </div>
 
         <button type="button" class="enlace asistente__ahora-no" id="asistente-ahora-no">Ahora no</button>
@@ -800,6 +816,16 @@
           <p id="ficha-confianza-error" class="grupo__nota" role="status" hidden>No hemos podido cargar tus contactos. Puedes guardar los demás datos sin modificar las autorizaciones; vuelve a abrir la ficha cuando recuperes la conexión.</p>
           <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Añade el primero aquí mismo.</p>
           <button type="button" id="boton-contacto-ficha" class="enlace i i-mas">Añadir un contacto nuevo</button>
+        </fieldset>
+        <!-- Va aparte de la ficha, como la carta (js/carta.js, SQL 84) -->
+        <fieldset class="grupo">
+          <legend class="solo-lectores">Cómo recogerla</legend>
+          <div class="campo">
+            <label for="f-recogida">Cómo recogerla si te pasa algo</label>
+            <textarea id="f-recogida" name="recogida" rows="3" maxlength="500" aria-describedby="nota-recogida" placeholder="Ej.: mi hermano Pablo tiene llaves (600 123 456). El transportín está en la entrada."></textarea>
+            <p id="nota-recogida" class="grupo__nota nota-visible">Quién tiene llaves y dónde está su transportín. Solo lo verá quien acepte cuidarla en una emergencia real. No escribas tu dirección.</p>
+            <p id="recogida-estado" class="grupo__nota nota-visible" role="status" hidden></p>
+          </div>
         </fieldset>
 
 

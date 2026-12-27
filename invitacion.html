@@ -38,34 +38,46 @@
       <button id="reintentar-invitacion" class="boton boton--secundario" type="button" hidden>Volver a intentar</button>
       <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
-      <p id="nota-canales" class="grupo__nota nota-visible" hidden>Si aceptas, esa persona verá si recibes sus avisos por email o también con notificaciones en el móvil.</p>
+      <!-- Qué supone, antes de aceptar -->
+      <ol id="que-supone" class="invitacion-pasos" hidden>
+        <li>Si le pasa algo, te avisamos.</li>
+        <li id="supone-dia">Dices si puedes cuidarlas ese día.</li>
+        <li>Si puedes, ves su comida, su medicación y su veterinario.</li>
+      </ol>
 
       <!-- Si NO ha entrado en su cuenta: puede aceptar solo con su email (SQL 20) -->
       <div id="sin-cuenta" hidden>
         <form id="form-sin-cuenta" class="formulario">
           <label for="email-invitado">Tu email, para avisarte si pasa algo</label>
           <input type="email" id="email-invitado" name="email" required maxlength="120" autocomplete="email">
-          <button type="submit" class="boton">Aceptar</button>
-          <p class="grupo__nota nota-visible">No hace falta crear una cuenta. Solo usaremos tu email para avisarte.</p>
+          <button type="submit" class="boton">Sí, cuenta conmigo</button>
+          <p class="grupo__nota nota-visible">Sin crear cuenta. Solo usaremos tu email para avisarte.</p>
         </form>
-        <p class="texto-suave">¿Prefieres tener cuenta? Podrás consultar las fichas que te hayan compartido.</p>
-        <div class="botones botones--centro">
-          <a id="enlace-registro" class="boton boton--secundario">Crear cuenta y aceptar</a>
-          <a id="enlace-entrar" class="enlace">Ya tengo cuenta</a>
-        </div>
+        <p class="invitacion-cuenta"><a id="enlace-entrar" class="enlace">Ya tengo cuenta</a> <a id="enlace-registro" class="enlace">Crear una cuenta</a></p>
       </div>
 
       <!-- Si YA ha entrado -->
       <div id="con-cuenta" class="botones botones--centro" hidden>
-        <button id="boton-aceptar" class="boton">Aceptar invitación</button>
+        <button id="boton-aceptar" class="boton">Sí, cuenta conmigo</button>
       </div>
 
-      <!-- Aceptada sin cuenta: invitación suave a crearla -->
+      <!-- Decir que no (SQL 84). El enlace sigue sirviendo si cambia de idea -->
+      <div id="decir-que-no" hidden>
+        <button type="button" class="enlace" id="boton-no-puedo">No puedo ser su contacto</button>
+        <p class="grupo__nota nota-visible">Si aceptas, esa persona verá si recibes sus avisos por email o también en el móvil.</p>
+      </div>
+
+      <!-- Aceptada sin cuenta: lo que de verdad hace falta y, al final, la cuenta -->
       <div id="hecho-sin-cuenta" hidden>
-        <p class="texto-suave">Cuando quieras, crea tu cuenta gratis con este mismo email: podrás consultar las fichas que te hayan compartido.</p>
-        <div class="botones botones--centro">
-          <a href="entrar.html#registro" class="boton boton--secundario">Crear mi cuenta gratis</a>
+        <div class="invitacion-hecho">
+          <h2>Para no perderte el aviso</h2>
+          <p class="grupo__nota nota-visible">Guarda nuestra dirección en tus contactos: así será más difícil que el email acabe en spam.</p>
+          <a href="/alertapatas.vcf" class="boton i i-contacto">Guardar AlertaPatas en contactos</a>
+          <h2>¿Tienes ya una copia de sus llaves?</h2>
+          <p class="grupo__nota nota-visible">Habladlo cuanto antes: es lo primero que hará falta.</p>
         </div>
+        <p class="texto-suave">Con una cuenta gratis, el aviso puede llegarte también al móvil.</p>
+        <a href="entrar.html#registro" class="enlace">Crear mi cuenta</a>
       </div>
     </div>
   </main>
@@ -88,8 +100,15 @@
         return;
       }
       localStorage.removeItem("invitacion_pendiente");
-      document.getElementById("titulo").textContent = "¡Hecho! Gracias";
-      document.getElementById("texto").textContent = "Ya eres contacto de confianza de " + data.propietario + ". Si pasa algo, te avisaremos en " + data.email + ".";
+      yaEsContacto("", data.propietario, data.email);
+    }
+
+    // Aceptada sin cuenta: ya no se enseña nada de la pregunta
+    let invitacion = null;
+    function yaEsContacto(nombre, propietario, email) {
+      ["que-supone", "sin-cuenta", "con-cuenta", "decir-que-no"].forEach(id => document.getElementById(id).hidden = true);
+      document.getElementById("titulo").textContent = nombre ? "Gracias, " + nombre : "¡Hecho! Gracias";
+      document.getElementById("texto").textContent = "Ya eres contacto de confianza de " + propietario + ". Si pasa algo, te avisaremos en " + email + ".";
       document.getElementById("hecho-sin-cuenta").hidden = false;
     }
 
@@ -133,14 +152,17 @@
         return;
       }
       document.getElementById("titulo").textContent = "¡Hola " + inv.persona_nombre + "!";
-      document.getElementById("nota-canales").hidden = false;
+      invitacion = inv;
+      document.getElementById("que-supone").hidden = false;
+      document.getElementById("decir-que-no").hidden = false;
       // inv.mascotas: "Luna, Rayo, Toby" (SQL 11). Lo convertimos en "Luna, Rayo y Toby"
       const nombres = (inv.mascotas || "").split(", ").filter(Boolean);
       const cuales = nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1] : nombres[0];
-      document.getElementById("texto").textContent =
-        inv.propietario_nombre + " te ha elegido como contacto de confianza para " +
-        (cuales ? "cuidar de " + cuales : "sus mascotas") + ". " +
-        "Al aceptar, confirmas que puedes ayudar si le pasa algo.";
+      document.getElementById("texto").textContent = inv.rechazada
+        ? "Dijiste que no podías ser contacto de confianza de " + inv.propietario_nombre + ". Si has cambiado de idea, todavía puedes aceptar."
+        : inv.propietario_nombre + " te pide que seas su contacto de confianza para cuidar de " + (cuales || "sus mascotas") + " si algún día le pasa algo.";
+      document.getElementById("boton-no-puedo").hidden = !!inv.rechazada;
+      if (nombres.length === 1) document.getElementById("supone-dia").textContent = "Dices si puedes cuidar de " + cuales + " ese día.";
 
       // 2. ¿Ha entrado ya en su cuenta?
       const { data: sesion } = await bd.auth.getSession();
@@ -173,16 +195,32 @@
       if (error) return mostrarAviso(aviso, error.sinConfirmar ? error.message : traducirError(error), "error");
       localStorage.removeItem("invitacion_pendiente");
       cambiosGuardados(e.target);   // js/app.js
-      document.getElementById("sin-cuenta").hidden = true;
       if (data === "confirmar") {
+        ["que-supone", "sin-cuenta", "decir-que-no"].forEach(id => document.getElementById(id).hidden = true);
         // La invitación no llevaba email (llegó por WhatsApp): hay que comprobar que es suyo (SQL 67)
         document.getElementById("titulo").textContent = "Confirma tu email";
         document.getElementById("texto").textContent = "Te hemos enviado un email a " + email + ". Ábrelo y pulsa el botón para terminar. Mira también en spam.";
         return;
       }
-      document.getElementById("titulo").textContent = "¡Hecho! Gracias";
-      document.getElementById("texto").textContent = "Ya eres contacto de confianza. Si pasa algo, te avisaremos en " + email + ".";
-      document.getElementById("hecho-sin-cuenta").hidden = false;
+      aviso.hidden = true;
+      yaEsContacto(invitacion.persona_nombre, invitacion.propietario_nombre, email);
+    });
+
+    document.getElementById("boton-no-puedo").addEventListener("click", async (e) => {
+      const boton = e.currentTarget, quien = invitacion.propietario_nombre;
+      if (boton.disabled || !confirm("¿Decirle a " + quien + " que no puedes ser su contacto de confianza? Se lo contaremos para que elija a otra persona.")) return;
+      boton.disabled = true;
+      let error;
+      try { ({ error } = await bd.rpc("rechazar_invitacion_v2", { p_codigo: codigo })); }
+      catch { error = { message: "No podemos confirmar tu respuesta. Recarga para comprobar su estado.", sinConfirmar: true }; }
+      boton.disabled = false;
+      if (error) return mostrarAviso(aviso, error.sinConfirmar ? error.message : traducirError(error), "error");
+      localStorage.removeItem("invitacion_pendiente");
+      cambiosGuardados(document.getElementById("form-sin-cuenta"));   // js/app.js
+      aviso.hidden = true;
+      ["que-supone", "sin-cuenta", "con-cuenta", "decir-que-no"].forEach(id => document.getElementById(id).hidden = true);
+      document.getElementById("titulo").textContent = "Gracias por decirlo";
+      document.getElementById("texto").textContent = "Se lo hemos contado a " + quien + " para que elija a otra persona. Si cambias de idea, abre otra vez el mismo enlace.";
     });
 
     document.getElementById("boton-aceptar").addEventListener("click", async (e) => {

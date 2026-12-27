@@ -17,19 +17,22 @@ console.log('Edición selectiva: campos independientes, orden JSON, valores por 
  class Nodo{
    constructor(tag){this.tag=tag;this.children=[];this.textContent='';}
    append(el){this.children.push(el)}
+   replaceChildren(){this.children=[]}
    set innerHTML(_){this.children=[]}
  }
- const dl=new Nodo('dl');
- const ctx=vm.createContext({Node:Nodo,document:{createElement:t=>new Nodo(t),getElementById:()=>dl},
+ const dl=new Nodo('dl'),nodos={'alerta-datos':dl};
+ const ctx=vm.createContext({Node:Nodo,document:{createElement:t=>new Nodo(t),getElementById:id=>nodos[id]||={__proto__:Nodo.prototype,children:[]}},
    sinAccionPersonal:a=>a.sinAccion,
-   alerta:{creado_en:'2026-12-22T12:00:00Z',mensaje:'Primero',aportaciones:[
+   nombresAceptadas:()=>'Lua',
+   alerta:{propietario:'Alex',propietario_telefono:'600 000 001',respuesta:'me_encargo',telefono:'600000002',creado_en:'2026-12-22T12:00:00Z',mensaje:'Primero',aportaciones:[
      {creado_en:'2026-12-22T12:01:00Z',mensaje:'Segundo',telefono:'600000002',lugar:'Otro lugar',latitud:40,longitud:-3}
    ]}});
  vm.runInContext(fuente.slice(fuente.indexOf('function crearEn'),fuente.indexOf('function pintarCuidados')),ctx);
  ctx.pintarDatos();
  assert.ok(dl.children.some(x=>x.textContent==='Primero'));
  assert.ok(dl.children.some(x=>x.textContent==='Segundo'));
- assert.ok(dl.children.some(x=>x.children.some(a=>a.href==='tel:600000002')));
- ctx.alerta.sinAccion=true;ctx.pintarDatos();assert.equal(dl.children.length,0);
+ ctx.pintarLlamadas();
+ assert.equal(nodos['ahora-llamar'].children.map(a=>a.textContent+a.href).join(),'Llamar a Alextel:600000001,Llamar a quien ha avisadotel:600000002');   // sin repetir el número
+ ctx.alerta.sinAccion=true;ctx.pintarLlamadas();assert.equal(nodos.ahora.hidden,true);ctx.pintarDatos();assert.equal(dl.children.length,0);
  console.log('Aportaciones: datos iniciales y adicionales, llamada y ocultación sin acción.');
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const src=n=>readFileSync(new URL('../../js/'+n,import.meta.url),'utf8');
 const esperar=()=>new Promise(r=>setTimeout(r));
-const crear=()=>({hidden:false,disabled:false,textContent:'',value:'',checked:false,children:[],events:{},focus(){},setAttribute(){},scrollIntoView(){},classList:{toggle(){},add(){}},
+const crear=()=>({hidden:false,disabled:false,textContent:'',value:'',checked:false,children:[],events:{},focus(){},after(){},querySelector:()=>crear(),setAttribute(){},scrollIntoView(){},classList:{toggle(){},add(){}},
   append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},addEventListener(k,f){this.events[k]=f}});
 const documento=()=>{const n=new Map(),get=id=>{if(!n.has(id))n.set(id,crear());return n.get(id)};return {get,doc:{getElementById:get,createElement:crear,querySelector:crear,querySelectorAll:()=>[],createTextNode:t=>t}}};
 
@@ -40,10 +40,10 @@ a=await activar({perfil:{cartel_nombre:'Madrid'},casas:[{id:'h',nombre:'Pueblo'}
 assert.equal(a.llamadas.filter(x=>x[0]==='asignar_cartel_casa_v2').length,2);assert.equal(a.get('titulo').textContent,'Producto vinculado');assert.match(a.get('aviso').textContent,/no hemos podido guardar su casa/);
 
 // La carta: se pide solo tras aceptar en una emergencia real, o cuando la alerta ya ha caducado
-async function alerta(data,cartas=[{nombre:'Lua',texto:'Hola',de:'Ana'}]){
+async function alerta(data,cartas=[{nombre:'Lua',texto:'Hola',de:'Ana'}],recogidas=[]){
   const {get,doc}=documento(),pedidas=[];
   const c=vm.createContext({document:doc,URLSearchParams,location:{search:'?c=T'},window:{scrollTo(){}},nombreDeEspecie:x=>x,Node:class{},mostrarErrorConsultaPublica(){throw Error('no debería fallar')},
-    bd:{rpc:async r=>{pedidas.push(r);return {data:r==='ver_alerta'?data:cartas}}}});
+    bd:{rpc:async r=>{pedidas.push(r);return {data:r==='ver_alerta'?data:r==='leer_recogidas_v2'?recogidas:cartas}}}});
   get('cartas').hidden=true;vm.runInContext(src('alerta.js'),c);await esperar();await esperar();
   return {get,pedidas};
 }
@@ -53,4 +53,8 @@ p=await alerta({...real,respuesta:null});assert.equal(p.pedidas.includes('leer_c
 p=await alerta({...real,respuesta:'me_encargo',es_prueba:true});assert.equal(p.pedidas.includes('leer_cartas_v2'),false);
 p=await alerta(null);assert.equal(p.get('no-existe').hidden,true);assert.equal(p.get('alerta-antigua').hidden,false);
 p=await alerta(null,[]);assert.equal(p.get('no-existe').hidden,false);assert.equal(p.get('alerta-antigua').hidden,true);
-console.log('Casas y carta: activar un cartel (primero, misma casa, otra casa, fallos) y carta solo al aceptar en una emergencia real.');
+// Cómo recogerla (SQL 84): solo cuidando de verdad, y una sola vez si es lo mismo para varias
+const dos=[{nombre:'Lua',texto:'Llaves: Pablo'},{nombre:'Milo',texto:'Llaves: Pablo'}],recoger=p=>p.get('ahora-recoger').children.map(x=>x.textContent).join('|');
+p=await alerta({...real,respuesta:'me_encargo'},[],dos);assert.equal(recoger(p),'Cómo recoger a Lua y Milo|Llaves: Pablo');assert.equal(p.get('ahora').hidden,false);assert.equal(p.get('que-ha-pasado').open,false);
+for(const otra of [{respuesta:null},{respuesta:'me_encargo',es_prueba:true},{respuesta:'me_encargo',terminado_en:'x'}]){p=await alerta({...real,...otra},[],dos);assert.equal(p.pedidas.includes('leer_recogidas_v2'),false);assert.equal(recoger(p),'')}
+console.log('Casas y carta: activar un cartel (primero, misma casa, otra casa, fallos) y carta y cómo recogerla solo al aceptar en una emergencia real.');

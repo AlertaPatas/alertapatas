@@ -166,7 +166,8 @@ function tieneCuidadoBasico(m) {
 // «Lua, Milo y 2 más»: para que una lista larga no ocupe media pantalla
 function nombresCortos(nombres) { return listaConY(nombres.length > 3 ? [...nombres.slice(0, 2), (nombres.length - 2) + " más"] : nombres); }
 const conPuntos = (nombres, tope = 3) => (nombres.length > tope ? [...nombres.slice(0, tope - 1), (nombres.length - tope + 1) + " más"] : nombres).join(" · ");
-const contactosPendientesDe = (m) => personas.filter((p) => p.estado === "pendiente" && mascotasDe(p).includes(m.id));
+// Quien ha dicho que no puede (SQL 84) no cuenta como pendiente: hay que elegir a otra persona
+const contactosPendientesDe = (m) => personas.filter((p) => p.estado === "pendiente" && !p.rechazada_en && mascotasDe(p).includes(m.id));
 // Lleva a elegir quién cuida de una mascota: a su ficha, o a crear el primer contacto
 function elegirContactoPara(m) {
   if (personas.length) return abrirFicha(m, "cuidadores");
@@ -254,7 +255,7 @@ function presentarMascotasConfiadas(primero) {
 function resumenContactos(contactos, cargados) {
   if (!cargados) return "No hemos podido cargar tus contactos";
   if (!contactos.length) return "Aún no tienes contactos";
-  const partes = [...contactos.filter(p => p.estado === "aceptada").map(p => p.nombre), ...contactos.filter(p => p.estado === "pendiente").map(p => p.nombre + ", pendiente")];
+  const partes = [...contactos.filter(p => p.estado === "aceptada").map(p => p.nombre), ...contactos.filter(p => p.estado === "pendiente").map(p => p.nombre + (p.rechazada_en ? ", no puede" : ", pendiente"))];
   if (!partes.length) return "Nadie ha aceptado todavía";
   return conPuntos(partes, 4);
 }

@@ -41,7 +41,7 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     titulo = "Ha cambiado la titularidad de " + nombre;
     cuerpo = "La ficha se conserva. Revisa sus contactos de confianza y la configuración de su placa.";
   } else if (aviso.tipo === "confianza_baja") {
-    titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " + nombre;
+    titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " no puede cuidar de " + nombre;
     cuerpo = "Toca para elegir a otra persona.";
   } else {
     titulo = paraPropietario

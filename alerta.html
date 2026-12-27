@@ -59,9 +59,20 @@
           <p id="alerta-intro"></p>
         </div>
 
-        <dl class="alerta-datos" id="alerta-datos"></dl>
-
         <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+
+        <!-- Abierto hasta que responde. Después baja y se pliega (ordenar, js/alerta.js) -->
+        <details class="ficha-seccion alerta-que-ha-pasado" id="que-ha-pasado" open>
+          <summary><strong>Qué ha pasado</strong><small id="que-ha-pasado-resumen"></small></summary>
+          <dl class="alerta-datos" id="alerta-datos"></dl>
+        </details>
+
+        <!-- A quién llamar y, si la cuida, cómo recogerla (SQL 84) -->
+        <section id="ahora" class="alerta-responder" hidden>
+          <h2 id="ahora-titulo">Ahora</h2>
+          <div id="ahora-llamar" class="alerta-llamar"></div>
+          <div id="ahora-recoger" hidden></div>
+        </section>
 
         <!-- Responder -->
         <section id="responder" class="alerta-responder" hidden>
@@ -81,13 +92,6 @@
           <button type="button" class="boton" id="boton-rectificar-ayuda">Ahora sí puedo ayudar</button>
         </section>
 
-        <section id="renunciar-ayuda" class="alerta-responder" hidden>
-          <h2>¿Han cambiado tus circunstancias?</h2>
-          <p class="grupo__nota">Puedes dejar de encargarte de una mascota en esta emergencia sin dejar de ser su contacto de confianza.</p>
-          <div id="lista-renunciar-ayuda" class="mascotas-aceptar"></div>
-          <button type="button" class="boton boton--secundario" id="boton-renunciar-ayuda">Ya no puedo encargarme</button>
-        </section>
-
         <!-- Ya respondido o resuelto -->
         <p id="estado-alerta" class="alerta-estado" hidden></p>
 
@@ -101,6 +105,15 @@
           <h2 id="cuidados-titulo">Lo que necesitan</h2>
           <div id="lista-cuidados"></div>
         </section>
+
+        <details id="renunciar-ayuda" class="alerta-renunciar" hidden>
+          <summary>Ya no puedo encargarme</summary>
+          <div class="alerta-responder">
+            <p class="grupo__nota nota-visible">Solo en esta emergencia. Seguirás siendo su contacto de confianza.</p>
+            <div id="lista-renunciar-ayuda" class="mascotas-aceptar"></div>
+            <button type="button" class="boton boton--secundario" id="boton-renunciar-ayuda">Buscar a otra persona</button>
+          </div>
+        </details>
 
         <!-- Primero ayuda, luego cuenta -->
         <section id="invitar-cuenta" class="bloque" hidden>

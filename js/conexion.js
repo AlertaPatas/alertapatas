@@ -143,6 +143,8 @@ function traducirError(error) {
   if (m.includes("DEMASIADAS_CASAS")) return "Ya tienes el máximo de 5 casas.";
   if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Mis productos del kit» antes de eliminarla.";
   if (m.includes("CASA_NO_VALIDA")) return "Esa casa ya no existe. Recarga la página.";
+  if (m.includes("RECOGIDA_CAMBIADA")) return "Otra persona acaba de cambiarlo. Copia tu texto, cierra la ficha y vuelve a abrirla.";
+  if (m.includes("RECOGIDA_LARGA")) return "Es demasiado largo. Puede tener hasta 500 letras.";
   if (m.includes("CARTA_CAMBIADA")) return "Esta carta ha cambiado desde que la abriste. Copia tu texto, cierra y vuelve a abrirla.";
   if (m.includes("CARTA_LARGA")) return "La carta es demasiado larga. Puede tener hasta 6.000 letras.";
   if (m.includes("CARTA_NO_DISPONIBLE")) return "Ya no tienes permiso para cambiar esta carta.";

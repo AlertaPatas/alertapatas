@@ -1480,7 +1480,7 @@ async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
 
   // Sus contactos de confianza (js/confianza.js)
   pintarConfianzaFicha(mascota ? mascota.id : null);
-  if (typeof cargarCarta === "function") cargarCarta(mascota);   // js/carta.js
+  if (typeof cargarCarta === "function") { cargarCarta(mascota); cargarRecogida(mascota); }   // js/carta.js
 
   mostrarSolo(formMascota);
   // Vista previa de la placa: empieza en «Por defecto»
@@ -1922,6 +1922,9 @@ async function guardarFicha() {
     mostrarAviso(aviso, "La ficha se ha guardado, pero quedan cambios pendientes en contactos o fotos. Reintenta antes de salir.", "error");
     return;
   }
+  // «Cómo recogerla» va en su propia tabla (js/carta.js, SQL 84)
+  try { await guardarRecogida(id); }
+  catch (error) { return mostrarAviso(aviso, "La ficha se ha guardado, pero no cómo recogerla. " + traducirError(error), "error"); }
   if (cuentaBloqueada) return;
   cerrarFicha();
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada" + (sinQuitar.length

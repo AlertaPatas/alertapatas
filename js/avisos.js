@@ -3,7 +3,7 @@
     · Alguien ha encontrado a tu mascota (desde su placa)
     · Alguien ha escaneado su placa mientras estaba en modo perdida
     · Le ha pasado algo a una persona de la que eres "de confianza" (desde su tarjeta)
-    · Un contacto de confianza ya no puede cuidar de una mascota tuya (SQL 11)
+    · Un contacto de confianza no puede cuidar de una mascota tuya (SQL 11 y 84)
   (usa "bd", "usuarioId", "aviso" y "crear", de conexion.js, mi-cuenta.js y confianza.js)
 */
 let avisos = [];
@@ -41,7 +41,7 @@ function haElegidoOtraPersona(a) {
   const nombres = a.mascota_id ? [] : (a.lugar || "").split(", ").filter(Boolean);
   const afectadas = mascotas.filter((m) => a.mascota_id ? m.id === a.mascota_id : nombres.includes(m.nombre));
   return afectadas.length > 0 && afectadas.every((m) => personas.some((p) => p.estado === "aceptada" &&
-    (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id && c.creado_en && despuesDe(c.creado_en, a))));
+    (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id && (c.creado_en && despuesDe(c.creado_en, a) || p.aceptada_en && despuesDe(p.aceptada_en, a)))));
 }
 const esAnterior = (a) => !esEmergenciaAbierta(a) && (a.oculto || seCierraSola(a));
 
@@ -75,7 +75,7 @@ const TEXTO_AVISO = {
       + (a.casa_nombre ? " («" + a.casa_nombre + "»)" : ""),   // solo si tiene más de una (SQL 81)
   // En "mensaje" va el nombre del contacto de confianza. Si cuidaba de varias mascotas
   // hay un solo aviso, sin mascota, y sus nombres van en "lugar" (SQL 67)
-  confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
+  confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " no puede cuidar de " +
     (a.mascotas ? a.mascotas.nombre : a.lugar || "tus mascotas") + (esAnterior(a) ? "" : ". Elige a otra persona"),
 };
 

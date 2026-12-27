@@ -95,8 +95,8 @@ function pintarResumenFicha() {
   ponerResumen("ficha-estado-cuidados", tiene.length ? tiene.join(" · ") : nueva ? "Comida, medicación, rutinas y veterinario" : "Sin rellenar", !nueva && falta(cuidados).length > 0);
   // Contactos: los marcados ahora mismo
   const marcados = [...document.querySelectorAll("#ficha-confianza-lista input:checked")]
-    .map((i) => i.closest("label").textContent.trim().replace(/ \(pendiente.*\)$/, ", pendiente"));
-  if (planDatos.contactos) ponerResumen("ficha-estado-cuidadores", marcados.length ? conPuntos(marcados) : nueva ? "Quién puede ayudar" : "Nadie todavía", !nueva && !marcados.length);
+    .map((i) => i.closest("label").textContent.trim().replace(/ \(pendiente.*\)$/, ", pendiente").replace(/ \(ha dicho.*\)$/, ", no puede"));
+  if (planDatos.contactos) ponerResumen("ficha-estado-cuidadores", marcados.length ? conPuntos(marcados) : nueva ? "Quién puede ayudar" : "Nadie todavía", !nueva && !marcados.some((n) => !n.endsWith(", no puede")));
   // Placa
   const placa = placaElegida();
   ponerResumen("ficha-estado-identificacion", nueva && !placa ? "Placa y quién ve cada dato"
