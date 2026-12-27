@@ -124,7 +124,7 @@ function pintarPrueba() {
   }
   estado.hidden = terminada || resuelta || alerta.respuesta !== "no_puedo";
   if (alerta.respuesta === "no_puedo") estado.textContent = "Has dicho que no podrías. La respuesta se ha registrado.";
-  document.getElementById("invitar-cuenta").hidden = !resuelta && !alerta.terminado_en;
+  invitarACuenta(resuelta || !!alerta.terminado_en);
 }
 
 // Una emergencia puede seguir abierta para otras mascotas sin requerir acción de este contacto.
@@ -200,7 +200,15 @@ function pintarEstado() {
   estado.hidden = alerta.respuesta !== "no_puedo" || resuelta;
   if (alerta.respuesta === "no_puedo") estado.textContent = "Has dicho que no puedes. Buscaremos otras opciones si quedan contactos disponibles.";
   // Primero ayuda, luego cuenta: la invitación sale después de responder
-  document.getElementById("invitar-cuenta").hidden = !resuelta && !alerta.terminado_en;
+  invitarACuenta(resuelta || !!alerta.terminado_en);
+}
+
+// Crear una cuenta solo se propone a quien no ha entrado en la suya
+async function invitarACuenta(mostrar) {
+  const caja = document.getElementById("invitar-cuenta");
+  caja.hidden = true;
+  if (!mostrar) return;
+  try { const { data } = await bd.auth.getSession(); caja.hidden = !!data.session; } catch { caja.hidden = false; }
 }
 
 async function cargar() {

@@ -2255,7 +2255,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .carta-ideas ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .carta-ficha { display: grid; gap: 12px; padding: 4px 0 8px; }
 .carta-ficha .botones { margin: 0; align-items: center; }
-#cartas { padding: 0; }
+#cartas, #avisos-abiertos { padding: 0; }
 .alerta-carta { display: grid; gap: 14px; margin-top: 24px; padding: 20px; text-align: left; background: var(--superficie); border: 1px solid var(--borde);
   border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .alerta-carta > *, .publica .alerta-carta > h2 { margin: 0; }
