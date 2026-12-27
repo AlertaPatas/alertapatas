@@ -288,7 +288,7 @@ function actualizarPlan() {
   ponerTextoPlan("situacion-perdida", mascotas.some((m) => m.modo_perdida) ? "Una o más mascotas en búsqueda"
     : mascotas.every((m) => m.placa === "kit" && placasActivadas.has(m.id)) ? "Placas vinculadas"
     : "Consulta las placas de tus mascotas");
-  ponerTextoPlan("situacion-hogar", cartelQr !== "ninguno" && codigoCartel ? "Cartel listo para descargar" : "Preparar cartel");
+  ponerTextoPlan("situacion-hogar", cartelQr !== "ninguno" && casaActual.codigo ? "Cartel listo para descargar" : "Preparar cartel");
   document.querySelectorAll("[data-plan-mascota]").forEach((el) => {
     const m = mascotas.find((x) => x.id === el.dataset.planMascota);
     if (!m) return;

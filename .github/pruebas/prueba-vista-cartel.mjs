@@ -9,8 +9,8 @@ const fichas=[{id:'a',nombre:'Lua',especie:'perro',visibilidad:{dieta:'todos',me
  dieta:'Pienso',medicacion:'PRIVADO',alergias:'',cuidados:'NO MOSTRAR',microchip:'123'}];
 let data={mostrar:'cuidados',mascotas:[{nombre:'Lua',especie:'perro',datos:[{campo:'dieta',valor:'Pienso'}]}]},rows=fichas;
 const c=vm.createContext({document:{getElementById:get,createElement:el},emojiDeEspecie:()=> '🐾',usuarioId:'u',cuentaBloqueada:false,
- pestanaActual:'kit',planDatos:{perfil:true,mascotas:true},mascotas:fichas,estadoCartelConfirmado:true,guardandoCartel:false,cartelQr:'cuidados',codigoCartel:'CODIGO',
- botonCartelPdf:{disabled:false},aviso:{},mostrarAviso:(_a,m)=>avisos.push(m),abrirFicha(){},enElCartel:m=>m.id!=='fuera',idsCompartidas:async()=>['b'],
+ pestanaActual:'kit',planDatos:{perfil:true,mascotas:true},mascotas:fichas,estadoCartelConfirmado:true,guardandoCartel:false,cartelQr:'cuidados',casaActual:{codigo:'CODIGO'},
+ botonCartelPdf:{disabled:false},aviso:{},mostrarAviso:(_a,m)=>avisos.push(m),abrirFicha(){},enElCartel:m=>m.id!=='fuera',enAlgunCartel:m=>m.id!=='fuera',idsCompartidas:async()=>['b'],
  bd:{rpc:async (n,p)=>{consultas.push([n,p]);return{data}},from:()=>({select:()=>({or:f=>{assert.equal(f,'propietario_id.eq.u,id.in.(b)');return{order:async()=>({data:rows})}}})})}});
 vm.runInContext(src,c);
 const proyeccion=JSON.parse(JSON.stringify(c.proyectarCuidadosCartel(fichas)));

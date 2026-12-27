@@ -288,7 +288,7 @@ function dibujarPictogramaCartel(doc,esp,cx,cy,tam,c) {
 const TAMANOS_CARTEL = { A6: [105, 148], A5: [148, 210] };
 
 // enlace: QR de la casa o null si se eligió «sin QR». Todo el cartel es vectorial.
-async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6") {
+async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6", casa = null) {
   if (!mascotas.length) throw Error("No hay mascotas");
   if (!TAMANOS_CARTEL[tamano]) throw Error("Tamaño de cartel desconocido");
   await cargarLibrerias();
@@ -308,7 +308,8 @@ async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6") {
   const X=v=>x0+v*k, Y=v=>y0+v*k;
   const centrado=(t,x,y,ancho,tam)=>textoQueQuepa(doc,t,X(x),Y(y),ancho*k,tam*k);
   doc.setFont("helvetica","bold");doc.setFontSize(12);color(doc,"texto",COLOR.tinta);
-  doc.text("Cartel de emergencia para casa · "+tamano,105,16,{align:"center"});
+  // El nombre de la casa va fuera de la línea de corte: sirve para no confundir los carteles y no se queda en la puerta
+  doc.text(doc.splitTextToSize("Cartel de emergencia para casa · "+tamano+(casa?" · "+casa:""),190)[0],105,16,{align:"center"});
   doc.setFont("helvetica","normal");doc.setFontSize(10);color(doc,"texto",COLOR.gris);
   doc.text("Imprime al 100 % (sin \"ajustar a la página\") y recorta por la línea de puntos. Mejor si lo plastificas.",105,22,{align:"center"});
   lineaDeCorte(doc);rectSuave(doc,x0-.5,y0-.5,W+1,H+1,10.3*k,"S");sinRayas(doc);
@@ -370,7 +371,7 @@ async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6") {
     doc.setFont("helvetica","normal");
     centrado("AlertaPatas.es",52.5,138,90,11);
   }
-  doc.save("cartel-emergencia-casa-alertapatas.pdf");
+  doc.save("cartel-emergencia-casa-"+(casa?nombreDeArchivo(casa)+"-":"")+"alertapatas.pdf");
 }
 
 // ======================================================

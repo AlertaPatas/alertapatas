@@ -69,8 +69,10 @@ const TEXTO_AVISO = {
     ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : "Ya no se busca a " + (a.mascotas ? a.mascotas.nombre : "la mascota") + deQuien(a)),
   casa: (a) => a.propietario_id === usuarioId
-    ? "Alguien ha avisado con tu cartel de emergencia: puede pasar algo en casa"
-    : "Puede pasar algo en casa de " + (a.propietarios ? a.propietarios.nombre : "alguien que confía en ti"),
+    ? (a.casa_nombre ? "Alguien ha avisado con el cartel de «" + a.casa_nombre + "»: puede pasar algo en esa casa"
+      : "Alguien ha avisado con tu cartel de emergencia: puede pasar algo en casa")
+    : "Puede pasar algo en casa de " + (a.propietarios ? a.propietarios.nombre : "alguien que confía en ti")
+      + (a.casa_nombre ? " («" + a.casa_nombre + "»)" : ""),   // solo si tiene más de una (SQL 81)
   // En "mensaje" va el nombre del contacto de confianza. Si cuidaba de varias mascotas
   // hay un solo aviso, sin mascota, y sus nombres van en "lugar" (SQL 67)
   confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
@@ -82,7 +84,7 @@ async function cargarAvisos() {
   const mas = document.getElementById("avisos-mas"), reintentar = document.getElementById("avisos-reintentar");
   cargandoAvisos = true; mas.disabled = true; reintentar.disabled = true;
   try {
-    const campos = "id, propietario_id, mascota_id, tipo, leido, creado_en, creado_por, terminado_en, es_prueba, mascotas(nombre, especie, fotos, modo_perdida), avisos_personales(leido, oculto, eliminada), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
+    const campos = "id, propietario_id, mascota_id, tipo, leido, creado_en, creado_por, terminado_en, es_prueba, casa_nombre, mascotas(nombre, especie, fotos, modo_perdida), avisos_personales(leido, oculto, eliminada), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
     // Las emergencias abiertas no dependen de la página de historial cargada.
     const [historial, abiertas] = await Promise.all([
       bd.from("avisos").select(campos).order("creado_en",{ascending:false}).order("id",{ascending:false}).limit(limiteAvisos),

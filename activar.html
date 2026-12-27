@@ -13,7 +13,7 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.8">
+  <link rel="stylesheet" href="estilos.css?v=2.9">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -59,6 +59,17 @@
           <p id="sin-mascotas" class="grupo__nota" hidden>Aún no tienes mascotas en tu cuenta.
             <a href="mi-cuenta.html">Añade la primera</a> y vuelve a escanear la placa.</p>
         </fieldset>
+        <!-- Solo si ya hay otro cartel (SQL 81) -->
+        <fieldset id="elegir-casa-cartel" class="elegir" hidden>
+          <legend>¿En qué casa vas a poner este cartel?</legend>
+          <div id="lista-casas-cartel" class="elegir__lista"></div>
+          <div id="casa-nueva" class="casa-nueva" hidden>
+            <label id="campo-primera-casa">¿Cómo llamas a tu primera casa? <input type="text" name="primera" maxlength="40" autocomplete="off" placeholder="Ej.: Casa"></label>
+            <label><span id="etiqueta-casa-nueva">¿Y a la otra?</span> <input type="text" name="casa" maxlength="40" autocomplete="off" placeholder="Ej.: Pueblo"></label>
+            <p class="grupo__nota">El nombre solo sale en la alerta que recibís tú y tus contactos. No pongas la dirección.</p>
+            <fieldset class="elegir"><legend>¿Qué mascotas pueden estar en ella?</legend><div id="lista-mascotas-casa" class="elegir__lista"></div></fieldset>
+          </div>
+        </fieldset>
         <button type="submit" id="boton-activar" class="boton boton--grande">Activarla</button>
       </form>
 
@@ -69,11 +80,11 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.8"></script>
-  <script src="js/conexion.js?v=2.8"></script>
+  <script src="/js/config.js?v=2.9"></script>
+  <script src="js/conexion.js?v=2.9"></script>
   <script src="js/especies.js"></script>
-  <script src="/js/activar.js?v=2.8"></script>
-  <script src="/js/idioma.js?v=2.8"></script>
-  <script src="/js/app.js?v=2.8"></script>
+  <script src="/js/activar.js?v=2.9"></script>
+  <script src="/js/idioma.js?v=2.9"></script>
+  <script src="/js/app.js?v=2.9"></script>
 </body>
 </html>

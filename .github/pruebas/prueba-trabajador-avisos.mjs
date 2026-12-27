@@ -45,6 +45,11 @@ assert.throws(()=>prepararMensaje({...base,tipo_evento:"nuevo",token:null,aviso:
 const todas=[...tipos.flatMap(t=>(["objeto_encontrado","confianza_baja"].includes(t)?["propietario"]:["propietario","contacto"]).map(alcance=>({...base,alcance,tipo_evento:"nuevo",token:null,mascota:"Lua",codigo_placa:"ABC123",aviso:{...aviso,tipo:t}}))),
   ...["sin_respuesta","cobertura_perdida","me_encargo","aportacion"].map(t=>({...base,alcance:"propietario",tipo_evento:t,token:null})),
   ...["paso","sin_respuesta","me_encargo","estoy_bien","aportacion"].map(t=>({...base,tipo_evento:t}))];
+// SQL 81: con más de una casa, el correo y la notificación dicen cuál
+for(const [alcance,casa,dice] of [["propietario","Pueblo",/«Pueblo»/],["contacto","Pueblo",/en casa de Ana \(«Pueblo»\)/],["propietario",null,/cartel de tu casa/],["contacto",null,/en casa de Ana$/]]){
+  const m=prepararMensaje({...base,alcance,tipo_evento:"nuevo",token:null,aviso:{...aviso,tipo:"casa",casa}});
+  assert.match(m.asunto,dice);assert.match(m.notificacion.titulo,dice);assert.equal(/Qué casa: Pueblo/.test(m.texto),!!casa);assert.equal(/Qué casa/.test(m.html),!!casa);
+}
 for(const c of todas){const m=prepararMensaje(c),q=c.aviso.tipo+"/"+c.alcance+"/"+c.tipo_evento;
   assert.ok(m.asunto&&m.texto&&m.html.includes("<html")&&m.notificacion.titulo,q);assert.doesNotMatch(m.asunto+m.texto,/undefined|null|\bprueba\b|simulacro/i,q);
   assert.doesNotMatch(m.asunto+m.texto,/compra|oferta|descuento|suscripci|precio/i,q);

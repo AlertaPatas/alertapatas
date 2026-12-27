@@ -39,7 +39,7 @@ async function consultarProyeccionCartel() {
   const filtro="propietario_id.eq."+cuenta+(compartidas.length?",id.in.("+compartidas.join(",")+")":"");
   const {data,error}=await bd.from("mascotas").select("id,nombre,especie,visibilidad,"+Object.keys(CAMPOS_CARTEL_PUBLICO).join(",")).or(filtro).order("creado_en");
   if (error||!Array.isArray(data)||cuenta!==usuarioId||cuentaBloqueada) throw error||Error();
-  return proyectarCuidadosCartel(data.filter(enElCartel));   // js/mi-cuenta.js
+  return proyectarCuidadosCartel(data.filter(enAlgunCartel));   // js/mi-cuenta.js: el permiso vale para todas las casas
 }
 async function confirmarCuidadosCartel() {
   const cuenta=usuarioId, dialogo=document.getElementById("ventana-cuidados-cartel");
@@ -81,7 +81,7 @@ function pintarEnlacesCuidadosCartel() {
 async function actualizarVistaCartel() {
   const vista=document.getElementById("vista-cartel");
   if (!vista.open || cuentaBloqueada) return;
-  const turno=++revisionVistaCartel, cuenta=usuarioId, codigo=codigoCartel;
+  const turno=++revisionVistaCartel, cuenta=usuarioId, codigo=casaActual.codigo;
   const estado=document.getElementById("vista-cartel-estado"),lista=document.getElementById("vista-cartel-lista");
   lista.replaceChildren(); pintarEnlacesCuidadosCartel();
   if (!planDatos.perfil||!estadoCartelConfirmado||guardandoCartel) {estado.textContent="No podemos confirmar la configuración del cartel todavía.";return;}
@@ -90,7 +90,7 @@ async function actualizarVistaCartel() {
   estado.textContent="Comprobando lo que muestra el QR…";
   try {
     const {data,error}=await bd.rpc("ver_cartel",{p_codigo:codigo});
-    if (turno!==revisionVistaCartel||cuenta!==usuarioId||codigo!==codigoCartel||cuentaBloqueada||!vista.open) return;
+    if (turno!==revisionVistaCartel||cuenta!==usuarioId||codigo!==casaActual.codigo||cuentaBloqueada||!vista.open) return;
     if (error||!data||!["avisar","cuidados"].includes(data.mostrar)||!Array.isArray(data.mascotas)) throw error||Error();
     if (data.mostrar==="avisar") {
       estado.textContent="El QR sirve para avisar, pero no muestra cuidados.";

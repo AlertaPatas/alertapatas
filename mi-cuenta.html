@@ -12,7 +12,7 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.8">
+  <link rel="stylesheet" href="estilos.css?v=2.9">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -295,6 +295,15 @@
               <summary><h2 class="i i-casa">Cartel de emergencia para casa</h2><small>Para que sepan que hay mascotas dentro</small></summary>
               <div class="kit-producto">
               <p>Indica qué mascotas viven en casa y necesitan ayuda en caso de emergencia.</p>
+              <!-- Solo con más de una casa (js/casas.js) -->
+              <fieldset class="elegir" id="elegir-casa" hidden>
+                <legend>¿De qué casa es el cartel?</legend>
+                <div class="elegir__lista" id="lista-casas"></div>
+                <div class="casa-acciones">
+                  <button type="button" class="enlace" id="cambiar-nombre-casa">Cambiar el nombre</button>
+                  <button type="button" class="enlace enlace--peligro" id="eliminar-casa">Eliminar esta casa</button>
+                </div>
+              </fieldset>
               <fieldset class="elegir" id="mascotas-cartel"><legend>¿Qué mascotas viven en esta casa?</legend><div class="elegir__lista" id="mascotas-cartel-lista"></div><p id="estado-mascotas-cartel" class="grupo__nota" role="status"></p></fieldset>
               <fieldset class="elegir" id="opciones-cartel-qr">
                 <legend>¿Qué podrá hacer quien escanee el cartel?</legend>
@@ -316,6 +325,7 @@
                     <span><strong>A5, para verlo desde más lejos</strong><br><span class="texto-suave">14,8 × 21 cm, como media hoja.</span></span></label>
                 </div>
               </fieldset>
+              <p id="nota-cartel-casas" class="grupo__nota" hidden>Lo que puede hacer quien escanee vale para los carteles de todas tus casas.</p>
               <p id="kit-cartel-fisico" class="grupo__nota" role="status"></p>
               <p id="estado-cartel-qr" class="grupo__nota" role="status">Los cambios se guardan automáticamente.</p>
               <p class="grupo__nota">Las mascotas que elijas son las que salen en el cartel y al escanear su QR. Si añades otra a tu cuenta, no sale hasta que la marques aquí. No muestra tu dirección ni tu nombre.</p>
@@ -330,6 +340,7 @@
                 <button type="button" id="boton-pdf-puerta" class="boton i i-documento">Descargar cartel (PDF)</button>
                 <button type="button" id="rotar-cartel" class="boton boton--secundario">Generar nuevo QR</button>
               </div>
+              <button type="button" id="anadir-casa" class="enlace i i-mas" hidden>Añadir un cartel para otra casa</button>
               </div>
             </details>
 
@@ -815,6 +826,18 @@
 
         <!-- 3. Más detalles (plegado: se abre al tocarlo) -->
         </details>
+        <!-- La carta se guarda aparte, no con el resto de la ficha (js/carta.js, SQL 82) -->
+        <details class="ficha-seccion" id="ficha-seccion-carta">
+          <summary><strong>Una carta para quien cuide de tu mascota</strong><small>Lo que no cabe en una ficha</small></summary>
+          <div class="carta-ficha">
+            <p class="grupo__nota nota-visible">Cuenta cómo es, qué le asusta y qué le da calma. Es privada: solo la leerá tu contacto de confianza si te pasa algo y acepta cuidarla.</p>
+            <p id="carta-estado" class="grupo__nota nota-visible" role="status"></p>
+            <div class="botones">
+              <button type="button" class="boton boton--secundario i i-documento" id="boton-carta" data-sin-cambios>Escribir su carta</button>
+              <button type="button" class="enlace" id="boton-carta-pdf" data-sin-cambios hidden>Descargar en PDF</button>
+            </div>
+          </div>
+        </details>
         <details class="ficha-seccion" id="ficha-seccion-identificacion">
           <summary><strong>Identificación y privacidad</strong><small>Placa, microchip, datos adicionales y visibilidad</small></summary>
         <details class="mas-detalles" id="mas-detalles">
@@ -1011,6 +1034,54 @@
         <div class="botones botones--columna">
           <button type="submit" class="boton" value="activar">Activar cuidados públicos</button>
           <button type="submit" class="boton boton--secundario" value="cancelar">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="ventana-casa" class="ventana" aria-labelledby="casa-titulo">
+      <form id="form-casa" class="formulario" data-sin-aviso novalidate>
+        <h2 id="casa-titulo">Un cartel para otra casa</h2>
+        <p class="grupo__nota nota-visible">El nombre solo sale en la alerta que recibís tú y tus contactos. Quien escanee el cartel no lo ve. No pongas la dirección.</p>
+        <label id="casa-campo-primera">¿Cómo llamas a tu primera casa? <input type="text" name="primera" maxlength="40" autocomplete="off" placeholder="Ej.: Casa"></label>
+        <label id="casa-campo-nombre"><span id="casa-etiqueta-nombre">¿Y a la otra?</span> <input type="text" name="nombre" maxlength="40" autocomplete="off" placeholder="Ej.: Pueblo"></label>
+        <fieldset class="elegir" id="casa-mascotas"><legend>¿Qué mascotas pueden estar en la otra casa?</legend><div class="elegir__lista" id="casa-mascotas-lista"></div></fieldset>
+        <p id="casa-aviso" class="aviso aviso--error" role="status" aria-live="polite" hidden></p>
+        <div class="botones">
+          <button type="submit" class="boton" id="casa-guardar">Añadir casa</button>
+          <button type="button" class="boton boton--secundario" id="casa-cancelar">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="ventana-misma-casa" class="ventana" aria-labelledby="misma-casa-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="misma-casa-titulo">¿Este cartel es para la misma casa?</h2>
+        <p>Si es para otra, le damos su propio QR. Así la alerta dirá en qué casa está pasando algo.</p>
+        <div class="botones botones--columna">
+          <button type="submit" class="boton" value="misma">Sí, para la misma</button>
+          <button type="submit" class="boton boton--secundario" value="otra">No, es para otra casa</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="ventana-carta" class="ventana" aria-labelledby="carta-titulo">
+      <form id="form-carta" class="formulario">
+        <h2 id="carta-titulo">Su carta</h2>
+        <p class="grupo__nota nota-visible" id="carta-quien-lee"></p>
+        <details class="carta-ideas">
+          <summary>¿No sabes por dónde empezar?</summary>
+          <ul>
+            <li>¿Cómo llegó a tu vida?</li>
+            <li>¿Qué le asusta y qué le da calma?</li>
+            <li>¿Cómo es un día suyo? ¿Y la hora de dormir?</li>
+            <li>¿Con quién te gustaría que se quedara si tú no pudieras volver?</li>
+          </ul>
+        </details>
+        <textarea id="carta-texto" aria-label="Texto de la carta" name="texto" rows="13" maxlength="6000" placeholder="Hola:"></textarea>
+        <p id="carta-quedan" class="grupo__nota" role="status" hidden></p>
+        <p class="grupo__nota nota-visible">La comida, la medicación y las alergias van en su ficha. Esta carta no es un testamento: si quieres que tu voluntad tenga valor legal, consúltalo en una notaría.</p>
+        <p id="carta-aviso" class="aviso aviso--error" role="status" aria-live="polite" hidden></p>
+        <div class="botones">
+          <button type="submit" class="boton" id="carta-guardar">Guardar carta</button>
+          <button type="button" class="boton boton--secundario" id="carta-cancelar" data-descarta="form-carta">Cancelar</button>
+          <button type="button" class="enlace enlace--peligro" id="carta-eliminar" data-sin-cambios hidden>Eliminar carta</button>
         </div>
       </form>
     </dialog>
@@ -1234,27 +1305,29 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.8"></script>
-  <script src="js/conexion.js?v=2.8"></script>
+  <script src="/js/config.js?v=2.9"></script>
+  <script src="js/conexion.js?v=2.9"></script>
   <script src="js/especies.js"></script>
-  <script src="js/pdfs.js?v=2.8"></script>
-  <script src="js/resumen-entregas.js?v=2.8"></script>
-  <script src="js/visor-fotos.js?v=2.8"></script>
-  <script src="js/avisos.js?v=2.8"></script>
-  <script src="js/confianza.js?v=2.8"></script>
-  <script src="js/comunidad.js?v=2.8"></script>
-  <script src="/js/idioma.js?v=2.8"></script>
-  <script src="/js/app.js?v=2.8"></script>
-  <script src="js/mi-cuenta.js?v=2.8"></script>
-  <script src="js/vista-cartel.js?v=2.8"></script>
-  <script src="js/plan.js?v=2.8"></script>
-  <script src="js/asistente.js?v=2.8"></script>
-  <script src="js/movil.js?v=2.8"></script>
-  <script src="js/pdf-plan.js?v=2.8"></script>
-  <script src="js/estoy-bien.js?v=2.8"></script>
-  <script src="js/encargos.js?v=2.8"></script>
-  <script src="js/probar-plan.js?v=2.8"></script>
-  <script src="js/propietarios.js?v=2.8"></script>
+  <script src="js/pdfs.js?v=2.9"></script>
+  <script src="js/resumen-entregas.js?v=2.9"></script>
+  <script src="js/visor-fotos.js?v=2.9"></script>
+  <script src="js/avisos.js?v=2.9"></script>
+  <script src="js/confianza.js?v=2.9"></script>
+  <script src="js/comunidad.js?v=2.9"></script>
+  <script src="/js/idioma.js?v=2.9"></script>
+  <script src="/js/app.js?v=2.9"></script>
+  <script src="js/mi-cuenta.js?v=2.9"></script>
+  <script src="js/casas.js?v=2.9"></script>
+  <script src="js/vista-cartel.js?v=2.9"></script>
+  <script src="js/plan.js?v=2.9"></script>
+  <script src="js/asistente.js?v=2.9"></script>
+  <script src="js/movil.js?v=2.9"></script>
+  <script src="js/pdf-plan.js?v=2.9"></script>
+  <script src="js/carta.js?v=2.9"></script>
+  <script src="js/estoy-bien.js?v=2.9"></script>
+  <script src="js/encargos.js?v=2.9"></script>
+  <script src="js/probar-plan.js?v=2.9"></script>
+  <script src="js/propietarios.js?v=2.9"></script>
   <script src="js/invitar.js"></script>
 </body>
 </html>

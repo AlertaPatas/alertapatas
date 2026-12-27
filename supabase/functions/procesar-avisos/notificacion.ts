@@ -2,7 +2,7 @@
 // La enseña sw.js. Tocarla abre las Alertas de «Mi cuenta».
 
 type Datos = {
-  aviso: { id: string; tipo: string; mensaje: string | null; lugar: string | null; telefono?: string | null };
+  aviso: { id: string; tipo: string; mensaje: string | null; lugar: string | null; telefono?: string | null; casa?: string | null };
   mascota: string | null;        // nombre de la mascota
   propietario: string | null;    // nombre del propietario
   paraPropietario: boolean;      // true = para el dueño; false = contacto de confianza
@@ -25,7 +25,8 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
       ? "Estamos avisando a tus contactos de confianza. Si ha sido un error o estás bien, toca y pulsa «Estoy bien, yo me ocupo»."
       : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";
   } else if (aviso.tipo === "casa") {
-    titulo = paraPropietario ? "🚨 Han escaneado el cartel de tu casa" : "🚨 Emergencia en casa de " + dueno;
+    titulo = paraPropietario ? "🚨 Han escaneado el cartel de " + (aviso.casa ? "«" + aviso.casa + "»" : "tu casa")
+      : "🚨 Emergencia en casa de " + dueno + (aviso.casa ? " («" + aviso.casa + "»)" : "");
     cuerpo = aviso.mensaje || "Toca para ver la alerta.";
   } else if (aviso.tipo === "perdida") {
     titulo = "🚨 " + nombre + " se ha perdido";

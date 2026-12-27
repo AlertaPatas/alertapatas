@@ -137,6 +137,15 @@ function traducirError(error) {
   if (m.includes("CONTACTO_DATOS_NO_VALIDOS")) return "Revisa los datos del contacto.";
   if (m.includes("CONTACTO_NO_CONFIRMADO")) return "No hemos podido confirmar el contacto. Reintenta sin cambiar los datos o revisa tu lista.";
   if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
+  if (m.includes("CASA_SIN_NOMBRE")) return "Escribe un nombre para cada casa.";
+  if (m.includes("CASA_REPETIDA")) return "Ya tienes una casa con ese nombre. Elige otro.";
+  if (m.includes("CASA_SIN_MASCOTAS")) return "Elige al menos una mascota.";
+  if (m.includes("DEMASIADAS_CASAS")) return "Ya tienes el máximo de 5 casas.";
+  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Productos físicos» antes de eliminarla.";
+  if (m.includes("CASA_NO_VALIDA")) return "Esa casa ya no existe. Recarga la página.";
+  if (m.includes("CARTA_CAMBIADA")) return "Esta carta ha cambiado desde que la abriste. Copia tu texto, cierra y vuelve a abrirla.";
+  if (m.includes("CARTA_LARGA")) return "La carta es demasiado larga. Puede tener hasta 6.000 letras.";
+  if (m.includes("CARTA_NO_DISPONIBLE")) return "Ya no tienes permiso para cambiar esta carta.";
   if (m.includes("FALTA_CLAVE")) return "Escribe la clave de activación que viene en la caja.";
   if (m.includes("CAJA_EN_USO")) return "Esa caja ya tiene piezas activadas.";
   if (m.includes("NO_REACTIVABLE")) return "Esa pieza no se puede reactivar: ya no tiene cuenta o mascota, o su hueco en la caja lo ocupa otra.";

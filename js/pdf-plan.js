@@ -210,3 +210,41 @@ async function pdfHojaDeCuidados({ mascotas, nombre, telefono, reserva, codigoTa
   }
   doc.save("hoja-de-cuidados" + (mascotas.length === 1 ? "-" + nombreDeArchivo(mascotas[0].nombre) : "") + ".pdf");
 }
+
+// ---------- La carta para quien cuide de una mascota (js/carta.js y js/alerta.js) ----------
+const fechaCarta = (fecha) => new Date(fecha).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+async function pdfCarta({ mascota, texto, fecha, firma, enlacesFotos }) {
+  await cargarLibrerias();
+  const doc = nuevoPDF(), x = 24, ancho = 162, renglon = 6.85, fin = 272;
+  await usarLetraWeb(doc);
+  dibujarLogo(doc, x, 18, 34, PLAN.tinta);
+  planLetra(doc, 10, "normal", PLAN.gris); doc.text(fechaCarta(fecha), x + ancho, 24, { align: "right" });
+  await planFoto(doc, mascota, enlacesFotos, x, 38, 34);
+  const nombre = planLineas(doc, mascota.nombre, ancho - 42, 30, "titulo").slice(0, 2);
+  planLetra(doc, 12, "normal", PLAN.naranjaTexto); doc.text("Una carta para quien cuide de", x + 42, 51);
+  planLetra(doc, 30, "titulo"); doc.text(nombre, x + 42, 64);
+  let y = 78 + nombre.length * 12;
+  // Renglón a renglón: un párrafo largo sigue en la página siguiente
+  const escribir = (linea) => {
+    if (y > fin) { doc.addPage(); y = 30; }
+    planLetra(doc, 12.5); doc.text(linea, x, y); y += renglon;
+  };
+  for (const parrafo of texto.replace(/\r/g, "").split(/\n+/)) {
+    if (!parrafo.trim()) continue;
+    planLineas(doc, parrafo, ancho, 12.5).forEach(escribir);
+    y += 4;
+  }
+  if (firma) {
+    if (y + 4 > fin) { doc.addPage(); y = 30; }
+    planLetra(doc, 15, "bold"); doc.text(planLineas(doc, firma, ancho, 15, "bold")[0], x, y + 4);
+  }
+  const paginas = doc.getNumberOfPages();
+  for (let i = 1; i <= paginas; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(...PLAN.linea); doc.setLineWidth(0.3); doc.line(x, 280, x + ancho, 280);
+    planLetra(doc, 9, "normal", PLAN.gris);
+    doc.text("Su comida, medicación y teléfonos están en la hoja de cuidados.", x, 286);
+    if (paginas > 1) doc.text(i + " de " + paginas, x + ancho, 286, { align: "right" });
+  }
+  doc.save("carta-" + nombreDeArchivo(mascota.nombre) + ".pdf");
+}

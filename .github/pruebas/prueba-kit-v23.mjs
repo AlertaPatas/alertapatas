@@ -14,7 +14,7 @@ function entorno(){
 let {doc,get}=entorno(), destinos=[], errores=[], descargas=0;
 const ctx=vm.createContext({document:doc,location:{assign:s=>destinos.push(s)},mascotas:[{id:'a',nombre:'Lua',especie:'gato'},{id:'b',nombre:'Toby',especie:'perro'}],estadoVinculos:true,placasActivadas:new Map([['a','A1']]),emojiDeEspecie:()=> '🐾',abrirFicha(){},pdfPlaca:async()=>descargas++,mostrarAviso:(_a,m,t)=>errores.push([m,t])});
 vm.runInContext(fragment(cuenta,'async function descargarKit','// Comparte su ficha'),ctx);
-vm.runInContext(fragment(cuenta,'const enElCartel','const campoCartelQr'),ctx);
+vm.runInContext(fragment(cuenta,'const viveEn','const campoCartelQr'),ctx);
 ctx.pintarBotonesPlacas();
 assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Placa física vinculada');
 assert.match(get('botones-placas').children[1].children[0].children[1].textContent,/sin placa/);
@@ -22,21 +22,25 @@ ctx.estadoVinculos=false;ctx.pintarBotonesPlacas();assert.match(get('botones-pla
 get('codigo-producto-kit').value='ABC-123';ctx.abrirActivacionKit();assert.equal(destinos.length,0);
 get('codigo-producto-kit').value='abcd1234';ctx.abrirActivacionKit();assert.equal(destinos[0],'/activar.html?c=ABCD1234');
 // La selección del cartel se guarda en la cuenta y es la que enseña el QR (SQL 71)
-let cuentaCartel=null,falloCartel=false;
-Object.assign(ctx,{planDatos:{perfil:true},guardandoCartel:false,estadoCartelConfirmado:true,cartelMascotas:null,cartelQr:'cuidados',usuarioId:'u',campoCartelQr:get('opciones-cartel-qr'),campoMascotasCartel:get('mascotas-cartel'),botonCartelPdf:get('boton-pdf-puerta'),estadoCartelQr:get('estado-cartel-qr'),estadoMascotasCartel:get('estado-mascotas-cartel'),
- bd:{from:()=>({update:c=>({eq:()=>({select:()=>({maybeSingle:async()=>{if(falloCartel)return{error:Error()};cuentaCartel=c.cartel_mascotas;return{data:c}}})})})})}});
+let cuentaCartel=null,guardado=null,falloCartel=false;
+Object.assign(ctx,{planDatos:{perfil:true},guardandoCartel:false,estadoCartelConfirmado:true,casas:[{id:null,mascotas:null}],cartelQr:'cuidados',usuarioId:'u',campoCartelQr:get('opciones-cartel-qr'),campoMascotasCartel:get('mascotas-cartel'),botonCartelPdf:get('boton-pdf-puerta'),estadoCartelQr:get('estado-cartel-qr'),estadoMascotasCartel:get('estado-mascotas-cartel'),
+ bd:{from:t=>({update:c=>({eq:(_c,id)=>({select:()=>({maybeSingle:async()=>{if(falloCartel)return{error:Error()};guardado=[t,id];cuentaCartel=c.cartel_mascotas||c.mascotas;return{data:c}}})})})})}});
+ctx.casaActual=ctx.casas[0];
 ctx.pintarMascotasCartel();const check=()=>get('mascotas-cartel-lista').querySelectorAll();assert.equal(check().length,2);check()[1].checked=false;await check()[1].events.change();
 assert.deepEqual([...cuentaCartel],['a']);assert.equal(check()[1].checked,false);
 ctx.mascotas.push({id:'c',nombre:'Nueva',especie:'perro'});ctx.pintarMascotasCartel();assert.equal(check()[2].checked,false);
 check()[0].checked=false;await check()[0].events.change();assert.equal(check()[0].checked,true);assert.match(get('estado-mascotas-cartel').textContent,/al menos una/);
 falloCartel=true;check()[1].checked=true;await check()[1].events.change();assert.equal(check()[1].checked,false);assert.match(get('estado-mascotas-cartel').textContent,/No hemos podido guardar/);assert.equal(ctx.guardandoCartel,false);
+// Otra casa guarda en su sitio y no toca la primera (SQL 81)
+falloCartel=false;ctx.casas.push({id:'h',mascotas:['b']});ctx.casaActual=ctx.casas[1];ctx.pintarMascotasCartel();assert.deepEqual(check().map(x=>x.checked),[false,true,false]);
+check()[2].checked=true;await check()[2].events.change();assert.deepEqual(guardado,['casas_v2','h']);assert.deepEqual([...ctx.casas[1].mascotas],['b','c']);assert.deepEqual([...ctx.casas[0].mascotas],['a']);
 let resolve;const b=get('test');const pending=ctx.descargarKit(b,()=>new Promise(r=>resolve=r));assert.equal(b.disabled,true);assert.equal(await ctx.descargarKit(b,()=>descargas++),false);resolve();await pending;assert.equal(b.disabled,false);
 await ctx.descargarKit(b,async()=>{throw Error()});assert.equal(errores.at(-1)[1],'error');assert.equal(b.disabled,false);
 console.log('Mi kit: 8 escenarios ficticios correctos (vínculos, código manual, selección de vivienda y generación de PDF).');
 
 async function activar({code='TEST1234',estado={tipo:'placa',activado:false},consultaError=false,session=true,pets=[{id:'a',nombre:'Lua',especie:'gato'}],writeError=null,verified=null,clave='CLAVE',respuesta='activado',pendientes={}}={}){
  const {get,doc}=entorno();let writes=0, payload, funcion;
- const form=get('form-activar');form.hidden=true;form.querySelector=()=>get('lista-mascotas').querySelectorAll().find(x=>x.checked);form.clave=Object.assign(get('clave-activacion'),{value:clave,focus(){}});
+ const form=get('form-activar');form.hidden=true;get('elegir-casa-cartel').hidden=true;form.querySelector=()=>get('lista-mascotas').querySelectorAll().find(x=>x.checked);form.clave=Object.assign(get('clave-activacion'),{value:clave,focus(){}});
  const c=vm.createContext({document:doc,URLSearchParams,location:{search:'?c='+encodeURIComponent(code),reload(){}},emojiDeEspecie:()=> '🐾',mostrarAviso:(a,m,t)=>{a.textContent=m;a.tipo=t},traducirError:e=>e.message,cambiosGuardados(){},
  bd:{rpc:async(r,p)=>{if(r==='estado_codigo')return {data:estado,error:consultaError?Error():null};if(r==='pendientes_caja_v2')return {data:pendientes};writes++;payload=p;funcion=r;return {data:writeError?null:respuesta,error:writeError}},auth:{getSession:async()=>({data:{session:session?{user:{id:'u'}}:null}})},
  from:t=>({select:()=>({or:f=>{assert.match(f,/propietario_id.eq.u/);return {order:async()=>({data:pets})}},eq:()=>t==="mascota_propietarios"?Promise.resolve({data:[]}):({maybeSingle:async()=>({data:verified})})})})}});

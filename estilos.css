@@ -2238,3 +2238,26 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   .problema--principal .situacion__imagen { font-size: 10px; gap: 1.2em; }
   .problema--principal .pieza--tarjeta { font-size: 9px; }
 }
+
+/* ---------- Un cartel por casa (js/casas.js) ---------- */
+.casa-acciones { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; }
+.casa-acciones .enlace { min-height: 44px; }
+.casa-del-cartel { display: grid; gap: 6px; font-weight: 600; }
+.casa-del-cartel select { width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-weight: 400; background: var(--superficie); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+#anadir-casa { justify-self: start; }
+.casa-nueva:not([hidden]) { display: grid; gap: 14px; margin-top: 14px; }
+.casa-nueva .elegir { margin: 0; }
+
+/* ---------- La carta para quien cuide de una mascota (js/carta.js y js/alerta.js) ---------- */
+#carta-texto { width: 100%; min-height: min(44vh, 340px); resize: vertical; line-height: 1.6; }
+.carta-ideas summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
+.carta-ideas ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.carta-ficha { display: grid; gap: 12px; padding: 4px 0 8px; }
+.carta-ficha .botones { margin: 0; align-items: center; }
+#cartas { padding: 0; }
+.alerta-carta { display: grid; gap: 14px; margin-top: 24px; padding: 20px; text-align: left; background: var(--superficie); border: 1px solid var(--borde);
+  border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.alerta-carta > *, .publica .alerta-carta > h2 { margin: 0; }
+.alerta-carta__texto { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font-size: 1.05rem; }
+.alerta-carta .boton { justify-self: start; }

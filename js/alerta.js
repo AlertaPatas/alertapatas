@@ -205,6 +205,7 @@ function pintarEstado() {
 
 async function cargar() {
   const errorConsulta = document.getElementById("error-consulta");
+  document.getElementById("alerta-antigua").hidden = true;
   try {
     const { data, error } = await bd.rpc("ver_alerta", { p_token: token });
     if (error) throw error;
@@ -213,6 +214,10 @@ async function cargar() {
       document.getElementById("contenido").hidden = true;
       errorConsulta.hidden = true;
       document.getElementById("no-existe").hidden = false;
+      if (await pintarCartas()) {
+        document.getElementById("no-existe").hidden = true;
+        document.getElementById("alerta-antigua").hidden = false;
+      }
       return false;
     }
     alerta = data;
@@ -226,12 +231,53 @@ async function cargar() {
     pintarRenuncia();
     pintarDatos();
     pintarCuidados();
+    pintarCartas();
     return true;
   } catch {
     alerta = null;
     mostrarErrorConsultaPublica();
     return false;
   } finally { document.getElementById("cargando").hidden = true; }
+}
+
+// La carta de quien ha tenido la emergencia. El servidor solo la da a quien ha aceptado cuidar de esa mascota.
+let turnoCartas = 0;
+async function pintarCartas() {
+  const turno = ++turnoCartas, caja = document.getElementById("cartas");
+  let cartas = [];
+  if (!alerta || (!alerta.es_prueba && alerta.respuesta === "me_encargo" && !alerta.terminado_en)) {
+    try { const { data, error } = await bd.rpc("leer_cartas_v2", { p_token: token }); if (!error && Array.isArray(data)) cartas = data; } catch { /* sin conexión: se ve al recargar */ }
+  }
+  if (turno !== turnoCartas) return false;
+  caja.replaceChildren();
+  caja.hidden = !cartas.length;
+  cartas.forEach((c) => {
+    const art = crearEn(caja, "article", "bloque alerta-carta");
+    crearEn(art, "h2", "", c.de ? c.de + " te ha escrito una carta" : "Una carta para ti");
+    crearEn(art, "p", "grupo__nota nota-visible", "Para quien cuide de " + c.nombre);
+    crearEn(art, "div", "alerta-carta__texto", c.texto).setAttribute("data-sin-traducir", "");
+    const boton = crearEn(art, "button", "boton boton--secundario i i-documento", "Guardar en PDF");
+    boton.type = "button";
+    const nota = crearEn(art, "p", "grupo__nota nota-visible", "Guárdala si la quieres conservar: dejará de verse aquí cuando termine la emergencia.");
+    boton.addEventListener("click", () => guardarCartaPdf(boton, nota, c));
+  });
+  return cartas.length > 0;
+}
+// Lo que hace falta para el PDF solo se carga al pedirlo, para que la alerta abra rápido
+const VERSION_ARCHIVOS = document.currentScript?.src.split("?")[1] || "";
+const cargarParaPdf = (archivo) => new Promise((ok, fallo) => {
+  const s = document.createElement("script");
+  s.src = "/js/" + archivo + "?" + VERSION_ARCHIVOS; s.onload = ok; s.onerror = fallo;
+  document.head.append(s);
+});
+async function guardarCartaPdf(boton, nota, c) {
+  boton.disabled = true;
+  try {
+    if (typeof cargarLibrerias !== "function") await cargarParaPdf("pdfs.js");
+    if (typeof pdfCarta !== "function") await cargarParaPdf("pdf-plan.js");
+    await pdfCarta({ mascota: { nombre: c.nombre, especie: c.especie, fotos: [] }, texto: c.texto, fecha: c.actualizada_en, firma: c.de });
+  } catch { nota.setAttribute("role", "status"); nota.textContent = "No hemos podido generar el PDF. Inténtalo de nuevo."; }
+  finally { boton.disabled = false; }
 }
 
 function pintarSeleccionMascotas() {
