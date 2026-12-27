@@ -329,8 +329,7 @@ function pintarTabla(series, lista) {
 }
 
 // ---------- 4. AJUSTES ----------
-// Hay dos tipos: los que son iguales para todo el mundo («Para todos») y los
-// que cambian según el plan («Gratis» y «Completo», hoy sin uso).
+// «Prueba y kit» reúne los límites del plan básico; el resto vale para todo el mundo.
 const formAjustes = document.getElementById("form-ajustes");
 // Hay cambios sin guardar si algún botón «Guardar» está activo: entonces, antes de salir
 // de la página, se pregunta. (vigilarCambios está en js/app.js, que se carga después de este archivo)
@@ -338,12 +337,12 @@ document.addEventListener("DOMContentLoaded", () => vigilarCambios(
   () => !!formAjustes.querySelector("[data-guardar]:not(:disabled)"),
   () => formAjustes.querySelectorAll("[data-guardar]:not(:disabled)").forEach((b) => b.click())));
 // Orden de los grupos (de lo que más se toca a lo que menos) y una frase que explica cada uno
-const ORDEN_GRUPOS = ["Suscripción", "Gratis y suscripción", "Invitaciones", "Ficha completa", "Fichas de mascotas",
+const ORDEN_GRUPOS = ["Prueba y kit", "Ficha completa", "Fichas de mascotas",
   "Placa y tarjeta", "Comunidad AlertaPatas"];
 const INTRO_GRUPOS = {
-  "Suscripción": "Sin uso: no hay suscripción en marcha.",
-  "Gratis y suscripción": "Sin uso: hoy todas las cuentas tienen todo.",
-  "Invitaciones": "Sin uso: hoy no hay premio por invitar.",
+  "Prueba y kit": "APAGADO: hoy todas las cuentas tienen todo. Son los límites del plan básico, para cuando termine la prueba y no haya kit. " +
+    "Los marcados «Sin programar» se guardan, pero aún no harían nada aunque se encienda. " +
+    "Nunca se limitan las emergencias, el modo búsqueda, el aviso de que alguien ha encontrado a tu mascota ni el número de mascotas.",
   "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Plan» cuente como hecho. " +
     "En la ficha salen marcados como «Necesario». Nunca impiden guardarla.",
   "Fichas de mascotas": "Límites de cada ficha.",
@@ -352,8 +351,9 @@ const INTRO_GRUPOS = {
 };
 
 async function cargarAjustes() {
-  const { data, error } = await bd.from("ajustes").select("*").order("orden");
+  const [{ data, error }, derechos] = await Promise.all([bd.from("ajustes").select("*").order("orden"), bd.rpc("mis_derechos_v2")]);
   if (error) return mostrarAviso(aviso, "No se han podido cargar los ajustes: " + error.message, "error");
+  if (derechos.data?.activo) INTRO_GRUPOS["Prueba y kit"] = INTRO_GRUPOS["Prueba y kit"].replace("APAGADO: hoy todas las cuentas tienen todo.", "EN MARCHA.");
   const grupos = {};
   data.forEach((a) => (grupos[a.grupo] ||= []).push(a));
   const nombres = Object.keys(grupos).sort((x, y) =>
@@ -417,7 +417,7 @@ function filaAjuste(a) {
   if (a.se_aplica === false) {
     const marca = document.createElement("span");
     marca.className = "admin-ajuste__pronto";
-    marca.textContent = "Sin uso";
+    marca.textContent = "Sin programar";
     etiqueta.append(" ", marca);
   }
   texto.append(etiqueta);
@@ -430,7 +430,7 @@ function filaAjuste(a) {
   }
 
   const gratis = doble ? casilla(a, "ajuste-" + a.clave + "-gratis", a.valor_gratis, "Gratis") : null;
-  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Completo" : siNo ? "Sí" : "Para todos");
+  const general = casilla(a, "ajuste-" + a.clave, a.valor, doble ? "Completo" : siNo ? "Sí" : a.grupo === "Prueba y kit" ? (a.clave === "prueba_dias" ? "Días" : "Básico") : "Para todos");
   const guardar = document.createElement("button");
   guardar.type = "button";
   guardar.className = "boton boton--pequeno";
@@ -668,13 +668,26 @@ function descargarCsv(nombre, filas) {
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+const esTanda = (s) => s.p_kits !== undefined;   // kits completos: tres lotes en una sola lista
+function descargarTanda(lotes) {
+  const id = lotes[0].id.slice(0, 8);
+  descargarCsv("codigos-kits-" + id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
+    ...lotes.map(l => l.codigos.map(c => [c,l.tipo,l.nombre,AP_CONFIG.web + "/" + RUTA_QR[l.tipo] + "/" + c]))));
+}
+function resumenFabricar() {
+  const n = Number(formCodigos.cantidad.value) || 0, kits = formCodigos.tipo.value === "kit";
+  formCodigos.cantidad.max = kits ? 200 : 1000;
+  document.getElementById("resumen-fabricar").textContent = kits && n ? "Son " + n + (n === 1 ? " placa, " : " placas, ") + n + (n === 1 ? " cartel y " : " carteles y ") + 2 * n + " tarjetas o llaveros." : "";
+}
 function restaurarSolicitudLote() {
   const pendiente = leerSolicitudLote();
   if (!pendiente) return;
-  formCodigos.tipo.value = pendiente.p_tipo;
-  formCodigos.cantidad.value = pendiente.p_cantidad;
+  formCodigos.tipo.value = esTanda(pendiente) ? "kit" : pendiente.p_tipo;
+  formCodigos.cantidad.value = esTanda(pendiente) ? pendiente.p_kits : pendiente.p_cantidad;
   formCodigos.lote.value = pendiente.p_nombre;
-  mostrarAviso(avisoCodigos, "Hay un pedido pendiente de confirmar. Pulsa Generar y descargar para recuperar sus códigos sin crear otro lote.");
+  resumenFabricar();
+  document.getElementById("seccion-codigos").open = true;
+  mostrarAviso(avisoCodigos, "Hay un pedido pendiente de confirmar. Pulsa Crear y descargar para recuperar sus códigos sin crear otro lote.");
 }
 async function cargarLotes(anteriores = false) {
   if (cargandoLotes || (anteriores && !siguienteLote)) return;
@@ -690,7 +703,7 @@ async function cargarLotes(anteriores = false) {
     if (!anteriores) lista.replaceChildren();
     for (const l of data) {
       const fila = document.createElement("div"), titulo = document.createElement("p"), boton = document.createElement("button");
-      titulo.textContent = (l.nombre || NOMBRES_LOTE[l.tipo]) + " · " + l.cantidad + " códigos · " + new Date(l.creado_en).toLocaleDateString("es-ES");
+      titulo.textContent = (l.nombre ? l.nombre + " · " : "") + NOMBRES_LOTE[l.tipo] + " · " + l.cantidad + " códigos · " + new Date(l.creado_en).toLocaleDateString("es-ES");
       boton.type = "button"; boton.className = "boton boton--secundario"; boton.textContent = "Descargar CSV";
       boton.addEventListener("click", async () => {
         boton.disabled = true;
@@ -711,20 +724,23 @@ async function cargarLotes(anteriores = false) {
 }
 document.getElementById("recargar-lotes").addEventListener("click", () => cargarLotes());
 document.getElementById("mas-lotes").addEventListener("click", () => cargarLotes(true));
+["input", "change"].forEach(ev => formCodigos.addEventListener(ev, resumenFabricar));
+resumenFabricar();
 restaurarSolicitudLote();
 formCodigos.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.currentTarget, boton = f.querySelector("button");
   if (boton.disabled) return;
-  const tipo = f.tipo.value, cantidad = Number(f.cantidad.value), lote = f.lote.value.trim();
+  const lote = f.lote.value.trim(), cantidad = Number(f.cantidad.value);
+  const pedido = f.tipo.value === "kit" ? {p_kits:cantidad,p_nombre:lote} : {p_tipo:f.tipo.value,p_cantidad:cantidad,p_nombre:lote};
   let solicitud = leerSolicitudLote();
-  if (solicitud && (solicitud.p_tipo !== tipo || solicitud.p_cantidad !== cantidad || solicitud.p_nombre !== lote)) {
+  if (solicitud && ["p_kits", "p_tipo", "p_cantidad", "p_nombre"].some(x => solicitud[x] !== pedido[x])) {
     restaurarSolicitudLote();
     mostrarAviso(avisoCodigos, "Primero recupera el pedido pendiente. Después podrás generar uno nuevo.", "error");
     return;
   }
   if (!solicitud) {
-    solicitud = {p_id:crypto.randomUUID(),p_tipo:tipo,p_cantidad:cantidad,p_nombre:lote};
+    solicitud = {p_id:crypto.randomUUID(),...pedido};
     if (!guardarSolicitudLote(solicitud)) {
       guardarSolicitudLote(null);
       mostrarAviso(avisoCodigos,"No podemos conservar el identificador de tu pedido. Habilita el almacenamiento local y vuelve a intentarlo.","error");
@@ -733,13 +749,14 @@ formCodigos.addEventListener("submit", async e => {
   }
   boton.disabled = true;
   try {
-    const {data,error} = await bd.rpc("admin_generar_lote_v2",solicitud);
+    const {data,error} = await bd.rpc(esTanda(solicitud) ? "admin_generar_tanda_v2" : "admin_generar_lote_v2",solicitud);
     if (error) throw error;
-    if (data?.id !== solicitud.p_id || !Array.isArray(data.codigos) || data.codigos.length !== cantidad) throw new Error("Respuesta incompleta");
-    descargarLote(data);
+    const lotes = esTanda(solicitud) ? data : [data], total = Array.isArray(lotes) ? lotes.reduce((n, l) => n + (l?.codigos?.length || 0), 0) : 0;
+    if (total !== cantidad * (esTanda(solicitud) ? 4 : 1) || (!esTanda(solicitud) && data.id !== solicitud.p_id)) throw new Error("Respuesta incompleta");
+    if (esTanda(solicitud)) descargarTanda(lotes); else descargarLote(data);
     guardarSolicitudLote(null);
-    mostrarAviso(avisoCodigos, data.codigos.length + " códigos listos. Puedes descargar de nuevo el lote en cualquier momento.");
-    cargarLotes();
+    mostrarAviso(avisoCodigos, total + " códigos listos. Puedes volver a descargarlos en «Lotes fabricados».");
+    cargarLotes(); cargarCajas();
   } catch(e) {
     mostrarAviso(avisoCodigos, traducirError(e) + " Reintenta el mismo pedido para recuperar sus códigos sin duplicarlos.", "error");
   } finally { boton.disabled = false; }
@@ -748,13 +765,23 @@ formCodigos.addEventListener("submit", async e => {
 // ---------- KITS: CAJAS, CLAVES Y PIEZAS (SQL 77) ----------
 // La clave de una caja solo se ve al crearla. Todas las comprobaciones se hacen en la base de datos.
 const avisoKits = document.getElementById("aviso-kits");
-const ESTADOS_CAJA = { todas: "Todas", preparada: "Sin entregar", entregada: "Entregadas", empezada: "A medias", completa: "Completas", anulada: "Anuladas" };
-const ESTADO_CAJA = { preparada: "Sin entregar: su clave aún no vale", entregada: "Entregada, sin estrenar", empezada: "Activada en parte", completa: "Activada del todo", anulada: "Anulada: su clave no vale" };
+const ESTADOS_CAJA = { todas: "Todas", vendida: "Por enviar", entregada: "Enviadas", empezada: "A medias", completa: "Completas", preparada: "Sin vender", anulada: "Anuladas" };
+const ESTADO_CAJA = { preparada: "Preparada, sin vender: su clave aún no vale", vendida: "Vendida, por enviar", entregada: "Enviada, sin estrenar", empezada: "Activada en parte", completa: "Activada del todo", anulada: "Anulada: su clave no vale" };
 const ESTADO_PIEZA = { nueva: "Sin estrenar", activa: "Activa", sin_mascota: "De una cuenta, sin mascota ahora", desactivada: "Desactivada: su QR no abre nada" };
 const TIPO_PIEZA = { placa: "Placa", tarjeta: "Tarjeta o llavero", cartel: "Cartel" };
 let estadoCajas = "todas", ultimaCaja = null, clavesNuevas = [];
 const contenidoCaja = (c) => [[c.placas, "placa", "placas"], [c.carteles, "cartel", "carteles"], [c.tarjetas, "tarjeta o llavero", "tarjetas y llaveros"]]
   .filter(x => x[0]).map(x => x[0] + " " + (x[0] === 1 ? x[1] : x[2])).join(", ");
+// Piezas con QR que no están activadas ni reservadas para una caja
+function pintarStock(s) {
+  const zona = document.getElementById("stock-kits");
+  if (!s) return zona.textContent = "No hemos podido contar las piezas.";
+  const kits = Math.max(0, Math.min(s.placa, s.cartel, Math.floor(s.tarjeta / 2)));
+  const faltan = contenidoCaja({ placas: Math.max(0, -s.placa), carteles: Math.max(0, -s.cartel), tarjetas: Math.max(0, -s.tarjeta) });
+  zona.replaceChildren(nodo("strong", kits === 1 ? "Puedes montar 1 kit completo." : "Puedes montar " + kits + " kits completos."),
+    " Piezas libres: " + (contenidoCaja({ placas: Math.max(0, s.placa), carteles: Math.max(0, s.cartel), tarjetas: Math.max(0, s.tarjeta) }) || "ninguna") + "."
+    + (faltan ? " Faltan por fabricar para las cajas que ya tienes: " + faltan + "." : ""));
+}
 const fechaCorta = (f) => new Date(f).toLocaleDateString("es-ES");
 function nodo(etiqueta, texto, clase) { const e = document.createElement(etiqueta); if (texto) e.textContent = texto; if (clase) e.className = clase; return e; }
 function botonKit(texto, accion, clase = "boton boton--pequeno boton--secundario") {
@@ -773,8 +800,9 @@ async function cargarCajas(anteriores = false) {
   try {
     const data = await pedirKit("admin_cajas_v2", { p_buscar: document.getElementById("form-buscar-cajas").buscar.value.trim(), p_estado: estadoCajas, p_antes: anteriores ? ultimaCaja : null });
     if (!Array.isArray(data?.cajas)) throw new Error("Respuesta incompleta");
+    pintarStock(data.stock);
     const total = Object.values(data.cifras).reduce((a, b) => a + b, 0);
-    document.getElementById("filtro-cajas").replaceChildren(...Object.entries(ESTADOS_CAJA).map(([e, t]) => {
+    document.getElementById("filtro-cajas").replaceChildren(...Object.entries(ESTADOS_CAJA).filter(([e]) => e === "todas" || e === "vendida" || e === estadoCajas || data.cifras[e]).map(([e, t]) => {
       const b = botonKit(t + " " + (e === "todas" ? total : data.cifras[e] || 0), () => { estadoCajas = e; return cargarCajas(); }, "boton boton--pequeno" + (e === estadoCajas ? "" : " boton--secundario"));
       b.setAttribute("aria-pressed", String(e === estadoCajas)); return b;
     }));
@@ -791,17 +819,24 @@ function pintarCaja(c) {
     if (pregunta && !confirm(pregunta)) return;
     await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: nombre }); mostrarAviso(avisoKits, "Caja " + c.numero + ": " + hecho); await cargarCajas();
   };
-  caja.append(nodo("h4", "Caja " + c.numero + (c.referencia ? " · " + c.referencia : "")), nodo("p", contenidoCaja(c)),
-    nodo("p", ESTADO_CAJA[c.estado] + " · creada el " + fechaCorta(c.creada_en) + (c.entregada_en ? " · entregada el " + fechaCorta(c.entregada_en) : ""), "grupo__nota"));
+  caja.append(nodo("h4", "Caja " + c.numero + (c.referencia ? " · " + c.referencia : "")), nodo("p", (c.es_kit ? "Kit completo: " : "Sin kit: ") + contenidoCaja(c)),
+    nodo("p", ESTADO_CAJA[c.estado] + " · creada el " + fechaCorta(c.creada_en) + (c.entregada_en ? " · vendida el " + fechaCorta(c.entregada_en) : "") + (c.enviada_en ? " · enviada el " + fechaCorta(c.enviada_en) : ""), "grupo__nota"));
   if (c.piezas.length) {
     const ul = nodo("ul", "", "admin-kit__piezas");
     ul.append(...c.piezas.map(p => { const li = nodo("li"); li.append(botonKit(p.codigo, () => consultarPieza(p.codigo), "enlace"), " · " + TIPO_PIEZA[p.tipo] + " · " + (p.cuenta || "cuenta eliminada") + (p.activa ? "" : " · desactivada")); return li; }));
     caja.append(ul);
   }
-  if (c.estado === "preparada") botones.append(botonKit("Marcar entregada", accion("entregar", "entregada. Su clave ya vale.")));
+  if (c.estado === "preparada") botones.append(botonKit("Vender", async () => {
+    const texto = prompt("Número de pedido para la caja " + c.numero + " (sin datos personales)", c.referencia); if (texto === null) return;
+    if (!texto.trim()) return mostrarAviso(avisoKits, "Escribe el número de pedido.", "error");
+    await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "vender", p_texto: texto });
+    mostrarAviso(avisoKits, "Caja " + c.numero + " vendida. Su clave ya vale."); await cargarCajas();
+  }));
+  if (c.estado !== "preparada" && c.estado !== "anulada" && !c.enviada_en) botones.append(botonKit("Marcar enviada", accion("entregar", "enviada.")));
   if (c.estado === "anulada") botones.append(botonKit("Recuperar", accion("recuperar", "recuperada.")));
-  if (c.estado === "entregada") otros.append(botonKit("Marcar sin entregar", accion("no_entregada", "sin entregar. Su clave deja de valer.")));
-  otros.append(botonKit("Cambiar pedido", async () => {
+  if (c.estado === "entregada") otros.append(botonKit("Marcar sin enviar", accion("no_enviada", "por enviar.")));
+  if (c.estado === "vendida") otros.append(botonKit("Deshacer la venta", accion("no_entregada", "sin vender. Su clave deja de valer.", "La caja " + c.numero + " vuelve a «Sin vender» y su clave deja de valer. ¿Continuar?")));
+  if (c.estado !== "preparada") otros.append(botonKit("Cambiar pedido", async () => {
     const texto = prompt("Pedido de la caja " + c.numero + " (sin datos personales)", c.referencia); if (texto === null) return;
     await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "pedido", p_texto: texto }); await cargarCajas();
   }));
@@ -819,16 +854,32 @@ function ensenarClaves(cajas) {
   document.getElementById("lista-claves").replaceChildren(...cajas.map(c => { const li = nodo("li", "Caja " + c.numero + ": "); li.append(nodo("strong", c.clave)); return li; }));
   const zona = document.getElementById("claves-nuevas"); zona.hidden = false; zona.scrollIntoView({ block: "center" });
 }
-document.getElementById("form-cajas").addEventListener("submit", async e => {
+const formCajas = document.getElementById("form-cajas");
+// Solo se enseña lo que hace falta: cantidades si no es el kit normal; pedido si es una venta; cuántas si son para guardar.
+function ajustarFormCajas(e) {
+  const f = formCajas, producto = f.producto.value, preparar = f.preparar.checked, kit = producto !== "suelta";
+  if (!e || e.target === f.producto) [["placas", 1], ["carteles", 1], ["tarjetas", 2]].forEach(([x, normal]) => {
+    f[x].min = kit ? normal : 0; f[x].value = kit ? normal : x === "placas" ? 1 : 0;
+  });
+  document.getElementById("cantidades-caja").hidden = producto === "kit"; document.getElementById("resumen-caja").hidden = producto !== "kit";
+  document.getElementById("campo-pedido").hidden = preparar; f.referencia.disabled = preparar;
+  document.getElementById("campo-cuantas").hidden = !preparar; f.cuantas.disabled = !preparar;
+  f.querySelector("button").textContent = preparar ? "Crear cajas y claves" : "Crear venta y clave";
+}
+formCajas.addEventListener("change", ajustarFormCajas);
+ajustarFormCajas();
+formCajas.addEventListener("submit", async e => {
   e.preventDefault();
-  const f = document.getElementById("form-cajas"), boton = f.querySelector("button"), n = (x) => Number(f[x].value);
+  const f = formCajas, boton = f.querySelector("button"), n = (x) => Number(f[x].value), preparar = f.preparar.checked, pedido = f.referencia.value.trim();
   if (boton.disabled) return;
   if (!(n("placas") + n("carteles") + n("tarjetas"))) return mostrarAviso(avisoKits, "Pon al menos una pieza.", "error");
+  if (!preparar && !pedido) return mostrarAviso(avisoKits, "Escribe el número de pedido.", "error");
   boton.disabled = true;
   try {
-    const data = await pedirKit("admin_crear_cajas_v2", { p_cuantas: n("cuantas"), p_placas: n("placas"), p_tarjetas: n("tarjetas"), p_carteles: n("carteles"), p_referencia: f.referencia.value.trim(), p_entregada: f.entregada.checked });
-    mostrarAviso(avisoKits, f.entregada.checked ? "Claves creadas. Ya valen." : data.length === 1 ? "Caja " + data[0].numero + " creada. Mete su clave dentro y márcala como entregada al enviarla." : data.length + " cajas creadas. Mete cada clave en su caja y márcalas como entregadas al enviarlas.");
-    f.reset(); ensenarClaves(data); await cargarCajas();
+    const data = await pedirKit("admin_vender_v2", { p_kit: f.producto.value !== "suelta", p_placas: n("placas"), p_tarjetas: n("tarjetas"), p_carteles: n("carteles"), p_pedido: preparar ? "" : pedido, p_cuantas: preparar ? n("cuantas") : 1 });
+    mostrarAviso(avisoKits, preparar ? (data.length === 1 ? "Caja preparada." : data.length + " cajas preparadas.") + " Cuando vendas una, pulsa «Vender» en ella."
+      : "Venta creada: caja " + data[0].numero + ". Su clave ya vale. Cuando salga, pulsa «Marcar enviada».");
+    f.reset(); ajustarFormCajas(); ensenarClaves(data); await cargarCajas();
   } catch (error) { mostrarAviso(avisoKits, traducirError(error) + " Mira en la lista si se ha creado antes de repetir.", "error"); }
   finally { boton.disabled = false; }
 });

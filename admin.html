@@ -14,7 +14,7 @@
   <title>Panel de administración · AlertaPatas</title>
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.9">
+  <link rel="stylesheet" href="estilos.css?v=2.10">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
 </head>
@@ -55,7 +55,7 @@
         <p class="grupo__nota" id="contando-desde"></p>
         <nav class="admin-indice" aria-label="Secciones del panel">
           <a href="#ahora">Ahora mismo</a><a href="#historico">Histórico</a><a href="#seccion-cuentas">Cuentas</a>
-          <a href="#seccion-solicitudes">Alertas por aprobar<span id="cuantas-solicitudes"></span></a><a href="#seccion-denuncias">Denuncias</a><a href="#seccion-kits">Kits</a><a href="#seccion-ajustes">Ajustes</a>
+          <a href="#seccion-solicitudes">Alertas por aprobar<span id="cuantas-solicitudes"></span></a><a href="#seccion-denuncias">Denuncias</a><a href="#seccion-kits">Kits y ventas</a><a href="#seccion-ajustes">Ajustes</a>
         </nav>
 
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
@@ -115,26 +115,62 @@
         <div id="lista-denuncias" class="formulario formulario--compacto"></div>
         <button type="button" class="boton boton--secundario" id="recargar-denuncias">Actualizar denuncias</button>
 
-        <!-- ===== KITS (Colección AlertaPatas) ===== -->
-        <h2 class="admin-titulo" id="seccion-kits">Kits</h2>
-        <p class="grupo__nota">Cada caja lleva una sola clave, que activa las piezas que trae. No hace falta apuntar qué piezas metes: solo cuántas.</p>
+        <!-- ===== KITS Y VENTAS (Colección AlertaPatas): fabricar → vender → enviar → cambios ===== -->
+        <h2 class="admin-titulo" id="seccion-kits">Kits y ventas</h2>
+        <p class="aviso aviso--nota" id="stock-kits" role="status">Contando piezas…</p>
         <p id="aviso-kits" class="aviso" role="status" hidden></p>
 
-        <h3>Preparar cajas</h3>
+        <details class="admin-tabla" id="seccion-codigos">
+          <summary>1. Fabricar</summary>
+          <p class="grupo__nota">Crea los QR y descarga la lista para fabricar. Aún no son de nadie. Aquí no hay claves: van por caja, no por pieza.</p>
+        <form id="form-codigos" class="formulario formulario--compacto" data-sin-aviso>
+          <label>Qué vas a fabricar
+            <select name="tipo">
+              <option value="kit">Kits completos</option>
+              <option value="placa">Solo placas para mascota</option>
+              <option value="cartel">Solo carteles de emergencia para casa</option>
+              <option value="tarjeta">Solo tarjetas o llaveros de emergencia</option>
+            </select>
+          </label>
+          <label>Cuántos
+            <input type="number" name="cantidad" min="1" max="1000" value="10" required>
+          </label>
+          <p class="grupo__nota" id="resumen-fabricar"></p>
+          <label>Nombre del lote (opcional)
+            <input type="text" name="lote" maxlength="60" placeholder="Ej.: Enero 2027">
+          </label>
+          <button type="submit" class="boton">Crear y descargar (CSV)</button>
+        </form>
+          <p id="aviso-codigos" class="aviso" role="status" hidden></p>
+          <h3>Lotes fabricados</h3>
+          <p class="grupo__nota" id="estado-lotes" role="status"></p>
+          <div id="lista-lotes" class="formulario formulario--compacto"></div>
+          <button type="button" class="boton boton--secundario" id="recargar-lotes">Actualizar lotes</button>
+          <button type="button" class="boton boton--secundario" id="mas-lotes" hidden>Ver lotes anteriores</button>
+        </details>
+
+        <h3>2. Vender</h3>
         <form id="form-cajas" class="formulario formulario--compacto" data-sin-aviso>
-          <div class="admin-kit__cantidades">
+          <label>Qué lleva la caja
+            <select name="producto">
+              <option value="kit">Kit completo</option>
+              <option value="mas">Kit con complementos</option>
+              <option value="suelta">Piezas sueltas, sin kit</option>
+            </select>
+          </label>
+          <div class="admin-kit__cantidades" id="cantidades-caja" hidden>
             <label>Placas <input type="number" name="placas" min="0" max="20" value="1" required></label>
             <label>Carteles <input type="number" name="carteles" min="0" max="20" value="1" required></label>
             <label>Tarjetas y llaveros <input type="number" name="tarjetas" min="0" max="20" value="2" required></label>
           </div>
-          <p class="grupo__nota">Un kit normal es 1 placa, 1 cartel y 2 piezas más: la tarjeta y el llavero. Si lleva complementos, súmalos aquí.</p>
-          <label>Pedido (opcional, sin datos personales) <input type="text" name="referencia" maxlength="80" autocomplete="off" placeholder="Ej.: Pedido 15"></label>
-          <label>Cuántas cajas iguales <input type="number" name="cuantas" min="1" max="100" value="1" required></label>
-          <label class="opcion"><input type="checkbox" name="entregada"> Ya está vendida: que la clave valga desde ahora</label>
-          <button type="submit" class="boton">Crear claves</button>
+          <p class="grupo__nota" id="resumen-caja">1 placa, 1 cartel, tarjeta y llavero.</p>
+          <label id="campo-pedido">Número de pedido (sin datos personales) <input type="text" name="referencia" maxlength="80" autocomplete="off" placeholder="Ej.: Pedido 15" required></label>
+          <label id="campo-cuantas" hidden>Cuántas cajas iguales <input type="number" name="cuantas" min="1" max="100" value="1" required></label>
+          <label class="opcion"><input type="checkbox" name="preparar"> Aún no están vendidas: quiero dejar cajas preparadas</label>
+          <button type="submit" class="boton">Crear venta y clave</button>
         </form>
         <div id="claves-nuevas" class="aviso aviso--nota" hidden>
-          <p><strong>Descárgalas ahora.</strong> Por seguridad no se pueden volver a ver.</p>
+          <p><strong>Descárgalas ahora y mete cada una en su caja.</strong> Por seguridad no se pueden volver a ver.</p>
           <ul id="lista-claves"></ul>
           <div class="botones">
             <button type="button" class="boton boton--pequeno" id="claves-pdf">Hoja para imprimir (PDF)</button>
@@ -142,57 +178,28 @@
           </div>
         </div>
 
-        <h3>Cajas</h3>
+        <h3>3. Enviar y seguir</h3>
         <div class="admin-periodo" id="filtro-cajas" role="group" aria-label="Estado de las cajas"></div>
         <form id="form-buscar-cajas" class="admin-kit__buscar" role="search" data-sin-aviso>
-          <input type="search" name="buscar" class="admin-buscar" placeholder="Número, pedido, email, código o clave" aria-label="Buscar cajas">
+          <input type="search" name="buscar" class="admin-buscar" placeholder="Pedido, caja, email, código o clave" aria-label="Buscar cajas">
           <button type="submit" class="boton boton--pequeno boton--secundario">Buscar</button>
         </form>
         <p class="grupo__nota" id="estado-cajas" role="status"></p>
         <div id="lista-cajas"></div>
         <button type="button" class="boton boton--secundario" id="mas-cajas" hidden>Ver cajas anteriores</button>
 
-        <h3>Una pieza</h3>
-        <p class="grupo__nota">Para una placa, tarjeta, llavero o cartel que falla, se pierde o te devuelven.</p>
+        <h3>4. Cambiar una pieza</h3>
+        <p class="grupo__nota">Si falla, se pierde o te la devuelven: desactívala y envía otra. La nueva se activa sin otra clave. Si devuelven la caja entera, usa «Devuelta» en esa caja.</p>
         <form id="form-pieza" class="admin-kit__buscar" data-sin-aviso>
           <input type="text" name="codigo" class="admin-buscar" maxlength="80" placeholder="Código o dirección del QR" aria-label="Código de la pieza" autocomplete="off" autocapitalize="characters" required>
           <button type="submit" class="boton boton--pequeno boton--secundario">Consultar</button>
         </form>
         <div id="pieza" class="admin-kit__caja" hidden></div>
 
-        <details class="admin-tabla" id="seccion-codigos">
-          <summary>Generar QR para fabricar</summary>
-          <p class="grupo__nota">Cada pieza lleva un QR propio que aún no es de nadie. Descarga la lista y úsala al fabricar.</p>
-        <form id="form-codigos" class="formulario formulario--compacto" data-sin-aviso>
-          <label>Producto
-            <select name="tipo">
-              <option value="placa">Placa para mascota</option>
-              <option value="tarjeta">Tarjeta o llavero de emergencia</option>
-              <option value="cartel">Cartel de emergencia para casa</option>
-            </select>
-          </label>
-          <label>Cuántos
-            <input type="number" name="cantidad" min="1" max="1000" value="10" required>
-          </label>
-          <label>Nombre del lote (opcional)
-            <input type="text" name="lote" maxlength="60" placeholder="Ej.: Pedido enero 2027">
-          </label>
-          <button type="submit" class="boton">Generar y descargar (CSV)</button>
-        </form>
-          <p id="aviso-codigos" class="aviso" role="status" hidden></p>
-          <h3>Lotes de fabricación</h3>
-          <p class="grupo__nota" id="estado-lotes" role="status"></p>
-          <div id="lista-lotes" class="formulario formulario--compacto"></div>
-          <button type="button" class="boton boton--secundario" id="recargar-lotes">Actualizar lotes</button>
-          <button type="button" class="boton boton--secundario" id="mas-lotes" hidden>Ver lotes anteriores</button>
-        </details>
-
         <!-- ===== AJUSTES ===== -->
         <h2 class="admin-titulo" id="seccion-ajustes">Ajustes</h2>
         <p class="grupo__nota">Los cambios valen al momento para toda la web, sin publicar nada.
           Cada número tiene un mínimo y un máximo para que nada se rompa. Cambia lo que quieras y pulsa «Guardar» en esa fila.</p>
-        <p class="aviso aviso--nota">No hay ninguna suscripción ni límite en marcha: todas las cuentas tienen
-          todo. Los ajustes marcados «Sin uso» están guardados, pero no hacen nada.</p>
         <form id="form-ajustes" class="formulario" data-sin-aviso></form>
       </section>
     </div>
@@ -201,10 +208,10 @@
   <div id="tooltip" class="admin-tooltip" hidden></div>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.9"></script>
-  <script src="js/conexion.js?v=2.9"></script>
-  <script src="js/admin.js?v=2.9"></script>
-  <script src="/js/idioma.js?v=2.9"></script>
-  <script src="/js/app.js?v=2.9"></script>
+  <script src="/js/config.js?v=2.10"></script>
+  <script src="js/conexion.js?v=2.10"></script>
+  <script src="js/admin.js?v=2.10"></script>
+  <script src="/js/idioma.js?v=2.10"></script>
+  <script src="/js/app.js?v=2.10"></script>
 </body>
 </html>

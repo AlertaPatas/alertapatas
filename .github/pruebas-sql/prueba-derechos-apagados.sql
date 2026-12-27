@@ -64,7 +64,8 @@ begin
   perform public.responder_alerta_mascotas((select token from public.mis_encargos_v2()),'me_encargo',array[luna]);
   perform prueba.servidor(); perform prueba.igual('y se encarga',(select count(cubierta_por)::text from public.avisos_mascotas where aviso_id=a),'1');
   perform prueba.dia(ana,200);
-  perform prueba.igual('en básico, objeto encontrado: email y bandeja',prueba.objeto(t),'email');
+  perform prueba.igual('en básico, objeto encontrado: solo en la web',prueba.objeto(t),null);
+  update public.ajustes set valor=1 where clave='basico_no_urgentes'; perform prueba.igual('salvo que se cambie en el panel',prueba.objeto(t),'email,push'); update public.ajustes set valor=0 where clave='basico_no_urgentes';
   perform prueba.como(null); perform public.registrar_aviso_v2('encontrada',placa,gen_random_uuid(),'La tengo',null,'600999111'); perform prueba.servidor(); perform public.planificar_pendientes_v2(50);
   perform prueba.igual('en básico, un hallazgo llega por todo',(select string_agg(distinct x.canal,',' order by x.canal) from public.entregas_aviso_v2 x join public.eventos_aviso_v2 e on e.id=x.evento_id join public.avisos v on v.id=e.aviso_id where v.tipo='encontrada' and x.usuario_id=ana),'email,push');
   perform prueba.como(ana); update public.mascotas set modo_perdida=true where id=luna; perform prueba.cierto('y la búsqueda se activa',(select modo_perdida from public.mascotas where id=luna)); update public.mascotas set modo_perdida=false where id=luna;
