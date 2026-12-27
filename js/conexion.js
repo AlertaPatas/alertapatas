@@ -26,6 +26,41 @@ const TIPO_DE_ENLACE = datosDelEnlace.get("type") || "";
 // "bd" es el objeto que usamos en las demás páginas para hablar con Supabase
 const bd = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA);
 
+// ---------- Fotos ----------
+// Las fotos son privadas: cada enlace vale 5 minutos y solo se crea si en ese momento hay permiso.
+// Devuelve { ruta: enlace }; las que ya no se pueden ver, no salen.
+const FOTO_VALE_SEGUNDOS = 300;
+async function enlacesDeFotos(rutas) {
+  if (!rutas.length) return {};
+  const { data, error } = await bd.storage.from("fotos-mascotas").createSignedUrls(rutas, FOTO_VALE_SEGUNDOS);
+  if (error || !data) return {};
+  return Object.fromEntries(data.filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+}
+// Si una foto se pide cuando su enlace ya ha caducado (página abierta mucho rato), se renueva una vez.
+// Va en «capture» para llegar antes que quien la cambiaría por el emoji de su especie.
+document.addEventListener("error", async (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.src.includes("/object/sign/fotos-mascotas/")) return;
+  const caducada = img.src;
+  if (img.dataset.renovada === caducada) return;
+  e.stopImmediatePropagation();
+  const ruta = decodeURIComponent(new URL(caducada).pathname.split("/fotos-mascotas/")[1]);
+  let nueva;
+  try { nueva = (await enlacesDeFotos([ruta]))[ruta]; } catch { /* sin conexión */ }
+  if (img.src !== caducada) return;   // mientras tanto han puesto otra
+  img.dataset.renovada = nueva || caducada;
+  if (nueva) img.src = nueva; else img.dispatchEvent(new Event("error"));
+}, true);
+
+// Nombre (y teléfono, si eres su contacto) de personas relacionadas contigo: Map id => {nombre, telefono} (SQL 75)
+async function personasRelacionadas(ids) {
+  const unicos = [...new Set(ids.filter(Boolean))];
+  if (!unicos.length) return new Map();
+  const { data, error } = await bd.rpc("personas_relacionadas_v2", { p_ids: unicos });
+  if (error) throw error;
+  return new Map((data || []).map((p) => [p.id, p]));
+}
+
 // Muestra un mensaje (verde si va bien, rojo si hay error) en una caja de la página
 function mostrarAviso(caja, texto, tipo = "ok") {
   caja.textContent = texto;
@@ -82,10 +117,14 @@ function traducirError(error) {
   if (m.includes("DIFUSION_LIMITE_DIARIO")) return "Ya se han solicitado tres difusiones en las últimas 24 horas. Puedes continuar la búsqueda sin avisar a la Comunidad o volver a intentarlo más tarde.";
   if (m.includes("LOTE_DATOS_DISTINTOS")) return "Este pedido ya se registró con otros datos. Revisa los lotes antes de generar otro.";
   if (m.includes("MAXIMO_ZONAS")) return "Ya tienes el máximo de zonas.";
+  if (m.includes("CONTACTO_DEBE_ACEPTAR")) return "Este contacto dejó de cuidar de esa mascota. Pídeselo desde su tarjeta, en «Plan».";
+  if (m.includes("CONTACTO_NO_ADMITE_SOLICITUDES")) return "Este contacto no quiere más solicitudes para esa mascota. Elige a otra persona.";
+  if (m.includes("DEMASIADAS_SOLICITUDES")) return "Ya se lo has pedido hace poco. Espera unos días o elige a otra persona.";
+  if (m.includes("SOLICITUD_YA_NO_VALE")) return "Esta solicitud ya no está vigente.";
   if (m.includes("INVITACION_EMAIL_DISTINTO")) return "Esta invitación corresponde a otro correo. Entra con ese correo o pide una nueva invitación.";
   if (m.includes("EMAIL_NO_CONFIRMADO")) return "Confirma primero tu correo para unir la invitación a tu cuenta.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe, ha caducado o ya se ha usado.";
-  if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
+  if (m.includes("INVITACION_PROPIA")) return "Esa invitación es para otra persona, no para ti.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_OBJETOS")) return "Ya se han registrado varios objetos en la última hora. Inténtalo más tarde.";
   if (m.includes("CONTACTO_SOLICITUD_CONFLICTO")) return "Este contacto puede haberse guardado con otros datos. Revisa tu lista antes de añadirlo de nuevo.";
@@ -98,6 +137,18 @@ function traducirError(error) {
   if (m.includes("CONTACTO_DATOS_NO_VALIDOS")) return "Revisa los datos del contacto.";
   if (m.includes("CONTACTO_NO_CONFIRMADO")) return "No hemos podido confirmar el contacto. Reintenta sin cambiar los datos o revisa tu lista.";
   if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
+  if (m.includes("CASA_SIN_NOMBRE")) return "Escribe un nombre para cada casa.";
+  if (m.includes("CASA_REPETIDA")) return "Ya tienes una casa con ese nombre. Elige otro.";
+  if (m.includes("CASA_SIN_MASCOTAS")) return "Elige al menos una mascota.";
+  if (m.includes("DEMASIADAS_CASAS")) return "Ya tienes el máximo de 5 casas.";
+  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Productos físicos» antes de eliminarla.";
+  if (m.includes("CASA_NO_VALIDA")) return "Esa casa ya no existe. Recarga la página.";
+  if (m.includes("CARTA_CAMBIADA")) return "Esta carta ha cambiado desde que la abriste. Copia tu texto, cierra y vuelve a abrirla.";
+  if (m.includes("CARTA_LARGA")) return "La carta es demasiado larga. Puede tener hasta 6.000 letras.";
+  if (m.includes("CARTA_NO_DISPONIBLE")) return "Ya no tienes permiso para cambiar esta carta.";
+  if (m.includes("FALTA_CLAVE")) return "Escribe la clave de activación que viene en la caja.";
+  if (m.includes("CAJA_EN_USO")) return "Esa caja ya tiene piezas activadas.";
+  if (m.includes("NO_REACTIVABLE")) return "Esa pieza no se puede reactivar: ya no tiene cuenta o mascota, o su hueco en la caja lo ocupa otra.";
   if (m.includes("PRODUCTO_REVOCADO")) return "Este producto se ha retirado y no puede volver a vincularse.";
   if (m.includes("SOLICITUD_YA_REGISTRADA")) return "Esta solicitud ya fue registrada con otros datos. No se ha creado otro aviso.";
   if (m.includes("AVISO_SIN_DATOS")) return "Añade un mensaje, tu teléfono o comparte tu ubicación.";
@@ -123,6 +174,7 @@ function traducirError(error) {
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
   if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Termínala antes de empezar otra.";
   if (m.includes("PRUEBA_RECIENTE")) return "Ya has probado tu plan esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
+  if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido la prueba dos veces esta semana. Podrás volver a probar dentro de unos días, para no cansar a tus contactos.";
   if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
   if (/CUENTA_PROVISIONAL(?!_)/.test(m)) return "Confirma tu email (te lo hemos enviado) para poder hacerlo.";
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";
@@ -276,16 +328,17 @@ async function mostrarSinActivar(codigo, cajaNoExiste, tipoEsperado) {
   icono.className = "icono-grande i i-solo i-llave";
   icono.setAttribute("aria-hidden", "true");
   const h1 = document.createElement("h1");
-  h1.textContent = (nombres[data.tipo] || "Este producto") + " aún no está activada";
+  const esCartel = data.tipo === "cartel";   // el cartel; la placa y la tarjeta
+  h1.textContent = nombres[data.tipo] + (esCartel ? " aún no está activado" : " aún no está activada");
   const p = document.createElement("p");
   p.className = "texto-suave";
-  p.textContent = "Si es tuya, actívala en un minuto: entra en tu cuenta y listo.";
+  p.textContent = esCartel ? "Si es tuyo, entra en tu cuenta y actívalo." : "Si es tuya, entra en tu cuenta y actívala.";
   const botones = document.createElement("div");
   botones.className = "botones botones--centro";
   const a = document.createElement("a");
   a.className = "boton boton--grande";
   a.href = "/activar.html?c=" + encodeURIComponent(codigo);
-  a.textContent = "Activarla";
+  a.textContent = esCartel ? "Activarlo" : "Activarla";
   botones.append(a);
   cajaNoExiste.append(icono, h1, p, botones);
   if (emergencia) cajaNoExiste.append(emergencia);

@@ -40,7 +40,7 @@ function seCierraSola(a) {
 function haElegidoOtraPersona(a) {
   const nombres = a.mascota_id ? [] : (a.lugar || "").split(", ").filter(Boolean);
   const afectadas = mascotas.filter((m) => a.mascota_id ? m.id === a.mascota_id : nombres.includes(m.nombre));
-  return afectadas.length > 0 && afectadas.every((m) => personas.some((p) =>
+  return afectadas.length > 0 && afectadas.every((m) => personas.some((p) => p.estado === "aceptada" &&
     (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id && c.creado_en && despuesDe(c.creado_en, a))));
 }
 const esAnterior = (a) => !esEmergenciaAbierta(a) && (a.oculto || seCierraSola(a));
@@ -69,8 +69,10 @@ const TEXTO_AVISO = {
     ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : "Ya no se busca a " + (a.mascotas ? a.mascotas.nombre : "la mascota") + deQuien(a)),
   casa: (a) => a.propietario_id === usuarioId
-    ? "Alguien ha avisado con tu cartel de emergencia: puede pasar algo en casa"
-    : "Puede pasar algo en casa de " + (a.propietarios ? a.propietarios.nombre : "alguien que confía en ti"),
+    ? (a.casa_nombre ? "Alguien ha avisado con el cartel de «" + a.casa_nombre + "»: puede pasar algo en esa casa"
+      : "Alguien ha avisado con tu cartel de emergencia: puede pasar algo en casa")
+    : "Puede pasar algo en casa de " + (a.propietarios ? a.propietarios.nombre : "alguien que confía en ti")
+      + (a.casa_nombre ? " («" + a.casa_nombre + "»)" : ""),   // solo si tiene más de una (SQL 81)
   // En "mensaje" va el nombre del contacto de confianza. Si cuidaba de varias mascotas
   // hay un solo aviso, sin mascota, y sus nombres van en "lugar" (SQL 67)
   confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
@@ -82,7 +84,7 @@ async function cargarAvisos() {
   const mas = document.getElementById("avisos-mas"), reintentar = document.getElementById("avisos-reintentar");
   cargandoAvisos = true; mas.disabled = true; reintentar.disabled = true;
   try {
-    const campos = "*, mascotas(nombre, especie, fotos, modo_perdida), propietarios(nombre), avisos_personales(leido, oculto, eliminada), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
+    const campos = "id, propietario_id, mascota_id, tipo, leido, creado_en, creado_por, terminado_en, es_prueba, casa_nombre, mascotas(nombre, especie, fotos, modo_perdida), avisos_personales(leido, oculto, eliminada), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
     // Las emergencias abiertas no dependen de la página de historial cargada.
     const [historial, abiertas] = await Promise.all([
       bd.from("avisos").select(campos).order("creado_en",{ascending:false}).order("id",{ascending:false}).limit(limiteAvisos),
@@ -94,6 +96,15 @@ async function cargarAvisos() {
     // Si una lectura devuelve el mismo ID, prima el estado cerrado para no volver a ofrecer una emergencia terminada.
     const porId = new Map((abiertas.data||[]).map(a=>[a.id,a]));
     for (const a of data||[]) if (!porId.has(a.id) || a.terminado_en) porId.set(a.id,a);
+    // De quién es cada una y lo que escribió quien avisó, solo si puedes verlo ahora (SQL 75)
+    const [personasDeAvisos, detalles] = await Promise.all([
+      personasRelacionadas([...porId.values()].map(a=>a.propietario_id).filter(id=>id!==usuarioId)),
+      porId.size ? bd.rpc("detalles_avisos_v2",{p_ids:[...porId.keys()]}) : {data:[]}
+    ]);
+    if (detalles.error) throw detalles.error;
+    if (revision !== revisionAvisos) return;
+    for (const a of porId.values()) a.propietarios = personasDeAvisos.get(a.propietario_id) || null;
+    for (const d of detalles.data||[]) Object.assign(porId.get(d.id)||{},d);
     avisos = [...porId.values()].map(a=>{
       const mio=(a.avisos_personales||[])[0]||{};
       a.leido=!!mio.leido||(a.propietario_id===usuarioId&&!!a.leido);
@@ -334,13 +345,17 @@ function tarjetaDeAviso(a, enFila = false) {
     acciones.append(correo);
   }
   // Abre la ficha de la mascota, donde se eligen sus contactos de confianza (js/mi-cuenta.js)
-  const mascotaSinPersona = (a.tipo === "confianza_baja" || a.tipo === "traspaso_mascota") &&
-    a.propietario_id === usuarioId && mascotas.find((m) => m.id === a.mascota_id);
-  if (mascotaSinPersona) {
-    const elegir = crear("button", "boton boton--pequeno i i-personas", a.tipo === "traspaso_mascota" ? "Revisar ficha y contactos" : "Elegir a otra persona");
-    elegir.type = "button";
-    elegir.addEventListener("click", () => abrirFicha(mascotaSinPersona));
-    acciones.append(elegir);
+  // Si eran varias, un botón por mascota: cada una tiene sus contactos.
+  if ((a.tipo === "confianza_baja" || a.tipo === "traspaso_mascota") && a.propietario_id === usuarioId) {
+    const nombres = a.mascota_id ? [] : (a.lugar || "").split(", ");
+    const afectadas = mascotas.filter((m) => a.mascota_id ? m.id === a.mascota_id : a.tipo === "confianza_baja" && nombres.includes(m.nombre));
+    afectadas.forEach((m) => {
+      const elegir = crear("button", "boton boton--pequeno i i-personas", a.tipo === "traspaso_mascota" ? "Revisar ficha y contactos"
+        : "Elegir a otra persona" + (afectadas.length > 1 ? " para " + m.nombre : ""));
+      elegir.type = "button";
+      elegir.addEventListener("click", () => abrirFicha(m, "cuidadores"));
+      acciones.append(elegir);
+    });
   }
   let cajaMapa = null;
   if (Number.isFinite(a.latitud) && Number.isFinite(a.longitud) && Math.abs(a.latitud)<=90 && Math.abs(a.longitud)<=180) {
@@ -422,8 +437,7 @@ async function cargarLeaflet() {
 async function fotoDeLaMascota(mascota) {
   const perfil = mascota && fotoDePerfil(mascota.fotos);   // js/especies.js
   if (!perfil) return null;
-  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(perfil.ruta, 3600);
-  return data ? data.signedUrl : null;
+  return (await enlacesDeFotos([perfil.ruta]))[perfil.ruta] || null;   // js/conexion.js
 }
 
 // La lista incluye también las fichas que compartimos, no las que nos han confiado.

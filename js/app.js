@@ -157,7 +157,7 @@ document.addEventListener("click", (e) => {
   if (!e.isTrusted || !e.target.closest) return;
   const boton = e.target.closest("button");
   if (!boton || !boton.form || boton.type === "submit") return;
-  if (boton.matches(".info, [data-sin-cambios], [data-descarta]")) return;
+  if (boton.matches(".info, [data-sin-cambios], [data-descarta]") || boton.closest("[data-sin-aviso]")) return;
   marcarCambios(boton.form);
 }, true);
 

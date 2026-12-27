@@ -11,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
 import { resultadoEmail, resultadoPush, vaciarCola, type Correo, type Reserva, type Resultado } from "./trabajador.ts";
-import type { Confirmacion, Contexto, Notificacion } from "./mensajes.ts";
+import type { Confirmacion, Contexto, CorreoCuenta, Notificacion } from "./mensajes.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
 const RESPONDER_A = "hola@alertapatas.es";
@@ -29,7 +29,7 @@ async function rpc<T>(nombre: string, args: Record<string, unknown> = {}): Promi
 // En los registros nunca se escriben direcciones, enlaces personales ni contenidos.
 async function enviarEmail(c: Correo): Promise<Resultado> {
   const clave = Deno.env.get("RESEND_API_KEY");
-  if (!clave) { console.error("Falta RESEND_API_KEY"); return { estado: "reintento", motivo: "temporal" }; }
+  if (!clave) { console.error("Falta RESEND_API_KEY"); return { estado: "reintento", motivo: "configuracion" }; }
   try {
     const r = await fetch(RESEND, {
       method: "POST", signal: AbortSignal.timeout(10_000),
@@ -46,7 +46,7 @@ async function enviarPush(movil: NonNullable<Contexto["movil"]>, n: Notificacion
   if (!destinoPushValido(movil.endpoint)) return { estado: "fallida", motivo: "rechazo" };
   if (!clavesPushValidas(movil.p256dh, movil.auth)) return { estado: "fallida", motivo: "dispositivo_retirado" };
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY"), privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-  if (!publicKey || !privateKey) { console.error("Faltan las claves VAPID"); return { estado: "reintento", motivo: "temporal" }; }
+  if (!publicKey || !privateKey) { console.error("Faltan las claves VAPID"); return { estado: "reintento", motivo: "configuracion" }; }
   try {
     const r = await webpush.sendNotification(
       { endpoint: movil.endpoint, keys: { p256dh: movil.p256dh, auth: movil.auth } }, JSON.stringify(n), {
@@ -78,6 +78,8 @@ Deno.serve(async (req) => {
       finalizar: (r, x) => rpc<boolean>("finalizar_entrega_v2", { p_id: r.id, p_lease: r.lease_id, p_resultado: x.estado, p_motivo: x.motivo ?? null }),
       confirmaciones: () => rpc<Confirmacion[]>("reservar_confirmaciones_v2", { p_limite: 10 }),
       finalizarConfirmacion: (id, estado) => rpc<void>("finalizar_confirmacion_v2", { p_id: id, p_resultado: estado }),
+      correosCuenta: () => rpc<CorreoCuenta[]>("reservar_correos_cuenta_v2", { p_limite: 10 }),
+      finalizarCorreoCuenta: (id, estado) => rpc<void>("finalizar_correo_cuenta_v2", { p_id: id, p_resultado: estado }),
       enviarEmail, enviarPush,
       esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
       ahora: () => Date.now(),

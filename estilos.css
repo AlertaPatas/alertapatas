@@ -38,6 +38,7 @@
   --principal: #ff7a1a;      /* naranja rescate: botones y enlaces */
   --sobre-principal: #14213d;/* letra encima del naranja (oscura: se lee mejor) */
   --amarillo: #ffc069;       /* naranja suave: resaltar y destacar */
+  --subrayado: #ffc069;      /* raya bajo el titular de la portada */
   --verde: #34c38f;          /* verde: "en casa", todo bien */
   --lila: #dbe6ff;           /* azul claro: fondos suaves */
   --alerta: #c6212c;         /* rojo emergencia (el de la placa de puerta): SOLO urgencias */
@@ -90,6 +91,7 @@
     --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
+    --subrayado: #9a4f12;
     --sobre-principal: #0f1628;
     --lila: #1c2a45;
     --sobre-color: #14213d;
@@ -122,6 +124,7 @@
     --sombra: none; --sombra-peque: none;
 
     --principal: #ff9142;
+    --subrayado: #9a4f12;
     --sobre-principal: #0f1628;
     --lila: #1c2a45;
     --sobre-color: #14213d;
@@ -375,6 +378,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
   background: none; border: none; padding: 0; font: inherit;
   color: var(--gris); text-decoration: underline; cursor: pointer; justify-self: start;
 }
+button.enlace { min-height: 44px; }   /* que se acierte con el dedo */
 .enlace--peligro { color: var(--error-texto); }
 
 .boton--secundario { background: var(--superficie); color: var(--texto); }
@@ -781,6 +785,20 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .admin-cuentas th, .admin-cuentas td { border-bottom: 1px solid var(--linea); padding: 6px 8px; text-align: left; white-space: nowrap; }
 .admin-cuentas th { position: sticky; top: 0; background: var(--fondo); }
 .admin-cuentas { max-height: 480px; overflow-y: auto; }
+.admin-kit__caja { background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 14px 16px; margin: 12px 0; }
+#panel .formulario input[type="number"] { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; color: var(--texto); background: var(--superficie); border: var(--grosor) solid var(--borde-control); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+#panel h3 { margin-top: 32px; }
+#panel h2 ~ .aviso + h3 { margin-top: 20px; }
+#claves-nuevas { margin-top: 16px; }
+.admin-kit__caja h4 { margin: 0 0 4px; font-size: 1.05rem; }
+.admin-kit__caja p { margin: 0 0 6px; }
+.admin-kit__caja summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.admin-kit__piezas { margin: 4px 0 8px; padding-left: 0; list-style: none; overflow-wrap: anywhere; }
+.admin-kit__piezas .enlace { min-height: 32px; }
+.admin-kit__buscar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
+.admin-kit__buscar .admin-buscar { flex: 1 1 220px; min-height: 44px; }
+.admin-kit__cantidades { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }
+#lista-claves { font-size: 1.1rem; }
 .admin-ajuste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
 .admin-ajuste:first-of-type { border-top: none; }
 .admin-ajuste > div:first-child { flex: 1 1 280px; }
@@ -957,9 +975,12 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .oferta__lista li { position: relative; padding-left: 34px; line-height: 1.45; color: #c6cfe0; }
 .oferta__lista strong { color: #f1f4fb; }
 .oferta__lista li::before { content: ""; position: absolute; left: 4px; top: 0.3em; width: 7px; height: 13px; border: solid #ff9a4d; border-width: 0 3px 3px 0; transform: rotate(42deg); }
-.oferta__kit { margin-top: 20px; background: var(--suave); }
-.oferta__form { padding: 0 16px 18px; }
-.oferta__form .formulario { box-shadow: none; }
+.kit-espera__dentro { display: grid; gap: 28px; align-items: center; }
+.kit-espera__texto p { line-height: 1.5; }
+.kit-espera h2 { margin: 12px 0; text-align: left; text-wrap: balance; }
+.kit-espera .problema__puntos { margin-top: 18px; }
+.kit-espera .boton { width: 100%; }
+@media (min-width: 800px) { .kit-espera__dentro { grid-template-columns: 1fr 1fr; gap: 56px; } }
 .dudas .pregunta p a { color: var(--texto-accion); }
 @media (min-width: 800px) { .oferta__caja { grid-template-columns: 1fr 1.25fr; gap: 56px; padding: 52px 56px; align-items: center; } }
 @media (max-width: 599px) { .portada .foto-portada img { aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; } }
@@ -1025,6 +1046,7 @@ section[id] { scroll-margin-top: 76px; }
 /* ===== «👀 Lo que se ve al escanear su placa»: vista previa en pequeño (js/mi-cuenta.js) ===== */
 .vista-placa__pestanas { display: flex; gap: 6px; margin-top: 6px; }
 .vista-placa__pestanas button {
+  min-height: 44px;
   flex: 1; font: inherit; font-weight: 700; font-size: 0.9rem; padding: 8px 10px; cursor: pointer;
   border: var(--grosor) solid var(--borde); border-radius: calc(999px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--superficie); color: var(--texto);
 }
@@ -1373,6 +1395,14 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .marcador__foto.i-huella { display: grid; place-items: center; font-size: 30px; }
 .marcador--zona .marcador__foto::after { display: none; }   /* zona aproximada: sin piquito que señale un punto */
 
+/* «Descargada, falta comprobarla» (js/plan.js): en Plan, sobre fondo azul, y en Kit */
+.tarjeta-comprobar { margin: 14px 0; padding: 14px 16px; background: var(--nota-fondo); color: var(--nota-texto); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.kit-producto .tarjeta-comprobar { margin: 0; border: 1px solid var(--linea); }
+.tarjeta-comprobar h3 { margin: 0 0 8px; color: inherit; }
+.tarjeta-comprobar ol { margin: 0 0 14px; padding-left: 1.3em; }
+.tarjeta-comprobar li { margin: 6px 0; }
+.tarjeta-comprobar .boton { width: 100%; }
+
 /* «Probar tu plan» (js/probar-plan.js, js/estoy-bien.js): la prueba en amarillo, nunca en rojo */
 .alerta-activa--prueba { background: var(--amarillo); color: var(--sobre-color); }
 .probar-plan { margin-top: 20px; padding-top: 16px; border-top: var(--grosor) solid var(--linea); }
@@ -1383,6 +1413,14 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .contactar { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
 .contactar .boton { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; width: auto; margin: 0; }
 .persona p.persona__canales { margin-top: 10px; color: var(--texto); }
+.cobertura-historia { flex-basis: 100%; grid-column: 1 / -1; }
+.cobertura-historia > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }
+.cobertura-historia ol { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.cobertura-historia li { display: flex; gap: 12px; text-align: left; }
+.cobertura-historia time { font-variant-numeric: tabular-nums; }
+.persona__permiso { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borde); }
+.persona .persona__permiso p { margin: 0; color: var(--texto); }
+.persona__permiso .persona__acciones { margin: 0; }
 .persona p.persona__canales[data-estado="sin"] { color: var(--error-texto); font-weight: 600; }
 .probar-plan__resultado li.bien { color: var(--ok-texto); font-weight: 600; }
 .probar-plan__resultado li.mal { color: var(--error-texto); font-weight: 600; }
@@ -1513,7 +1551,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 #kit-detalles .bloque h3 { font-size:1.2rem; }
 #kit-detalles .bloque .botones { margin-top:12px; gap:8px; }
 #kit-detalles .bloque .boton { min-height:44px; }
-#kit-detalles #bloque-imprimir .boton:first-child { background:var(--principal); color:var(--sobre-principal); }
+#kit-detalles #bloque-imprimir .boton:first-child:not(.boton--secundario) { background:var(--principal); color:var(--sobre-principal); }
 #kit-tarjeta-estado { color:var(--texto-accion); font-weight:600; }
 
 .barra-pestanas button { min-height:52px; }
@@ -2043,7 +2081,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 /* Mantener accesibles las placas que se conservan aunque ya no haya fichas. */
 #kit-detalles.kit-solo-productos > h1,
 #kit-detalles.kit-solo-productos > .kit-intro,
-#kit-detalles.kit-solo-productos > .kit-producto:not(#kit-fisico) { display: none; }
+#kit-detalles.kit-solo-productos > .kit-seccion:not(#kit-fisico) { display: none; }
 #kit-detalles #kit-productos-activos .boton { min-height: 48px; }
 
 /* Estado de transporte: independiente de la cobertura y legible sobre fondos de alerta. */
@@ -2104,3 +2142,122 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 :is(#lista-solicitudes, #lista-denuncias) :is(h3, p) { flex-basis: 100%; margin: 0; }
 :is(#lista-solicitudes, #lista-denuncias) a { flex-basis: 100%; }
 :is(#recargar-solicitudes, #recargar-denuncias) { margin-top: 16px; }
+
+/* =====================================================================
+   REVISIÓN DEL DISEÑO (27-dic): lo importante, antes y más claro
+   ===================================================================== */
+@media screen {
+  /* Portada: el titular se subraya, no lleva una caja que parezca un botón */
+  .portada .subrayado { display: inline; padding: 0; margin: 0; border-radius: 0; color: inherit;
+    background: linear-gradient(transparent 64%, var(--subrayado) 64%, var(--subrayado) 92%, transparent 92%);
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .portada h1 { text-wrap: balance; }
+
+  /* Tres problemas: el primero, a todo el ancho y con lo que ve el contacto */
+  .problemas__rejilla { grid-template-columns: minmax(0, 1fr); }
+  .problema--principal .situacion__imagen { height: auto; min-height: 250px; padding: 26px 16px; }
+  .pantalla-alerta { display: flex; flex-direction: column; gap: .7em; flex: 0 1 15.5em; padding: .8em; text-align: left;
+    background: var(--superficie); color: var(--texto); border-radius: calc(1.8em * var(--abrir-curva)); corner-shape: var(--curva-continua);
+    box-shadow: 0 6px 18px rgba(20, 33, 61, .18); line-height: 1.25; }
+  .pantalla-alerta__cabecera { display: grid; gap: .3em; padding: 1em .9em; background: var(--alerta); color: var(--sobre-alerta);
+    border-radius: calc(1.2em * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+  .pantalla-alerta__cabecera small { font-size: 1em; }
+  .pantalla-alerta__cabecera strong { font-size: 1.45em; line-height: 1.15; letter-spacing: -.02em; }
+  .pantalla-alerta__pregunta { padding: 0 .3em; font-size: 1.1em; font-weight: 600; }
+  .pantalla-alerta__boton { padding: .75em; text-align: center; font-size: 1.1em; font-weight: 700; background: var(--principal); color: #14213d;
+    border-radius: calc(.8em * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+  .pantalla-alerta__boton--no { background: var(--suave); color: var(--texto); }
+
+  /* Casilla de privacidad: el texto no se mete debajo de la casilla */
+  .formulario .opcion--privacidad { display: flex; align-items: flex-start; gap: 10px; }
+  .opcion--privacidad input { flex: 0 0 auto; margin: 3px 0 0; }
+
+  /* Recuadros grises: su título va dentro, no a caballo del borde */
+  .grupo > legend { float: left; width: 100%; margin: 0; padding: 0; }
+
+  /* He perdido a mi mascota: primero el botón, después el mapa */
+  #perdida-donde { display: grid; gap: 10px; }
+  #perdida-donde[hidden] { display: none; }
+  #perdida-donde .grupo__nota { margin: 0; }
+  #perdida-ubicacion { width: 100%; background: var(--superficie); }
+  #perdida-estado-mapa:empty { display: none; }
+
+  .entrar__perdida { margin: 20px 0 0; }
+  #form-registro > h1 + p { margin: -10px 0 0; }
+  #form-entrar > .enlace { justify-self: start; text-align: left; }
+
+  /* Placa en modo búsqueda: la foto, grande, para reconocerla */
+  .publica--busqueda .presentacion__foto { width: 100%; height: auto; aspect-ratio: 4 / 3; border: 0; border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+  .contacto-publico:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contacto-publico:not([hidden]) + .accion-publica { margin-top: -4px; }
+
+  .publica .idioma-final { align-items: center; gap: 10px; }
+
+  /* Parte privada: sin huecos vacíos encima de los títulos de las tarjetas */
+  #panel h3:first-child, #panel .aviso-item__cabecera h3 { margin-top: 0; }
+  #panel .avisos-busquedas > h2:first-child, #panel #avisos-busquedas > h2 { margin-top: 0; }
+  #panel .kit-vinculos { padding: 28px 0; }
+  #panel .persona__acciones { align-items: stretch; }
+  #panel #lista-cuidadas .mascota { grid-template-columns: 60px minmax(0, 1fr); }
+  #panel #lista-cuidadas .mascota > :not(.mascota__icono):not(.mascota__icono + *) { grid-column: 1 / -1; justify-self: start; }
+  /* Kit: apartados plegados, como en la ficha */
+  #kit-detalles { gap: 12px; }
+  #kit-detalles .kit-seccion { padding-inline: clamp(14px, 3vw, 24px); border-radius: calc(var(--radio) * var(--abrir-curva)); box-shadow: var(--sombra); scroll-margin-top: 94px; }
+  #kit-detalles .kit-seccion > summary { min-height: 72px; }
+  #kit-detalles .kit-seccion > summary h2 { grid-column: 1; margin: 0; font-size: 1.12rem; line-height: 1.35; text-align: left; }
+  #kit-detalles .kit-seccion > summary small { padding-left: 1.75rem; }
+  #kit-detalles .kit-seccion > .kit-producto { padding: 6px 0 20px; box-shadow: none; }
+  #kit-detalles .kit-producto :is(.boton, .botones) { margin: 0; }
+  #kit-detalles .kit-producto .boton { min-height: 48px; white-space: normal; }
+  #kit-detalles .kit-producto h3 { font-size: 1.1rem; }
+  #bloque-avisos :is(.barra-notificaciones, #avisos-busquedas) { margin: 24px 0; }
+  .mascotas-aceptar > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; }
+  .mascotas-aceptar > legend + * { clear: both; }
+  .publica #cuidados { padding: 0 0 24px; }
+  .publica .alerta-datos .boton { margin: 6px 0 2px; }
+  #abrir-orden-contactos { margin-top: 12px; }
+  #form-mascota > .botones { align-items: stretch; }
+  #busqueda-ubicacion { width: 100%; margin: 0 0 12px; }
+  #asistente :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
+
+  /* Enlaces del pie: que se acierte con el dedo */
+  .pie__dentro > p > a { display: inline-block; padding: 10px 2px; }
+}
+@media screen and (min-width: 760px) {
+  .problemas__rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .problema--principal { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; }
+  .problema--principal .situacion__imagen { font-size: 13px; gap: 2em; }
+  .problema--principal .problema__texto { padding: 36px 36px 32px; justify-content: center; }
+  .problema--principal h3 { font-size: 2rem; }
+}
+@media screen and (max-width: 599px) {
+  .portada { padding: 32px 0 56px; }
+  .portada__dentro { gap: 28px; }
+  .portada__texto { font-size: 1.1rem; line-height: 1.5; margin-bottom: 22px; }
+  .pagina-simple:not(.publica) { padding: 28px 0 56px; }
+  .problema--principal .situacion__imagen { font-size: 10px; gap: 1.2em; }
+  .problema--principal .pieza--tarjeta { font-size: 9px; }
+}
+
+/* ---------- Un cartel por casa (js/casas.js) ---------- */
+.casa-acciones { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; }
+.casa-acciones .enlace { min-height: 44px; }
+.casa-del-cartel { display: grid; gap: 6px; font-weight: 600; }
+.casa-del-cartel select { width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-weight: 400; background: var(--superficie); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+#anadir-casa { justify-self: start; }
+.casa-nueva:not([hidden]) { display: grid; gap: 14px; margin-top: 14px; }
+.casa-nueva .elegir { margin: 0; }
+
+/* ---------- La carta para quien cuide de una mascota (js/carta.js y js/alerta.js) ---------- */
+#carta-texto { width: 100%; min-height: min(44vh, 340px); resize: vertical; line-height: 1.6; }
+.carta-ideas summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
+.carta-ideas ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.carta-ficha { display: grid; gap: 12px; padding: 4px 0 8px; }
+.carta-ficha .botones { margin: 0; align-items: center; }
+#cartas, #avisos-abiertos { padding: 0; }
+.alerta-carta { display: grid; gap: 14px; margin-top: 24px; padding: 20px; text-align: left; background: var(--superficie); border: 1px solid var(--borde);
+  border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.alerta-carta > *, .publica .alerta-carta > h2 { margin: 0; }
+.alerta-carta__texto { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font-size: 1.05rem; }
+.alerta-carta .boton { justify-self: start; }

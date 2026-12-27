@@ -46,7 +46,7 @@
     if (!rutas.length) return {};
     try {
       const r = await fetch(SUPABASE_URL + "/storage/v1/object/sign/fotos-mascotas", {
-        method: "POST", headers: cabeceras, body: JSON.stringify({ expiresIn: 3600, paths: rutas }),
+        method: "POST", headers: cabeceras, body: JSON.stringify({ expiresIn: 300, paths: rutas }),
       });
       const lista = r.ok ? await r.json() : [];
       const enlaces = {};

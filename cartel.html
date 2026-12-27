@@ -14,7 +14,7 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="/estilos.css?v=2.7">
+  <link rel="stylesheet" href="/estilos.css?v=2.9">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -53,16 +53,15 @@
 
       <div id="contenido" hidden>
         <div class="presentacion publica-intro">
-          <p class="icono-grande i i-solo i-casa" aria-hidden="true"></p>
           <h1>En esta casa viven mascotas</h1>
-          <p class="texto-suave">Si ocurre algo en esta vivienda, registra un aviso para su familia y sus contactos de confianza.</p>
+          <p class="texto-suave">Si pasa algo aquí, avisa a su familia y a sus contactos de confianza.</p>
         </div>
 
 
         <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
         <form id="form-casa" class="formulario">
-          <h2>¿Qué está ocurriendo?</h2>
+          <h2>Avisar a su familia</h2>
           <label>¿Qué pasa?
             <select name="que">
               <option>No sé exactamente qué pasa</option>
@@ -72,22 +71,21 @@
               <option>Otra cosa</option>
             </select>
           </label>
-          <details class="emergencia-detalles"><summary>Añadir información (opcional)</summary>
-          <label>Más detalles (opcional)
-            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Los bomberos ya están aquí. Se oye ladrar dentro."></textarea>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="ubicacion">
+            <span><strong>Compartir ubicación.</strong> <span>Ayuda a localizar la casa.</span></span>
           </label>
-          </details>
           <label>Tu teléfono, para que te puedan llamar (opcional)
             <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
           </label>
-          <label class="opcion interruptor">
-            <input type="checkbox" name="ubicacion">
-            <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
-          </label>
-          <p class="nota-publica">Avisaremos a su familia y a sus contactos de confianza.</p>
-          <button type="submit" class="boton">Enviar aviso</button>
-          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia.
+          <button type="submit" class="boton boton--grande">Avisar ahora</button>
+          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia y a sus contactos de confianza.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
+          <details class="emergencia-detalles"><summary>Contar más detalles (opcional)</summary>
+          <label>Más detalles
+            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Los bomberos ya están aquí. Se oye ladrar dentro."></textarea>
+          </label>
+          </details>
         </form>
 
         <!-- Solo si la familia eligió enseñar los cuidados -->
@@ -101,9 +99,9 @@
   </main>
 
   <script src="/js/supabase.js"></script>
-  <script src="/js/config.js?v=2.7"></script>
-  <script src="/js/conexion.js?v=2.7"></script>
-  <script src="/js/publica.js?v=2.7"></script>
+  <script src="/js/config.js?v=2.9"></script>
+  <script src="/js/conexion.js?v=2.9"></script>
+  <script src="/js/publica.js?v=2.9"></script>
   <script src="/js/especies.js"></script>
   <script>
     const aviso = document.getElementById("aviso");
@@ -168,7 +166,7 @@
 
     empezar();
   </script>
-  <script src="/js/idioma.js?v=2.7"></script>
-  <script src="/js/app.js?v=2.7"></script>
+  <script src="/js/idioma.js?v=2.9"></script>
+  <script src="/js/app.js?v=2.9"></script>
 </body>
 </html>

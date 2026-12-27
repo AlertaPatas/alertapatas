@@ -46,6 +46,7 @@ function pintar() {
   // Modo perdida
   if (ficha.modo_perdida) {
     document.getElementById("banda-perdida").hidden = false;
+    document.querySelector(".publica").classList.add("publica--busqueda");   // foto grande para reconocerla
     document.getElementById("bloque-denuncia").hidden = false;
     if (ficha.perdida_desde) {
       document.getElementById("perdida-desde").textContent = " " + desdeCuando(ficha.perdida_desde);
@@ -56,6 +57,7 @@ function pintar() {
       m.hidden = false;
     }
     if (ficha.zona) pintarZona(ficha.zona);
+    else document.getElementById("zona-desconocida").hidden = false;
   }
 
   // Sin teléfono de la familia (enlace compartido, o no quiere enseñarlo): el móvil de quien
@@ -111,10 +113,7 @@ function pintar() {
 
 async function pintarFotos() {
   if (ficha.fotos.length === 0) return;
-  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrls(ficha.fotos.map((f) => f.ruta), 3600);
-  if (!data) return;
-  const enlaces = {};
-  data.forEach((d) => { if (d.signedUrl) enlaces[d.path] = d.signedUrl; });
+  const enlaces = await enlacesDeFotos(ficha.fotos.map((f) => f.ruta));   // js/conexion.js
 
   ficha.fotos.forEach((f, i) => {
     if (!enlaces[f.ruta]) return;

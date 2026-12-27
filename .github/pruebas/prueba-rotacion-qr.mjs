@@ -9,9 +9,10 @@ const get=id=>{if(!nodes.has(id))nodes.set(id,{events:{},hidden:false,open:false
 const m={id:'m',propietario_id:'a',codigo_placa:'OLDPL123',nombre:'Lua'};
 let calls=[], result={data:'NEWQR123'}, updates=0, messages=[];
 const ctx=vm.createContext({document:{getElementById:get},usuarioId:'a',productosFisicos:[],mascotas:[m],fichaAbierta:{...m},
-  codigoTarjeta:'OLDCAR12',codigoCartel:'OLDHOM12',turnoCargarMascotas:0,planDatos:{perfil:true},perfilCargando:false,
+  codigoTarjeta:'OLDCAR12',casas:[{id:null,nombre:'Casa',codigo:'OLDHOM12'},{id:'h',nombre:'Pueblo',codigo:'OLDPUE12'}],casaDelCartel:()=>ctx.casas[1],turnoCargarMascotas:0,planDatos:{perfil:true},perfilCargando:false,
   pintarBotonesPlacas(){},actualizarPlan(){updates++},mostrarAviso:(_a,b,c)=>messages.push([b,c]),
-  bd:{rpc:async(r,p)=>{calls.push(JSON.parse(JSON.stringify(p)));assert.equal(r,'rotar_qr_digital_v2');return result}}});
+  bd:{rpc:async(r,p)=>{calls.push(JSON.parse(JSON.stringify(p)));assert.equal(r,p.p_casa?'rotar_qr_casa_v2':'rotar_qr_digital_v2');return result}}});
+ctx.casaActual=ctx.casas[0];
 vm.runInContext(cuenta.slice(cuenta.indexOf('// Una sustitución invalida'),cuenta.indexOf('// ---------- SESIÓN CADUCADA')),ctx);
 vm.runInContext(plan.match(/const claveTarjetaLista = .*?;/)[0],ctx);
 const confirm=()=>get('rotar-qr-confirmar').events.click();
@@ -26,5 +27,9 @@ for(const [pieza,oculta] of [[{},false],[{mascota_id:'z'},true],[{usuario_id:'b'
   ctx.productosFisicos=[{tipo:'placa',mascota_id:'m',usuario_id:'a',...pieza}];ctx.abrirRotacionQr('placa',m);assert.equal(get('rotar-qr-activadas').hidden,oculta);dialog.close();
 }
 ctx.productosFisicos=[];ctx.abrirRotacionQr('placa',m);assert.equal(get('rotar-qr-activadas').hidden,true);result={data:'NEWPL123'};await confirm();assert.equal(m.codigo_placa,'NEWPL123');assert.equal(ctx.fichaAbierta.codigo_placa,'NEWPL123');assert.equal(ctx.turnoCargarMascotas,1);
-ctx.abrirRotacionQr('cartel');result={data:'NEWHOM12'};await confirm();assert.equal(ctx.codigoCartel,'NEWHOM12');assert.equal(updates,3);
+ctx.abrirRotacionQr('cartel');result={data:'NEWHOM12'};await confirm();assert.equal(ctx.casas[0].codigo,'NEWHOM12');assert.equal(ctx.casas[1].codigo,'OLDPUE12');assert.equal(updates,3);
+// Otra casa: solo cambia la suya, y avisa de los carteles físicos que son de ella
+ctx.productosFisicos=[{tipo:'cartel',codigo:'F',usuario_id:'a'}];ctx.abrirRotacionQr('cartel');assert.equal(get('rotar-qr-activadas').hidden,true);dialog.close();
+ctx.casaActual=ctx.casas[1];ctx.abrirRotacionQr('cartel');assert.equal(get('rotar-qr-activadas').hidden,false);assert.match(get('rotar-qr-explicacion').textContent,/Solo cambia el cartel de «Pueblo»/);
+result={data:'NEWPUE12'};await confirm();assert.deepEqual(calls.at(-1),{p_casa:'h',p_anterior:'OLDPUE12'});assert.equal(ctx.casas[1].codigo,'NEWPUE12');assert.equal(ctx.casas[0].codigo,'NEWHOM12');
 console.log('Rotación QR: permisos de interfaz, aviso explícito, fallo y reintento idéntico, copias de tarjeta, placa y cartel.');

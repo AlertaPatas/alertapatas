@@ -16,7 +16,7 @@ assert.equal(llamadas[0].n,"reordenar_contactos_v2");assert.equal(llamadas[0].a.
 resultado={data:original,error:null};await assert.rejects(ctx.guardarPrioridadConfirmada(["marta","luis","pedro"],original),/ORDEN_CONTACTOS_NO_CONFIRMADO/);
 resultado={data:null,error:Error("ORDEN_CONTACTOS_CAMBIADO")};await assert.rejects(ctx.guardarPrioridadConfirmada(["marta","luis","pedro"],original),/ORDEN_CONTACTOS_CAMBIADO/);
 // Test real helper rendering/renunciation with fictitious RPC and persistent refresh.
-const alerta=archivo("alerta.js");const els=new Map();const get=id=>{if(!els.has(id))els.set(id,{hidden:false,disabled:false});return els.get(id)};
+const alerta=archivo("alerta.js");const els=new Map();const get=id=>{if(!els.has(id))els.set(id,{hidden:false,disabled:false,addEventListener(){}});return els.get(id)};
 let estado=[],peticiones=[],ok=true,confirmada=true,confirmar=true,pregunta="";
 const c=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[{value:"lua"}]},aviso:{},token:"test",alerta:{renunciadas:[]},respuestaEnCurso:false,confirm:m=>{pregunta=m;return confirmar},estadoPublico:(_a,m,t)=>estado.push([m,t]),traducirError:e=>e.message,
 bd:{rpc:async(n,a)=>{peticiones.push({n,a});if(!ok)throw Error("red");return {data:["lua"],error:null}}},cargar:async()=>{c.alerta.renunciadas=confirmada?["lua"]:[];return true;}});

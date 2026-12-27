@@ -10,10 +10,12 @@
     · saben cómo responder
     · el escalado automático funciona (si alguien no responde, se avisa al siguiente)
     · la emergencia se puede dar por terminada
-  Como mucho una prueba cada 7 días. Te lo recordamos si han pasado más de 6 meses.
+  Una prueba cada 7 días. Si ha fallado, se puede repetir antes, dos veces como mucho: lo decide la
+  base de datos (estado_prueba_v2, SQL 71). Te lo recordamos si han pasado más de 6 meses.
 */
 const DIAS_ENTRE_PRUEBAS = 7;
 const DIAS_RECORDAR_PRUEBA = 182;
+let turnoPrueba = null;       // { puede, aviso, fallos, quedan, desde } o null si no se sabe
 let ultimaPrueba = null;      // la última prueba (abierta o terminada), con su cadena
 
 function minutosEntre(a, b) { return Math.max(1, Math.round((new Date(b) - new Date(a)) / 60000)); }
@@ -30,7 +32,20 @@ async function cargarPruebas() {
   if (ultimaPrueba && coberturaIndividualDisponible) {
     try { const c = await bd.rpc("estado_cobertura_aviso",{p_aviso:ultimaPrueba.id}); if (!c.error) ultimaPrueba.cobertura = c.data; } catch {}
   }
+  turnoPrueba = null;
+  try { const t = await bd.rpc("estado_prueba_v2"); if (!t.error) turnoPrueba = t.data; } catch {}
   pintarProbarPlan();
+}
+
+// Por qué ha fallado, en palabras
+const FALLOS_PRUEBA = {
+  sin_ayuda: "alguna mascota se quedó sin nadie que se encargara",
+  sin_respuesta: "un contacto avisado no respondió a tiempo",
+  sin_envio: "un email no pudo salir",
+};
+function motivosDelFallo() {
+  if (!turnoPrueba || turnoPrueba.aviso !== ultimaPrueba?.id) return [];
+  return (turnoPrueba.fallos || []).map((f) => FALLOS_PRUEBA[f]).filter(Boolean);
 }
 
 // Para cada contacto avisado: qué hizo y cuánto tardó
@@ -41,10 +56,20 @@ function resultadoDeContacto(p) {
   return p.nombre + ": no respondió";
 }
 
+// Preparado no es lo mismo que probado: se dice junto a «Plan básico preparado»
+function pintarPlanProbado() {
+  if (!planListo) return;   // js/plan.js
+  const completa = !!ultimaPrueba?.terminado_en && !!resumirCoberturaAviso(ultimaPrueba.cobertura)?.completa;   // js/estoy-bien.js
+  document.getElementById("estado-plan-sub").textContent = completa
+    ? "Probado con tus contactos el " + new Date(ultimaPrueba.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + "."
+    : "Falta probarlo con tus contactos.";
+}
+
 function pintarProbarPlan() {
+  pintarPlanProbado();
   const caja = document.getElementById("probar-plan");
-  caja.hidden = !planListo;   // js/plan.js
-  if (!planListo) return;
+  caja.hidden = !planProbable;   // js/plan.js
+  if (!planProbable) return;
   const estado = document.getElementById("probar-plan-estado");
   const lista = document.getElementById("probar-plan-resultado");
   const consejo = document.getElementById("probar-plan-consejo");
@@ -58,6 +83,9 @@ function pintarProbarPlan() {
   entregas.hidden=true;
   boton.hidden = !document.getElementById("probar-plan-confirmar").hidden;
   boton.className = "boton boton--secundario";
+  boton.textContent = "Probar tu plan";
+  const fallo = document.getElementById("probar-plan-fallo");
+  fallo.hidden = true;
   document.getElementById("probar-plan-titulo").textContent = "Prueba tu plan";
 
   if (!ultimaPrueba) {
@@ -91,16 +119,34 @@ function pintarProbarPlan() {
   if (resumenCobertura) {
     cobertura.hidden = false;
     cobertura.textContent = resumenCobertura.total === 0 ? "No quedan mascotas asociadas a esta prueba." : resumenCobertura.confirmadas + " de " + resumenCobertura.total + " mascotas con ayuda aceptada."
-      + (resumenCobertura.revision ? " Alguna confirmación requiere revisión." : "");
+      + (resumenCobertura.revision ? " Alguna confirmación requiere revisión." : "")
+      + (ultimaPrueba.cobertura.mascotas.length ? " Es el resultado de aquel día." : "");
+    ultimaPrueba.cobertura.mascotas.map(historiaDeMascota).filter(Boolean).forEach((h) => cobertura.append(h));   // js/estoy-bien.js
   }
-  if (resumenCobertura ? !resumenCobertura.completa : callados.length || !alguienSeEncarga) {
+  const sinContestar = !!turnoPrueba && turnoPrueba.aviso === ultimaPrueba.id && (turnoPrueba.fallos || []).includes("sin_respuesta");
+  if (resumenCobertura?.completa && sinContestar && callados.length) {
+    consejo.hidden = false;
+    consejo.textContent = "No hay respuesta de " + listaConY(callados) + ". Habla con esa persona y comprueba que su email es correcto.";
+  } else if (resumenCobertura ? !resumenCobertura.completa : callados.length || !alguienSeEncarga) {
     consejo.hidden = false;
     consejo.textContent = resumenCobertura ? (resumenCobertura.total === 0 ? "Cuando tengas mascotas registradas, podrás volver a probar tu plan." : "Habla con tus contactos o añade a alguien más para las mascotas sin ayuda.") : callados.length
       ? "No hay respuesta de " + listaConY(callados) + ". Habla con esa persona y comprueba que su email es correcto."
       : "Nadie dijo que se encargaría. Habla con tus contactos o añade a alguien más.";
   }
-  if (dias < DIAS_ENTRE_PRUEBAS) {
-    const proxima = new Date(new Date(ultimaPrueba.creado_en).getTime() + DIAS_ENTRE_PRUEBAS * 86400000);
+  const motivos = motivosDelFallo();
+  if (motivos.length) {
+    fallo.hidden = false;
+    fallo.textContent = "La prueba ha fallado: " + listaConY(motivos) + ".";   // js/plan.js
+  }
+  if (dias < DIAS_ENTRE_PRUEBAS && motivos.length && turnoPrueba.puede) {
+    document.getElementById("probar-plan-titulo").textContent = "Resultado de tu prueba";
+    estado.textContent += turnoPrueba.quedan === 1 ? " Corrígelo y repítela cuando quieras. Te queda 1 repetición esta semana."
+      : " Corrígelo y repítela cuando quieras. Te quedan " + turnoPrueba.quedan + " repeticiones esta semana.";
+    boton.textContent = "Repetir la prueba";
+    boton.className = "boton";
+  } else if (dias < DIAS_ENTRE_PRUEBAS) {
+    const proxima = turnoPrueba?.desde ? new Date(turnoPrueba.desde)
+      : new Date(new Date(ultimaPrueba.creado_en).getTime() + DIAS_ENTRE_PRUEBAS * 86400000);
     boton.hidden = true;   // sin botón apagado ni invitación a probar: solo la fecha
     document.getElementById("probar-plan-titulo").textContent = "Resultado de tu prueba";
     estado.textContent += " Podrás repetirla el " + proxima.toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + ".";

@@ -13,7 +13,7 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.7">
+  <link rel="stylesheet" href="estilos.css?v=2.9">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -44,32 +44,49 @@
       <div id="con-cuenta" class="botones botones--centro" hidden>
         <button type="button" id="boton-aceptar" class="boton">Aceptar</button>
       </div>
+      <button type="button" id="cambiar-cuenta" class="boton" hidden>Entrar con otro correo</button>
+      <a id="ir-cuenta" class="boton" href="/mi-cuenta.html" hidden>Ir a mi cuenta</a>
     </div>
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.7"></script>
-  <script src="js/conexion.js?v=2.7"></script>
+  <script src="/js/config.js?v=2.9"></script>
+  <script src="js/conexion.js?v=2.9"></script>
   <script>
     const aviso = document.getElementById("aviso");
     const codigo = new URLSearchParams(location.search).get("c") || "";
 
     async function empezar() {
-      const { data, error } = await bd.rpc("ver_invitacion_propietario", { p_codigo: codigo });
+      const { data, error } = await bd.rpc("ver_invitacion_propietario_v2", { p_codigo: codigo });
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       if (!data) {
         document.getElementById("titulo").textContent = "Invitación no encontrada";
         document.getElementById("texto").textContent = "Puede que el enlace esté incompleto. Pide a quien te lo mandó que te lo vuelva a enviar.";
         return;
       }
-      if (data.aceptada) {
-        document.getElementById("titulo").textContent = "Esta invitación ya se ha usado";
-        document.getElementById("texto").textContent = "Si eras tú, ya tienes a " + data.mascota + " en tu cuenta.";
+      // Los nombres solo llegan si la invitación sigue valiendo y es para ti (SQL 74)
+      const cerrada = {
+        usada: ["Esta invitación ya se ha usado", data.mia ? "Ya tienes la mascota en tu cuenta." : "Cada invitación vale una sola vez. Pide otra a quien te la mandó."],
+        caducada: ["Esta invitación ha caducado", "Vale 7 días. Pide otra a quien te la mandó."],
+        anulada: ["Esta invitación ya no vale", "Pide otra a quien te la mandó."],
+      }[data.estado];
+      if (cerrada) {
+        document.getElementById("titulo").textContent = cerrada[0];
+        document.getElementById("texto").textContent = cerrada[1];
+        document.getElementById("ir-cuenta").hidden = !data.mia;
         return;
       }
-      document.getElementById("titulo").textContent = data.invita + " te invita a compartir a " + data.mascota;
-      document.getElementById("texto").textContent = "Tendréis el mismo acceso: podréis cambiar su ficha y sus fotos, recibir sus alertas y elegir cada cual sus contactos de confianza.";
       const { data: sesion } = await bd.auth.getSession();
+      if (data.para) {   // es para un correo y no has entrado con él
+        document.getElementById("titulo").textContent = "Te invitan a compartir una mascota";
+        document.getElementById("texto").textContent = "Esta invitación es para " + data.para + ". "
+          + (sesion.session ? "Has entrado con otro correo: sal y entra con ese." : "Entra o crea tu cuenta con ese correo.");
+        document.getElementById("cambiar-cuenta").hidden = !sesion.session;
+      } else {
+        document.getElementById("titulo").textContent = data.invita + " te invita a compartir a " + data.mascota;
+        document.getElementById("texto").textContent = "Podréis cambiar su ficha y sus fotos, recibir sus alertas y elegir cada cual sus contactos de confianza.";
+      }
+      if (data.para && sesion.session) return;
       if (sesion.session) {
         document.getElementById("con-cuenta").hidden = false;
       } else {
@@ -93,9 +110,15 @@
       setTimeout(() => (location.href = "mi-cuenta.html"), 1200);
     });
 
+    document.getElementById("cambiar-cuenta").addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      await bd.auth.signOut({ scope: "local" });
+      location.href = "entrar.html?volver=" + encodeURIComponent("propietario.html?c=" + codigo);
+    });
+
     empezar();
   </script>
-  <script src="/js/idioma.js?v=2.7"></script>
-  <script src="/js/app.js?v=2.7"></script>
+  <script src="/js/idioma.js?v=2.9"></script>
+  <script src="/js/app.js?v=2.9"></script>
 </body>
 </html>

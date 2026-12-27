@@ -8,12 +8,16 @@ const get=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,disabled:false,events
 const document={getElementById:get};
 const row=(id,extra={})=>({id,tipo:'encontrada',propietario_id:'u',creado_en:'2026-12-22T00:00:00Z',...extra});
 const old=row('antigua',{tipo:'accidente',creado_en:'2026-12-15T00:00:00Z',oculto:true});
-let history,open,render=0;
-const ctx=vm.createContext({document,usuarioId:'u',pintarAvisos:()=>render++,bd:{from:()=>({select:()=>({order(){return this},eq(){this.abiertas=true;return this},is(){return this},async limit(){return this.abiertas?open:history}})})}});
+let history,open,render=0,detalles=[];
+const ctx=vm.createContext({document,usuarioId:'u',pintarAvisos:()=>render++,personasRelacionadas:async ids=>new Map(ids.map(id=>[id,{id,nombre:'Ana'}])),bd:{rpc:async(n,a)=>({data:detalles.filter(d=>a.p_ids.includes(d.id))}),from:()=>({select:()=>({order(){return this},eq(){this.abiertas=true;return this},is(){return this},async limit(){return this.abiertas?open:history}})})}});
 vm.runInContext(fragment(src('avisos.js'),'let avisos =','// Guarda el estado personal'),ctx);
 history={data:[row('reciente')]};open={data:[old]};
 await ctx.cargarAvisos();assert.equal(vm.runInContext('avisos.map(a=>a.id).join(",")',ctx),'antigua,reciente');
 assert.equal(vm.runInContext('esAnterior(avisos[0])',ctx),false);
+// Nombre y detalles llegan aparte; lo que ya no se puede ver no sale
+history={data:[row('ajena',{propietario_id:'ana'}),row('cerrada',{propietario_id:'ana'})]};open={data:[]};detalles=[{id:'ajena',telefono:'600',lugar:'Calle'}];
+await ctx.cargarAvisos();assert.equal(vm.runInContext("avisos.map(a=>a.id+':'+a.propietarios.nombre+':'+(a.telefono||'-')).sort().join()",ctx),'ajena:Ana:600,cerrada:Ana:-');
+history={data:[row('reciente')]};open={data:[old]};detalles=[];await ctx.cargarAvisos();render=1;
 history={data:[{...old,terminado_en:'2026-12-22T01:00:00Z',oculto:false}]};
 await ctx.cargarAvisos();assert.equal(vm.runInContext('avisos.length',ctx),1);assert.equal(vm.runInContext('esEmergenciaAbierta(avisos[0])',ctx),false);
 open={error:Error('open query')};history={data:[]};await ctx.cargarAvisos();assert.equal(render,2);assert.equal(get('avisos-error-carga').hidden,false);

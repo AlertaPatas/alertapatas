@@ -1,6 +1,6 @@
 /*
   lista-espera.js: el formulario "Avisadme" de la página de inicio.
-  Guarda el nombre, el email y lo que le interesa a la persona en Supabase,
+  Guarda el email de la persona en Supabase,
   en la tabla "lista_espera" (ver supabase/08-lista-de-espera.sql).
   La web solo puede AÑADIR personas a la lista: no puede leerla.
   Para ver quién se ha apuntado: Supabase → Table Editor → lista_espera.
@@ -38,7 +38,7 @@
           "Prefer": "return=minimal",
         },
         body: JSON.stringify({
-          nombre: form.nombre.value.trim(),
+          nombre: "(sin nombre)",   // la tabla lo exige, pero ya no lo pedimos
           email: form.email.value.trim(),
           servicio: form.servicio.value,
           acepta_privacidad: form["acepta-privacidad"].checked,

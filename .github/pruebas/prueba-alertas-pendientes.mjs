@@ -27,11 +27,12 @@ es(ctx.clasificar([a('encontrada',1,true),a('en_casa',2,true)])[0],false,'volvi�
 es(ctx.clasificar([a('en_casa',0,true,{mascota_id:'toby'}),a('encontrada',1,true)])[1],false,'volvió otra mascota');
 for (const tipo of ['casa','objeto_encontrado']) { es(una(a(tipo,3,true)),false,tipo); es(una(a(tipo,8,true)),true,tipo+' 7 días'); }
 
-const contacto=(...c)=>({confianza_mascotas:c.map(([mascota_id,d])=>({mascota_id,creado_en:hace(d)}))});
+const contacto=(...c)=>({estado:'aceptada',confianza_mascotas:c.map(([mascota_id,d])=>({mascota_id,creado_en:hace(d)}))});
 const baja=a('confianza_baja',20,true), varias=a('confianza_baja',5,true,{mascota_id:null,lugar:'Lua, Toby'});
 es(una(baja),false,'sin elegir a nadie');
 ctx.personas=[contacto(['lua',40])]; es(una(baja),false,'el contacto ya estaba de antes');
 ctx.personas=[contacto(['toby',1])]; es(una(baja),false,'elegido para otra mascota');
 ctx.personas=[contacto(['lua',1])]; es(una(baja),true,'elegido después'); es(una(varias),false,'falta Toby');
 ctx.personas=[contacto(['lua',1]),contacto(['toby',1])]; es(una(varias),true,'todas tienen a otra persona');
+ctx.personas=[{...contacto(['lua',1]),estado:'pendiente'}]; es(una(baja),false,'una invitación pendiente no es cobertura');
 console.log('Alertas pendientes y anteriores: '+n+' casos correctos.');

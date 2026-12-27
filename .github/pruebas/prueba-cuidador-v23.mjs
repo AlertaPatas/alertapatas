@@ -15,6 +15,7 @@ const context=vm.createContext({
   bd:{rpc:async(rpc,payload)=>{writes.push({rpc,payload});if(fallo)throw Error('offline');return {error}}}
 });
 vm.runInContext(src,context);
+await new Promise(r=>setTimeout(r));   // la primera consulta, sin alerta
 const asignadas=[{id:'a',nombre:'Lua'},{id:'b',nombre:'Toby'}];
 function preparar(mascotas=asignadas){
   writes.length=0;error=null;fallo=false;get('responder').hidden=false;get('aviso').hidden=true;

@@ -78,7 +78,7 @@ async function prepararMapa() {
     });
     punto.on("dragend", confirmarLugar);
     // El centro inicial es solo una referencia. No pedir GPS automáticamente.
-    estadoLugar("Elige el lugar aproximado en el mapa. No se usará tu ubicación sin que pulses el botón.");
+    estadoLugar("");
     document.getElementById("perdida-ubicacion").disabled = buscando;
   } catch {
     mapa = punto = null;
@@ -107,12 +107,17 @@ async function ponerEnMiUbicacion() {
 }
 document.getElementById("perdida-ubicacion").addEventListener("click", ponerEnMiUbicacion);
 
+// Lo que ha elegido la persona sobre avisar a la Comunidad. Se guarda aparte de la casilla:
+// sin lugar no se puede avisar, pero al volver a indicarlo se respeta su elección.
+let quiereComunidad = form.avisar_comunidad.checked;
+form.avisar_comunidad.addEventListener("change", () => { quiereComunidad = form.avisar_comunidad.checked; });
+
 // «No sé por dónde se ha perdido»: se esconde el mapa y no se puede avisar a la Comunidad
 form.sin_lugar.addEventListener("change", () => {
   revisionLugar++;
   const sinLugar = form.sin_lugar.checked;
   document.getElementById("perdida-donde").hidden = sinLugar;
-  form.avisar_comunidad.checked = !sinLugar;
+  form.avisar_comunidad.checked = !sinLugar && quiereComunidad;
   form.avisar_comunidad.disabled = sinLugar;
   if (!sinLugar && mapa) setTimeout(() => mapa.invalidateSize(), 50);
 });
@@ -325,8 +330,7 @@ document.getElementById("boton-cartel").addEventListener("click", async (e) => {
     const perfil = fotoDePerfil(m.fotos);   // js/especies.js
     let enlace = null;
     if (perfil && ["todos","busqueda"].includes(perfil.visibilidad)) {
-      const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(perfil.ruta, 3600);
-      enlace = data ? data.signedUrl : null;
+      enlace = (await enlacesDeFotos([perfil.ruta]))[perfil.ruta] || null;   // js/conexion.js
     }
     let telefono = m._telefono ?? form.telefono.value.trim();
     if (m.telefono_en_placa === "nunca") telefono = null;

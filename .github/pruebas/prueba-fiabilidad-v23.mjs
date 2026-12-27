@@ -28,7 +28,7 @@ function entorno(){
 }
 {
  const {get,doc}=entorno();let queries=[],renders=0;
- const c=vm.createContext({document:doc,usuarioId:'u',bd:{from:()=>({select:()=>({order(){return this},eq(){this.open=true;return this},is(){return this},limit(n){if(this.open)return Promise.resolve({data:[]});return new Promise(r=>queries.push({n,r}))}})})},pintarAvisos:()=>renders++});
+ const c=vm.createContext({document:doc,usuarioId:'u',personasRelacionadas:async()=>new Map(),bd:{rpc:async()=>({data:[]}),from:()=>({select:()=>({order(){return this},eq(){this.open=true;return this},is(){return this},limit(n){if(this.open)return Promise.resolve({data:[]});return new Promise(r=>queries.push({n,r}))}})})},pintarAvisos:()=>renders++});
  vm.runInContext(fragment(src('avisos.js'),'let avisos =','// Guarda el estado personal'),c);
  const row=(id,extra={})=>({id,tipo:'encontrada',propietario_id:'u',...extra});
  let p=c.cargarAvisos();queries.pop().r({data:[row('a'),row('b',{tipo:'accidente',oculto:true})]});await p;

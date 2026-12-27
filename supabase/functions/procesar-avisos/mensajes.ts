@@ -10,7 +10,7 @@ export type Contexto = {
   entrega: string; canal: "email" | "push"; alcance: "propietario" | "copropietario" | "contacto";
   tipo_evento: "nuevo" | "paso" | "sin_respuesta" | "me_encargo" | "estoy_bien" | "cobertura_perdida" | "aportacion";
   email: string | null; movil: { endpoint: string; p256dh: string; auth: string } | null;
-  token: string | null; se_encargaba: boolean; propietario: string | null; espera: number;
+  token: string | null; se_encargaba: boolean; cierre_neutro?: boolean; propietario: string | null; espera: number;
   // SQL 68: mascotas sin ningún otro contacto disponible, si es la segunda pregunta y a quién se ha vuelto a preguntar
   sin_alternativa?: string[] | null; repregunta?: boolean; repreguntados?: string[] | null;
   mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
@@ -76,9 +76,26 @@ function paraPropietario(c: Contexto): Mensaje | null {
   return null;
 }
 
+// Recibió el aviso y después dejó de ser contacto: sabe que ha terminado, sin nombres ni enlaces (SQL 73).
+function yaNoHaceFalta(c: Contexto): Mensaje {
+  const prueba = c.aviso.es_prueba;
+  const titulo = prueba ? "La prueba ha terminado" : "La alerta que recibiste ha terminado";
+  const intro = "No hace falta que hagas nada. ¡Gracias por estar ahí!";
+  return {
+    asunto: (prueba ? "PRUEBA · " : "") + titulo,
+    html: emailHtml({
+      preencabezado: intro, pegatina: prueba ? "Prueba · No ha pasado nada" : "Todo en orden", colorPegatina: prueba ? COLOR.amarillo : COLOR.verde,
+      titulo, intro, pie: "Recibes este email porque te avisamos de esta alerta en AlertaPatas.",
+    }),
+    texto: [titulo, "", intro].join("\n"),
+    notificacion: { titulo, cuerpo: intro, url: "/", etiqueta: "aviso-" + c.aviso.id },
+  };
+}
+
 function paraContacto(c: Contexto): Mensaje | null {
   const dueno = c.propietario || "Alguien";
   if (c.tipo_evento === "nuevo") return null;
+  if (c.cierre_neutro) return yaNoHaceFalta(c);
   if (!c.token || !/^[a-f0-9]{64}$/i.test(c.token)) throw Error("SIN_ENLACE");
   if (c.tipo_evento === "paso" || c.tipo_evento === "sin_respuesta") {
     return alertaContacto(c.aviso, dueno, c.token, c.espera, c.tipo_evento === "sin_respuesta",
@@ -119,5 +136,28 @@ export function prepararConfirmacion(c: Confirmacion) {
       pie: "Recibes este email porque alguien ha escrito tu dirección al aceptar una invitación de AlertaPatas.",
     }),
     texto: [titulo, "", intro, "", "Confirmar mi email: " + url, "", "Si no esperabas este email, no hagas nada."].join("\n"),
+  };
+}
+
+// Compartir una mascota (SQL 74): la invitación a un correo y el aviso a quien pierde el acceso.
+export type CorreoCuenta = { id: string; clase: "invitacion_propietario" | "acceso_retirado" | "contacto_retirado"; email: string;
+  codigo: string | null; mascota: string | null; invita: string | null };
+export function prepararCorreoCuenta(c: CorreoCuenta) {
+  const mascota = c.mascota || "una mascota";
+  const cuenta = { texto: "Ir a mi cuenta", url: WEB + "/mi-cuenta.html" };
+  const [asunto, intro, boton, nota] = c.clase === "invitacion_propietario"
+    ? [(c.invita || "Alguien") + " te invita a compartir a " + mascota,
+      "Podrás ver y cambiar su ficha, recibir sus alertas y elegir tus propios contactos de confianza. Para aceptar, entra o crea tu cuenta con este mismo correo.",
+      { texto: "Ver la invitación", url: WEB + "/propietario.html?c=" + c.codigo },
+      "La invitación vale 7 días. Si no esperabas este email, no hagas nada."]
+    : c.clase === "acceso_retirado"
+    ? ["Ya no compartes a " + mascota, "Su titular ha retirado tu acceso a la ficha. No verás sus cambios ni recibirás sus alertas.", cuenta, "Lo demás de tu cuenta no cambia."]
+    : ["Ya no cuidas de " + mascota, "Quien te eligió como contacto de confianza ya no comparte su ficha. No recibirás avisos por esa persona sobre " + mascota + ".", null,
+      "Gracias por el tiempo que has estado ahí."];
+  return {
+    asunto: asunto.slice(0, 200),
+    html: emailHtml({ preencabezado: intro, pegatina: "Compartir mascota", colorPegatina: COLOR.lila, titulo: asunto, intro, boton: boton ?? undefined, nota,
+      pie: c.clase === "invitacion_propietario" ? "Recibes este email porque alguien ha escrito tu dirección en AlertaPatas para compartir una mascota." : "Recibes este email porque compartías o cuidabas una mascota en AlertaPatas." }),
+    texto: [asunto, "", intro, "", ...(boton ? [boton.texto + ": " + boton.url, ""] : []), nota].join("\n"),
   };
 }

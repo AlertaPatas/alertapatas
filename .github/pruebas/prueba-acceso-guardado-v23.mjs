@@ -25,8 +25,8 @@ function el(){return {disabled:false,hidden:false,textContent:'Guardar',value:''
  console.log('Contraseña: visualización reversible correcta.');
 }
 {
- const p={id:'p',nombre:'Luis'}, casilla={value:'p',checked:true,dataset:{inicial:'0'}};let rows=[],writes=0,fail=false,drop=false;
- const c=vm.createContext({document:{querySelectorAll:()=>[casilla]},personas:[p],planDatos:{contactos:true},bd:{from:()=>({
+ const p={id:'p',nombre:'Luis'}, casilla={value:'p',checked:true,dataset:{inicial:'0'}};let rows=[],writes=0,fail=false,drop=false,renuncia=false;const pedidos=[];
+ const c=vm.createContext({document:{querySelectorAll:()=>[casilla]},personas:[p],planDatos:{contactos:true},permisoDe:()=>renuncia&&{estado:'renunciada'},cargarPermisosContactos:async()=>{},bd:{rpc:async(n,a)=>{pedidos.push([n,a.p_persona,a.p_mascota]);return{}},from:()=>({
  select:()=>({eq:async()=>({data:rows.map(m=>({mascota_id:m}))})}),
  insert:async({mascota_id})=>{writes++;if(fail)return{error:Error()};rows.push(mascota_id);return{}},
  delete:()=>({eq:()=>({eq:async(_,id)=>{writes++;if(!drop)rows=rows.filter(m=>m!==id);return{}}})})
@@ -37,6 +37,7 @@ function el(){return {disabled:false,hidden:false,textContent:'Guardar',value:''
  casilla.checked=false;r=await c.guardarConfianzaFicha('m');assert.equal(r.sinMascotas.length,1);assert.equal(writes,1);
  rows.push('otra');drop=true;r=await c.guardarConfianzaFicha('m');assert.equal(r.fallos.length,1);assert.equal(rows.includes('m'),true);
  drop=false;r=await c.guardarConfianzaFicha('m');assert.equal(r.fallos.length,0);assert.equal(rows.includes('m'),false);
+ renuncia=true;casilla.checked=true;{const antes=writes;r=await c.guardarConfianzaFicha('m');assert.equal(writes,antes,'quien dejó de cuidarla no se asigna sin preguntar');assert.deepEqual(pedidos,[['pedir_consentimiento_v2','p','m']]);assert.equal(r.solicitados[0],'Luis');assert.equal(casilla.checked,false)}renuncia=false;
  casilla.checked=true;fail=true;r=await c.guardarConfianzaFicha('m');assert.equal(r.fallos.length,1);
  // Cambio no editado: otra sesión puede haber retirado una asignación o añadido una nueva.
  casilla.checked=false;casilla.dataset.inicial='0';rows=['m','otra'];const prev=writes;
@@ -51,7 +52,7 @@ function el(){return {disabled:false,hidden:false,textContent:'Guardar',value:''
  form.nombre=el();form.telefono=el();form.querySelector=()=>b;
  let response={error:Error()},write={data:{nombre:'Ana',telefono:'600000000'}},writes=0,resolve,wait=false;
  const get=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
- const c=vm.createContext({document:{getElementById:get,querySelector:()=>null},formPerfil:form,planDatos:{perfil:false},usuarioId:'u',aviso,codigoTarjeta:null,tarjetaPreparadaEnCuenta:null,leerMarca:()=>false,claveTarjetaLista:()=>'x',marcarTarjetaPreparada(){},codigoCartel:null,cartelQr:null,mostrarAviso:(_a,m,t)=>{aviso.textContent=m;aviso.tipo=t},cambiosGuardados(){},bd:{from:()=>({select:()=>({eq:()=>({single:async()=>response})}),update:()=>{writes++;return{eq:()=>({select:()=>({single:()=>wait?new Promise(r=>resolve=r):Promise.resolve(write)})})}}})}});
+ const c=vm.createContext({document:{getElementById:get,querySelector:()=>null},formPerfil:form,planDatos:{perfil:false},usuarioId:'u',aviso,codigoTarjeta:null,tarjetaPreparadaEnCuenta:null,leerMarca:()=>false,claveTarjetaLista:()=>'x',marcarTarjetaPreparada(){},tarjetaComprobadaEnCuenta:null,casas:[{id:null}],pintarMascotasCartel(){},cartelQr:null,mostrarAviso:(_a,m,t)=>{aviso.textContent=m;aviso.tipo=t},cambiosGuardados(){},bd:{from:()=>({select:()=>({eq:()=>({single:async()=>response})}),update:()=>{writes++;return{eq:()=>({select:()=>({single:()=>wait?new Promise(r=>resolve=r):Promise.resolve(write)})})}}})}});
  vm.runInContext(fragment(src('conexion.js'),'function telefonoParaWhatsApp(telefono)','// Pide la ubicación'),c);
  vm.runInContext(fragment(src('mi-cuenta.js'),'const estadoPerfil =','// ---------- 3. LISTA DE MASCOTAS'),c);
  await c.cargarPerfil();assert.equal(b.disabled,true);assert.equal(form.nombre.disabled,true);assert.equal(get('reintentar-perfil').hidden,false);

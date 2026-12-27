@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const s=readFileSync(new URL('../../js/perdida.js',import.meta.url),'utf8');
 const nodos=new Map(),eventos={},geo=[];
 const get=id=>{if(!nodos.has(id))nodos.set(id,{textContent:'',disabled:false,hidden:false,addEventListener(k,f){this[k]=f}});return nodos.get(id)};
-const sin_lugar=get('sin_lugar'),form={sin_lugar,avisar_comunidad:{checked:true}};
+const sin_lugar=get('sin_lugar'),com=Object.assign(get('avisar_comunidad'),{checked:true}),form={sin_lugar,avisar_comunidad:com};
 let marcador, mapa, fallo=false;
 const L={
  map(){mapa={setView(){return this},on(k,f){eventos[k]=f},invalidateSize(){}};return mapa},
@@ -37,4 +37,14 @@ fallo=true;await ctx.prepararMapa();
 assert.throws(()=>ctx.lugarParaBusqueda(),/Marca en el mapa/);
 sin_lugar.checked=true;assert.equal(ctx.lugarParaBusqueda(),null);
 assert.match(get('perdida-estado-mapa').textContent,/No hemos podido cargar/);
-console.log('Búsqueda provisional: GPS explícito, selección tardía, copia, sin zona y mapa no disponible.');
+// Avisar a la Comunidad: manda lo que eligió la persona, no si se sabe el lugar
+const lugar=v=>{sin_lugar.checked=v;sin_lugar.change()},elige=v=>{com.checked=v;com.change()};
+for(const elegido of [true,false]){
+  lugar(false);elige(elegido);
+  for(let i=0;i<2;i++){   // ida y vuelta, dos veces
+    lugar(true);assert.equal(com.checked,false,'sin lugar no se avisa');assert.equal(com.disabled,true);
+    lugar(false);assert.equal(com.checked,elegido,'al volver a saber el lugar se conserva la elección');assert.equal(com.disabled,false);
+  }
+}
+fallo=false;await ctx.prepararMapa();eventos.click({latlng:{lat:41,lng:2}});assert.equal(com.checked,false,'marcar el mapa no activa la difusión');
+console.log('Búsqueda provisional: elección de la Comunidad, GPS explícito, selección tardía, copia, sin zona y mapa no disponible.');

@@ -11,6 +11,7 @@ const formPersona = document.getElementById("form-persona");
 let personas = [];   // tus contactos de confianza
 let cuidadas = [];   // mascotas de otros que cuidas
 let misPapeles = [];  // personas_confianza en las que el contacto de confianza eres tú
+let permisosContactos = [];  // mascotas de las que un contacto dejó de cuidar y lo que ha respondido después (SQL 72)
 
 // "Rayo, Luna y Toby"
 function listaNombres(nombres) {
@@ -95,6 +96,7 @@ async function cargarPersonas() {
     if (typeof repintarAvisos === "function") repintarAvisos();   // «ya no puede cuidar de…» se cierra al elegir a otra persona
     if (typeof alertaActiva !== "undefined" && alertaActiva) pintarAlertaActiva();   // sus teléfonos (js/estoy-bien.js)
     cargarCanalesContactos(turno);
+    cargarPermisosContactos(turno);
     return true;
   } catch (error) {
     if (turno !== turnoContactos) return false;
@@ -110,6 +112,69 @@ document.getElementById("contactos-reintentar").addEventListener("click", async 
   finally { boton.disabled = false; }
 });
 
+// Si un contacto dejó de cuidar de una mascota, no se le puede volver a asignar sin preguntarle (SQL 72)
+async function cargarPermisosContactos(turno = turnoContactos) {
+  let data = null;
+  try { ({ data } = await bd.from("confianza_consentimientos_v2").select("persona_id, mascota_id, estado").eq("propietario_id", usuarioId)); }
+  catch { /* sin conexión: se queda lo último que sabíamos; el servidor lo comprueba igual */ }
+  if (turno !== turnoContactos || !Array.isArray(data)) return;
+  permisosContactos = data;
+  document.querySelectorAll("#lista-personas [data-permisos]").forEach(el => pintarPermisos(el, personas.find(p => p.id === el.dataset.permisos)));
+}
+const permisoDe = (p, m) => permisosContactos.find(c => c.persona_id === p.id && c.mascota_id === m.id && c.estado !== "aceptada");
+function pintarPermisos(zona, p) {
+  const filas = !p || p.estado !== "aceptada" ? [] : mascotas.map(m => [m, permisoDe(p, m)]).filter(([m, c]) => c && !mascotasDe(p).includes(m.id));
+  zona.hidden = !filas.length;
+  zona.replaceChildren(...filas.map(([m, c]) => {
+    const caja = crear("div", "persona__permiso");
+    const pendiente = c.estado === "pendiente";
+    caja.append(crear("p", "", pendiente ? "Falta que " + p.nombre + " acepte cuidar de " + m.nombre + ". Hasta entonces no cuenta en tu plan."
+      : c.estado === "bloqueada" ? p.nombre + " no quiere más solicitudes para cuidar de " + m.nombre + "."
+      : c.estado === "rechazada" ? p.nombre + " ha respondido que no puede cuidar de " + m.nombre + "."
+      : p.nombre + " dejó de cuidar de " + m.nombre + "."));
+    if (c.estado === "bloqueada") return caja;
+    const botones = crear("div", "persona__acciones");
+    if (pendiente) {
+      const numero = telefonoParaWhatsApp(p.telefono);
+      const texto = "¡Hola " + p.nombre + "! ¿Puedes volver a ser contacto de confianza de " + m.nombre + "? Respóndeme aquí: " + location.origin + "/mi-cuenta.html";
+      if (numero) {
+        const whatsapp = crear("a", "boton boton--pequeno boton--whatsapp", "WhatsApp");
+        whatsapp.href = "https://wa.me/" + numero + "?text=" + encodeURIComponent(texto);
+        whatsapp.target = "_blank"; whatsapp.rel = "noopener";
+        botones.append(whatsapp);
+      } else if (p.email) {
+        const email = crear("a", "boton boton--pequeno boton--secundario", "Email");
+        email.href = "mailto:" + encodeURIComponent(p.email) + "?subject=" + encodeURIComponent("¿Puedes volver a cuidar de " + m.nombre + "?") + "&body=" + encodeURIComponent(texto);
+        botones.append(email);
+      }
+    }
+    const accion = crear("button", pendiente ? "enlace" : "boton boton--pequeno boton--secundario", pendiente ? "Cancelar solicitud" : "Volver a pedírselo");
+    accion.type = "button";
+    accion.addEventListener("click", () => pendiente ? cancelarPermiso(p, m, accion) : pedirPermiso(p, m, accion));
+    botones.append(accion);
+    caja.append(botones);
+    return caja;
+  }));
+}
+async function pedirPermiso(p, m, boton) {
+  if (boton) boton.disabled = true;
+  try {
+    const { data, error } = await bd.rpc("pedir_consentimiento_v2", { p_persona: p.id, p_mascota: m.id });
+    if (error) throw error;
+    if (data?.estado === "aceptada") await cargarPersonas(); else await cargarPermisosContactos();
+    mostrarAviso(aviso, data?.estado === "aceptada" ? p.nombre + " tiene ahora asignada a " + m.nombre + "."
+      : "Solicitud enviada. " + p.nombre + " la verá en su cuenta y tiene que aceptarla. Avísale tú también.");
+  } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }
+  finally { if (boton) boton.disabled = false; }
+}
+async function cancelarPermiso(p, m, boton) {
+  boton.disabled = true;
+  const { error } = await bd.rpc("cancelar_consentimiento_v2", { p_persona: p.id, p_mascota: m.id });
+  boton.disabled = false;
+  if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  await cargarPermisosContactos();
+}
+
 // Cómo recibe los avisos cada contacto que ha aceptado: { id: { email, movil } } (SQL 68). null = no se sabe.
 let canalesContactos = null;
 async function cargarCanalesContactos(turno) {
@@ -120,8 +185,10 @@ async function cargarCanalesContactos(turno) {
   } catch { /* sin conexión: no se enseña */ }
   if (turno !== turnoContactos) return;
   canalesContactos = nuevos;
+  if (typeof actualizarPlan === "function") actualizarPlan();   // sin forma de avisarle, no cuenta en el plan
   document.querySelectorAll("#lista-personas [data-canales]").forEach(el => ponerCanales(el, personas.find(p => p.id === el.dataset.canales)));
 }
+const sePuedeAvisar = (p) => { const c = canalesContactos?.[p.id]; return !c || c.email || c.movil; };
 function ponerCanales(el, p) {
   const c = p && canalesContactos?.[p.id];
   el.hidden = !c;
@@ -131,7 +198,8 @@ function ponerCanales(el, p) {
     : c.movil ? "Recibe los avisos con notificaciones en el móvil."
     : c.email && p.usuario_id ? "Solo recibe los avisos por email. Pídele que active las notificaciones en Ajustes: las verá antes."
     : c.email ? "Solo recibe los avisos por email. Para recibir notificaciones en el móvil necesita crear una cuenta."
-    : "Ahora mismo no podemos avisarle. Revisa su email.";
+    : p.usuario_id ? "Los correos no le llegan. Pídele que revise el email de su cuenta o active las notificaciones."
+    : "Los correos no le llegan. Pídele otro email y cámbialo en «Editar».";
 }
 
 // «Llamar» y «WhatsApp» para un contacto que no ha respondido. null si no guardaste su teléfono.
@@ -179,7 +247,7 @@ function pintarPersonas() {
     const detalle = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
     if (detalle) texto.append(crear("p", "", detalle));
     const estado = p.estado === "aceptada"
-      ? crear("span", "estado estado--ok", "Invitación aceptada")
+      ? crear("span", "estado estado--ok", p.usuario_id ? "Aceptada, con cuenta" : "Aceptada por email")
       : crear("span", "estado", "Invitación pendiente");
     cabecera.append(texto, estado);
     tarjeta.append(cabecera);
@@ -197,6 +265,10 @@ function pintarPersonas() {
       const fila = crear("div", "opciones-fila");
       fila.append(...casillasMascotas(mascotasDe(p), (m, casilla) => cambiarMascotaDePersona(p, m, casilla)));
       cuida.append(fila);
+      const permisos = crear("div", "persona__permisos");
+      permisos.dataset.permisos = p.id;
+      pintarPermisos(permisos, p);
+      cuida.append(permisos);
       tarjeta.append(cuida);
     }
 
@@ -254,6 +326,7 @@ async function cambiarMascotaDePersona(p, m, casilla) {
       casilla.checked=true;
       return mostrarAviso(aviso,p.nombre+" debe tener al menos una mascota asignada. Si ya no quieres que sea tu contacto de confianza, pulsa «Eliminar contacto».","error");
     }
+    if(deseada && !contiene && permisoDe(p,m)) throw Error("CONTACTO_DEBE_ACEPTAR");
     if(deseada!==contiene) {
       const {error}=deseada
         ? await bd.from("confianza_mascotas").insert({persona_id:p.id,mascota_id:m.id})
@@ -269,8 +342,14 @@ async function cambiarMascotaDePersona(p, m, casilla) {
     if(typeof actualizarPlan==="function") actualizarPlan();
     if(typeof repintarAvisos==="function") repintarAvisos();
     mostrarAviso(aviso,deseada ? p.nombre+" tiene ahora asignada a "+m.nombre+"." : p.nombre+" ya no tiene asignada a "+m.nombre+".");
-  } catch {
+  } catch(error) {
     casilla.checked=estaba;
+    if(error?.message?.includes("CONTACTO_DEBE_ACEPTAR")) {
+      if(["pendiente","bloqueada"].includes(permisoDe(p,m)?.estado)) return mostrarAviso(aviso,permisoDe(p,m).estado==="pendiente"
+        ? "Ya se lo has pedido. Falta que "+p.nombre+" acepte." : p.nombre+" no quiere más solicitudes para cuidar de "+m.nombre+".","error");
+      if(confirm(p.nombre+" dejó de cuidar de "+m.nombre+". ¿Quieres pedirle que vuelva? Contará en tu plan cuando acepte.")) await pedirPermiso(p,m);
+      return;
+    }
     // Refrescar el estado sin afirmar que el cambio ha sido rechazado o guardado.
     try { await cargarPersonas(); } catch {}
     mostrarAviso(aviso,"No hemos podido confirmar el cambio de contacto de confianza. Comprueba la selección antes de continuar.","error");
@@ -363,19 +442,49 @@ function botonesInvitar(p) {
 }
 
 // ---------- 2. MASCOTAS QUE TE CONFÍAN ----------
+// Alguien te pide que vuelvas a cuidar de una mascota de la que te diste de baja (SQL 72)
+async function cargarSolicitudesConfianza() {
+  const zona = document.getElementById("solicitudes-confianza");
+  let data;
+  try { ({ data } = await bd.rpc("mis_solicitudes_confianza_v2")); } catch { return; }
+  if (!Array.isArray(data)) return;
+  zona.hidden = !data.length;
+  zona.replaceChildren(...data.map(s => {
+    const quien = s.propietario || "Quien te invitó";
+    const caja = crear("section", "encargo");
+    caja.append(crear("p", "alerta-cabecera__etiqueta", "Solicitud"), crear("h2", "", quien + " te pide que cuides de " + s.mascota),
+      crear("p", "", "Si aceptas, verás su ficha y te avisaremos si hace falta."));
+    const botones = crear("div", "encargo__acciones");
+    [["acepto", "boton", "Aceptar"], ["no", "boton boton--secundario", "No, gracias"], ["nunca", "enlace", "No me lo pidas más"]].forEach(([respuesta, clase, texto]) => {
+      const boton = crear("button", clase, texto);
+      boton.type = "button";
+      boton.addEventListener("click", async () => {
+        if (respuesta === "nunca" && !confirm("¿No recibir más solicitudes para cuidar de " + s.mascota + "?")) return;
+        const todos = [...botones.children];
+        todos.forEach(b => b.disabled = true);
+        try {
+          const { error } = await bd.rpc("responder_solicitud_confianza_v2", { p_id: s.id, p_generacion: s.generacion, p_respuesta: respuesta });
+          if (error) throw error;
+          mostrarAviso(aviso, respuesta === "acepto" ? "Gracias. Ya eres contacto de confianza de " + s.mascota + "." : "Respuesta guardada.");
+        } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }
+        await Promise.allSettled([cargarSolicitudesConfianza(), respuesta === "acepto" && cargarCuidadas()]);
+        todos.forEach(b => b.disabled = false);
+      });
+      botones.append(boton);
+    });
+    caja.append(botones);
+    return caja;
+  }));
+}
+
 async function cargarCuidadas() {
   // En qué familias eres contacto de confianza (para poder dejar de cuidar)
   const papeles = await bd.from("personas_confianza")
     .select("id, propietario_id, estado, confianza_mascotas(mascota_id)").eq("usuario_id", usuarioId);
   misPapeles = papeles.error ? [] : (papeles.data || []).filter(p=>p.estado==="aceptada");
   const delegantes = [...new Set(misPapeles.map(p=>p.propietario_id))];
-  const nombresDelegantes = new Map();
-  if(delegantes.length){
-    const {data:duenos}=await bd.from("propietarios").select("id,nombre").in("id",delegantes);
-    (duenos||[]).forEach(d=>nombresDelegantes.set(d.id,d.nombre));
-  }
   const { data, error } = await bd.from("mascotas")
-    .select("*, propietarios!mascotas_propietario_id_fkey(nombre, telefono)")   // la dueña o dueño titular (hay otra relación por mascota_propietarios, SQL 21)
+    .select("*")
     .neq("propietario_id", usuarioId)
     .order("nombre");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
@@ -388,6 +497,10 @@ async function cargarCuidadas() {
   }
   planDatos.cuidadas = !papeles.error;
   cuidadas = data.filter((m) => !compartidas.includes(m.id));
+  // Solo nombre y teléfono de su familia (js/conexion.js)
+  const familias = await personasRelacionadas([...delegantes, ...cuidadas.map((m) => m.propietario_id)]).catch(() => new Map());
+  const nombresDelegantes = new Map([...familias.values()].map((p) => [p.id, p.nombre]));
+  cuidadas.forEach((m) => { m.propietarios = familias.get(m.propietario_id) || null; });   // la dueña o dueño titular
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
   const lista = document.getElementById("lista-cuidadas");
@@ -429,12 +542,12 @@ async function cargarCuidadas() {
       const nombre=nombreDelegante(p);
       const distinguir=papelesMascota.length>1 || p.propietario_id!==m.propietario_id;
       if(distinguir && !nombre) { acciones.append(crear("p","grupo__nota","No hemos podido identificar a quien te invitó. Recarga antes de cambiar tus permisos.")); return; }
-      const dejar=crear("button","enlace enlace--peligro",distinguir ? "Renunciar al permiso de "+nombre : "Dejar de ser contacto de confianza");
+      const dejar=crear("button","enlace enlace--peligro","Dejar de cuidar de "+m.nombre+(distinguir ? " ("+nombre+")" : ""));
       dejar.type="button";
       dejar.addEventListener("click",()=>dejarDeCuidar(p,m,nombre||"quien te invitó",papelesMascota.length>1,dejar));
       acciones.append(dejar);
     });
-    if(papelesMascota.length>1) acciones.prepend(crear("p","grupo__nota","Tienes varias autorizaciones para esta mascota. Puedes renunciar a cada una por separado."));
+    if(papelesMascota.length>1) acciones.prepend(crear("p","grupo__nota","Tienes varias autorizaciones para esta mascota. Puedes dejar cada una por separado."));
     if(!papelesMascota.length) acciones.append(crear("p","grupo__nota","No hemos podido comprobar quién te ha autorizado. Recarga antes de cambiar tus permisos."));
     tarjeta.append(acciones);
     lista.append(tarjeta);
@@ -445,7 +558,7 @@ async function cargarCuidadas() {
     if(asignadas.length<2 || asignadas.length!==mascotasDe(p).length) return;
     const nombre=nombresDelegantes.get(p.propietario_id);
     if(!nombre) return;
-    const todas=crear("button","enlace enlace--peligro","Renunciar a todos los permisos de "+nombre);
+    const todas=crear("button","enlace enlace--peligro","Dejar de ser contacto de confianza de "+nombre);
     todas.type="button";
     todas.addEventListener("click",()=>dejarDeCuidar(p,null,nombre,true,todas));
     lista.append(todas);
@@ -458,8 +571,9 @@ async function cargarCuidadas() {
 async function dejarDeCuidar(papel,m,nombre,compartida,boton) {
   if(boton.disabled) return;
   const nombres=m?m.nombre:listaNombres(cuidadas.filter(x=>mascotasDe(papel).includes(x.id)).map(x=>x.nombre));
-  const aclaracion=compartida?" Las autorizaciones de otras personas no se eliminarán.":"";
-  if(!confirm("¿Renunciar a la autorización de "+nombre+" para "+nombres+"? Avisaremos a quien te invitó."+aclaracion)) return;
+  const aclaracion=compartida?" Lo que te confían otras personas no cambia.":"";
+  if(!confirm((m?"¿Dejar de cuidar de "+nombres+"?":"¿Dejar de ser contacto de confianza de "+nombre+"? Afecta a "+nombres+".")
+    +" No verás su ficha ni recibirás sus avisos. Avisaremos a "+nombre+". Para volver, tendrá que pedírtelo y tú aceptar."+aclaracion)) return;
   boton.disabled=true;
   try {
     const {error}=await bd.rpc("dejar_de_cuidar",{p_persona:papel.id,p_mascota:m?m.id:null});
@@ -468,7 +582,7 @@ async function dejarDeCuidar(papel,m,nombre,compartida,boton) {
     if(m) consulta=consulta.eq("mascota_id",m.id);
     const {data:restantes,error:lecturaError}=await consulta;
     if(lecturaError || !restantes || restantes.length) throw lecturaError||Error();
-    mostrarAviso(aviso,"Autorización retirada. Las demás autorizaciones se mantienen.");
+    mostrarAviso(aviso,"Hecho. Ya no cuidas de "+nombres+".");
     await cargarCuidadas();
   } catch(error) {
     mostrarAviso(aviso,"No hemos podido confirmar la retirada. Recarga y comprueba tus autorizaciones antes de repetirla.","error");
@@ -488,6 +602,7 @@ function pintarConfianzaFicha(mascotaId) {
   ponerTituloConfianzaFicha();
 }
 
+const AVISO_PERMISO = { pendiente: " (solicitud enviada)", renunciada: " (se lo pediremos)", rechazada: " (se lo pediremos)", bloqueada: " (no quiere solicitudes)" };
 function casillaConfianzaFicha(p, marcada, inicial = marcada) {
   const etiqueta = crear("label", "opcion");
   const casilla = crear("input");
@@ -495,7 +610,8 @@ function casillaConfianzaFicha(p, marcada, inicial = marcada) {
   casilla.value = p.id;
   casilla.checked = marcada;
   casilla.dataset.inicial = inicial ? "1" : "0";
-  etiqueta.append(casilla, " " + p.nombre + (p.estado === "pendiente" ? " (pendiente de aceptar)" : ""));
+  etiqueta.append(casilla, " " + p.nombre + (p.estado === "pendiente" ? " (pendiente de aceptar)" : marcada ? "" : AVISO_PERMISO[permisosContactos.find(c => c.persona_id === p.id && c.mascota_id === editandoId)?.estado] || ""));
+  if (permisosContactos.some(c => c.persona_id === p.id && c.mascota_id === editandoId && ["pendiente", "bloqueada"].includes(c.estado)) && !marcada) casilla.disabled = true;
   return etiqueta;
 }
 
@@ -574,7 +690,7 @@ formContactoFicha.addEventListener("submit", async (e) => {
 
 // Guarda lo marcado en la ficha. Nadie se queda sin mascotas: devuelve a quién no se le pudo quitar.
 async function guardarConfianzaFicha(mascotaId) {
-  const sinMascotas = [], fallos = [];
+  const sinMascotas = [], fallos = [], solicitados = [];
   for (const casilla of document.querySelectorAll("#ficha-confianza-lista input")) {
     // No escribir asociaciones que no se han tocado: otra sesión puede haberlas cambiado.
     if (casilla.checked === (casilla.dataset.inicial === "1")) continue;
@@ -586,6 +702,14 @@ async function guardarConfianzaFicha(mascotaId) {
       if (consultaError || !filas) throw consultaError || Error();
       const actuales = filas.map(c => c.mascota_id);
       const tiene = actuales.includes(mascotaId);
+      if (casilla.checked && !tiene && permisoDe(p, { id: mascotaId })) {   // dejó de cuidarla: se le pide y no cuenta hasta que acepte
+        casilla.checked = false;
+        const { error } = await bd.rpc("pedir_consentimiento_v2", { p_persona: p.id, p_mascota: mascotaId });
+        if (error) throw error;
+        await cargarPermisosContactos();
+        solicitados.push(p.nombre);
+        continue;
+      }
       if (casilla.checked && !tiene) {
         const {error} = await bd.from("confianza_mascotas").insert({persona_id:p.id, mascota_id:mascotaId});
         if (error) throw error;
@@ -602,7 +726,7 @@ async function guardarConfianzaFicha(mascotaId) {
     } catch { fallos.push(p.nombre); }
   }
   if (typeof repintarAvisos === "function") repintarAvisos();   // js/avisos.js
-  return {sinMascotas,fallos};
+  return {sinMascotas,fallos,solicitados};
 }
 
 // Nombres bonitos de cada dato, para la ficha de solo lectura
@@ -712,7 +836,7 @@ function pintarOrden(foco){
     const info=crear("div","orden-contacto__info");
     info.append(crear("strong","",p?.nombre||"Contacto"));
     const elegible=p?.estado==="aceptada" && mascotasDe(p).length;
-    info.append(crear("small","",elegible?"Invitación aceptada":"Aún no recibe avisos"));
+    info.append(crear("small","",elegible?"Recibe los avisos":"Aún no recibe avisos"));
     const controles=crear("div","orden-contacto__controles");
     [-1,1].forEach(paso=>{
       const boton=crear("button","boton boton--secundario boton--pequeno",paso<0?"↑":"↓");

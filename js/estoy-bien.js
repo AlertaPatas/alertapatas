@@ -93,7 +93,35 @@ function esperandoRepregunta(a) {
       && Date.now() - new Date(p.avisado_en) < espera);
 }
 function ventanaAyudaVencida(a) { return Date.now() - new Date(a.creado_en) >= 72 * 3600 * 1000; }
+// Qué ha pasado con cada mascota, en orden (SQL 73). Haber aceptado antes no significa que siga cuidándola.
+const PASO_HISTORIA = {
+  pregunta: (n) => "Preguntamos a " + n, repregunta: (n) => "Volvimos a preguntar a " + n,
+  acepta: (n) => n + " aceptó", acepta_otra_vez: (n) => n + " volvió a aceptar",
+  no_puede: (n) => n + " no puede", renuncia: (n) => n + " dejó de encargarse", sin_permiso: (n) => n + " dejó de ser contacto",
+};
+function historiaDeMascota(m) {
+  if (!Array.isArray(m.historia) || !m.historia.length) return null;
+  const caja = document.createElement("details");
+  caja.className = "cobertura-historia";
+  const titulo = document.createElement("summary"), lista = document.createElement("ol");
+  titulo.textContent = "Historial de " + m.nombre;
+  const aceptaron = new Set();
+  m.historia.forEach((h) => {
+    const li = document.createElement("li"), hora = document.createElement("time"), otraVez = h.accion === "acepta" && aceptaron.has(h.contacto);
+    if (h.accion === "acepta") aceptaron.add(h.contacto);
+    hora.dateTime = h.creado_en;
+    hora.textContent = new Date(h.creado_en).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    const texto = document.createElement("span");
+    texto.textContent = (PASO_HISTORIA[otraVez ? "acepta_otra_vez" : h.accion] || ((n) => n))(h.contacto);
+    li.append(hora, texto);
+    lista.append(li);
+  });
+  caja.append(titulo, lista);
+  return caja;
+}
 function pintarCoberturaAviso(cobertura) {
+  // Se repinta cada pocos segundos: no cerrar el historial que se está leyendo
+  const abiertas = [...document.querySelectorAll("#alerta-cobertura-lista .cobertura-historia[open] > summary")].map((s) => s.textContent);
   const panel = document.getElementById("alerta-cobertura");
   panel.hidden = !coberturaIndividualDisponible;
   if (panel.hidden) return;
@@ -121,6 +149,8 @@ function pintarCoberturaAviso(cobertura) {
     estado.dataset.estado = ((cobertura.agotada && !esperandoRepregunta(alertaActiva)) || vencida) && !["confirmada","revision"].includes(m.estado) ? "sin-ayuda" : m.estado;
     estado.textContent = m.estado === "confirmada" ? "Aceptada por " + m.cuidador : m.estado === "revision" ? "Confirmación perdida" : vencida ? "Ayuda no confirmada" : esperandoRepregunta(alertaActiva) ? "Buscando nueva ayuda" : cobertura.agotada ? "Sin ayuda disponible" : m.estado === "reactivada" ? "Buscando nueva ayuda" : "Ayuda pendiente";
     li.append(nombre,estado);
+    const historia = historiaDeMascota(m);
+    if (historia) { historia.open = abiertas.includes(historia.firstChild.textContent); li.append(historia); }
     lista.append(li);
   });
 }

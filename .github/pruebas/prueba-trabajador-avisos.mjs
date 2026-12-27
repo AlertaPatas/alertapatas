@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {createECDH} from "node:crypto";
 import {clavesPushValidas,destinoPushValido} from "../../supabase/functions/procesar-avisos/clave-push.ts";
 import {procesarReserva,resultadoEmail,resultadoPush,vaciarCola} from "../../supabase/functions/procesar-avisos/trabajador.ts";
-import {prepararConfirmacion,prepararMensaje} from "../../supabase/functions/procesar-avisos/mensajes.ts";
+import {prepararConfirmacion,prepararCorreoCuenta,prepararMensaje} from "../../supabase/functions/procesar-avisos/mensajes.ts";
 const r={id:"entrega-1",lease_id:"reserva-1",canal:"email"};
 const aviso={id:"aviso-1",tipo:"accidente",mensaje:"Se ha caído",lugar:"Calle Mayor",telefono:"600111222",latitud:null,longitud:null,creado_en:"2026-12-23T10:00:00Z",es_prueba:false,resuelto_por:null};
 const base={entrega:r.id,canal:"email",alcance:"contacto",tipo_evento:"paso",email:"qa@example.invalid",movil:null,token:"a".repeat(64),se_encargaba:false,
@@ -32,6 +32,28 @@ for(const s of [401,403,408,409,429,500,503]) assert.equal(resultadoEmail(s).est
 assert.equal(resultadoEmail(422).estado,"fallida");
 for(const s of [404,410]) assert.equal(resultadoPush(s).motivo,"dispositivo_retirado");
 assert.equal(resultadoPush(429).estado,"reintento");
+// Nuestra clave o dominio: se reintenta y se distingue de una dirección o un móvil que ya no valen
+for(const s of [401,403]) for(const f of [resultadoEmail,resultadoPush]) assert.deepEqual(f(s),{estado:"reintento",motivo:"configuracion"});
+assert.equal(resultadoPush(400).estado,"fallida");
+// SQL 73: quien dejó de ser contacto sabe que ha terminado, y nada más
+const neutro=prepararMensaje({...base,tipo_evento:"estoy_bien",token:null,propietario:null,cierre_neutro:true});
+assert.match(neutro.asunto,/ha terminado/);assert.doesNotMatch(JSON.stringify(neutro),/Ana|Alguien|Lua|600111222|Se ha caído|alerta\.html/);
+assert.match(prepararMensaje({...base,tipo_evento:"estoy_bien",token:null,propietario:null,cierre_neutro:true,aviso:{...aviso,es_prueba:true}}).asunto,/^PRUEBA/);
+// Todas las plantillas: con asunto, texto, enlaces propios y PRUEBA solo en un simulacro
+const tipos=["encontrada","escaneo","casa","perdida","en_casa","busqueda_quitada","objeto_encontrado","confianza_baja","traspaso_mascota"];
+assert.throws(()=>prepararMensaje({...base,tipo_evento:"nuevo",token:null,aviso:{...aviso,tipo:"objeto_encontrado"}}),/privado/,"un objeto nunca se comparte con contactos");
+const todas=[...tipos.flatMap(t=>(["objeto_encontrado","confianza_baja"].includes(t)?["propietario"]:["propietario","contacto"]).map(alcance=>({...base,alcance,tipo_evento:"nuevo",token:null,mascota:"Lua",codigo_placa:"ABC123",aviso:{...aviso,tipo:t}}))),
+  ...["sin_respuesta","cobertura_perdida","me_encargo","aportacion"].map(t=>({...base,alcance:"propietario",tipo_evento:t,token:null})),
+  ...["paso","sin_respuesta","me_encargo","estoy_bien","aportacion"].map(t=>({...base,tipo_evento:t}))];
+// SQL 81: con más de una casa, el correo y la notificación dicen cuál
+for(const [alcance,casa,dice] of [["propietario","Pueblo",/«Pueblo»/],["contacto","Pueblo",/en casa de Ana \(«Pueblo»\)/],["propietario",null,/cartel de tu casa/],["contacto",null,/en casa de Ana$/]]){
+  const m=prepararMensaje({...base,alcance,tipo_evento:"nuevo",token:null,aviso:{...aviso,tipo:"casa",casa}});
+  assert.match(m.asunto,dice);assert.match(m.notificacion.titulo,dice);assert.equal(/Qué casa: Pueblo/.test(m.texto),!!casa);assert.equal(/Qué casa/.test(m.html),!!casa);
+}
+for(const c of todas){const m=prepararMensaje(c),q=c.aviso.tipo+"/"+c.alcance+"/"+c.tipo_evento;
+  assert.ok(m.asunto&&m.texto&&m.html.includes("<html")&&m.notificacion.titulo,q);assert.doesNotMatch(m.asunto+m.texto,/undefined|null|\bprueba\b|simulacro/i,q);
+  assert.doesNotMatch(m.asunto+m.texto,/compra|oferta|descuento|suscripci|precio/i,q);
+  for(const [,u] of m.html.matchAll(/href="(https?:[^"]+)"/g)) assert.match(u,/^https:\/\/(alertapatas\.es|wa\.me|www\.google\.com\/maps)/,q);}
 // Una clave dañada no debe llegar a la librería de envío: puede parar los avisos de los demás
 const curva=createECDH("prime256v1"); curva.generateKeys();
 const clave=curva.getPublicKey(), secreto="A".repeat(22);
@@ -55,8 +77,17 @@ fallo=false;fin=false;assert.equal(await procesarReserva(r,uno),"sin_confirmar")
 // La cola entera: 45 entregas en una sola llamada, y otra llamada simultánea no entra
 let cola=Array.from({length:45},(_,i)=>({id:"e"+i,lease_id:"l",canal:"email"})),turno=false,reloj=0,emails=0;
 const op={tomarTurno:async()=>{turno=true;return true},soltarTurno:async()=>{turno=false;return false},planificar:async()=>0,reservar:async()=>cola.splice(0,20),
-  contexto:async x=>({...base,entrega:x.id}),finalizar:async()=>true,confirmaciones:async()=>[],finalizarConfirmacion:async()=>{},
+  contexto:async x=>({...base,entrega:x.id}),finalizar:async()=>true,confirmaciones:async()=>[],finalizarConfirmacion:async()=>{},correosCuenta:async()=>[],finalizarCorreoCuenta:async()=>{},
   enviarEmail:async()=>{emails++;return resultadoEmail(200)},enviarPush:async()=>resultadoPush(201),esperar:async ms=>{reloj+=ms},ahora:()=>reloj};
 assert.equal((await vaciarCola(op)).aceptada,45);assert.equal(emails,45);assert.equal(turno,false);assert.ok(reloj>=45*100,"no supera 10 emails por segundo");
 assert.equal((await vaciarCola({...op,tomarTurno:async()=>false})).turno,false);
+// Compartir una mascota: la invitación lleva su enlace; al retirar el acceso no se dice quién ha sido
+const inv=prepararCorreoCuenta({id:"i",clase:"invitacion_propietario",email:"qa@example.invalid",codigo:"abc123",mascota:"Luna",invita:"Ana"});
+assert.ok(inv.html.includes("/propietario.html?c=abc123")&&inv.texto.includes("/propietario.html?c=abc123")&&inv.asunto==="Ana te invita a compartir a Luna");
+for(const clase of ["acceso_retirado","contacto_retirado"]){const m=prepararCorreoCuenta({id:"r",clase,email:"qa@example.invalid",codigo:null,mascota:"Luna",invita:null});assert.ok(m.asunto.includes("Luna")&&!/Ana|[?]c=/.test(m.html+m.texto),clase);}
+let deCuenta=[{id:"i",clase:"invitacion_propietario",email:"qa@example.invalid",codigo:"abc123",mascota:"Luna",invita:"Ana"}],hechos=[],claves=[];
+const opCuenta={...op,reservar:async()=>[],correosCuenta:async()=>deCuenta.splice(0),finalizarCorreoCuenta:async(...x)=>{hechos.push(x)},enviarEmail:async c=>{claves.push(c.clave);return resultadoEmail(200)}};
+assert.equal((await vaciarCola(opCuenta)).confirmaciones,1);assert.deepEqual(hechos,[["i","aceptada"]]);assert.deepEqual(claves,["ap/cuenta/i"]);
+deCuenta=[{id:"j",clase:"acceso_retirado",email:"qa@example.invalid",codigo:null,mascota:"Luna",invita:null}];hechos=[];
+await vaciarCola({...opCuenta,enviarEmail:async()=>resultadoEmail(503)});assert.deepEqual(hechos,[],"un fallo temporal la deja pendiente");
 console.log("Trabajador: contenido, privacidad, respuestas de proveedores, claves sin duplicados, cola completa y turno único.");

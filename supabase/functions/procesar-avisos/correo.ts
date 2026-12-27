@@ -9,6 +9,7 @@ export type Aviso = {
   latitud: number | null;
   longitud: number | null;
   creado_en: string;
+  casa?: string | null;          // nombre de la casa del cartel, solo si tiene más de una (SQL 81)
 };
 export type Datos = {
   aviso: Aviso;
@@ -54,7 +55,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     return {
       asunto: titulo.slice(0,200),
       html: emailHtml({
-        preencabezado: intro, pegatina: "Tu plan de protección", colorPegatina: COLOR.naranja,
+        preencabezado: intro, pegatina: "Tu plan de emergencia", colorPegatina: COLOR.naranja,
         titulo, intro, cuerpo: "", boton: { texto: "Revisar tu plan", url },
         pie: "Recibes este email porque compartes una ficha en AlertaPatas.",
       }),
@@ -90,10 +91,11 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
       ? "Se ha desactivado el modo búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
       : dueno + " ha desactivado el modo búsqueda de " + nombre + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "casa") {
-    asunto = paraPropietario
-      ? "🚨 Alguien ha escaneado el cartel de tu casa"
-      : "🚨 Alerta urgente: puede haber una emergencia en casa de " + dueno;
-    titulo = paraPropietario ? "Alguien ha escaneado el cartel de tu casa" : "Puede haber una emergencia en casa de " + dueno;
+    const cual = aviso.casa ? " («" + aviso.casa + "»)" : "";
+    titulo = paraPropietario
+      ? "Alguien ha escaneado el cartel de " + (aviso.casa ? "«" + aviso.casa + "»" : "tu casa")
+      : "Puede haber una emergencia en casa de " + dueno + cual;
+    asunto = "🚨 " + (paraPropietario ? titulo : "Alerta urgente: puede haber una emergencia en casa de " + dueno + cual);
     intro = paraPropietario
       ? "Alguien ha escaneado el cartel de emergencia de tu casa y ha dejado un aviso. Tus contactos de confianza también tienen la alerta."
       : "Alguien ha escaneado el cartel de emergencia de la casa de " + dueno + " para avisar de que puede haber una emergencia en su casa. Sus mascotas pueden necesitar ayuda.";
@@ -108,6 +110,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
   }
 
   const filas: string[] = [];
+  if (aviso.casa) filas.push(fila("ubicacion", "Qué casa", limpio(aviso.casa)));
   if (aviso.mensaje) filas.push(fila("mensaje", "Mensaje", limpio(aviso.mensaje).replace(/\n/g, "<br>")));
   if (aviso.lugar) filas.push(fila("ubicacion", "Dónde", limpio(aviso.lugar)));
   if (aviso.telefono) {
@@ -146,6 +149,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
   });
 
   const texto = [titulo, "", intro, "",
+    ...(aviso.casa ? ["Qué casa: " + aviso.casa] : []),
     ...(aviso.mensaje ? ["Mensaje: " + aviso.mensaje] : []),
     ...(aviso.lugar ? ["Dónde: " + aviso.lugar] : []),
     ...(aviso.telefono ? ["Teléfono: " + aviso.telefono] : []),

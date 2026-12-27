@@ -1,6 +1,6 @@
 // trabajador.ts: vacía la cola de avisos. No conoce Supabase ni los proveedores: se le pasan
 // las operaciones, y así se puede probar sin red.
-import { prepararConfirmacion, prepararMensaje, type Confirmacion, type Contexto, type Notificacion } from "./mensajes.ts";
+import { prepararConfirmacion, prepararCorreoCuenta, prepararMensaje, type Confirmacion, type Contexto, type CorreoCuenta, type Notificacion } from "./mensajes.ts";
 
 export type Reserva = { id: string; lease_id: string; canal: "email" | "push" };
 export type Resultado = { estado: "aceptada" | "reintento" | "fallida" | "omitida"; motivo?: string };
@@ -14,6 +14,8 @@ export type Operaciones = {
   finalizar: (r: Reserva, resultado: Resultado) => Promise<boolean>;
   confirmaciones: () => Promise<Confirmacion[]>;
   finalizarConfirmacion: (id: string, estado: "aceptada" | "fallida") => Promise<void>;
+  correosCuenta: () => Promise<CorreoCuenta[]>;
+  finalizarCorreoCuenta: (id: string, estado: "aceptada" | "fallida") => Promise<void>;
   enviarEmail: (c: Correo) => Promise<Resultado>;
   enviarPush: (movil: NonNullable<Contexto["movil"]>, n: Notificacion, entrega: string) => Promise<Resultado>;
   esperar: (ms: number) => Promise<void>;
@@ -25,13 +27,16 @@ const ENTRE_EMAILS = 150;          // el proveedor admite 10 por segundo para to
 
 export function resultadoEmail(status: number): Resultado {
   if (status >= 200 && status < 300) return { estado: "aceptada" };
-  // 401 y 403 son de nuestra clave o dominio, no de la dirección: se arreglan y se reintenta.
-  if ([401, 403, 408, 409, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
+  // 401 y 403 son de nuestra clave o dominio, no de la dirección: se reintenta más despacio (SQL 73).
+  if (status === 401 || status === 403) return { estado: "reintento", motivo: "configuracion" };
+  if ([408, 409, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
   return { estado: "fallida", motivo: "rechazo" };
 }
 export function resultadoPush(status: number): Resultado {
   if (status >= 200 && status < 300) return { estado: "aceptada" };
   if (status === 404 || status === 410) return { estado: "fallida", motivo: "dispositivo_retirado" };
+  // Nuestras claves de notificaciones no valen o la hora está mal: el móvil no tiene la culpa.
+  if (status === 401 || status === 403) return { estado: "reintento", motivo: "configuracion" };
   if ([408, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
   return { estado: "fallida", motivo: "rechazo" };
 }
@@ -73,7 +78,8 @@ export async function vaciarCola(op: Operaciones) {
         resumen.planificados += await op.planificar();
         const reservas = await op.reservar();
         const confirmaciones = reservas.length ? [] : await op.confirmaciones();
-        if (!reservas.length && !confirmaciones.length) break;
+        const correosCuenta = reservas.length || confirmaciones.length ? [] : await op.correosCuenta();
+        if (!reservas.length && !confirmaciones.length && !correosCuenta.length) break;
         // Notificaciones a la vez; emails espaciados. Ninguno espera a que termine el anterior.
         const enCurso: Promise<void>[] = [];
         for (const r of reservas.filter((x) => x.canal === "push")) {
@@ -83,11 +89,13 @@ export async function vaciarCola(op: Operaciones) {
           enCurso.push(procesarReserva(r, op).then((e) => { resumen[e]++; }));
           await op.esperar(ENTRE_EMAILS);
         }
-        for (const c of confirmaciones) {
-          const m = prepararConfirmacion(c);
-          enCurso.push(op.enviarEmail({ para: c.email, ...m, clave: "ap/confirmar/" + c.id })
+        for (const [c, m, clave, finalizar] of [
+          ...confirmaciones.map((c) => [c, prepararConfirmacion(c), "ap/confirmar/", op.finalizarConfirmacion] as const),
+          ...correosCuenta.map((c) => [c, prepararCorreoCuenta(c), "ap/cuenta/", op.finalizarCorreoCuenta] as const),
+        ]) {
+          enCurso.push(op.enviarEmail({ para: c.email, ...m, clave: clave + c.id })
             .then(async (x) => {
-              if (x.estado === "aceptada" || x.estado === "fallida") await op.finalizarConfirmacion(c.id, x.estado);
+              if (x.estado === "aceptada" || x.estado === "fallida") await finalizar(c.id, x.estado);
               if (x.estado === "aceptada") resumen.confirmaciones++;
             }).catch(() => { /* se reintenta: sigue pendiente */ }));
           await op.esperar(ENTRE_EMAILS);
