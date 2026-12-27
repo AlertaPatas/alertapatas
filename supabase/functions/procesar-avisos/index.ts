@@ -11,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
 import { resultadoEmail, resultadoPush, vaciarCola, type Correo, type Reserva, type Resultado } from "./trabajador.ts";
-import type { Confirmacion, Contexto, Notificacion } from "./mensajes.ts";
+import type { Confirmacion, Contexto, CorreoCuenta, Notificacion } from "./mensajes.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
 const RESPONDER_A = "hola@alertapatas.es";
@@ -78,6 +78,8 @@ Deno.serve(async (req) => {
       finalizar: (r, x) => rpc<boolean>("finalizar_entrega_v2", { p_id: r.id, p_lease: r.lease_id, p_resultado: x.estado, p_motivo: x.motivo ?? null }),
       confirmaciones: () => rpc<Confirmacion[]>("reservar_confirmaciones_v2", { p_limite: 10 }),
       finalizarConfirmacion: (id, estado) => rpc<void>("finalizar_confirmacion_v2", { p_id: id, p_resultado: estado }),
+      correosCuenta: () => rpc<CorreoCuenta[]>("reservar_correos_cuenta_v2", { p_limite: 10 }),
+      finalizarCorreoCuenta: (id, estado) => rpc<void>("finalizar_correo_cuenta_v2", { p_id: id, p_resultado: estado }),
       enviarEmail, enviarPush,
       esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
       ahora: () => Date.now(),

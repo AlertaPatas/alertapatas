@@ -3,7 +3,7 @@
   «Tu plan» enseña arriba del todo «Te estás encargando de…» mientras dure la emergencia.
     · Aparece al aceptar y desaparece sola cuando esa persona dice «Estoy bien» (o termina la prueba).
     · Si te han avisado y aún no has respondido, enseña el aviso con el botón «Responder».
-  No guarda nada: lee tu paso de la cadena (avisos_cadena) y ver_alerta, lo mismo que alerta.html.
+  No guarda nada: lee tus pasos de la cadena (mis_encargos_v2) y ver_alerta, lo mismo que alerta.html.
 */
 let encargos = [];
 let revisionEncargos = 0, vigilandoEncargos = false;
@@ -12,10 +12,9 @@ const enlaceEncargo = (e, ancla = "") => "/alerta.html?c=" + encodeURIComponent(
 
 // Convierte un paso de la cadena y lo que devuelve ver_alerta en lo que hay que enseñar (o null)
 function prepararEncargo(paso, alerta) {
-  const a = paso.avisos;
-  if (!a || a.terminado_en || alerta?.terminado_en || paso.respuesta === "no_puedo") return null;
-  const e = { id: a.id, token: paso.token, prueba: !!a.es_prueba, creado_en: a.creado_en,
-    persona: a.propietarios?.nombre || alerta?.propietario || "la persona que te eligió", telefono: a.propietarios?.telefono || "" };
+  if ( alerta?.terminado_en || paso.respuesta === "no_puedo") return null;
+  const e = { id: paso.aviso_id, token: paso.token, prueba: !!paso.es_prueba, creado_en: paso.creado_en,
+    persona: paso.persona || alerta?.propietario || "la persona que te eligió", telefono: paso.telefono || "" };
   if (paso.respuesta === "me_encargo") {
     // El enlace deja de funcionar a las 72 horas, pero la emergencia puede seguir abierta: no inventar qué mascotas son
     if (!alerta) return { ...e, estado: "cuidando", mascotas: null };
@@ -32,10 +31,7 @@ async function cargarEncargos() {
   const revision = ++revisionEncargos;
   let nuevos;
   try {
-    const { data, error } = await bd.from("avisos_cadena")
-      .select("id, token, respuesta, avisado_en, avisos!inner(id, propietario_id, creado_en, terminado_en, es_prueba, propietarios(nombre, telefono))")
-      .is("avisos.terminado_en", null).neq("avisos.propietario_id", usuarioId)
-      .order("avisado_en", { ascending: false }).limit(20);
+    const { data, error } = await bd.rpc("mis_encargos_v2");   // solo las emergencias abiertas de otras personas (SQL 75)
     if (error) throw error;
     nuevos = await Promise.all((data || []).filter(p => p.respuesta !== "no_puedo").map(async paso => {
       const r = await bd.rpc("ver_alerta", { p_token: paso.token });

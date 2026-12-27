@@ -138,3 +138,26 @@ export function prepararConfirmacion(c: Confirmacion) {
     texto: [titulo, "", intro, "", "Confirmar mi email: " + url, "", "Si no esperabas este email, no hagas nada."].join("\n"),
   };
 }
+
+// Compartir una mascota (SQL 74): la invitación a un correo y el aviso a quien pierde el acceso.
+export type CorreoCuenta = { id: string; clase: "invitacion_propietario" | "acceso_retirado" | "contacto_retirado"; email: string;
+  codigo: string | null; mascota: string | null; invita: string | null };
+export function prepararCorreoCuenta(c: CorreoCuenta) {
+  const mascota = c.mascota || "una mascota";
+  const cuenta = { texto: "Ir a mi cuenta", url: WEB + "/mi-cuenta.html" };
+  const [asunto, intro, boton, nota] = c.clase === "invitacion_propietario"
+    ? [(c.invita || "Alguien") + " te invita a compartir a " + mascota,
+      "Podrás ver y cambiar su ficha, recibir sus alertas y elegir tus propios contactos de confianza. Para aceptar, entra o crea tu cuenta con este mismo correo.",
+      { texto: "Ver la invitación", url: WEB + "/propietario.html?c=" + c.codigo },
+      "La invitación vale 7 días. Si no esperabas este email, no hagas nada."]
+    : c.clase === "acceso_retirado"
+    ? ["Ya no compartes a " + mascota, "Su titular ha retirado tu acceso a la ficha. No verás sus cambios ni recibirás sus alertas.", cuenta, "Lo demás de tu cuenta no cambia."]
+    : ["Ya no cuidas de " + mascota, "Quien te eligió como contacto de confianza ya no comparte su ficha. No recibirás avisos por esa persona sobre " + mascota + ".", null,
+      "Gracias por el tiempo que has estado ahí."];
+  return {
+    asunto: asunto.slice(0, 200),
+    html: emailHtml({ preencabezado: intro, pegatina: "Compartir mascota", colorPegatina: COLOR.lila, titulo: asunto, intro, boton: boton ?? undefined, nota,
+      pie: c.clase === "invitacion_propietario" ? "Recibes este email porque alguien ha escrito tu dirección en AlertaPatas para compartir una mascota." : "Recibes este email porque compartías o cuidabas una mascota en AlertaPatas." }),
+    texto: [asunto, "", intro, "", ...(boton ? [boton.texto + ": " + boton.url, ""] : []), nota].join("\n"),
+  };
+}

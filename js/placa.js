@@ -111,10 +111,7 @@ function pintar() {
 
 async function pintarFotos() {
   if (ficha.fotos.length === 0) return;
-  const { data } = await bd.storage.from("fotos-mascotas").createSignedUrls(ficha.fotos.map((f) => f.ruta), 3600);
-  if (!data) return;
-  const enlaces = {};
-  data.forEach((d) => { if (d.signedUrl) enlaces[d.path] = d.signedUrl; });
+  const enlaces = await enlacesDeFotos(ficha.fotos.map((f) => f.ruta));   // js/conexion.js
 
   ficha.fotos.forEach((f, i) => {
     if (!enlaces[f.ruta]) return;

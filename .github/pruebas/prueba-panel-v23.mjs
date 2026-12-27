@@ -26,10 +26,11 @@ const ctx=vm.createContext({
  formMascota:get('form-mascota'),formComunidad:{activo:{checked:false}},mascotas:[],planDatos:{mascotas:true},
  turnoPintarMascotas:0,aperturaFicha:0,retornoFicha:null,pintarBotonesPlacas(){},pintarAvisosSinFoto(){},actualizarPlan(){planCalls++},
  fotoDePerfil:()=>null,nombreDeEspecie:()=> 'Gato',emojiDeEspecie:()=> '🐈',barraModoBusqueda:()=>elem('div'),abrirFicha(){},
+ personasRelacionadas:async()=>new Map([['u',{nombre:'Ana'}],['otro',{nombre:'Antiguo'}]]),
  enlacesDeFotos:()=>photoAuto?Promise.resolve({}):new Promise(r=>photoCalls.push(r)),
  prepararBloqueApp(){},prepararMapaComunidad(){},mostrarInvitacionComunidad(){},actualizarContadorAlertas(){},
  aviso:{},usuarioId:'u',mostrarAviso:(_a,m,t)=>log.push([m,t]),traducirError:e=>e.message,
- bd:{from(t){return {
+ bd:{rpc:async()=>({data:[]}),from(t){return {
    update(){writes++;return {eq:()=>esperaPending||Promise.resolve({error:esperaError})}},
    select(){return {eq(){return {is:()=>({order:()=>Promise.resolve({data:[]})}),order:()=>new Promise(r=>ownerResolvers.push(r)),maybeSingle:()=>new Promise(r=>ownerResolvers.push(r))}}}}
  }}}
@@ -38,7 +39,7 @@ vm.runInContext(fragment(cuenta,'async function pintarMascotas()','// Recuadros 
 vm.runInContext(fragment(cuenta,'const PESTANAS =','document.querySelectorAll("#barra-pestanas button").forEach((b) =>\n  b.addEventListener'),ctx);
 vm.runInContext(fragment(cuenta,'function mostrarSolo(parte, mascotaVer = null)','document.getElementById("boton-anadir")'),ctx);
 vm.runInContext(fragment(confianza,'let esperaGuardada =','// Formulario dentro de la tarjeta'),ctx);
-vm.runInContext(fragment(propietarios,'async function pintarPropietarios','document.getElementById("boton-invitar-propietario").addEventListener'),ctx);
+vm.runInContext(fragment(propietarios,'async function pintarPropietarios','// Invitación a un correo'),ctx);
 const m=(id,b=false)=>({id,nombre:id,modo_perdida:b,fotos:[]});
 const render=async ms=>{ctx.mascotas=ms;await vm.runInContext('pintarMascotas()',ctx)};
 const names=id=>get(id).children.map(c=>c.children[1].children[0].textContent);
@@ -55,7 +56,7 @@ vm.runInContext('mostrarTodo()',ctx);assert(!classes.has('con-ficha'));assert.eq
 const heading=elem('h2');ctx.heading=heading;vm.runInContext('enfocarFicha(heading)',ctx);assert.equal(heading.tabIndex,-1);assert.equal(doc.activeElement,heading);assert.equal(scrolls.at(-1).top,0);
 const control=get('espera-cadena');vm.runInContext('mostrarEspera(15)',ctx);control.value='30';esperaError={message:'Fallo simulado'};await control.events.change({target:control});assert.equal(control.value,'15');assert.equal(control.disabled,false);assert.equal(log.at(-1)[1],'error');
 esperaError=null;let finish;esperaPending=new Promise(r=>finish=r);control.value='10';const saving=control.events.change({target:control});assert.equal(control.disabled,true);const before=writes;await control.events.change({target:control});assert.equal(writes,before);finish({error:null});await saving;assert.equal(control.value,'10');assert.equal(control.disabled,false);
-ctx.mascotaOwner={id:'a',propietario_id:'u'};const staleOwner=vm.runInContext('++aperturaFicha; pintarPropietarios(mascotaOwner)',ctx);ctx.mascotaOwner={id:'b',propietario_id:'u'};const newOwner=vm.runInContext('++aperturaFicha; pintarPropietarios(mascotaOwner)',ctx);ownerResolvers[2]({data:[]});ownerResolvers[3]({data:{nombre:'Propietario nuevo'}});await newOwner;ownerResolvers[0]({data:[{usuario_id:'otro',propietarios:{nombre:'Antiguo'}}]});ownerResolvers[1]({data:{nombre:'Anterior'}});await staleOwner;assert.equal(get('boton-dejar-mascota').hidden,true);
+ctx.mascotaOwner={id:'a',propietario_id:'u'};const staleOwner=vm.runInContext('++aperturaFicha; pintarPropietarios(mascotaOwner)',ctx);ctx.mascotaOwner={id:'b',propietario_id:'u'};const newOwner=vm.runInContext('++aperturaFicha; pintarPropietarios(mascotaOwner)',ctx);ownerResolvers[1]({data:[]});await newOwner;ownerResolvers[0]({data:[{usuario_id:'otro'}]});await staleOwner;assert.equal(get('boton-dejar-mascota').hidden,true);
 const html=readFileSync(fileURLToPath(new URL('../../mi-cuenta.html',import.meta.url)),'utf8');
 assert(html.indexOf('id="alerta-activa"')<html.indexOf('id="bloque-busquedas-activas"'));assert(html.indexOf('id="bloque-busquedas-activas"')<html.indexOf('id="estado-plan"'));
 console.log('Panel V2.3: 12 escenarios ficticios correctos (búsquedas, listas vacías, carrera, foco, retorno, guardado y propietarios).');

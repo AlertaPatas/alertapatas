@@ -480,13 +480,8 @@ async function cargarCuidadas() {
     .select("id, propietario_id, estado, confianza_mascotas(mascota_id)").eq("usuario_id", usuarioId);
   misPapeles = papeles.error ? [] : (papeles.data || []).filter(p=>p.estado==="aceptada");
   const delegantes = [...new Set(misPapeles.map(p=>p.propietario_id))];
-  const nombresDelegantes = new Map();
-  if(delegantes.length){
-    const {data:duenos}=await bd.from("propietarios").select("id,nombre").in("id",delegantes);
-    (duenos||[]).forEach(d=>nombresDelegantes.set(d.id,d.nombre));
-  }
   const { data, error } = await bd.from("mascotas")
-    .select("*, propietarios!mascotas_propietario_id_fkey(nombre, telefono)")   // la dueña o dueño titular (hay otra relación por mascota_propietarios, SQL 21)
+    .select("*")
     .neq("propietario_id", usuarioId)
     .order("nombre");
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
@@ -499,6 +494,10 @@ async function cargarCuidadas() {
   }
   planDatos.cuidadas = !papeles.error;
   cuidadas = data.filter((m) => !compartidas.includes(m.id));
+  // Solo nombre y teléfono de su familia (js/conexion.js)
+  const familias = await personasRelacionadas([...delegantes, ...cuidadas.map((m) => m.propietario_id)]).catch(() => new Map());
+  const nombresDelegantes = new Map([...familias.values()].map((p) => [p.id, p.nombre]));
+  cuidadas.forEach((m) => { m.propietarios = familias.get(m.propietario_id) || null; });   // la dueña o dueño titular
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
   const lista = document.getElementById("lista-cuidadas");

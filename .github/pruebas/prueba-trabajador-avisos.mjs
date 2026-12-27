@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {createECDH} from "node:crypto";
 import {clavesPushValidas,destinoPushValido} from "../../supabase/functions/procesar-avisos/clave-push.ts";
 import {procesarReserva,resultadoEmail,resultadoPush,vaciarCola} from "../../supabase/functions/procesar-avisos/trabajador.ts";
-import {prepararConfirmacion,prepararMensaje} from "../../supabase/functions/procesar-avisos/mensajes.ts";
+import {prepararConfirmacion,prepararCorreoCuenta,prepararMensaje} from "../../supabase/functions/procesar-avisos/mensajes.ts";
 const r={id:"entrega-1",lease_id:"reserva-1",canal:"email"};
 const aviso={id:"aviso-1",tipo:"accidente",mensaje:"Se ha caído",lugar:"Calle Mayor",telefono:"600111222",latitud:null,longitud:null,creado_en:"2026-12-23T10:00:00Z",es_prueba:false,resuelto_por:null};
 const base={entrega:r.id,canal:"email",alcance:"contacto",tipo_evento:"paso",email:"qa@example.invalid",movil:null,token:"a".repeat(64),se_encargaba:false,
@@ -72,8 +72,17 @@ fallo=false;fin=false;assert.equal(await procesarReserva(r,uno),"sin_confirmar")
 // La cola entera: 45 entregas en una sola llamada, y otra llamada simultánea no entra
 let cola=Array.from({length:45},(_,i)=>({id:"e"+i,lease_id:"l",canal:"email"})),turno=false,reloj=0,emails=0;
 const op={tomarTurno:async()=>{turno=true;return true},soltarTurno:async()=>{turno=false;return false},planificar:async()=>0,reservar:async()=>cola.splice(0,20),
-  contexto:async x=>({...base,entrega:x.id}),finalizar:async()=>true,confirmaciones:async()=>[],finalizarConfirmacion:async()=>{},
+  contexto:async x=>({...base,entrega:x.id}),finalizar:async()=>true,confirmaciones:async()=>[],finalizarConfirmacion:async()=>{},correosCuenta:async()=>[],finalizarCorreoCuenta:async()=>{},
   enviarEmail:async()=>{emails++;return resultadoEmail(200)},enviarPush:async()=>resultadoPush(201),esperar:async ms=>{reloj+=ms},ahora:()=>reloj};
 assert.equal((await vaciarCola(op)).aceptada,45);assert.equal(emails,45);assert.equal(turno,false);assert.ok(reloj>=45*100,"no supera 10 emails por segundo");
 assert.equal((await vaciarCola({...op,tomarTurno:async()=>false})).turno,false);
+// Compartir una mascota: la invitación lleva su enlace; al retirar el acceso no se dice quién ha sido
+const inv=prepararCorreoCuenta({id:"i",clase:"invitacion_propietario",email:"qa@example.invalid",codigo:"abc123",mascota:"Luna",invita:"Ana"});
+assert.ok(inv.html.includes("/propietario.html?c=abc123")&&inv.texto.includes("/propietario.html?c=abc123")&&inv.asunto==="Ana te invita a compartir a Luna");
+for(const clase of ["acceso_retirado","contacto_retirado"]){const m=prepararCorreoCuenta({id:"r",clase,email:"qa@example.invalid",codigo:null,mascota:"Luna",invita:null});assert.ok(m.asunto.includes("Luna")&&!/Ana|[?]c=/.test(m.html+m.texto),clase);}
+let deCuenta=[{id:"i",clase:"invitacion_propietario",email:"qa@example.invalid",codigo:"abc123",mascota:"Luna",invita:"Ana"}],hechos=[],claves=[];
+const opCuenta={...op,reservar:async()=>[],correosCuenta:async()=>deCuenta.splice(0),finalizarCorreoCuenta:async(...x)=>{hechos.push(x)},enviarEmail:async c=>{claves.push(c.clave);return resultadoEmail(200)}};
+assert.equal((await vaciarCola(opCuenta)).confirmaciones,1);assert.deepEqual(hechos,[["i","aceptada"]]);assert.deepEqual(claves,["ap/cuenta/i"]);
+deCuenta=[{id:"j",clase:"acceso_retirado",email:"qa@example.invalid",codigo:null,mascota:"Luna",invita:null}];hechos=[];
+await vaciarCola({...opCuenta,enviarEmail:async()=>resultadoEmail(503)});assert.deepEqual(hechos,[],"un fallo temporal la deja pendiente");
 console.log("Trabajador: contenido, privacidad, respuestas de proveedores, claves sin duplicados, cola completa y turno único.");

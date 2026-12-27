@@ -97,6 +97,8 @@
         <!-- Mascotas de otra persona que cuidas mientras dura su emergencia (js/encargos.js) -->
         <!-- Te piden que vuelvas a cuidar de una mascota (js/confianza.js) -->
         <div id="solicitudes-confianza" class="encargos" role="region" aria-label="Solicitudes para cuidar mascotas" hidden></div>
+        <!-- Invitaciones para compartir una mascota y accesos que han cambiado (js/propietarios.js) -->
+        <div id="novedades-cuenta" class="encargos" role="region" aria-label="Invitaciones y novedades" hidden></div>
         <div id="encargos" class="encargos" role="region" aria-label="Mascotas que cuidas ahora" hidden></div>
 
         <!-- Alerta activa de tu tarjeta de emergencia: cómo va el aviso en cadena y «Estoy bien» (js/estoy-bien.js) -->
@@ -781,12 +783,18 @@
         </fieldset>
 
         <!-- Propietarios: más de una persona con el mismo acceso a esta mascota (js/propietarios.js, SQL 21) -->
-        <fieldset class="grupo" id="ficha-propietarios" hidden>
+        <fieldset class="grupo" id="ficha-propietarios" data-sin-aviso hidden>
           <legend>Compartir con tu familia</legend>
           <p class="grupo__nota nota-visible">Si la compartes con alguien (tu pareja, tu familia…), invita a esa persona: podrá ver y editar su ficha y elegir sus propios contactos de confianza. Solo quien tiene la titularidad puede invitar o retirar accesos y eliminar la ficha.</p>
           <ul id="lista-propietarios" class="lista-propietarios"></ul>
-          <div class="botones">
-            <button type="button" id="boton-invitar-propietario" class="boton boton--pequeno boton--secundario i i-personas">Invitar a alguien más</button>
+          <div id="invitar-propietario" class="campo" hidden>
+            <label for="invitar-propietario-email">Correo de la persona a la que invitas</label>
+            <input type="email" id="invitar-propietario-email" maxlength="120" autocomplete="off" inputmode="email" aria-describedby="nota-invitar-propietario">
+            <p class="grupo__nota nota-visible" id="nota-invitar-propietario">Solo podrá aceptarla quien entre con ese correo. Vale 7 días.</p>
+            <div class="botones">
+              <button type="button" id="boton-invitar-propietario" class="boton boton--pequeno boton--secundario i i-personas">Enviar invitación</button>
+              <button type="button" id="boton-enlace-propietario" class="enlace">Prefiero un enlace</button>
+            </div>
           </div>
           <div id="invitar-propietario-botones" class="botones" hidden></div>
           <div id="lista-invitaciones-propietario" class="invitaciones-pendientes" hidden></div>

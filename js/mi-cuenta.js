@@ -189,7 +189,7 @@ async function empezar() {
   // cargarAvisos está en js/avisos.js · cargarComunidad, en js/comunidad.js
   // Lo que aceptaste solo con tu email antes de tener cuenta, o sin entrar en ella (SQL 72). Si falla, se repite la próxima vez.
   try { await bd.rpc("vincular_mis_contactos_v2"); } catch { /* no impide entrar */ }
-  const cargas = await Promise.allSettled([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarSolicitudesConfianza(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
+  const cargas = await Promise.allSettled([cargarPerfil(), cargarMascotas(), cargarPersonas(), cargarCuidadas(), cargarSolicitudesConfianza(), cargarNovedades(), cargarAvisos(), cargarComunidad(), comprobarCoberturaIndividual()]);
   if (cargas.some(c => c.status === "rejected")) mostrarAviso(aviso, "No hemos podido cargar todos tus datos. Recarga para comprobarlos.", "error");
   planCargaTerminada = true;
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
@@ -357,16 +357,7 @@ document.getElementById("mascotas-reintentar").addEventListener("click", async e
   } finally { boton.disabled = false; }
 });
 
-// Las fotos son privadas: pedimos a Supabase enlaces que caducan en 1 hora
-async function enlacesDeFotos(rutas) {
-  if (rutas.length === 0) return {};
-  const { data, error } = await bd.storage.from(CARPETA_FOTOS).createSignedUrls(rutas, 3600);
-  if (error) return {};
-  const enlaces = {};
-  data.forEach((d) => { if (d.signedUrl) enlaces[d.path] = d.signedUrl; });
-  return enlaces;
-}
-
+// Enlaces de las fotos: enlacesDeFotos (js/conexion.js)
 async function pintarMascotas() {
   const turno = ++turnoPintarMascotas;
   const actuales = mascotas.slice();

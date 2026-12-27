@@ -26,6 +26,41 @@ const TIPO_DE_ENLACE = datosDelEnlace.get("type") || "";
 // "bd" es el objeto que usamos en las demás páginas para hablar con Supabase
 const bd = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA);
 
+// ---------- Fotos ----------
+// Las fotos son privadas: cada enlace vale 5 minutos y solo se crea si en ese momento hay permiso.
+// Devuelve { ruta: enlace }; las que ya no se pueden ver, no salen.
+const FOTO_VALE_SEGUNDOS = 300;
+async function enlacesDeFotos(rutas) {
+  if (!rutas.length) return {};
+  const { data, error } = await bd.storage.from("fotos-mascotas").createSignedUrls(rutas, FOTO_VALE_SEGUNDOS);
+  if (error || !data) return {};
+  return Object.fromEntries(data.filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+}
+// Si una foto se pide cuando su enlace ya ha caducado (página abierta mucho rato), se renueva una vez.
+// Va en «capture» para llegar antes que quien la cambiaría por el emoji de su especie.
+document.addEventListener("error", async (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.src.includes("/object/sign/fotos-mascotas/")) return;
+  const caducada = img.src;
+  if (img.dataset.renovada === caducada) return;
+  e.stopImmediatePropagation();
+  const ruta = decodeURIComponent(new URL(caducada).pathname.split("/fotos-mascotas/")[1]);
+  let nueva;
+  try { nueva = (await enlacesDeFotos([ruta]))[ruta]; } catch { /* sin conexión */ }
+  if (img.src !== caducada) return;   // mientras tanto han puesto otra
+  img.dataset.renovada = nueva || caducada;
+  if (nueva) img.src = nueva; else img.dispatchEvent(new Event("error"));
+}, true);
+
+// Nombre (y teléfono, si eres su contacto) de personas relacionadas contigo: Map id => {nombre, telefono} (SQL 75)
+async function personasRelacionadas(ids) {
+  const unicos = [...new Set(ids.filter(Boolean))];
+  if (!unicos.length) return new Map();
+  const { data, error } = await bd.rpc("personas_relacionadas_v2", { p_ids: unicos });
+  if (error) throw error;
+  return new Map((data || []).map((p) => [p.id, p]));
+}
+
 // Muestra un mensaje (verde si va bien, rojo si hay error) en una caja de la página
 function mostrarAviso(caja, texto, tipo = "ok") {
   caja.textContent = texto;
@@ -89,7 +124,7 @@ function traducirError(error) {
   if (m.includes("INVITACION_EMAIL_DISTINTO")) return "Esta invitación corresponde a otro correo. Entra con ese correo o pide una nueva invitación.";
   if (m.includes("EMAIL_NO_CONFIRMADO")) return "Confirma primero tu correo para unir la invitación a tu cuenta.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe, ha caducado o ya se ha usado.";
-  if (m.includes("INVITACION_PROPIA")) return "No puedes aceptar tu propia invitación. Mándasela a la otra persona.";
+  if (m.includes("INVITACION_PROPIA")) return "Esa invitación es para otra persona, no para ti.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_OBJETOS")) return "Ya se han registrado varios objetos en la última hora. Inténtalo más tarde.";
   if (m.includes("CONTACTO_SOLICITUD_CONFLICTO")) return "Este contacto puede haberse guardado con otros datos. Revisa tu lista antes de añadirlo de nuevo.";

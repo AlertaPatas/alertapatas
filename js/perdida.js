@@ -330,8 +330,7 @@ document.getElementById("boton-cartel").addEventListener("click", async (e) => {
     const perfil = fotoDePerfil(m.fotos);   // js/especies.js
     let enlace = null;
     if (perfil && ["todos","busqueda"].includes(perfil.visibilidad)) {
-      const { data } = await bd.storage.from("fotos-mascotas").createSignedUrl(perfil.ruta, 3600);
-      enlace = data ? data.signedUrl : null;
+      enlace = (await enlacesDeFotos([perfil.ruta]))[perfil.ruta] || null;   // js/conexion.js
     }
     let telefono = m._telefono ?? form.telefono.value.trim();
     if (m.telefono_en_placa === "nunca") telefono = null;

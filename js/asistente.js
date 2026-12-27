@@ -83,7 +83,8 @@ function cerrarAsistente() {
 function quizaAbrirAsistente() {
   let visto = false;
   try { visto = !!localStorage.getItem(claveAsistente()); } catch (e) { /* sin guardar: se enseña */ }
-  if (!visto && Object.values(planDatos).every(Boolean) && mascotas.length === 0 && personas.length === 0
+  // Quien llega por una invitación la ve primero (js/propietarios.js)
+  if (!visto && document.getElementById("novedades-cuenta").hidden && Object.values(planDatos).every(Boolean) && mascotas.length === 0 && personas.length === 0
       && cuidadas.length === 0 && misPapeles.length === 0) abrirAsistente();
 }
 
