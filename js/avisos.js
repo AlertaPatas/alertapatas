@@ -173,7 +173,12 @@ function pintarBusquedasEnAlertas() {
   const enBusqueda = mascotas.filter(m=>m.modo_perdida);
   panel.hidden = !enBusqueda.length;
   lista.replaceChildren(...enBusqueda.map(m=>{
-    const li = crear("li","",m.nombre);
+    const li = crear("li"), ir = crear("button","fila-enlace");
+    ir.type = "button";
+    ir.append(crear("strong","","Buscando a " + m.nombre));
+    if (m.perdida_desde) ir.append(crear("small","",desdeCuando(m.perdida_desde)));
+    ir.addEventListener("click",()=>irABloquePlan("bloque-busquedas-activas"));   // js/plan.js
+    li.append(ir);
     return li;
   }));
 }
@@ -295,8 +300,7 @@ function tarjetaDeAviso(a, enFila = false) {
   }
   if (enFila) tarjeta.append(papeleraDeAviso(a));
   if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
-  tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
-    { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
+  tarjeta.append(crear("p", "aviso-item__fecha", cuandoFue(a.creado_en)));   // js/conexion.js
 
   if (a.mensaje && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "aviso-item__mensaje",
     a.tipo === "traspaso_mascota" ? a.mensaje : "«" + a.mensaje + "»"));
@@ -306,7 +310,15 @@ function tarjetaDeAviso(a, enFila = false) {
     tarjeta.append(crear("p", "objeto-aviso-nota", "Objeto perdido · No se ha activado el plan de emergencia."));
   }
   if (["encontrada","objeto_encontrado"].includes(a.tipo) && (a.telefono || a.email_contacto)) tarjeta.append(crear("p","grupo__nota","Comprueba la información antes de quedar. Nunca pagues por adelantado para recuperar tu mascota o un objeto."));
+  if (a.tipo === "escaneo" && !anterior) tarjeta.append(crear("p", "grupo__nota", "Puede ser alguien que acaba de encontrar a tu mascota, o solo curiosidad. Si te deja un mensaje, lo verás aquí."));
   const acciones = crear("div", "persona__acciones");
+  // Algo pasa en casa: lo primero es poder pedir ayuda
+  if (a.tipo === "casa" && !anterior) {
+    tarjeta.append(crear("p", "grupo__nota", "Si alguien puede estar en peligro, llama al 112."));
+    const emergencias = crear("a", "boton boton--pequeno boton--alerta i i-telefono", "Llamar al 112");
+    emergencias.href = "tel:112";
+    acciones.append(emergencias);
+  }
   if (esEmergenciaAbierta(a) && a.propietario_id === usuarioId) {
     const seguimiento = crear("button","boton boton--pequeno","Ver seguimiento");
     seguimiento.type = "button";
@@ -325,7 +337,8 @@ function tarjetaDeAviso(a, enFila = false) {
     acciones.append(ir);
   }
   if (a.telefono) {
-    const llamar = crear("a", "boton boton--pequeno i i-telefono", "Llamar al " + a.telefono);
+    const llamar = crear("a", "boton boton--pequeno i i-telefono", matchMedia("(pointer: coarse)").matches ? "Llamar" : "Llamar al " + a.telefono);
+    llamar.setAttribute("aria-label", "Llamar al " + a.telefono);
     llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
     acciones.append(llamar);
     const numero = telefonoParaWhatsApp(a.telefono);   // js/conexion.js
@@ -644,13 +657,13 @@ async function prepararBarraNotificaciones() {
 
   const pintar = () => {
     barra.hidden = mostrar === "nada";
-    iphone.hidden = mostrar !== "iphone";
+    iphone.hidden = mostrar !== "iphone";   // «Ver cómo» lleva a los pasos, en Ajustes (js/resumen-cuenta.js)
     document.getElementById("notificaciones-pregunta").hidden = mostrar !== "boton";
     boton.hidden = mostrar !== "boton";
     pregunta.hidden = !["iphone", "es-este"].includes(mostrar);
     pregunta.textContent = mostrar === "es-este"
       ? "Ya recibes las alertas en un dispositivo Apple. ¿Es este?"
-      : "Recibe las alertas como notificación en este iPhone.";
+      : "Activa las notificaciones en este iPhone.";
     esEste.hidden = otro.hidden = mostrar !== "es-este";
     ocultar.hidden = mostrar === "es-este";
   };
@@ -661,7 +674,7 @@ async function prepararBarraNotificaciones() {
     barra.hidden = true;
   };
   esEste.onclick = ocultar.onclick = noPreguntarMas;
-  otro.onclick = () => { mostrar = "iphone"; pintar(); iphone.open = true; iphone.querySelector("summary").focus(); };
+  otro.onclick = () => { mostrar = "iphone"; pintar(); iphone.click(); };
   boton.onclick = async () => {
     boton.disabled = true;
     const ok = await activarNotificacionesMovil();
@@ -725,14 +738,15 @@ async function prepararInterruptorNotificaciones() {
   // iPhone en Safari: no hay interruptor, pero sí los pasos para activarlas desde el icono
   const pasos = document.getElementById("notificaciones-pasos");
   pasos.hidden = puede || !esIphone() || appYaInstalada();
-  if (!pasos.hidden && !pasos.querySelector("ol")) pasos.append(document.querySelector("#notificaciones-iphone ol").cloneNode(true));
   interruptorNotificaciones.closest(".formulario").hidden = !puede;
   bloque.hidden = !puede && pasos.hidden;
-  if (!puede) return;
+  const resumir = () => { if (typeof pintarResumenAjustes === "function") pintarResumenAjustes(); };   // js/resumen-cuenta.js
+  if (!puede) return resumir();
   document.getElementById("notificaciones-bloqueadas").hidden = Notification.permission !== "denied";
   try {
     interruptorNotificaciones.checked = Notification.permission === "granted" && !!(await suscripcionDeEsteDispositivo());
   } catch (e) { interruptorNotificaciones.checked = false; }
+  resumir();
 }
 interruptorNotificaciones.addEventListener("change", async () => {
   interruptorNotificaciones.disabled = true;
@@ -754,5 +768,6 @@ interruptorNotificaciones.addEventListener("change", async () => {
     }
   }
   interruptorNotificaciones.disabled = false;
+  if (typeof pintarResumenAjustes === "function") pintarResumenAjustes();
   prepararBarraNotificaciones();
 });

@@ -31,6 +31,7 @@ function idsCompartidas() {
 async function pintarPropietarios(mascota) {
   const turno = aperturaFicha;
   const grupo = document.getElementById("ficha-propietarios");
+  delete grupo.dataset.personas;
   grupo.hidden = !mascota;   // una mascota nueva aún no se puede compartir
   document.getElementById("invitar-propietario-botones").hidden = true;
   document.getElementById("invitar-propietario").hidden = !mascota || mascota.propietario_id !== usuarioId;
@@ -53,6 +54,8 @@ async function pintarPropietarios(mascota) {
     lista.append(li);
     return;
   }
+  grupo.dataset.personas = 1 + (otros || []).length;
+  if (typeof pintarResumenFicha === "function") pintarResumenFicha();   // js/resumen-cuenta.js
   const personas = [mascota.propietario_id, ...(otros || []).map((o) => o.usuario_id)]
     .map((id) => ({ id, nombre: nombres.get(id)?.nombre || "" }));
   personas.forEach((p) => {

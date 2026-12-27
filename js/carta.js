@@ -33,6 +33,7 @@ function pintarCarta() {
   botonCarta.textContent = hay ? "Leer o cambiar la carta" : "Escribir su carta";
   botonCartaPdf.hidden = !hay;
   estadoCarta.textContent = hay ? "Escrita el " + fechaCarta(carta.actualizada_en) : "Aún no tiene carta.";
+  if (typeof pintarResumenCarta === "function") pintarResumenCarta();   // js/resumen-cuenta.js
 }
 function pintarQuedan() {
   const quedan = 6000 - formCarta.texto.value.length, nota = document.getElementById("carta-quedan");

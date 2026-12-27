@@ -141,7 +141,7 @@ function traducirError(error) {
   if (m.includes("CASA_REPETIDA")) return "Ya tienes una casa con ese nombre. Elige otro.";
   if (m.includes("CASA_SIN_MASCOTAS")) return "Elige al menos una mascota.";
   if (m.includes("DEMASIADAS_CASAS")) return "Ya tienes el máximo de 5 casas.";
-  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Productos físicos» antes de eliminarla.";
+  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Mis productos del kit» antes de eliminarla.";
   if (m.includes("CASA_NO_VALIDA")) return "Esa casa ya no existe. Recarga la página.";
   if (m.includes("CARTA_CAMBIADA")) return "Esta carta ha cambiado desde que la abriste. Copia tu texto, cierra y vuelve a abrirla.";
   if (m.includes("CARTA_LARGA")) return "La carta es demasiado larga. Puede tener hasta 6.000 letras.";
@@ -264,6 +264,15 @@ function desdeCuando(fecha) {
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;
   return "desde hace " + horas + " h" + (resto ? " y " + resto + " min" : "");
+}
+
+// "Hace 18 minutos · 21:56" el primer día; después, el día y la hora
+function cuandoFue(fecha) {
+  const desde = new Date(fecha), minutos = Math.max(0, Math.floor((Date.now() - desde) / 60000));
+  if (minutos >= 1440) return desde.toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const horas = Math.floor(minutos / 60);
+  return (minutos < 1 ? "Ahora mismo" : horas ? "Hace " + horas + (horas === 1 ? " hora" : " horas") : "Hace " + minutos + (minutos === 1 ? " minuto" : " minutos"))
+    + " · " + desde.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 }
 
 // Estado compartido: solo se muestra tras confirmar la retirada en el servidor.

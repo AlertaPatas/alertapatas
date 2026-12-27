@@ -1,0 +1,112 @@
+/*
+  resumen-cuenta.js: lo que dice cada línea plegada de Mi cuenta sin tener que abrirla.
+    · Ajustes: «Alex · 600 123 456», «Sin activar en este iPhone», «No eres miembro»…
+    · Ficha de una mascota: qué tiene ya cada apartado y qué se ve al escanear su placa.
+*/
+
+// ---------- 1. AJUSTES ----------
+// Abre un ajuste y lleva hasta él. Lo usan los enlaces con data-ajuste, la Comunidad y las direcciones antiguas.
+function abrirAjuste(id, { enfocar = true } = {}) {
+  if (pestanaActual !== "ajustes") elegirPestana("ajustes", { subir: false });
+  const linea = document.getElementById(id);
+  linea.open = true;
+  if (enfocar) enfocarFicha(linea.querySelector("summary"));   // js/mi-cuenta.js
+}
+document.querySelectorAll("[data-ajuste]").forEach((b) => {
+  // Si sale de otro apartado con algo sin guardar, se pregunta antes (js/app.js)
+  if (!b.closest("#apartado-ajustes")) b.dataset.descarta = "form-perfil form-comunidad form-persona";
+  b.addEventListener("click", () => abrirAjuste(b.dataset.ajuste));
+});
+// El mapa de zonas solo se puede dibujar con la Comunidad abierta (js/comunidad.js)
+document.getElementById("ajustes-comunidad").addEventListener("toggle", (e) => {
+  if (e.target.id === "ajustes-comunidad" && e.target.open && formComunidad.activo.checked) prepararMapaComunidad();
+}, true);
+
+// Si falta algo en un formulario plegado, se abre su línea
+document.getElementById("apartado-ajustes").addEventListener("invalid", (e) => { e.target.closest(".ajuste").open = true; }, true);
+
+function ponerResumen(id, texto, falta = false) {
+  const el = document.getElementById(id);
+  el.textContent = texto;
+  el.classList.toggle("resumen--falta", falta);
+}
+function pintarResumenAjustes() {
+  if (planDatos.perfil && !hayCambiosSinGuardar(["form-perfil"])) {
+    const nombre = formPerfil.nombre.value.trim(), telefono = formPerfil.telefono.value.trim();
+    ponerResumen("ajustes-datos-estado", telefono ? (nombre ? nombre + " · " : "") + telefono : "Falta tu teléfono", !telefono);
+  }
+  // Notificaciones en este dispositivo: activadas, sin activar o (en este navegador) imposibles
+  const puede = puedeRecibirNotificaciones(), enIphone = !puede && esIphone() && !appYaInstalada();
+  if (puede && interruptorNotificaciones.checked) ponerResumen("ajustes-avisos-estado", "Notificaciones activadas en este dispositivo");
+  else if (puede || enIphone) ponerResumen("ajustes-avisos-estado", enIphone ? "Notificaciones sin activar en este iPhone" : "Notificaciones sin activar en este dispositivo", true);
+  else ponerResumen("ajustes-avisos-estado", "Solo por email en este dispositivo");
+  if (comunidadCargada) {
+    const n = zonas.filter((z) => z._confirmada).length;
+    ponerResumen("ajustes-comunidad-estado", miembro && miembro.activo ? (n === 1 ? "Eres miembro · 1 zona" : "Eres miembro · " + n + " zonas") : "No eres miembro");
+  }
+}
+
+// ---------- 2. FICHA DE UNA MASCOTA ----------
+const NOMBRE_DATO = Object.fromEntries([...document.querySelectorAll("#quien-lista [data-fila]")].map((li) => [li.dataset.fila, li.firstElementChild.textContent]));
+const botonQuienDe = (campo) => document.querySelector('#quien-lista [data-campo="' + campo + '"]');
+const datoEscrito = (campo) => !!formMascota[campo].value.trim();
+const FRASES_VE = [["todos", "Se ve al escanear su placa:"], ["busqueda", "Se ve solo si se pierde:"], ["confianza", "No se ve:"]];
+
+function pintarResumenFicha() {
+  // Quién ve qué: solo salen los datos que tienen algo escrito
+  document.querySelectorAll("#quien-lista [data-fila]").forEach((li) => { li.hidden = !datoEscrito(li.dataset.fila); });
+  // En «Sobre» y «Cómo cuidarla», una frase con lo mismo, para no llevarse sorpresas
+  document.querySelectorAll(".ficha-ve").forEach((p) => {
+    const lineas = FRASES_VE.map(([nivel, frase]) => {
+      const nombres = p.dataset.ve.split(" ").filter((c) => datoEscrito(c) && botonQuienDe(c).dataset.valor === nivel).map((c) => NOMBRE_DATO[c]);
+      if (!nombres.length) return null;
+      const linea = document.createElement("span");
+      const fuerte = document.createElement("strong");
+      fuerte.textContent = frase;
+      linea.append(fuerte, " ");
+      nombres.forEach((n, i) => { const s = document.createElement("span"); s.textContent = n; linea.append(i ? " · " : "", s); });
+      return linea;
+    }).filter(Boolean);
+    p.hidden = !lineas.length;
+    const cambiar = document.createElement("button");
+    cambiar.type = "button";
+    cambiar.className = "enlace";
+    cambiar.textContent = "Cambiar quién lo ve";
+    cambiar.addEventListener("click", () => {
+      const apartado = document.getElementById("ficha-seccion-identificacion");
+      apartado.open = true;
+      apartado.scrollIntoView({ block: "start" });
+      document.getElementById("vista-placa").scrollIntoView({ block: "start" });
+      document.getElementById("f-telefono_en_placa").focus({ preventScroll: true });
+    });
+    p.replaceChildren(...lineas, cambiar);
+  });
+
+  const nueva = !editandoId, valor = (c) => formMascota[c].value.trim();
+  const falta = (campos) => datosPedidos().filter((d) => d.campos.some((c) => campos.includes(c)) && !d.campos.some(datoEscrito));
+  // Sobre tu mascota
+  const especie = formMascota.especie.selectedOptions[0]?.textContent.replace(/^\S+ /, "") || "";
+  const pideFoto = datosPedidos().some((d) => d.ajuste === "ficha_pide_foto");
+  if (nueva) ponerResumen("ficha-estado-basico", "Nombre, especie y foto");
+  else ponerResumen("ficha-estado-basico", [especie, valor("raza"), perfilDeLaFicha() ? "" : "Sin foto"].filter(Boolean).join(" · "), pideFoto && !perfilDeLaFicha());
+  // Cómo cuidarla
+  const cuidados = ["dieta", "medicacion", "alergias", "cuidados", "veterinario_nombre"];
+  const tiene = cuidados.filter(datoEscrito).map((c) => NOMBRE_DATO[c]);
+  ponerResumen("ficha-estado-cuidados", tiene.length ? tiene.join(" · ") : nueva ? "Comida, medicación, rutinas y veterinario" : "Sin rellenar", !nueva && falta(cuidados).length > 0);
+  // Contactos: los marcados ahora mismo
+  const marcados = [...document.querySelectorAll("#ficha-confianza-lista input:checked")]
+    .map((i) => i.closest("label").textContent.trim().replace(/ \(pendiente.*\)$/, ", pendiente"));
+  if (planDatos.contactos) ponerResumen("ficha-estado-cuidadores", marcados.length ? conPuntos(marcados) : nueva ? "Quién puede ayudar" : "Nadie todavía", !nueva && !marcados.length);
+  // Placa
+  const placa = placaElegida();
+  ponerResumen("ficha-estado-identificacion", nueva && !placa ? "Placa y quién ve cada dato"
+    : editandoId && placasActivadas.has(editandoId) || placa === "impresa" ? "Lleva placa" : placa === "kit" ? "Falta activar su placa del kit" : placa === "sin_placa" ? "No lleva placa" : "Sin placa");
+  pintarResumenCarta();
+  const personas = Number(document.getElementById("ficha-propietarios").dataset.personas);   // js/propietarios.js
+  ponerResumen("ficha-estado-familia", !personas ? "Con tu pareja o tu familia" : personas > 1 ? "La compartís " + personas + " personas" : "Solo la tienes tú");
+}
+function pintarResumenCarta() {
+  ponerResumen("ficha-estado-carta", carta && carta.texto ? "Escrita" : carta ? "Sin escribir" : "Lo que no cabe en una ficha");   // carta: js/carta.js
+}
+
+pintarResumenAjustes();

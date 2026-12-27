@@ -170,7 +170,7 @@ async function terminar(casa) {
   }
   cambiosGuardados(form);
   mostrarActivado();
-  if (!guardada) mostrarAviso(aviso, "El cartel está vinculado, pero no hemos podido guardar su casa. Elígela en Kit, en «Productos físicos».", "error");
+  if (!guardada) mostrarAviso(aviso, "El cartel está vinculado, pero no hemos podido guardar su casa. Elígela en Kit, en «Mis productos del kit».", "error");
 }
 reintentar.addEventListener("click", () => location.reload());
 form.addEventListener("submit", async e => {

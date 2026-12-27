@@ -112,6 +112,7 @@ async function cargarComunidad() {
   document.getElementById("comunidad-movil-nota").hidden = !(sinNotificaciones && !esIphone());
   comunidadCargada = true;
   mostrarInvitacionComunidad();
+  if (typeof pintarResumenAjustes === "function") pintarResumenAjustes();   // js/resumen-cuenta.js
   prepararInstalarAndroid();
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
@@ -410,8 +411,8 @@ function abrirComunidadSiLaPide() {
   localStorage.removeItem("quiere_comunidad");
   if (!pide || (miembro && miembro.activo)) return;
   formComunidad.activo.checked = true;
+  abrirAjuste("ajustes-comunidad", { enfocar: false });   // js/resumen-cuenta.js
   formComunidad.activo.dispatchEvent(new Event("change"));
-  elegirPestana("ajustes");   // js/mi-cuenta.js
 }
 
 // Recuadro «Únete a la Comunidad» (en «Tu plan», cuando el plan ya está listo).
@@ -431,7 +432,7 @@ function mostrarInvitacionComunidad() {
   invitarComunidad.hidden = !!ocultar || pestanaActual !== "plan" || !planListo;   // pestanaActual: js/mi-cuenta.js
 }
 document.getElementById("invitar-comunidad-si").addEventListener("click", () => {
-  elegirPestana("ajustes");   // js/mi-cuenta.js
+  abrirAjuste("ajustes-comunidad", { enfocar: false });   // js/resumen-cuenta.js
   formComunidad.activo.checked = true;
   formComunidad.activo.dispatchEvent(new Event("change"));
   formComunidad.scrollIntoView({ behavior: "smooth", block: "start" });

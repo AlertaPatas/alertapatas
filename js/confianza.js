@@ -527,7 +527,7 @@ async function cargarCuidadas() {
     const ver = crear("button", "boton boton--pequeno boton--secundario", "Ver ficha");
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));
-    tarjeta.append(icono, texto, ver);
+    tarjeta.append(icono, texto);
     if (m.modo_perdida) {
       const compartir = crear("button", "boton boton--pequeno i i-compartir", "Compartir");
       compartir.type = "button";
@@ -538,6 +538,7 @@ async function cargarCuidadas() {
     const nombreDelegante = p=>nombresDelegantes.get(p.propietario_id) || (p.propietario_id===m.propietario_id ? m.propietarios?.nombre : null);
     // Mostrar el origen de cada permiso cuando difiere del titular o hay varias autorizaciones.
     const acciones=crear("div","contactos-delegados");
+    acciones.append(ver);
     papelesMascota.forEach(p=>{
       const nombre=nombreDelegante(p);
       const distinguir=papelesMascota.length>1 || p.propietario_id!==m.propietario_id;
@@ -600,6 +601,7 @@ function pintarConfianzaFicha(mascotaId) {
   if (!planDatos.contactos) { ponerTituloConfianzaFicha(); return; }
   personas.forEach((p) => lista.append(casillaConfianzaFicha(p, mascotaId ? mascotasDe(p).includes(mascotaId) : false)));
   ponerTituloConfianzaFicha();
+  if (typeof pintarResumenFicha === "function") pintarResumenFicha();   // js/resumen-cuenta.js
 }
 
 const AVISO_PERMISO = { pendiente: " (solicitud enviada)", renunciada: " (se lo pediremos)", rechazada: " (se lo pediremos)", bloqueada: " (no quiere solicitudes)" };
@@ -733,7 +735,7 @@ async function guardarConfianzaFicha(mascotaId) {
 const NOMBRES_CAMPOS = {
   especie: "Especie", sexo: "Sexo", raza: "Raza o variedad", fecha_nacimiento: "Fecha de nacimiento",
   senas: "Color y señas", alergias: "Alergias", veterinario_nombre: "Veterinario",
-  veterinario_telefono: "Teléfono del veterinario", dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
+  veterinario_telefono: "Teléfono del veterinario", dieta: "Comida", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
 };
 const NOMBRES_SEXO = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 
@@ -808,7 +810,6 @@ async function verFicha(m) {
   mostrarSolo(document.getElementById("ver-ficha"),m.id);
   enfocarFicha(document.getElementById("ver-ficha-titulo"));
 }
-document.getElementById("boton-cerrar-ver").addEventListener("click", () => mostrarTodo());
 document.getElementById("boton-volver-ver").addEventListener("click", () => mostrarTodo());
 
 // ---------- AVISO EN CADENA (SQL 19): orden de los contactos y tiempo de espera ----------

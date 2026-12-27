@@ -9,15 +9,18 @@ function entorno(){
   function el(){return {hidden:false,disabled:false,children:[],events:{},value:'',checked:false,focus(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},addEventListener(k,f){this.events[k]=f},
     querySelectorAll(){return this.children.flatMap(n=>n.children).filter(x=>x.type==='checkbox'||x.type==='radio')},querySelector(){return this.querySelectorAll().find(x=>x.checked)}}}
   const get=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
-  return {get,doc:{getElementById:get,createElement:el,querySelectorAll:s=>get('mascotas-cartel-lista').querySelectorAll().filter(x=>x.checked)}};
+  return {get,doc:{getElementById:get,createElement:el,querySelector:()=>null,querySelectorAll:s=>get('mascotas-cartel-lista').querySelectorAll().filter(x=>x.checked)}};
 }
-let {doc,get}=entorno(), destinos=[], errores=[], descargas=0;
-const ctx=vm.createContext({document:doc,location:{assign:s=>destinos.push(s)},mascotas:[{id:'a',nombre:'Lua',especie:'gato'},{id:'b',nombre:'Toby',especie:'perro'}],estadoVinculos:true,placasActivadas:new Map([['a','A1']]),emojiDeEspecie:()=> '🐾',abrirFicha(){},pdfPlaca:async()=>descargas++,mostrarAviso:(_a,m,t)=>errores.push([m,t])});
+let {doc,get}=entorno(), destinos=[], errores=[], retiradas=[], descargas=0;
+const ctx=vm.createContext({document:doc,location:{assign:s=>destinos.push(s)},mascotas:[{id:'a',nombre:'Lua',especie:'gato'},{id:'b',nombre:'Toby',especie:'perro'}],estadoVinculos:true,placasActivadas:new Map([['a','A1']]),usuarioId:'u',productosFisicos:[{tipo:'placa',mascota_id:'a',codigo:'A1',usuario_id:'u'}],revocacionDisponible:true,abrirRetirada:c=>retiradas.push(c),emojiDeEspecie:()=> '🐾',abrirFicha(){},pdfPlaca:async()=>descargas++,mostrarAviso:(_a,m,t)=>errores.push([m,t])});
+vm.runInContext(fragment(cuenta,'const llevaPlaca','// ',),ctx);
 vm.runInContext(fragment(cuenta,'async function descargarKit','// Comparte su ficha'),ctx);
 vm.runInContext(fragment(cuenta,'const viveEn','const campoCartelQr'),ctx);
 ctx.pintarBotonesPlacas();
-assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Placa física vinculada');
-assert.match(get('botones-placas').children[1].children[0].children[1].textContent,/sin placa/);
+assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Lleva su placa del kit');
+assert.match(get('kit-placas-estado').textContent,/^Sin placa: Toby$/);
+const perdida=get('botones-placas').children[0].children[2].children.find(x=>x.textContent==='Ha perdido su placa');perdida.events.click();assert.deepEqual(retiradas,['A1']);
+assert.match(get('botones-placas').children[1].children[0].children[1].textContent,/^Sin placa$/);
 ctx.estadoVinculos=false;ctx.pintarBotonesPlacas();assert.match(get('botones-placas').children[0].children[0].children[1].textContent,/No hemos podido comprobar/);
 get('codigo-producto-kit').value='ABC-123';ctx.abrirActivacionKit();assert.equal(destinos.length,0);
 get('codigo-producto-kit').value='abcd1234';ctx.abrirActivacionKit();assert.equal(destinos[0],'/activar.html?c=ABCD1234');

@@ -344,7 +344,7 @@ const INTRO_GRUPOS = {
     "Los marcados «Sin programar» se guardan, pero aún no harían nada aunque se encienda. " +
     "Nunca se limitan las emergencias, el modo búsqueda, el aviso de que alguien ha encontrado a tu mascota ni el número de mascotas.",
   "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Plan» cuente como hecho. " +
-    "En la ficha salen marcados como «Necesario». Nunca impiden guardarla.",
+    "En la ficha sale arriba lo que falta. Nunca impide guardarla.",
   "Fichas de mascotas": "Límites de cada ficha.",
   "Placa y tarjeta": "Frenos contra abusos al escanear.",
   "Comunidad AlertaPatas": "Zonas y alertas de los miembros.",
