@@ -40,7 +40,8 @@ function pintarDatos() {
   if (alerta.telefono) {
     const a = document.createElement("a");
     a.href = "tel:" + alerta.telefono.replace(/[^\d+]/g, "");
-    a.textContent = alerta.telefono;
+    a.className = "boton boton--secundario boton--pequeno i i-telefono";
+    a.textContent = "Llamar al " + alerta.telefono;
     fila("Teléfono de quien avisa", a);
   }
   if (alerta.latitud != null && alerta.longitud != null) {
@@ -57,7 +58,8 @@ function pintarDatos() {
     fila("Lugar", x.lugar);
     if (x.telefono) {
       const a = document.createElement("a");
-      a.href = "tel:" + x.telefono.replace(/[^\d+]/g,""); a.textContent = x.telefono;
+      a.href = "tel:" + x.telefono.replace(/[^\d+]/g,""); a.textContent = "Llamar al " + x.telefono;
+      a.className = "boton boton--secundario boton--pequeno i i-telefono";
       fila("Teléfono de quien avisa", a);
     }
     if (Number.isFinite(x.latitud) && Number.isFinite(x.longitud)) {
@@ -85,7 +87,12 @@ function pintarCuidados() {
     fila("Medicación", m.medicacion);
     fila("Alergias", m.alergias);
     fila("Cuidados", m.cuidados);
-    fila("Veterinario", [m.veterinario_nombre, m.veterinario_telefono].filter(Boolean).join(" · "));
+    fila("Veterinario", m.veterinario_nombre);
+    if (m.veterinario_telefono) {
+      crearEn(dl, "dt", "", "Teléfono del veterinario");
+      const a = crearEn(crearEn(dl, "dd", ""), "a", "boton boton--secundario boton--pequeno i i-telefono", "Llamar al " + m.veterinario_telefono);
+      a.href = "tel:" + m.veterinario_telefono.replace(/[^\d+]/g, "");
+    }
     (m.campos_extra || []).forEach((d) => fila(d.nombre, d.valor));
     if (!dl.children.length) crearEn(tarjeta, "p", "texto-suave", "Su ficha aún no tiene cuidados apuntados.");
   });
@@ -188,7 +195,7 @@ function pintarEstado() {
 
   const puedeResponder = !resuelta && !alerta.terminado_en && !alerta.respuesta && (!alerta.cobertura_individual || (alerta.mascotas || []).length > 0);
   document.getElementById("responder").hidden = !puedeResponder;
-  document.getElementById("responder-pregunta").textContent = "¿Puedes encargarte de las mascotas indicadas?";
+  document.getElementById("responder-pregunta").textContent = "¿Puedes cuidar de " + (juntarNombres((alerta.mascotas || []).map(m => m.nombre)) || "sus mascotas") + "?";
   const estado = document.getElementById("estado-alerta");
   estado.hidden = alerta.respuesta !== "no_puedo" || resuelta;
   if (alerta.respuesta === "no_puedo") estado.textContent = "Has dicho que no puedes. Buscaremos otras opciones si quedan contactos disponibles.";

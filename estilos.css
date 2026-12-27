@@ -2211,6 +2211,10 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   #kit-detalles .kit-producto .boton { min-height: 48px; white-space: normal; }
   #kit-detalles .kit-producto h3 { font-size: 1.1rem; }
   #bloque-avisos :is(.barra-notificaciones, #avisos-busquedas) { margin: 24px 0; }
+  .mascotas-aceptar > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; }
+  .mascotas-aceptar > legend + * { clear: both; }
+  .publica #cuidados { padding: 0 0 24px; }
+  .publica .alerta-datos .boton { margin: 6px 0 2px; }
   #abrir-orden-contactos { margin-top: 12px; }
   #form-mascota > .botones { align-items: stretch; }
   #busqueda-ubicacion { width: 100%; margin: 0 0 12px; }

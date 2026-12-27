@@ -53,16 +53,15 @@
 
       <div id="contenido" hidden>
         <div class="presentacion publica-intro">
-          <p class="icono-grande i i-solo i-casa" aria-hidden="true"></p>
           <h1>En esta casa viven mascotas</h1>
-          <p class="texto-suave">Si ocurre algo en esta vivienda, registra un aviso para su familia y sus contactos de confianza.</p>
+          <p class="texto-suave">Si pasa algo aquí, avisa a su familia y a sus contactos de confianza.</p>
         </div>
 
 
         <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
 
         <form id="form-casa" class="formulario">
-          <h2>¿Qué está ocurriendo?</h2>
+          <h2>Avisar a su familia</h2>
           <label>¿Qué pasa?
             <select name="que">
               <option>No sé exactamente qué pasa</option>
@@ -72,22 +71,21 @@
               <option>Otra cosa</option>
             </select>
           </label>
-          <details class="emergencia-detalles"><summary>Añadir información (opcional)</summary>
-          <label>Más detalles (opcional)
-            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Los bomberos ya están aquí. Se oye ladrar dentro."></textarea>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="ubicacion">
+            <span><strong>Compartir mi ubicación.</strong> <span>Así sabrán qué casa es.</span></span>
           </label>
-          </details>
           <label>Tu teléfono, para que te puedan llamar (opcional)
             <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
           </label>
-          <label class="opcion interruptor">
-            <input type="checkbox" name="ubicacion">
-            <span><strong>Compartir mi ubicación</strong>. Tu móvil te pedirá permiso.</span>
-          </label>
-          <p class="nota-publica">Avisaremos a su familia y a sus contactos de confianza.</p>
-          <button type="submit" class="boton">Enviar aviso</button>
-          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia.
+          <button type="submit" class="boton boton--grande">Avisar ahora</button>
+          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia y a sus contactos de confianza.
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
+          <details class="emergencia-detalles"><summary>Contar más detalles (opcional)</summary>
+          <label>Más detalles
+            <textarea name="mensaje" rows="3" maxlength="800" placeholder="Ej.: Los bomberos ya están aquí. Se oye ladrar dentro."></textarea>
+          </label>
+          </details>
         </form>
 
         <!-- Solo si la familia eligió enseñar los cuidados -->

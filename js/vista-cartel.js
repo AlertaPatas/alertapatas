@@ -93,7 +93,7 @@ async function actualizarVistaCartel() {
     if (turno!==revisionVistaCartel||cuenta!==usuarioId||codigo!==codigoCartel||cuentaBloqueada||!vista.open) return;
     if (error||!data||!["avisar","cuidados"].includes(data.mostrar)||!Array.isArray(data.mascotas)) throw error||Error();
     if (data.mostrar==="avisar") {
-      estado.textContent="El QR permite registrar un aviso, pero no muestra cuidados.";
+      estado.textContent="El QR sirve para avisar, pero no muestra cuidados.";
     } else {
       estado.textContent="Esto es lo que devuelve actualmente el QR del cartel:";
       pintarCuidadosCartelPublicos(lista,data.mascotas);

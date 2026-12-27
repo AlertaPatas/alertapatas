@@ -123,7 +123,7 @@
         </section>
 
         <section class="bloque estado-plan" id="estado-plan" hidden>
-          <p class="estado-plan__etiqueta">Tu plan de protección</p>
+          <p class="estado-plan__etiqueta">Tu plan de emergencia</p>
           <h2 id="estado-plan-titulo"></h2>
           <p id="estado-plan-sub"></p>
           <p id="plan-cobertura-parcial" class="nota-cobertura" hidden>Tus mascotas tienen contactos asignados, pero no todos ellos pueden atenderlas a todas. Asigna al menos un contacto a cada mascota para completar el plan.</p>
@@ -234,15 +234,15 @@
           <div class="plan-situaciones">
             <button type="button" class="plan-situacion" data-plan-ir="bloque-imprimir">
               <span class="plan-situacion__icono i i-ambulancia" aria-hidden="true"></span>
-              <span class="plan-situacion__texto"><strong>Mi tarjeta de emergencia</strong><small id="situacion-propietario">Sin configurar</small></span><span aria-hidden="true">›</span>
+              <span class="plan-situacion__texto"><strong>Tarjeta y llavero de emergencia</strong><small id="situacion-propietario">Sin configurar</small></span><span aria-hidden="true">›</span>
             </button>
             <button type="button" class="plan-situacion" data-plan-ir="kit-placas">
               <span class="plan-situacion__icono i i-buscar" aria-hidden="true"></span>
-              <span class="plan-situacion__texto"><strong>Placas de mis mascotas</strong><small id="situacion-perdida">Sin configurar</small></span><span aria-hidden="true">›</span>
+              <span class="plan-situacion__texto"><strong>Placas para mis mascotas</strong><small id="situacion-perdida">Sin configurar</small></span><span aria-hidden="true">›</span>
             </button>
             <button type="button" class="plan-situacion" data-plan-ir="bloque-puerta">
               <span class="plan-situacion__icono i i-casa" aria-hidden="true"></span>
-              <span class="plan-situacion__texto"><strong>Protección de mi hogar</strong><small id="situacion-hogar">Preparar cartel</small></span><span aria-hidden="true">›</span>
+              <span class="plan-situacion__texto"><strong>Cartel de emergencia para casa</strong><small id="situacion-hogar">Preparar cartel</small></span><span aria-hidden="true">›</span>
             </button>
           </div>
         </section>
@@ -270,9 +270,9 @@
             <p id="aviso-kit" class="aviso" role="status" aria-live="polite" hidden></p>
 
             <details class="ficha-seccion kit-seccion" id="bloque-imprimir">
-              <summary><h2 class="i i-llave">Tarjeta y llavero personal</h2><small id="kit-tarjeta-estado" role="status">Si te pasa algo</small></summary>
+              <summary><h2 class="i i-llave">Tarjeta y llavero de emergencia</h2><small id="kit-tarjeta-estado" role="status">Si te pasa algo</small></summary>
               <div class="kit-producto">
-              <p>Si te pasa algo, permiten registrar un aviso para tu familia. También sirven para recuperar tus objetos perdidos.</p>
+              <p>Si te pasa algo, sirven para avisar a tus contactos de confianza. También ayudan a recuperar tus objetos perdidos.</p>
               <p id="kit-tarjeta-fisica" class="grupo__nota" role="status"></p>
               <div class="tarjeta-comprobar" data-comprobar-tarjeta hidden></div>
               <div class="botones kit-acciones">
@@ -300,9 +300,9 @@
                 <legend>¿Qué podrá hacer quien escanee el cartel?</legend>
                 <div class="elegir__lista">
                   <label><input type="radio" name="cartel_qr" value="avisar">
-                    <span><strong>Registrar un aviso (recomendado)</strong><br><span class="texto-suave">Sin mostrar información de cuidados.</span></span></label>
+                    <span><strong>Solo avisar (recomendado)</strong><br><span class="texto-suave">Sin mostrar información de cuidados.</span></span></label>
                   <label><input type="radio" name="cartel_qr" value="cuidados">
-                    <span><strong>Registrar un aviso y ver cuidados públicos</strong><br><span class="texto-suave">Solo los datos que hayas marcado como públicos.</span></span></label>
+                    <span><strong>Avisar y ver cuidados públicos</strong><br><span class="texto-suave">Solo los datos que hayas marcado como públicos.</span></span></label>
                   <label><input type="radio" name="cartel_qr" value="ninguno">
                     <span><strong>Sin QR</strong><br><span class="texto-suave">Solo el mensaje de emergencia impreso.</span></span></label>
                 </div>
@@ -334,10 +334,10 @@
             </details>
 
             <details class="ficha-seccion kit-seccion" id="kit-documento">
-              <summary><h2 class="i i-documento">Tu plan de cuidados</h2><small>PDF privado para quien te ayuda</small></summary>
+              <summary><h2 class="i i-documento">Tu plan de emergencia en PDF</h2><small>Cuidados y contactos, para quien te ayuda</small></summary>
               <div class="kit-producto">
               <p>Entrega una copia a las personas que te ayudan. Contiene información privada.</p>
-              <button type="button" id="boton-pdf-plan" class="boton boton--secundario i i-documento">Descargar plan de emergencia (PDF)</button>
+              <button type="button" id="boton-pdf-plan" class="boton boton--secundario i i-documento">Descargar mi plan (PDF)</button>
               </div>
             </details>
 

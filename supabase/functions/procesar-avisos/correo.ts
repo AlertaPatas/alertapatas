@@ -54,7 +54,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     return {
       asunto: titulo.slice(0,200),
       html: emailHtml({
-        preencabezado: intro, pegatina: "Tu plan de protección", colorPegatina: COLOR.naranja,
+        preencabezado: intro, pegatina: "Tu plan de emergencia", colorPegatina: COLOR.naranja,
         titulo, intro, cuerpo: "", boton: { texto: "Revisar tu plan", url },
         pie: "Recibes este email porque compartes una ficha en AlertaPatas.",
       }),
