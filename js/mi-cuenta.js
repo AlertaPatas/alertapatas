@@ -412,10 +412,10 @@ async function pintarMascotas() {
     botones.className = "mascota__botones";
     botones.append(editar);
 
-    // En casa: Editar, y debajo la línea "En casa · Se ha perdido"
-    // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar al final
+    // En casa: «Ver ficha» y «Se ha perdido», juntos
+    // En búsqueda: primero el recuadro con todo lo de la búsqueda, y «Ver ficha» al final
     if (m.modo_perdida) tarjeta.append(icono, texto, barraModoBusqueda(m), botones);
-    else tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
+    else { botones.append(barraModoBusqueda(m)); tarjeta.append(icono, texto, botones); }
     (m.modo_perdida ? busquedas : normales).append(tarjeta);
   });
   const focoMascota = document.activeElement?.dataset.abrirMascota;
@@ -825,22 +825,12 @@ function barraModoBusqueda(m) {
     boton.textContent = "Desactivar modo búsqueda";
     barra.append(fila, enlaces, boton);
   } else {
-    barra.className = "modo-busqueda";
-    const estado = document.createElement("p");
-    estado.className = "modo-busqueda__en-casa i i-casa";
-    estado.textContent = "Sin alerta de pérdida activa";
-    // Sirena y dos líneas: lo que hace el botón y, debajo, cuándo usarlo
-    boton.className = "boton boton--pequeno boton--perdida boton--dos-lineas i i-sirena";
-    const que = document.createElement("strong");
-    que.textContent = "Se ha perdido";
-    const cuando = document.createElement("small");
-    cuando.textContent = "Iniciar búsqueda";
-    boton.append(que, cuando);
+    boton.className = "boton boton--pequeno boton--perdida i i-sirena";
+    boton.textContent = "Se ha perdido";
     boton.title = "Activa el modo búsqueda y avisa a sus contactos de confianza.";
-    barra.append(estado, boton);
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
-  return barra;
+  return m.modo_perdida ? barra : boton;
 }
 
 // Activa o desactiva el modo perdida desde la lista

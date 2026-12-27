@@ -415,7 +415,7 @@ function abrirComunidadSiLaPide() {
 }
 
 // Recuadro «Únete a la Comunidad» (en «Tu plan», cuando el plan ya está listo).
-// Sale a quien no es miembro, hasta que se une o toca «No deseo unirme aún» (guardamos cuándo, en este
+// Sale a quien no es miembro, hasta que se une o toca «Ahora no» (guardamos cuándo, en este
 // dispositivo). Si después se une y deja la Comunidad, vuelve a salir: la baja (actualizado_en de su fila,
 // lo pone la base de datos) es posterior a aquel «no». Así funciona aunque se dé de baja desde otro aparato.
 const invitarComunidad = document.getElementById("invitar-comunidad");

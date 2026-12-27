@@ -11,6 +11,7 @@ const bloque=()=>({parentNode:padre, get nextElementSibling(){return hijos[hijos
 const propias=bloque(),confiadas=bloque(),mensaje={textContent:''};
 hijos.push(propias,confiadas);
 const ctx=vm.createContext({document:{activeElement:foco,getElementById:id=>({'bloque-mascotas':propias,'bloque-cuidadas':confiadas,'sin-mascotas':mensaje})[id]}});
+vm.runInContext(src.match(/const conPuntos = .*;/)[0],ctx);
 vm.runInContext(src.slice(src.indexOf('function presentarMascotasConfiadas'),src.indexOf('function actualizarPlan()')),ctx);
 ctx.presentarMascotasConfiadas(true);
 assert.deepEqual(hijos,[confiadas,propias]);
@@ -23,8 +24,8 @@ assert.deepEqual(hijos,[propias,confiadas]);
 assert.match(mensaje.textContent,/Todavía/);
 assert.equal(ctx.resumenContactos([],false),'No hemos podido cargar tus contactos');
 assert.equal(ctx.resumenContactos([],true),'Aún no tienes contactos');
-assert.equal(ctx.resumenContactos([{estado:'aceptada'},{estado:'pendiente'},{estado:'rechazada'}],true),'1 ha aceptado · 1 pendiente');
-assert.equal(ctx.resumenContactos([{estado:'aceptada'},{estado:'aceptada'}],true),'2 han aceptado · 0 pendientes');
+assert.equal(ctx.resumenContactos([{estado:'aceptada',nombre:'Marta'},{estado:'pendiente',nombre:'Iván'},{estado:'rechazada',nombre:'Eva'}],true),'Marta · Iván, pendiente');
+assert.equal(ctx.resumenContactos([{estado:'aceptada',nombre:'Marta'},{estado:'aceptada',nombre:'Iván'}],true),'Marta · Iván');
 const html=leer('mi-cuenta.html');
 assert.match(html,/<summary><strong>Contactos de confianza<\/strong><small id="resumen-cuidadores"/);
 assert.doesNotMatch(html,/id="kit-coche"|id="ir-kit-ajustes"|class="kit-concepto"/);

@@ -127,18 +127,25 @@
           <h2 id="estado-plan-titulo"></h2>
           <p id="estado-plan-sub"></p>
           <p id="plan-cobertura-parcial" class="nota-cobertura" hidden>Tus mascotas tienen contactos asignados, pero no todos ellos pueden atenderlas a todas. Asigna al menos un contacto a cada mascota para completar el plan.</p>
-          <progress id="estado-plan-progreso" value="0" max="3" aria-label="Pasos esenciales completados"></progress>
+          <!-- Los tres pasos: a la vista mientras falte alguno; con el plan listo, plegados. Los pinta js/plan.js -->
+          <details class="estado-plan__lista" id="estado-plan-lista" open>
+            <summary>Ver los pasos</summary>
+            <ol id="estado-plan-pasos"></ol>
+            <ul id="estado-plan-recomendado"></ul>
+          </details>
           <div class="tarjeta-comprobar" data-comprobar-tarjeta="plan" hidden></div>
           <button type="button" id="estado-plan-boton" class="boton" hidden></button>
-          <button type="button" id="estado-plan-hoja" class="boton boton--secundario" data-plan-ir="kit-documento" hidden>Preparar una hoja de cuidados</button>
           <!-- «Probar tu plan» (js/probar-plan.js, SQL 30): simulacro con los contactos, solo con el plan listo -->
           <div class="probar-plan" id="probar-plan" hidden>
             <h3 id="probar-plan-titulo">Prueba tu plan</h3>
             <p id="probar-plan-fallo" class="nota-cobertura" hidden></p>
             <p id="probar-plan-estado" class="grupo__nota nota-visible"></p>
-            <ul id="probar-plan-resultado" class="probar-plan__resultado" hidden></ul>
-            <p id="probar-plan-cobertura" class="grupo__nota nota-visible" hidden></p>
-            <div id="probar-plan-entregas" hidden></div>
+            <details id="probar-plan-detalle" class="probar-plan__detalle" hidden>
+              <summary>Ver el resultado</summary>
+              <ul id="probar-plan-resultado" class="probar-plan__resultado" hidden></ul>
+              <p id="probar-plan-cobertura" class="grupo__nota nota-visible" hidden></p>
+              <div id="probar-plan-entregas" hidden></div>
+            </details>
             <p id="probar-plan-consejo" class="grupo__nota nota-visible" hidden></p>
             <button type="button" id="probar-plan-boton" class="boton boton--secundario">Probar tu plan</button>
             <div id="probar-plan-confirmar" class="probar-plan__confirmar" hidden>
@@ -147,10 +154,6 @@
               <button type="button" id="probar-plan-cancelar" class="boton boton--secundario">Ahora no</button>
             </div>
           </div>
-          <details class="estado-plan__lista">
-            <summary>Ver los pasos y recomendaciones</summary>
-            <ol id="estado-plan-pasos"></ol>
-          </details>
         </section>
 
         <!-- ========== 1. TUS MASCOTAS ========== -->
@@ -229,32 +232,14 @@
           </details>
         </section>
 
-        <section class="bloque" id="situaciones-plan" hidden>
-          <h2>Mis herramientas de protección</h2>
-          <div class="plan-situaciones">
-            <button type="button" class="plan-situacion" data-plan-ir="bloque-imprimir">
-              <span class="plan-situacion__icono i i-ambulancia" aria-hidden="true"></span>
-              <span class="plan-situacion__texto"><strong>Tarjeta y llavero de emergencia</strong><small id="situacion-propietario">Sin configurar</small></span><span aria-hidden="true">›</span>
-            </button>
-            <button type="button" class="plan-situacion" data-plan-ir="kit-placas">
-              <span class="plan-situacion__icono i i-buscar" aria-hidden="true"></span>
-              <span class="plan-situacion__texto"><strong>Placas para mis mascotas</strong><small id="situacion-perdida">Sin configurar</small></span><span aria-hidden="true">›</span>
-            </button>
-            <button type="button" class="plan-situacion" data-plan-ir="bloque-puerta">
-              <span class="plan-situacion__icono i i-casa" aria-hidden="true"></span>
-              <span class="plan-situacion__texto"><strong>Cartel de emergencia para casa</strong><small id="situacion-hogar">Preparar cartel</small></span><span aria-hidden="true">›</span>
-            </button>
-          </div>
-        </section>
-
       <!-- Recuadro «Únete a la Comunidad»: se ve en cualquier apartado (menos en Comunidad) mientras la persona
-           no sea miembro (también si lo fue y lo dejó). Solo se quita al unirse o al tocar «No deseo unirme aún» (js/comunidad.js). -->
+           no sea miembro (también si lo fue y lo dejó). Solo se quita al unirse o al tocar «Ahora no» (js/comunidad.js). -->
       <div id="invitar-comunidad" class="caja-comunidad invitar-comunidad" hidden>
-        <p><strong>Únete a la Comunidad AlertaPatas</strong><br>
-          Hoy por ti, mañana por mí: si se pierde una mascota cerca de ti, te avisamos para que eches un ojo. Es gratis.</p>
+        <p><strong>Únete a la Comunidad</strong><br>
+          <small>Te avisamos si se pierde una mascota cerca de ti. Es gratis.</small></p>
         <div class="botones">
-          <button type="button" id="invitar-comunidad-si" data-descarta="form-mascota form-perfil form-persona" class="boton boton--pequeno boton--secundario">Unirme a la Comunidad</button>
-          <button type="button" id="invitar-comunidad-no" class="enlace">No deseo unirme aún</button>
+          <button type="button" id="invitar-comunidad-si" data-descarta="form-mascota form-perfil form-persona" class="boton boton--pequeno boton--secundario">Unirme</button>
+          <button type="button" id="invitar-comunidad-no" class="enlace">Ahora no</button>
         </div>
       </div>
 

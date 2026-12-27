@@ -515,7 +515,6 @@ span.etiqueta-perdida { cursor: default; }
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
   border-top: 2px dashed var(--linea); padding-top: 12px;
 }
-.mascota .modo-busqueda__en-casa { margin: 0; font-weight: 700; color: var(--ok-texto); }
 /* En búsqueda: recuadro con todo lo de la búsqueda junto */
 .modo-busqueda--activo {
   display: grid; justify-content: stretch; gap: 10px; border: var(--grosor) solid var(--borde); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua);
@@ -1084,30 +1083,29 @@ section[id] { scroll-margin-top: 76px; }
 .estado-plan h2 { margin: 6px 0 4px; color: #fff; font-size: clamp(1.35rem, 5vw, 1.65rem); line-height: 1.2; }
 .estado-plan p { margin: 0 0 12px; }
 .estado-plan__etiqueta { font-size: .82rem; font-weight: 600; color: #e0e7f2; }
-.estado-plan progress { appearance: none; -webkit-appearance: none; width: 100%; height: 8px; border: 0; border-radius: calc(999px * var(--abrir-curva)); corner-shape: var(--curva-continua); overflow: hidden; background: #3d4c67; margin: 4px 0 16px; }
-.estado-plan progress::-webkit-progress-bar { background: #3d4c67; }
-.estado-plan progress::-webkit-progress-value { background: #ff7a1a; }
-.estado-plan progress::-moz-progress-bar { background: #ff7a1a; }
 .estado-plan .boton { width: 100%; min-height: 44px; }
 .estado-plan .boton--secundario { color: #fff; border-color: #61728f; background: transparent; }
 .estado-plan .grupo__nota, .estado-plan__lista summary { color: #dde6f3; }
-.estado-plan__lista { margin-top: 12px; }
 .estado-plan__lista summary { cursor: pointer; font-weight: 600; min-height: 44px; align-content: center; }
-.estado-plan__lista ol { margin: 8px 0 0; padding-left: 22px; }
-.estado-plan__lista li { margin: 6px 0; }
-.estado-plan__lista li.hecho { color: #dfedff; }
+/* Los tres pasos: con algo pendiente no se pliegan */
+.estado-plan__lista ol, .estado-plan__lista ul { list-style: none; margin: 0; padding: 0; }
+.estado-plan__lista ul li { margin-top: 8px; font-size: .9rem; color: #dde6f3; }
+.estado-plan__lista--fija { margin: 10px 0 14px; }
+.estado-plan__lista--fija > summary { display: none; }
+.paso-plan { display: grid; grid-template-columns: 30px minmax(0, 1fr) 12px; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0;
+  background: none; border: 0; border-top: 1px solid #33435f; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.paso-plan:focus-visible { outline: 3px solid #ffae73; outline-offset: 2px; }
+.paso-plan__marca { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #ff7a1a; font-size: .85rem; font-weight: 700; }
+.paso-plan--hecho .paso-plan__marca { background: #1d7f57; border-color: #1d7f57; }
+.paso-plan__texto { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.paso-plan__texto small { font-size: .86rem; color: #c9d3e4; }
 .estado-plan .probar-plan { background: #263650; color: #fff; border-color: #526785; }
 .estado-plan .probar-plan h3 { color: #fff; }
 .nota-visible { margin-top: 4px; }
-.plan-situaciones { display: grid; gap: 8px; }
-.plan-situacion { display: grid; grid-template-columns: 44px minmax(0, 1fr) 12px; align-items: center; gap: 12px; text-align: left; min-height: 76px; padding: 12px; border: 1px solid var(--borde); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
-.plan-situacion__icono { display: grid; place-items: center; color: #14213d; background: #ffceaa; border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); width: 44px; height: 44px; }
-.plan-situacion__icono.i::before { width: 24px; height: 24px; margin: 0; }
-.plan-situacion__texto { display: grid; gap: 3px; min-width: 0; }
-.plan-situacion__texto small { font-size: .8rem; color: var(--gris); overflow-wrap: anywhere; }
-.plan-situacion:focus-visible, .kit-detalles > summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+.kit-detalles > summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
 .mascota__cobertura { font-size: .82rem; font-weight: 600; color: var(--gris); overflow-wrap: anywhere; }
-.mascota__cobertura[data-estado="ok"] { color: var(--ok-texto); }
+.mascota__cobertura[data-estado="pendiente"] { color: var(--texto-accion); }
+.mascota__cobertura .enlace { font: inherit; font-weight: 700; color: inherit; padding: 12px 6px; margin: -12px -6px; }
 .kit-detalles { padding: 16px; border: 1px solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--superficie); }
 .kit-detalles > summary { cursor: pointer; font-size: 1.1rem; min-height: 44px; align-content: center; }
 .kit-detalles .bloque { margin: 14px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--linea); box-shadow: none; background: transparent; }
@@ -1515,12 +1513,9 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones { grid-column: 1 / -1; grid-row: auto; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones .boton { min-height: 44px; width: 100%; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda { border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 8px 10px; font-size: .85rem; gap: 6px; }
-:is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda__en-casa { color: var(--gris); font-weight: 500; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda .boton { min-height: 44px; white-space: normal; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda--activo { background: var(--error-fondo) !important; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota--perdida { grid-column: 1 / -1; }
-#situaciones-plan .plan-situacion { min-height: 66px; padding: 10px; }
-#apartado-plan .plan-situaciones { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .cuidadores-detalles, .ficha-seccion { background: var(--superficie); border: 1px solid var(--borde); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 0 16px; }
 .cuidadores-detalles > summary, .ficha-seccion > summary {
   display: grid; grid-template-columns: minmax(0,1fr) 20px; align-items: center; gap: 2px 6px; padding: 14px 0;
@@ -1557,7 +1552,6 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .barra-pestanas button { min-height:52px; }
 #panel .apartado:focus, #panel section[tabindex="-1"]:focus { outline:none; }
 @media (max-width:760px) {
-  #apartado-plan .plan-situaciones { grid-template-columns:1fr; }
   #panel > .contenedor { width: min(640px, 92%); }
 }
 @media (max-width:560px) {
@@ -1645,8 +1639,6 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   #panel .persona__cabecera { flex-wrap: wrap; }
   #panel .persona__acciones { gap: 8px; }
   #panel .persona__acciones .boton { font-size: .9rem; }
-  #panel #situaciones-plan .plan-situacion { min-height: 80px; padding: 12px; }
-  .plan-situacion__icono { background: var(--menu-activo); color: var(--menu-texto-activo); }
   #panel #form-mascota { background: transparent; box-shadow: none; border: 0; padding: 0; }
   #form-mascota .ficha-seccion { padding-inline: clamp(12px, 2.5vw, 20px); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: var(--sombra); }
   #form-mascota .ficha-seccion[open] { padding-bottom: 20px; }
@@ -1794,8 +1786,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
    Mantener círculos reales, los controles nativos y sus señales de estado. */
 @supports (corner-shape: squircle) {
   input:is([type="radio"], [type="checkbox"], [type="range"]),
-  progress, .estado-plan progress,
-  #form-ajustes .admin-si-no,
+  progress,   #form-ajustes .admin-si-no,
   #form-ajustes .admin-si-no::after {
     corner-shape: round !important;
   }
@@ -2020,11 +2011,10 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 }
 
 /* La declaración de pérdida debe reconocerse rápidamente, sin activar nada hasta confirmar. */
-#panel .modo-busqueda .boton--perdida {
+#panel .boton--perdida {
   background: var(--alerta); color: var(--sobre-alerta); border: 1px solid var(--alerta);
   min-height: 56px; padding: 10px 16px; font-size: 1rem; border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua);
 }
-#panel .modo-busqueda .boton--perdida small { color: inherit; opacity: 1; font-size: .82rem; }
 
 /* Gestión de familia: acciones identificables y sin pérdida de acceso accidental. */
 #lista-propietarios li, .invitacion-pendiente {
@@ -2261,3 +2251,21 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .alerta-carta > *, .publica .alerta-carta > h2 { margin: 0; }
 .alerta-carta__texto { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font-size: 1.05rem; }
 .alerta-carta .boton { justify-self: start; }
+
+/* Prueba del plan que salió bien: una línea, sin recuadro */
+.probar-plan__detalle > summary { cursor: pointer; font-weight: 600; min-height: 44px; align-content: center; }
+#panel .estado-plan .probar-plan--bien { background: none; border: 0; padding: 0; margin: 0; }
+.probar-plan--bien > h3 { display: none; }
+.probar-plan--bien #probar-plan-estado:empty { display: none; }
+.estado-plan--listo { display: flex; flex-direction: column; }
+.estado-plan--listo > .estado-plan__lista { order: 1; }
+/* Invitación a la Comunidad en una sola fila */
+.invitar-comunidad { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; }
+.invitar-comunidad p { flex: 1 1 200px; margin: 0; }
+.invitar-comunidad .botones { margin: 0; flex: none; }
+/* «Ver ficha» y «Se ha perdido», en la misma línea */
+#panel :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+#panel .mascota__botones .boton--perdida { min-height: 44px; font-size: .9rem; padding: 8px 10px; justify-content: center; }
+/* Solo para lectores de pantalla */
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 350px) { #panel .mascota__botones .boton--perdida::before { display: none; } }
