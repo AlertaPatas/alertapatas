@@ -28,19 +28,20 @@ const GRAFICAS = [
 
 // ---------- 1. ¿PUEDE ENTRAR? ----------
 async function empezar() {
-  const cargando = document.getElementById("cargando"), sinPermiso = document.getElementById("sin-permiso"), fallo = document.getElementById("error-panel");
-  cargando.hidden = false; sinPermiso.hidden = true; fallo.hidden = true;
+  const cargando = document.getElementById("cargando"), sinPermiso = document.getElementById("sin-permiso"), otraCuenta = document.getElementById("cuenta-sin-permiso"), fallo = document.getElementById("error-panel");
+  cargando.hidden = false; sinPermiso.hidden = otraCuenta.hidden = true; fallo.hidden = true;
   try {
     const { data, error: errorSesion } = await bd.auth.getSession();
     if (errorSesion) throw errorSesion;
     if (!data.session) { sinPermiso.hidden = false; return; }
     const { data: resumen, error } = await bd.rpc("admin_resumen_v2");
     if (error && /^(NO_ADMIN|SOLO_ADMIN)$/.test(error.message || "")) {
-      sinPermiso.hidden = false; return;
+      otraCuenta.hidden = false; return;
     }
     if (error || !resumen) throw error || new Error("Respuesta incompleta");
     pintarResumen(resumen);
     document.getElementById("panel").hidden = false;
+    cargarEnvios();
     cargarHistorico();
     cargarAjustes();
     cargarCuentas();
@@ -51,6 +52,8 @@ async function empezar() {
   finally { cargando.hidden = true; }
 }
 document.getElementById("reintentar-panel").addEventListener("click",empezar);
+// Al cerrar la sesión, también desde otra pestaña, no quedan datos del panel a la vista
+bd.auth.onAuthStateChange((evento) => { if (evento === "SIGNED_OUT") location.replace("/"); });
 
 // ---------- 2. AHORA MISMO ----------
 const NOMBRES_ESPECIE = { perro: "perros", gato: "gatos", otro: "otras" };
@@ -96,6 +99,28 @@ function pintarResumen(r) {
     ? "El contador funciona desde el " + new Date(r.contando_desde).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) +
       ". Lo anterior se ha recuperado de lo que seguía guardado."
     : "El contador empieza a contar con lo próximo que pase en la web. Lo anterior se ha recuperado de lo que seguía guardado.";
+}
+
+// Cómo van los envíos de avisos (SQL 73): cuántos y por qué fallan, sin direcciones
+const ESTADO_ENVIO = { aceptada: "Aceptados", pendiente: "En cola", en_proceso: "Enviándose", reintento: "Se reintentan", fallida: "No han salido", omitida: "Ya no hacían falta" };
+const MOTIVO_ENVIO = { configuracion: "nuestra clave o dominio no funciona", temporal: "fallo temporal", timeout: "el servicio no contesta",
+  sin_destino: "sin dirección", rechazo: "dirección rechazada", dispositivo_retirado: "ese móvil ya no las acepta", ya_no_vigente: "la alerta había cambiado" };
+async function cargarEnvios() {
+  let data;
+  try { ({ data } = await bd.rpc("admin_estado_envios_v2")); } catch { return; }
+  if (!Array.isArray(data)) return;
+  document.getElementById("envios").hidden = false;
+  const canal = (c) => c === "push" ? "Notificación" : "Email";
+  const lista = document.getElementById("lista-envios");
+  lista.replaceChildren(...(data.length ? data : [null]).map((f) => {
+    const li = document.createElement("li");
+    li.textContent = !f ? "No ha habido envíos." : canal(f.canal) + " · " + (ESTADO_ENVIO[f.estado] || f.estado) + (f.motivo && f.estado !== "aceptada" ? " (" + (MOTIVO_ENVIO[f.motivo] || f.motivo) + ")" : "") + ": " + Number(f.total).toLocaleString("es-ES");
+    return li;
+  }));
+  const rotos = [...new Set(data.filter((f) => f.motivo === "configuracion" && f.estado === "reintento").map((f) => f.canal))];
+  const problema = document.getElementById("envios-problema");
+  problema.hidden = !rotos.length;
+  problema.textContent = rotos.length ? "Hay avisos sin salir por nuestra configuración: " + rotos.map((c) => c === "push" ? "notificaciones (claves VAPID)" : "emails (clave o dominio de Resend)").join(" y ") + ". Revísalo cuanto antes: se reintentan solos al arreglarlo." : "";
 }
 
 // ---------- 3. HISTÓRICO ----------

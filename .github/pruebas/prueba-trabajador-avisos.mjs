@@ -32,6 +32,23 @@ for(const s of [401,403,408,409,429,500,503]) assert.equal(resultadoEmail(s).est
 assert.equal(resultadoEmail(422).estado,"fallida");
 for(const s of [404,410]) assert.equal(resultadoPush(s).motivo,"dispositivo_retirado");
 assert.equal(resultadoPush(429).estado,"reintento");
+// Nuestra clave o dominio: se reintenta y se distingue de una dirección o un móvil que ya no valen
+for(const s of [401,403]) for(const f of [resultadoEmail,resultadoPush]) assert.deepEqual(f(s),{estado:"reintento",motivo:"configuracion"});
+assert.equal(resultadoPush(400).estado,"fallida");
+// SQL 73: quien dejó de ser contacto sabe que ha terminado, y nada más
+const neutro=prepararMensaje({...base,tipo_evento:"estoy_bien",token:null,propietario:null,cierre_neutro:true});
+assert.match(neutro.asunto,/ha terminado/);assert.doesNotMatch(JSON.stringify(neutro),/Ana|Alguien|Lua|600111222|Se ha caído|alerta\.html/);
+assert.match(prepararMensaje({...base,tipo_evento:"estoy_bien",token:null,propietario:null,cierre_neutro:true,aviso:{...aviso,es_prueba:true}}).asunto,/^PRUEBA/);
+// Todas las plantillas: con asunto, texto, enlaces propios y PRUEBA solo en un simulacro
+const tipos=["encontrada","escaneo","casa","perdida","en_casa","busqueda_quitada","objeto_encontrado","confianza_baja","traspaso_mascota"];
+assert.throws(()=>prepararMensaje({...base,tipo_evento:"nuevo",token:null,aviso:{...aviso,tipo:"objeto_encontrado"}}),/privado/,"un objeto nunca se comparte con contactos");
+const todas=[...tipos.flatMap(t=>(["objeto_encontrado","confianza_baja"].includes(t)?["propietario"]:["propietario","contacto"]).map(alcance=>({...base,alcance,tipo_evento:"nuevo",token:null,mascota:"Lua",codigo_placa:"ABC123",aviso:{...aviso,tipo:t}}))),
+  ...["sin_respuesta","cobertura_perdida","me_encargo","aportacion"].map(t=>({...base,alcance:"propietario",tipo_evento:t,token:null})),
+  ...["paso","sin_respuesta","me_encargo","estoy_bien","aportacion"].map(t=>({...base,tipo_evento:t}))];
+for(const c of todas){const m=prepararMensaje(c),q=c.aviso.tipo+"/"+c.alcance+"/"+c.tipo_evento;
+  assert.ok(m.asunto&&m.texto&&m.html.includes("<html")&&m.notificacion.titulo,q);assert.doesNotMatch(m.asunto+m.texto,/undefined|null|\bprueba\b|simulacro/i,q);
+  assert.doesNotMatch(m.asunto+m.texto,/compra|oferta|descuento|suscripci|precio/i,q);
+  for(const [,u] of m.html.matchAll(/href="(https?:[^"]+)"/g)) assert.match(u,/^https:\/\/(alertapatas\.es|wa\.me|www\.google\.com\/maps)/,q);}
 // Una clave dañada no debe llegar a la librería de envío: puede parar los avisos de los demás
 const curva=createECDH("prime256v1"); curva.generateKeys();
 const clave=curva.getPublicKey(), secreto="A".repeat(22);

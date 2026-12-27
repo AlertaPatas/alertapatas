@@ -25,13 +25,16 @@ const ENTRE_EMAILS = 150;          // el proveedor admite 10 por segundo para to
 
 export function resultadoEmail(status: number): Resultado {
   if (status >= 200 && status < 300) return { estado: "aceptada" };
-  // 401 y 403 son de nuestra clave o dominio, no de la dirección: se arreglan y se reintenta.
-  if ([401, 403, 408, 409, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
+  // 401 y 403 son de nuestra clave o dominio, no de la dirección: se reintenta más despacio (SQL 73).
+  if (status === 401 || status === 403) return { estado: "reintento", motivo: "configuracion" };
+  if ([408, 409, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
   return { estado: "fallida", motivo: "rechazo" };
 }
 export function resultadoPush(status: number): Resultado {
   if (status >= 200 && status < 300) return { estado: "aceptada" };
   if (status === 404 || status === 410) return { estado: "fallida", motivo: "dispositivo_retirado" };
+  // Nuestras claves de notificaciones no valen o la hora está mal: el móvil no tiene la culpa.
+  if (status === 401 || status === 403) return { estado: "reintento", motivo: "configuracion" };
   if ([408, 425, 429].includes(status) || status >= 500) return { estado: "reintento", motivo: "temporal" };
   return { estado: "fallida", motivo: "rechazo" };
 }

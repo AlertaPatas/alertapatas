@@ -142,10 +142,18 @@
   function comprobarAdmin() {
     try { if (localStorage.getItem(GUARDADO_ADMIN) === "si") ponerRueda(true); } catch (e) {}
     if (typeof bd === "undefined") return;   // esta página no habla con la base de datos
+    let salida = false;
+    bd.auth.onAuthStateChange((evento) => {   // al cerrar sesión, también en otra pestaña, desaparece al momento
+      if (evento !== "SIGNED_OUT") return;
+      salida = true;
+      try { localStorage.removeItem(GUARDADO_ADMIN); } catch (e) {}
+      ponerRueda(false);
+    });
     bd.auth.getSession().then(({ data }) => {
       if (!data || !data.session) return false;
       return bd.rpc("es_admin").then(({ data: esAdmin, error }) => !error && esAdmin === true);
     }).then((esAdmin) => {
+      if (salida) return;   // la respuesta ha llegado después de cerrar la sesión
       try { localStorage.setItem(GUARDADO_ADMIN, esAdmin ? "si" : "no"); } catch (e) {}
       ponerRueda(esAdmin);
     }).catch(() => {});
@@ -608,6 +616,13 @@
     "Contacto de confianza confirmado": "Trusted contact confirmed",
     "Comprobando contacto de confianza…": "Checking trusted contact…",
     "Invitación aceptada": "Invitation accepted",
+    "Tu cuenta no tiene permisos de administración": "Your account doesn't have admin permissions",
+    "Si tienes otra cuenta que sí los tiene, cierra la sesión y entra con ella.": "If you have another account that does, log out and sign in with it.",
+    "¿Ahora sí puedes ayudar?": "Can you help now?",
+    "Estas mascotas siguen sin ayuda. Marca las que puedes cuidar.": "These pets still have no help. Tick the ones you can care for.",
+    "Ahora sí puedo ayudar": "I can help now",
+    "Selecciona las mascotas que puedes cuidar.": "Select the pets you can care for.",
+    "No hemos podido confirmar el cambio. Comprueba el estado antes de repetirlo.": "We couldn't confirm the change. Check the status before trying again.",
     "Aceptada, con cuenta": "Accepted, with an account",
     "Aceptada por email": "Accepted by email",
     "Recibe los avisos": "Receives alerts",
@@ -2133,6 +2148,15 @@
     [/^¿Dejar de cuidar de (.+)\? No verás su ficha ni recibirás sus avisos\. Avisaremos a (.+?)\. Para volver, tendrá que pedírtelo y tú aceptar\.( Lo que te confían otras personas no cambia\.)?$/, (m,p,n,o)=>"Stop caring for "+p+"? You won't see their profile or receive their alerts. We'll tell "+n+". To come back, they'll have to ask and you'll have to accept."+(o?" What other people entrust to you won't change.":"")],
     [/^¿Dejar de ser contacto de confianza de (.+?)\? Afecta a (.+?)\. No verás su ficha ni recibirás sus avisos\. Avisaremos a .+?\. Para volver, tendrá que pedírtelo y tú aceptar\.( Lo que te confían otras personas no cambia\.)?$/, (m,n,p,o)=>"Stop being a trusted contact for "+n+"? This affects "+p+". You won't see their profiles or receive their alerts. We'll tell "+n+". To come back, they'll have to ask and you'll have to accept."+(o?" What other people entrust to you won't change.":"")],
     [/^Hecho\. Ya no cuidas de (.+)\.$/, (m,p)=>"Done. You no longer care for "+p+"."],
+    [/^Gracias\. Hemos registrado que te encargas de (.+)\.$/, (m,n)=>"Thank you. We've recorded that you're caring for "+n+"."],
+    [/^Historial de (.+)$/, (m,n)=>"History for "+n],
+    [/^Preguntamos a (.+)$/, (m,n)=>"We asked "+n],
+    [/^Volvimos a preguntar a (.+)$/, (m,n)=>"We asked "+n+" again"],
+    [/^(.+) volvió a aceptar$/, (m,n)=>n+" accepted again"],
+    [/^(.+) aceptó$/, (m,n)=>n+" accepted"],
+    [/^(.+) no puede$/, (m,n)=>n+" can't help"],
+    [/^(.+) dejó de encargarse$/, (m,n)=>n+" stopped helping"],
+    [/^(.+) dejó de ser contacto$/, (m,n)=>n+" is no longer a contact"],
     [/^Elegir a otra persona para (.+)$/, (m,p)=>"Choose someone else for "+p],
     [/^(.+) tiene ahora asignada a (.+)\.$/, (m,n,p)=>n+" is now assigned to "+p+"."],
     [/^(.+) ya no tiene asignada a (.+)\.$/, (m,n,p)=>n+" is no longer assigned to "+p+"."],

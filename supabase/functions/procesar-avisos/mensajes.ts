@@ -10,7 +10,7 @@ export type Contexto = {
   entrega: string; canal: "email" | "push"; alcance: "propietario" | "copropietario" | "contacto";
   tipo_evento: "nuevo" | "paso" | "sin_respuesta" | "me_encargo" | "estoy_bien" | "cobertura_perdida" | "aportacion";
   email: string | null; movil: { endpoint: string; p256dh: string; auth: string } | null;
-  token: string | null; se_encargaba: boolean; propietario: string | null; espera: number;
+  token: string | null; se_encargaba: boolean; cierre_neutro?: boolean; propietario: string | null; espera: number;
   // SQL 68: mascotas sin ningún otro contacto disponible, si es la segunda pregunta y a quién se ha vuelto a preguntar
   sin_alternativa?: string[] | null; repregunta?: boolean; repreguntados?: string[] | null;
   mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
@@ -76,9 +76,26 @@ function paraPropietario(c: Contexto): Mensaje | null {
   return null;
 }
 
+// Recibió el aviso y después dejó de ser contacto: sabe que ha terminado, sin nombres ni enlaces (SQL 73).
+function yaNoHaceFalta(c: Contexto): Mensaje {
+  const prueba = c.aviso.es_prueba;
+  const titulo = prueba ? "La prueba ha terminado" : "La alerta que recibiste ha terminado";
+  const intro = "No hace falta que hagas nada. ¡Gracias por estar ahí!";
+  return {
+    asunto: (prueba ? "PRUEBA · " : "") + titulo,
+    html: emailHtml({
+      preencabezado: intro, pegatina: prueba ? "Prueba · No ha pasado nada" : "Todo en orden", colorPegatina: prueba ? COLOR.amarillo : COLOR.verde,
+      titulo, intro, pie: "Recibes este email porque te avisamos de esta alerta en AlertaPatas.",
+    }),
+    texto: [titulo, "", intro].join("\n"),
+    notificacion: { titulo, cuerpo: intro, url: "/", etiqueta: "aviso-" + c.aviso.id },
+  };
+}
+
 function paraContacto(c: Contexto): Mensaje | null {
   const dueno = c.propietario || "Alguien";
   if (c.tipo_evento === "nuevo") return null;
+  if (c.cierre_neutro) return yaNoHaceFalta(c);
   if (!c.token || !/^[a-f0-9]{64}$/i.test(c.token)) throw Error("SIN_ENLACE");
   if (c.tipo_evento === "paso" || c.tipo_evento === "sin_respuesta") {
     return alertaContacto(c.aviso, dueno, c.token, c.espera, c.tipo_evento === "sin_respuesta",

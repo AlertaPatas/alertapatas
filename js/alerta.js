@@ -4,7 +4,7 @@
   Usa ver_alerta y responder_alerta (SQL 19).
 */
 const aviso = document.getElementById("aviso");
-const token = new URLSearchParams(location.search).get("c") || "";
+let token = new URLSearchParams(location.search).get("c") || "";
 let alerta = null;
 let respuestaEnCurso = false;
 
@@ -215,6 +215,7 @@ async function cargar() {
     pintarEstado();
     pintarUltimaOpcion();
     pintarSeleccionMascotas();
+    pintarRectificar();
     pintarRenuncia();
     pintarDatos();
     pintarCuidados();
@@ -338,6 +339,41 @@ async function renunciarAyuda(){
     }
   }finally{respuestaEnCurso=false;boton.disabled=false;}
 }
+// Dijo que no, o renunció, y esas mascotas siguen sin ayuda: puede cambiar de idea (SQL 73)
+function pintarRectificar(){
+  const panel=document.getElementById("rectificar-ayuda"),lista=document.getElementById("lista-rectificar-ayuda");
+  const libres=Array.isArray(alerta?.rectificables)?alerta.rectificables:[];
+  panel.hidden=!libres.length||!!alerta.terminado_en;
+  lista.replaceChildren();
+  if(panel.hidden)return;
+  libres.forEach(m=>{
+    const label=document.createElement("label"),input=document.createElement("input");
+    input.type="checkbox";input.value=m.id;input.checked=libres.length===1;
+    label.append(input,document.createTextNode(m.nombre));lista.append(label);
+  });
+}
+async function rectificarAyuda(){
+  const boton=document.getElementById("boton-rectificar-ayuda");
+  if(respuestaEnCurso||document.getElementById("rectificar-ayuda").hidden||!alerta)return;
+  const ids=[...document.querySelectorAll("#lista-rectificar-ayuda input:checked")].map(e=>e.value);
+  if(!ids.length)return estadoPublico(aviso,"Selecciona las mascotas que puedes cuidar.","error");
+  respuestaEnCurso=true;boton.disabled=true;
+  try{
+    let resultado;
+    try{resultado=await bd.rpc("rectificar_respuesta_v2",{p_token:token,p_mascotas:ids});}catch{}
+    if(typeof resultado?.data==="string"&&/^[a-f0-9]{64}$/.test(resultado.data)&&resultado.data!==token){   // queda anotado en su última solicitud
+      token=resultado.data;
+      history.replaceState(null,"","?c="+token);
+    }
+    if(!(await cargar()))return;
+    const mias=(alerta.mascotas||[]).filter(m=>m.aceptada===true).map(m=>m.id);
+    if(ids.every(id=>mias.includes(id))){
+      estadoPublico(aviso,"Gracias. Hemos registrado que te encargas de "+nombresAceptadas()+".");
+      window.scrollTo({top:0,behavior:"auto"});
+    }else estadoPublico(aviso,resultado?.error?traducirError(resultado.error):"No hemos podido confirmar el cambio. Comprueba el estado antes de repetirlo.","error");
+  }finally{respuestaEnCurso=false;boton.disabled=false;}
+}
+document.getElementById("boton-rectificar-ayuda").addEventListener("click",rectificarAyuda);
 document.getElementById("boton-renunciar-ayuda").addEventListener("click",renunciarAyuda);
 
 cargar().then(ok => {   // desde «Ya no puedo encargarme» de Mi cuenta (js/encargos.js)

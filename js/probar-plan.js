@@ -109,7 +109,9 @@ function pintarProbarPlan() {
   if (resumenCobertura) {
     cobertura.hidden = false;
     cobertura.textContent = resumenCobertura.total === 0 ? "No quedan mascotas asociadas a esta prueba." : resumenCobertura.confirmadas + " de " + resumenCobertura.total + " mascotas con ayuda aceptada."
-      + (resumenCobertura.revision ? " Alguna confirmación requiere revisión." : "");
+      + (resumenCobertura.revision ? " Alguna confirmación requiere revisión." : "")
+      + (ultimaPrueba.cobertura.mascotas.length ? " Es el resultado de aquel día." : "");
+    ultimaPrueba.cobertura.mascotas.map(historiaDeMascota).filter(Boolean).forEach((h) => cobertura.append(h));   // js/estoy-bien.js
   }
   const sinContestar = !!turnoPrueba && turnoPrueba.aviso === ultimaPrueba.id && (turnoPrueba.fallos || []).includes("sin_respuesta");
   if (resumenCobertura?.completa && sinContestar && callados.length) {
