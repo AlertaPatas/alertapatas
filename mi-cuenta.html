@@ -269,27 +269,31 @@
             <p class="kit-intro">Prepara los identificadores de tu familia. Puedes descargarlos e imprimirlos gratis.</p>
             <p id="aviso-kit" class="aviso" role="status" aria-live="polite" hidden></p>
 
-            <section class="bloque kit-producto" id="bloque-imprimir">
-              <h2 class="i i-llave">Tarjeta y llavero personal</h2>
+            <details class="ficha-seccion kit-seccion" id="bloque-imprimir">
+              <summary><h2 class="i i-llave">Tarjeta y llavero personal</h2><small id="kit-tarjeta-estado" role="status">Si te pasa algo</small></summary>
+              <div class="kit-producto">
               <p>Si te pasa algo, permiten registrar un aviso para tu familia. También sirven para recuperar tus objetos perdidos.</p>
               <p id="kit-tarjeta-fisica" class="grupo__nota" role="status"></p>
-              <p id="kit-tarjeta-estado" class="grupo__nota" role="status"></p>
               <div class="tarjeta-comprobar" data-comprobar-tarjeta hidden></div>
               <div class="botones kit-acciones">
                 <button type="button" id="boton-movil" class="boton i i-movil">Preparar tarjeta en el móvil</button>
                 <button type="button" id="boton-pdf-tarjeta" class="boton boton--secundario i i-documento">Descargar tarjeta y llavero (PDF)</button>
                 <button type="button" id="rotar-tarjeta" class="boton boton--secundario">Generar nuevo QR</button>
               </div>
-            </section>
+              </div>
+            </details>
 
-            <section class="bloque kit-producto" id="kit-placas">
-              <h2 class="i i-huella">Placas para mis mascotas</h2>
+            <details class="ficha-seccion kit-seccion" id="kit-placas">
+              <summary><h2 class="i i-huella">Placas para mis mascotas</h2><small>Un QR para cada mascota</small></summary>
+              <div class="kit-producto">
               <p>Identifica a cada mascota con su propio QR. Descarga su diseño o consulta su placa vinculada.</p>
               <div id="botones-placas" class="kit-mascotas"></div>
-            </section>
+              </div>
+            </details>
 
-            <section class="bloque kit-producto" id="bloque-puerta">
-              <h2 class="i i-casa">Cartel de emergencia para casa</h2>
+            <details class="ficha-seccion kit-seccion" id="bloque-puerta">
+              <summary><h2 class="i i-casa">Cartel de emergencia para casa</h2><small>Para que sepan que hay mascotas dentro</small></summary>
+              <div class="kit-producto">
               <p>Indica qué mascotas viven en casa y necesitan ayuda en caso de emergencia.</p>
               <fieldset class="elegir" id="mascotas-cartel"><legend>¿Qué mascotas viven en esta casa?</legend><div class="elegir__lista" id="mascotas-cartel-lista"></div><p id="estado-mascotas-cartel" class="grupo__nota" role="status"></p></fieldset>
               <fieldset class="elegir" id="opciones-cartel-qr">
@@ -326,16 +330,20 @@
                 <button type="button" id="boton-pdf-puerta" class="boton i i-documento">Descargar cartel (PDF)</button>
                 <button type="button" id="rotar-cartel" class="boton boton--secundario">Generar nuevo QR</button>
               </div>
-            </section>
+              </div>
+            </details>
 
-            <section class="bloque kit-producto" id="kit-documento">
-              <h2 class="i i-documento">Tu plan de cuidados</h2>
+            <details class="ficha-seccion kit-seccion" id="kit-documento">
+              <summary><h2 class="i i-documento">Tu plan de cuidados</h2><small>PDF privado para quien te ayuda</small></summary>
+              <div class="kit-producto">
               <p>Entrega una copia a las personas que te ayudan. Contiene información privada.</p>
               <button type="button" id="boton-pdf-plan" class="boton boton--secundario i i-documento">Descargar plan de emergencia (PDF)</button>
-            </section>
+              </div>
+            </details>
 
-            <section class="bloque kit-producto" id="kit-fisico">
-              <h2>Productos físicos AlertaPatas</h2>
+            <details class="ficha-seccion kit-seccion" id="kit-fisico">
+              <summary><h2 class="i i-escudo">Productos físicos AlertaPatas</h2><small>Vincula los que ya tengas</small></summary>
+              <div class="kit-producto">
               <p>Si ya tienes un producto compatible, escanea su QR con la cámara del móvil para vincularlo a tu cuenta.</p>
               <section id="kit-productos-vinculados" class="kit-vinculos">
                 <h3>Mis productos vinculados</h3>
@@ -353,7 +361,8 @@
                 <button type="button" id="activar-producto-kit" class="boton boton--secundario">Vincular producto</button>
                 <p id="aviso-codigo-kit" class="grupo__nota" role="status"></p>
               </details>
-            </section>
+              </div>
+            </details>
           </div>
         </section>
       </div>
@@ -361,32 +370,6 @@
       <!-- ===== APARTADO 2: ALERTAS ===== -->
       <div class="apartado" id="apartado-alertas" hidden>
         <!-- ========== 1a. AVISOS (alguien ha encontrado a tu mascota, etc.) ========== -->
-        <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
-             (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
-             los 3 pasos. Si la cuenta ya tiene un dispositivo Apple, antes pregunta si es este.
-             Se esconde al activarlas, con «Sí, es este» o con «Ocultar este mensaje». -->
-        <div id="barra-notificaciones" class="barra-notificaciones" hidden>
-          <span id="notificaciones-pregunta">¿Te avisamos con una notificación, aunque AlertaPatas esté cerrada?</span>
-          <span id="notificaciones-pregunta-iphone" hidden></span>
-          <details id="notificaciones-iphone" class="pasos-iphone" hidden>
-            <summary>Ver cómo activarlas</summary>
-            <ol>
-              <li><span class="pasos-iphone__icono pasos-iphone__icono--azul"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>
-                <span>En Safari, pulsa Compartir</span></li>
-              <li><span class="pasos-iphone__icono"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
-                <span>Elige «Añadir a pantalla de inicio»</span></li>
-              <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=5" alt="" width="40" height="40"></span>
-                <span>Abre AlertaPatas desde su icono y activa aquí las notificaciones</span></li>
-            </ol>
-          </details>
-          <div class="botones">
-            <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
-            <button type="button" id="notificaciones-es-este" class="boton boton--pequeno" hidden>Sí, es este</button>
-            <button type="button" id="notificaciones-otro" class="boton boton--pequeno boton--secundario" hidden>No, activarlas aquí</button>
-            <button type="button" id="notificaciones-ocultar" class="enlace">Ocultar este mensaje</button>
-          </div>
-        </div>
-
         <section class="bloque" id="bloque-avisos">
           <div class="bloque__titulo">
             <h1>Alertas</h1>
@@ -399,15 +382,40 @@
             <div id="lista-avisos-abiertos" class="avisos"></div>
             <p id="avisos-limite-abiertas" class="grupo__nota" hidden>Hay muchas emergencias abiertas. Se muestran las 100 más recientes.</p>
           </section>
+          <!-- Pendientes: lo que queda por ver o por hacer. Anteriores: lo ya resuelto, en una línea (js/avisos.js) -->
+          <h2 id="avisos-pendientes-titulo" hidden>Pendientes</h2>
+          <p id="sin-pendientes" class="texto-suave" hidden>No tienes nada pendiente.</p>
+          <div id="lista-avisos" class="avisos"></div>
+          <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
+               (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
+               los 3 pasos. Si la cuenta ya tiene un dispositivo Apple, antes pregunta si es este.
+               Se esconde al activarlas, con «Sí, es este» o con «Ocultar este mensaje». -->
+          <div id="barra-notificaciones" class="barra-notificaciones" hidden>
+            <span id="notificaciones-pregunta">¿Te avisamos con una notificación, aunque AlertaPatas esté cerrada?</span>
+            <span id="notificaciones-pregunta-iphone" hidden></span>
+            <details id="notificaciones-iphone" class="pasos-iphone" hidden>
+              <summary>Ver cómo activarlas</summary>
+              <ol>
+                <li><span class="pasos-iphone__icono pasos-iphone__icono--azul"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>
+                  <span>En Safari, pulsa Compartir</span></li>
+                <li><span class="pasos-iphone__icono"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
+                  <span>Elige «Añadir a pantalla de inicio»</span></li>
+                <li><span class="pasos-iphone__icono pasos-iphone__icono--app"><img src="/iconos/icono-192.png?v=5" alt="" width="40" height="40"></span>
+                  <span>Abre AlertaPatas desde su icono y activa aquí las notificaciones</span></li>
+              </ol>
+            </details>
+            <div class="botones">
+              <button type="button" id="boton-notificaciones" class="boton boton--pequeno">Activar notificaciones</button>
+              <button type="button" id="notificaciones-es-este" class="boton boton--pequeno" hidden>Sí, es este</button>
+              <button type="button" id="notificaciones-otro" class="boton boton--pequeno boton--secundario" hidden>No, activarlas aquí</button>
+              <button type="button" id="notificaciones-ocultar" class="enlace">Ocultar este mensaje</button>
+            </div>
+          </div>
           <section id="avisos-busquedas" hidden aria-labelledby="avisos-busquedas-titulo">
             <h2 id="avisos-busquedas-titulo">Mascotas en búsqueda</h2>
             <ul id="avisos-busquedas-lista"></ul>
             <button type="button" class="boton boton--secundario" data-plan-ir="bloque-busquedas-activas">Gestionar búsquedas</button>
           </section>
-          <!-- Pendientes: lo que queda por ver o por hacer. Anteriores: lo ya resuelto, en una línea (js/avisos.js) -->
-          <h2 id="avisos-pendientes-titulo" hidden>Pendientes</h2>
-          <p id="sin-pendientes" class="texto-suave" hidden>No tienes nada pendiente.</p>
-          <div id="lista-avisos" class="avisos"></div>
           <h2 id="avisos-anteriores-titulo" hidden>Anteriores</h2>
           <div id="lista-anteriores" class="avisos-anteriores" hidden></div>
           <button type="button" class="boton boton--secundario" id="avisos-mas" hidden>Ver más</button>

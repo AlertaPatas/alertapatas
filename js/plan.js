@@ -149,6 +149,12 @@ function irABloquePlan(id) {
   if (id === "bloque-confianza") document.getElementById("cuidadores-detalles").open = true;
   const bloque = document.getElementById(id);
   if (!bloque) return;
+  // Los apartados del kit están plegados: al llegar a uno, se abre
+  if (bloque.tagName === "DETAILS") {
+    bloque.open = true;
+    enfocarFicha(bloque.querySelector("summary"));
+    return;
+  }
   bloque.scrollIntoView({ behavior: "smooth", block: "start" });
   // Al navegar desde el teclado, llegar al contenido y no quedarse en la pestaña anterior.
   bloque.setAttribute("tabindex", "-1");
@@ -211,6 +217,7 @@ function actualizarPlan() {
   const tieneProductos = typeof productosFisicos !== "undefined" && productosFisicos.length > 0;
   document.getElementById("bloque-kit").hidden = !kitListo || (!mascotas.length && !tieneProductos);
   document.getElementById("kit-detalles").classList.toggle("kit-solo-productos", !mascotas.length);
+  if (kitListo && !mascotas.length && tieneProductos) document.getElementById("kit-fisico").open = true;   // es lo único que hay
   document.getElementById("kit-vacio").hidden = kitListo && !!mascotas.length;
   document.getElementById("kit-vacio-texto").textContent = kitListo ? (tieneProductos ? "Puedes gestionar tus productos. Añade una mascota para preparar su protección." : "Añade primero a tu mascota para preparar tus identificadores.") : "No hemos podido cargar tu kit. Vuelve a intentarlo.";
   document.getElementById("kit-vacio-boton").hidden = false;
@@ -218,7 +225,7 @@ function actualizarPlan() {
   document.getElementById("resumen-cuidadores").textContent = resumenContactos(personas, planDatos.contactos);
   // A contact who has no own animals should see their entrusted animals, not a setup wizard.
   document.getElementById("bloque-confianza").hidden = !!soloCuidador;
-  if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "" : "Pendiente de preparar");
+  if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Pendiente de preparar");
   pintarComprobarTarjeta();
   if (!datosListos) {
     planListo = planProbable = false;

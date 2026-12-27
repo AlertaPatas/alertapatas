@@ -2081,7 +2081,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 /* Mantener accesibles las placas que se conservan aunque ya no haya fichas. */
 #kit-detalles.kit-solo-productos > h1,
 #kit-detalles.kit-solo-productos > .kit-intro,
-#kit-detalles.kit-solo-productos > .kit-producto:not(#kit-fisico) { display: none; }
+#kit-detalles.kit-solo-productos > .kit-seccion:not(#kit-fisico) { display: none; }
 #kit-detalles #kit-productos-activos .boton { min-height: 48px; }
 
 /* Estado de transporte: independiente de la cobertura y legible sobre fondos de alerta. */
@@ -2200,6 +2200,17 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
   #panel .persona__acciones { align-items: stretch; }
   #panel #lista-cuidadas .mascota { grid-template-columns: 60px minmax(0, 1fr); }
   #panel #lista-cuidadas .mascota > :not(.mascota__icono):not(.mascota__icono + *) { grid-column: 1 / -1; justify-self: start; }
+  /* Kit: apartados plegados, como en la ficha */
+  #kit-detalles { gap: 12px; }
+  #kit-detalles .kit-seccion { padding-inline: clamp(14px, 3vw, 24px); border-radius: calc(var(--radio) * var(--abrir-curva)); box-shadow: var(--sombra); scroll-margin-top: 94px; }
+  #kit-detalles .kit-seccion > summary { min-height: 72px; }
+  #kit-detalles .kit-seccion > summary h2 { grid-column: 1; margin: 0; font-size: 1.12rem; line-height: 1.35; text-align: left; }
+  #kit-detalles .kit-seccion > summary small { padding-left: 1.75rem; }
+  #kit-detalles .kit-seccion > .kit-producto { padding: 6px 0 20px; box-shadow: none; }
+  #kit-detalles .kit-producto :is(.boton, .botones) { margin: 0; }
+  #kit-detalles .kit-producto .boton { min-height: 48px; white-space: normal; }
+  #kit-detalles .kit-producto h3 { font-size: 1.1rem; }
+  #bloque-avisos :is(.barra-notificaciones, #avisos-busquedas) { margin: 24px 0; }
   #abrir-orden-contactos { margin-top: 12px; }
   #form-mascota > .botones { align-items: stretch; }
   #busqueda-ubicacion { width: 100%; margin: 0 0 12px; }
