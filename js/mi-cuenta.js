@@ -197,7 +197,11 @@ async function empezar() {
   planCargaTerminada = true;
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
+  const buscar = new URLSearchParams(location.search).get("buscar");   // «¿A quién buscamos?» (js/perdida.js)
+  if (buscar) history.replaceState(history.state, "", location.pathname);
   elegirPestana(pestanaDeLaDireccion(), { subir: false, historial: "reemplazar" });
+  const perdida = buscar && mascotas.find((m) => m.id === buscar && !m.modo_perdida);
+  if (perdida) cambiarModoPerdida(perdida, document.createElement("button"));
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof vigilarEncargos === "function") vigilarEncargos();   // «Te estás encargando de…» (js/encargos.js)
   if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)

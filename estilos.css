@@ -1394,13 +1394,45 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .aviso-item h3.i::before { margin-top: 0.1em; }
 
 /* ---------- «He perdido a mi mascota» sin cuenta (perdida.html) ---------- */
-.perdida { margin-top: 20px; }
-.perdida__fila { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
-@media (max-width: 420px) { .perdida__fila { grid-template-columns: 1fr; } }
-.perdida__foto { display: grid; justify-items: start; gap: 8px; }
-.perdida__foto img { width: 120px; height: 120px; object-fit: cover; border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+main:has(.perdida-paso) { padding: 32px 0 56px; }
+.perdida-paso { padding: 0; }
+.perdida-paso:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.perdida-paso > :is(h1, p) { margin: 0; }
+.perdida-paso > h1 { text-wrap: balance; overflow-wrap: anywhere; }
+.perdida-entrar a { display: inline-block; padding: 10px 6px; font-weight: 600; }
+.perdida-entrar { margin: -14px 0 -6px !important; }
+.perdida-elegir { display: grid; gap: 10px; }
+.perdida-elegir .boton { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; background: var(--superficie); border: 1px solid var(--borde); }
+.perdida-elegir strong { overflow-wrap: anywhere; min-width: 0; text-align: left; }
+.perdida-elegir .boton::after { content: "›"; color: var(--gris); font-size: 1.5rem; line-height: 1; }
+.perdida-elegir strong { margin-right: auto; }
+.perdida-elegir small { color: var(--gris); font-weight: 400; }
+.perdida-paso .formulario { padding: clamp(16px, 4vw, 28px); }
+.perdida-paso .formulario .opcion { align-items: flex-start; }
+.perdida-paso .formulario .opcion input { margin: 3px 0 0; }
+.perdida-paso .formulario .opcion small { display: block; }
+.perdida-paso label small { color: var(--gris); font-size: .9em; font-weight: 400; }
+.perdida-paso :is(input, select, textarea) { scroll-margin-top: 130px; }
+.perdida__campo:not([hidden]) { display: grid; gap: 12px; }
+.perdida-sugerencia p { margin: 0 0 10px; overflow-wrap: anywhere; }
+.perdida-sugerencia .botones { gap: 10px; }
+.perdida-sugerencia .boton { min-height: 44px; }
+.perdida-caja p, .perdida-consejos { margin: 0; }
+.perdida-caja h2 { font-size: 1.15rem; margin: 0; }
+.perdida-caja .enlace { justify-self: start; min-height: 44px; padding: 0; text-align: left; }
+#perdida-mas > summary { list-style: none; color: var(--texto-accion); }
+#perdida-mas > summary::-webkit-details-marker { display: none; }
+.perdida-paso > .ficha-seccion[open] { padding-bottom: 18px; }
+.perdida-paso > .ficha-seccion > summary { font-weight: 700; font-size: 1.15rem; }
+.perdida-consejos { display: grid; gap: 10px; padding-left: 20px; }
+.perdida-ver { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; }
+.perdida__fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; gap: 12px; }
+@media (max-width: 340px) { .perdida__fila { grid-template-columns: minmax(0, 1fr); } }
+.perdida__foto { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.perdida__foto .boton { padding-inline: 16px; white-space: nowrap; }
+.perdida__foto > div { flex: 1 1 180px; display: grid; justify-items: start; gap: 8px; }
+.perdida__foto img { width: 96px; height: 96px; object-fit: cover; border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .perdida .boton--alerta.boton--grande { width: 100%; }
-.perdida__acciones { flex-direction: column; align-items: stretch; max-width: 360px; margin: 24px auto; }
 .aviso-perdida { background: var(--alerta); color: var(--sobre-alerta, #fff); }
 .aviso-perdida a { display: block; padding: 12px 0; text-align: center; font-weight: 600; color: inherit; text-decoration: none; }
 .aviso-perdida a span { text-decoration: underline; text-underline-offset: 3px; }

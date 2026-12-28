@@ -35,6 +35,14 @@ if (new URLSearchParams(location.search).has("volver")) {
   document.getElementById("pasos-registro").hidden = true;
 }
 
+// Viene de «¿Se ha perdido tu mascota?» con el email ya escrito (js/perdida.js)
+if (paginaDeVuelta() === "perdida.html") {
+  try {
+    const email = JSON.parse(sessionStorage.getItem("alertapatas-perdida"))?.email;
+    if (email) document.querySelector("#form-entrar [name=email]").value = email;
+  } catch { /* nada guardado */ }
+}
+
 // Viene de un botón de email que ya no funciona (caducado o ya usado): lo explicamos
 const enlaceFallido = new URLSearchParams(location.search).get("enlace");
 if (enlaceFallido) {
