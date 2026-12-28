@@ -372,6 +372,8 @@ function tarjetaDeAviso(a, enFila = false) {
     tarjeta.append(crear("p", "objeto-aviso-nota", "Objeto perdido · No se ha activado el plan de emergencia."));
   }
   if (["encontrada","objeto_encontrado"].includes(a.tipo) && (a.telefono || a.email_contacto)) tarjeta.append(crear("p","grupo__nota","Comprueba la información antes de quedar. Nunca pagues por adelantado para recuperar tu mascota o un objeto."));
+  const deContacto = a.tipo === "perdida" && !anterior && busquedasContacto.get(a.mascota_id);   // js/confianza.js (SQL 91)
+  if (deContacto && !deContacto.soy_yo) tarjeta.append(crear("p", "", deContacto.nombre + " cuidaba de " + (a.mascotas?.nombre || "la mascota") + " y lleva la búsqueda."));
   if (a.tipo === "escaneo" && !anterior) tarjeta.append(crear("p", "grupo__nota", "Puede ser alguien que acaba de encontrar a tu mascota, o solo curiosidad. Si te deja un mensaje, lo verás aquí."));
   const acciones = crear("div", "persona__acciones");
   // Algo pasa en casa: lo primero es poder pedir ayuda
@@ -517,7 +519,9 @@ async function fotoDeLaMascota(mascota) {
 
 // La lista incluye también las fichas que compartimos, no las que nos han confiado.
 function mascotaPropiaParaBuscar(a) {
-  return typeof mascotas !== "undefined" ? mascotas.find(m => m.id === a.mascota_id && m.modo_perdida) || null : null;
+  // También la que cuidas y estás buscando tú (SQL 91)
+  const deContacto = typeof cuidadas !== "undefined" && cuidadas.find(m => m.id === a.mascota_id && m.llevoBusqueda);
+  return deContacto || (typeof mascotas !== "undefined" ? mascotas.find(m => m.id === a.mascota_id && m.modo_perdida) || null : null);
 }
 async function mostrarMapa(caja, a) {
   if (caja.dataset.listo) return;          // el mapa ya está hecho
@@ -643,6 +647,9 @@ async function avisoNuevo(cambio) {
   if (typeof cargarEncargos === "function") cargarEncargos();   // js/encargos.js
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
+  // La búsqueda ha empezado o terminado desde otra cuenta: las tarjetas de «Plan» también cambian
+  if (typeof cargarCuidadas === "function" && DE_BUSQUEDA.includes(a.tipo) && a.creado_por !== usuarioId)
+    Promise.allSettled([cargarMascotas(), cargarCuidadas()]).then(repintarAvisos);
   if (superada(a)) return;   // ha cambiado mientras se cargaba
   const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Tienes una alerta nueva";
 

@@ -1,6 +1,6 @@
 // mensajes.ts: elige el email y la notificación de cada entrega. No envía nada.
 // Los textos de siempre están en correo.ts, correo-cadena.ts, correo-confianza.ts y notificacion.ts.
-import { prepararCorreo, type Aviso } from "./correo.ts";
+import { prepararCorreo, type Aviso, type Busca } from "./correo.ts";
 import { alertaContacto, cierre, informacionNueva, lista } from "./correo-cadena.ts";
 import { prepararCorreoConfianza } from "./correo-confianza.ts";
 import { prepararNotificacion } from "./notificacion.ts";
@@ -15,6 +15,7 @@ export type Contexto = {
   sin_alternativa?: string[] | null; repregunta?: boolean; repreguntados?: string[] | null;
   mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
   aviso: Aviso & { id: string; es_prueba: boolean; resuelto_por: string | null };
+  busca?: Busca | null;   // quién lleva la búsqueda, si la empezó un contacto (SQL 91)
   // SQL 85: las notificaciones del mismo grupo se reemplazan, y una versión anterior nunca tapa a otra posterior (sw.js)
   grupo: string; version: number; segundos: number;
 };
@@ -115,7 +116,7 @@ export function prepararMensaje(c: Contexto): Mensaje {
   if (c.alcance === "copropietario" && !deMascota) return paraFamilia(c);
   const propio = c.alcance === "contacto" ? paraContacto(c) : paraPropietario(c);
   if (propio) return propio;
-  const datos = { aviso: c.aviso, mascota: c.mascota, propietario: c.propietario, paraPropietario: c.alcance !== "contacto", codigoPlaca: c.codigo_placa };
+  const datos = { aviso: c.aviso, mascota: c.mascota, propietario: c.propietario, paraPropietario: c.alcance !== "contacto", codigoPlaca: c.codigo_placa, busca: c.busca };
   // Si una persona deja varias mascotas a la vez, sus nombres llegan juntos (SQL 67)
   const mascota = c.mascota ?? (c.aviso.tipo === "confianza_baja" && c.aviso.lugar ? lista(c.aviso.lugar.split(", ")) : null);
   const correo = c.aviso.tipo === "confianza_baja" ? prepararCorreoConfianza(c.aviso.mensaje, mascota) : prepararCorreo(datos);

@@ -1580,9 +1580,9 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota { grid-template-columns: auto minmax(0, 1fr); align-content: start; padding: 16px; gap: 10px 12px; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones { grid-column: 1 / -1; grid-row: auto; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones .boton { min-height: 44px; width: 100%; }
-:is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda { border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 8px 10px; font-size: .85rem; gap: 6px; }
-:is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda .boton { min-height: 44px; white-space: normal; }
-:is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda--activo { background: var(--error-fondo) !important; }
+:is(#lista-mascotas, #lista-mascotas-busqueda, #lista-cuidadas) .modo-busqueda { border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 8px 10px; font-size: .85rem; gap: 6px; }
+:is(#lista-mascotas, #lista-mascotas-busqueda, #lista-cuidadas) .modo-busqueda .boton { min-height: 44px; white-space: normal; }
+:is(#lista-mascotas, #lista-mascotas-busqueda, #lista-cuidadas) .modo-busqueda--activo { background: var(--error-fondo) !important; }
 :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota--perdida { grid-column: 1 / -1; }
 .cuidadores-detalles, .ficha-seccion { background: var(--superficie); border: 1px solid var(--borde); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 0 16px; }
 .cuidadores-detalles > summary, .ficha-seccion > summary {
@@ -1624,7 +1624,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota { grid-template-columns:auto minmax(0,1fr); }
   :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones { grid-column:1/-1; grid-row:auto; }
   :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones .boton { padding-inline:10px; font-size:.85rem; }
-  :is(#lista-mascotas, #lista-mascotas-busqueda) .modo-busqueda .boton { padding-inline:10px; font-size:.85rem; }
+  :is(#lista-mascotas, #lista-mascotas-busqueda, #lista-cuidadas) .modo-busqueda .boton { padding-inline:10px; font-size:.85rem; }
   #form-mascota { padding:14px; }
   #form-mascota .grupo { padding:12px; min-width:0; }
   #form-mascota .grupo input, #form-mascota .grupo select, #form-mascota .grupo textarea { min-width:0; max-width:100%; }
@@ -1876,9 +1876,9 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   #apartado-plan #bloque-busquedas-activas { margin: 12px 0 24px; }
   #titulo-busquedas-activas { text-align: left; font-size: clamp(1.2rem, 2.5vw, 1.45rem); color: var(--error-texto); }
   #lista-mascotas-busqueda { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
-  #lista-mascotas-busqueda .mascota--perdida { border: 1px solid var(--alerta) !important; box-shadow: var(--sombra) !important; }
-  #lista-mascotas-busqueda .modo-busqueda--activo { background: var(--superficie) !important; border-color: var(--borde); padding: 14px; }
-  #lista-mascotas-busqueda .modo-busqueda__enlaces .enlace { display: inline-flex; align-items: center; min-height: 44px; }
+  :is(#lista-mascotas-busqueda, #lista-cuidadas) .mascota--perdida { border: 1px solid var(--alerta) !important; box-shadow: var(--sombra) !important; }
+  :is(#lista-mascotas-busqueda, #lista-cuidadas) .modo-busqueda--activo { background: var(--superficie) !important; border-color: var(--borde); padding: 14px; }
+  :is(#lista-mascotas-busqueda, #lista-cuidadas) .modo-busqueda__enlaces .enlace { display: inline-flex; align-items: center; min-height: 44px; }
   #lista-mascotas .mascota:last-child:nth-child(odd) { grid-column: 1 / -1; }
   #lista-mascotas:empty { display: none; }
 
@@ -1911,7 +1911,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 @media screen and (max-width: 560px) {
   #apartado-ajustes .ajuste > .bloque > .boton { width: 100%; }
   #apartado-ajustes .botones > .boton { flex: 1 1 100%; }
-  #lista-mascotas-busqueda .modo-busqueda__fila > .boton { flex-basis: 110px; }
+  :is(#lista-mascotas-busqueda, #lista-cuidadas) .modo-busqueda__fila > .boton { flex-basis: 110px; }
 }
 @media screen and (max-width: 420px) {
   body:has(#boton-admin) #form-mascota .ficha-seccion { scroll-margin-top: 160px; }
@@ -2423,3 +2423,19 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 .volver-arriba { margin: 0 0 6px; }
 .volver-arriba a { display: inline-flex; align-items: center; min-height: 44px; }
 .volver-arriba a::before { content: "‹"; content: "‹" / ""; margin-right: 6px; }
+
+/* Se ha perdido una mascota que cuidas: tu teléfono, y quién lleva la búsqueda (SQL 91) */
+.busqueda-contacto { display: grid; gap: 10px; min-width: 0; margin: 4px 0; padding: 14px 16px; border: 0; background: var(--suave); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.busqueda-contacto[hidden] { display: none; }
+.busqueda-contacto legend { float: left; margin: 0; padding: 0; font-weight: 700; font-size: 1.05rem; }
+.busqueda-contacto legend + * { clear: both; }
+.busqueda-contacto p { margin: 0; }
+.ventana__pie:has(#busqueda-sin-telefono:not([hidden])) { flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+.ventana__pie:has(#busqueda-sin-telefono:not([hidden])) .boton { margin: 0; padding-inline: 10px; white-space: nowrap; }
+.ventana__pie:has(#busqueda-sin-telefono:not([hidden])) .boton--alerta { flex: 1 0 100%; }
+.ventana__pie:has(#busqueda-sin-telefono:not([hidden])) .boton--secundario { flex: 1 1 auto; font-size: .92rem; }
+.modo-busqueda__quien { display: grid; gap: 4px; }
+.modo-busqueda__quien p { margin: 0; }
+.modo-busqueda__quien .enlace { justify-self: start; min-height: 44px; text-align: left; }
+#lista-cuidadas .modo-busqueda { grid-column: 1 / -1; }
+.contacto-publico--dos > :not([hidden]) { grid-column: 1 / -1; }

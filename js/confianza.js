@@ -488,6 +488,127 @@ async function cargarSolicitudesConfianza() {
   }));
 }
 
+// ---------- 2b. SE HA PERDIDO UNA MASCOTA QUE CUIDAS (SQL 91) ----------
+// Quien la cuida empieza la búsqueda y la lleva: su teléfono sale en la placa en vez del de la persona titular,
+// que puede no estar en condiciones de contestar. Solo puede cambiar o finalizar la búsqueda que ha empezado.
+let cuidadasArriba = false;
+let busquedasContacto = new Map();   // mascota_id → { soy_yo, nombre, telefono, titular_atiende, comunidad }
+async function cargarBusquedasContacto(lista) {
+  const suyas = lista.map((m) => m.id);
+  let data = [];
+  if (lista.some((m) => m.modo_perdida)) {
+    const r = await bd.rpc("busquedas_de_contactos_v2").then((x) => x, () => ({ error: true }));
+    if (r.error) return;   // se queda lo último que se supo
+    data = r.data || [];
+  }
+  suyas.forEach((id) => busquedasContacto.delete(id));
+  data.filter((b) => suyas.includes(b.mascota_id)).forEach((b) => busquedasContacto.set(b.mascota_id, { ...b, nombre: b.nombre || "Su contacto de confianza" }));
+}
+const cambiarBusquedaContacto = async (m, cambios) => {
+  const { data, error } = await bd.rpc("cambiar_busqueda_contacto_v2", { p_mascota: m.id, p_cambios: cambios });
+  return { data: error ? null : { avisar_comunidad: data }, error };
+};
+const titularDe = (m) => m.propietarios?.nombre || "Su familia";
+
+let empezandoBusquedaContacto = false;
+async function empezarBusquedaContacto(m, boton) {
+  if (empezandoBusquedaContacto) return;
+  empezandoBusquedaContacto = boton.disabled = true;
+  try {
+    const d = await preguntarDondeSePerdio(m, false, { titular: titularDe(m), telefono: formPerfil.telefono.value.trim() });   // js/comunidad.js
+    if (!d) return;
+    const { data, error } = await bd.rpc("empezar_busqueda_contacto_v2", { p_mascota: m.id, p_latitud: d.latitud, p_longitud: d.longitud,
+      p_avisar: d.avisar, p_mensaje: d.mensaje, p_telefono: d.telefono, p_titular_atiende: d.titularAtiende });
+    // Puede que se guardara y solo se perdiera la respuesta: manda lo que diga la cuenta
+    await cargarCuidadas();
+    const b = busquedasContacto.get(m.id);
+    if (error && !b?.soy_yo) return mostrarAviso(aviso, traducirError(error), "error");
+    if (data === "otra") return mostrarAviso(aviso, "Ya se está buscando a " + m.nombre + ". No hemos cambiado esa búsqueda.", "error");
+    const enRevision = b?.comunidad === "pendiente";
+    mostrarAviso(aviso, "Búsqueda en marcha. Hemos avisado a " + titularDe(m) + " y a sus contactos de confianza" + (d.avisar && !enRevision ? ", y a la Comunidad de la zona" : "") + "." +
+      (enRevision ? " " + COMUNIDAD_PENDIENTE : "") + (d.falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : ""));
+    document.getElementById("bloque-cuidadas").scrollIntoView({ block: "start" });
+  } catch {
+    mostrarAviso(aviso, "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
+  } finally { empezandoBusquedaContacto = boton.disabled = false; }
+}
+
+async function terminarBusquedaContacto(m, boton) {
+  if (boton.disabled) return;
+  boton.disabled = true;
+  try {
+    const respuesta = await preguntarSiHaVuelto(m);   // js/mi-cuenta.js
+    if (respuesta === "cancelar") return;
+    const { data, error } = await bd.rpc("finalizar_busqueda_v2", { p_mascota: m.id, p_volvio: respuesta === "volvio", p_desde: m.perdida_desde || null });
+    await cargarCuidadas();
+    if (error && cuidadas.find((x) => x.id === m.id)?.modo_perdida !== false) return mostrarAviso(aviso, traducirError(error), "error");
+    if (data === "otra") return mostrarAviso(aviso, "Esta búsqueda ha cambiado desde otro dispositivo. Comprueba cómo está antes de finalizarla.", "error");
+    mostrarAviso(aviso, respuesta === "volvio" ? "¡Qué alegría! Hemos avisado a " + titularDe(m) + " de que " + m.nombre + " ya está a salvo." : "Búsqueda finalizada.");
+  } catch {
+    mostrarAviso(aviso, "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
+  } finally { boton.disabled = false; }
+}
+
+// Quién lleva la búsqueda y qué teléfono se ve, dentro del recuadro «Buscando a…» (js/mi-cuenta.js)
+function estadoBusquedaContacto(m, b) {
+  const caja = crear("div", "modo-busqueda__quien");
+  if (b.soy_yo) {
+    caja.append(crear("p", "", b.telefono ? "Al escanear su placa se ve tu teléfono: " + b.telefono + "."
+      : "No se ve tu teléfono. Te aconsejamos mostrarlo: " + titularDe(m) + " puede no estar en condiciones de contestar."));
+    if (b.titular_atiende) caja.append(crear("p", "", "También el de " + titularDe(m) + ", si lo permite en su ficha."));
+    return caja;
+  }
+  const mia = m.propietario_id === usuarioId;
+  const tuyo = mia && b.titular_atiende && m.telefono_en_placa !== "nunca" && !!formPerfil.telefono.value.trim();
+  caja.append(crear("p", "", b.nombre + " cuidaba de " + m.nombre + " y lleva la búsqueda."),
+    crear("p", "", b.telefono ? "Al escanear su placa se ve el teléfono de " + b.nombre + (tuyo ? " y también el tuyo." : ".")
+      : tuyo ? "Al escanear su placa se ve tu teléfono." : "Al escanear su placa no se ve ningún teléfono."));
+  if (mia && m.telefono_en_placa !== "nunca" && formPerfil.telefono.value.trim()) {
+    const cambiar = crear("button", "enlace i i-telefono", tuyo ? "Dejar de mostrar mi teléfono" : "Puedo atender: mostrar mi teléfono");
+    cambiar.type = "button";
+    cambiar.addEventListener("click", async () => {
+      cambiar.disabled = true;
+      const { error } = await bd.rpc("mostrar_telefono_titular_v2", { p_mascota: m.id, p_mostrar: !tuyo }).then((x) => x, (e) => ({ error: e }));
+      if (error) { cambiar.disabled = false; return mostrarAviso(aviso, traducirError(error), "error"); }
+      await cargarMascotas();
+      mostrarAviso(aviso, tuyo ? "Tu teléfono ya no se ve en su placa." : "Hecho. Al escanear su placa se ve también tu teléfono.");
+    });
+    caja.append(cambiar);
+  }
+  return caja;
+}
+
+function botonTelefonoBusqueda(m) {
+  const boton = crear("button", "enlace i i-telefono", busquedasContacto.get(m.id)?.telefono ? "Cambiar teléfono" : "Mostrar mi teléfono");
+  boton.type = "button";
+  boton.addEventListener("click", () => {
+    const ventana = document.getElementById("ventana-telefono-busqueda"), form = document.getElementById("form-telefono-busqueda");
+    const error = document.getElementById("telefono-busqueda-error"), guardar = form.querySelector("button[type=submit]"), b = busquedasContacto.get(m.id) || {};
+    document.getElementById("telefono-busqueda-nombre").textContent = m.nombre;
+    document.getElementById("telefono-busqueda-titular").textContent = titularDe(m) + " sí puede atender llamadas: mostrar también su teléfono";
+    form.telefono.value = b.telefono || formPerfil.telefono.value.trim();
+    form.titular_atiende.checked = !!b.titular_atiende;
+    error.hidden = true;
+    guardar.disabled = false;
+    document.getElementById("telefono-busqueda-cancelar").onclick = () => ventana.close();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (guardar.disabled) return;
+      const telefono = form.telefono.value.trim() || null;
+      if (telefono && !telefonoParaWhatsApp(telefono)) { mostrarAviso(error, AVISO_TELEFONO, "error"); return form.telefono.focus(); }
+      guardar.disabled = true;
+      const r = await cambiarBusquedaContacto(m, { telefono, titular_atiende: form.titular_atiende.checked }).catch((x) => ({ error: x }));
+      guardar.disabled = false;
+      if (r.error) return mostrarAviso(error, traducirError(r.error), "error");
+      ventana.close();
+      await cargarCuidadas();
+      mostrarAviso(aviso, telefono ? "Guardado. Al escanear su placa se ve tu teléfono." : "Guardado. Tu teléfono ya no se ve en su placa.");
+    };
+    ventana.showModal();
+  });
+  return boton;
+}
+
 async function cargarCuidadas() {
   // En qué familias eres contacto de confianza (para poder dejar de cuidar)
   const papeles = await bd.from("personas_confianza")
@@ -511,9 +632,19 @@ async function cargarCuidadas() {
   // Solo nombre y teléfono de su familia (js/conexion.js)
   const familias = await personasRelacionadas([...delegantes, ...cuidadas.map((m) => m.propietario_id)]).catch(() => new Map());
   const nombresDelegantes = new Map([...familias.values()].map((p) => [p.id, p.nombre]));
-  cuidadas.forEach((m) => { m.propietarios = familias.get(m.propietario_id) || null; });   // la dueña o dueño titular
+  await cargarBusquedasContacto(cuidadas);
+  cuidadas.forEach((m) => {
+    m.propietarios = familias.get(m.propietario_id) || null;   // la dueña o dueño titular
+    m.llevoBusqueda = m.modo_perdida && !!busquedasContacto.get(m.id)?.soy_yo;
+  });
+  cuidadas.sort((a, b) => Number(b.llevoBusqueda) - Number(a.llevoBusqueda));   // la que estás buscando, la primera
   const bloque = document.getElementById("bloque-cuidadas");
   bloque.hidden = cuidadas.length === 0;
+  // Mientras llevas una búsqueda, este bloque sube arriba del todo
+  const arriba = cuidadas.some((m) => m.llevoBusqueda);
+  if (arriba) document.getElementById("bloque-busquedas-activas").after(bloque);
+  else if (cuidadasArriba) document.getElementById("bloque-confianza").before(bloque);
+  cuidadasArriba = arriba;
   const lista = document.getElementById("lista-cuidadas");
   // Su foto de perfil; si no tiene, el emoji de su especie. enlacesDeFotos: js/mi-cuenta.js · fotoDePerfil: js/especies.js
   const fotos = await enlacesDeFotos(cuidadas.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta));
@@ -539,7 +670,8 @@ async function cargarCuidadas() {
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));
     tarjeta.append(icono, texto);
-    if (m.modo_perdida) {
+    if (m.llevoBusqueda) tarjeta.append(barraModoBusqueda(m));   // js/mi-cuenta.js
+    else if (m.modo_perdida) {
       const compartir = crear("button", "boton boton--pequeno i i-compartir", "Compartir");
       compartir.type = "button";
       compartir.addEventListener("click", () => compartirPerdida(m, true));
@@ -549,6 +681,13 @@ async function cargarCuidadas() {
     const nombreDelegante = p=>nombresDelegantes.get(p.propietario_id) || (p.propietario_id===m.propietario_id ? m.propietarios?.nombre : null);
     // Mostrar el origen de cada permiso cuando difiere del titular o hay varias autorizaciones.
     const acciones=crear("div","contactos-delegados");
+    if (!m.modo_perdida && papelesMascota.length) {
+      const perdida = crear("button", "boton boton--pequeno boton--perdida i i-sirena", "Se ha perdido");
+      perdida.type = "button";
+      perdida.title = "Empieza la búsqueda y avisa a su familia y a sus contactos de confianza.";
+      perdida.addEventListener("click", () => empezarBusquedaContacto(m, perdida));
+      acciones.append(perdida);
+    }
     acciones.append(ver);
     papelesMascota.forEach(p=>{
       const nombre=nombreDelegante(p);
@@ -767,10 +906,12 @@ async function verFicha(m) {
     mensaje.hidden = !m.mensaje_perdida;
     mensaje.textContent = m.mensaje_perdida ? "«" + m.mensaje_perdida + "»" : "";
     const llamar = document.getElementById("boton-llamar-dueno");
-    llamar.hidden = !dueno.telefono;
-    if (dueno.telefono) {
-      llamar.textContent = "Llamar a " + (dueno.nombre || "su familia");
-      llamar.href = "tel:" + dueno.telefono.replace(/[^\d+]/g, "");
+    // Si la busca el contacto que la cuidaba, se le llama a él (SQL 91)
+    const b = busquedasContacto.get(m.id), quien = b && !b.soy_yo && b.telefono ? b : dueno;
+    llamar.hidden = !quien.telefono;
+    if (quien.telefono) {
+      llamar.textContent = "Llamar a " + (quien.nombre || "su familia");
+      llamar.href = "tel:" + quien.telefono.replace(/[^\d+]/g, "");
     }
     document.getElementById("boton-compartir-ver").onclick = () => compartirPerdida(m, true);
   }

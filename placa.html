@@ -67,6 +67,7 @@
         <div id="contacto-directo" class="contacto-publico" hidden>
           <a id="boton-llamar" class="boton i i-telefono">Llamar</a>
           <a id="boton-whatsapp" class="boton boton--secundario i i-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+          <a id="boton-llamar-familia" class="boton boton--secundario i i-telefono" hidden>Llamar a su familia</a>
         </div>
 
         <!-- Botón grande de aviso -->
@@ -78,7 +79,7 @@
 
         <!-- Formulario de aviso -->
         <form id="form-encontrado" class="formulario" hidden>
-          <h2 tabindex="-1">Avisa a su familia</h2>
+          <h2 tabindex="-1" id="titulo-encontrado">Avisa a su familia</h2>
           <p id="nota-opcional" class="grupo__nota">Incluye un mensaje, tu teléfono o tu ubicación. No necesitas crear una cuenta.</p>
           <label>¿Dónde está y cómo se encuentra?
             <textarea name="mensaje" rows="3" maxlength="1000" placeholder="Ej.: Está conmigo en la puerta del supermercado, está bien."></textarea>
@@ -91,9 +92,9 @@
             <input type="checkbox" name="ubicacion">
             <span><strong>Compartir ubicación</strong> para que sepan dónde está. Tu móvil te pedirá permiso.</span>
           </label>
-          <p class="nota-publica">Avisaremos a su familia por email y con una notificación en el móvil.</p>
-          <button type="submit" class="boton">Avisar a su familia</button>
-          <p class="grupo__nota">Usaremos estos datos solo para pasárselos a su familia.
+          <p id="nota-avisaremos" class="nota-publica">Avisaremos a su familia por email y con una notificación en el móvil.</p>
+          <button type="submit" id="boton-avisar" class="boton">Avisar a su familia</button>
+          <p class="grupo__nota"><span id="nota-datos">Usaremos estos datos solo para pasárselos a su familia.</span>
             <a href="/privacidad.html" target="_blank">Privacidad</a>.</p>
         </form>
 

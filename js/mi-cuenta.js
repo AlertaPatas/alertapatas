@@ -359,7 +359,9 @@ async function cargarMascotas() {
     ? mascotas.some(m => m.id === p.mascota_id) || (!p.mascota_id && p.usuario_id === usuarioId && (p.liberado_en || p.revocado_en)) : p.usuario_id === usuarioId));
   placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id, p.codigo]));
   pintarVinculosKit();
-  solicitudes = await solicitudesComunidad(mascotas);   // está en js/conexion.js
+  // Las dos salen a la vez: solicitudesComunidad está en js/conexion.js, y cargarBusquedasContacto, en js/confianza.js
+  [solicitudes] = await Promise.all([solicitudesComunidad(mascotas),
+    typeof cargarBusquedasContacto === "function" && cargarBusquedasContacto(mascotas)]);
   if (turno !== turnoCargarMascotas) return false;
   await pintarMascotas();
   return turno === turnoCargarMascotas;
@@ -730,6 +732,7 @@ async function elegirZonaCartel(m, telefono) {
   document.getElementById("ventana-cartel-nombre").textContent = m.nombre;
   campo.value = zonasCartel.get(m.id) || "";
   document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
+    : m.llevoBusqueda ? "Saldrá sin teléfono, porque has elegido no mostrar el tuyo."
     : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
     : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste «Solo mis contactos»."
     : "Saldrá sin teléfono. Si quieres que te llamen, guárdalo antes en Ajustes.";
@@ -743,7 +746,7 @@ async function elegirZonaCartel(m, telefono) {
   return campo.value.trim();
 }
 async function descargarCartelBusqueda(m, boton) {
-  const telefono = m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
+  const telefono = m.llevoBusqueda ? busquedasContacto.get(m.id)?.telefono || null : m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
   const lugar = await elegirZonaCartel(m, telefono);
   if (lugar === null) return;
   boton.disabled = true;
@@ -777,7 +780,7 @@ async function renovarPublicacionMapa(m, boton) {
   try {
     const {data,error} = await bd.rpc("renovar_mapa_busqueda_v2",{p_mascota:m.id});
     if (error || !data) throw error || new Error("Respuesta incompleta");
-    const cargada = await cargarMascotas();
+    const cargada = await (m.llevoBusqueda ? cargarCuidadas() : cargarMascotas()) !== false;
     mostrarAviso(aviso,cargada ? "Vigencia del mapa actualizada. La búsqueda continúa sin reenviar avisos." : "Vigencia guardada. Recarga para comprobar el mapa.");
   } catch(error) { mostrarAviso(aviso,traducirError(error),"error"); }
   finally { boton.disabled = false; }
@@ -803,7 +806,9 @@ function barraModoBusqueda(m) {
       desde.textContent = desdeCuando(m.perdida_desde);   // está en js/conexion.js
       barra.append(desde);
     }
-    const revision = !m.difusion_bloqueada_en && solicitudes.get(m.id);
+    const deContacto = typeof busquedasContacto !== "undefined" && busquedasContacto.get(m.id);   // la lleva quien la cuidaba (SQL 91)
+    if (deContacto) barra.append(estadoBusquedaContacto(m, deContacto));   // js/confianza.js
+    const revision = !m.difusion_bloqueada_en && (m.llevoBusqueda ? deContacto?.comunidad : solicitudes.get(m.id));
     if (revision === "pendiente" || revision === "rechazada") {
       const espera = document.createElement("p");
       espera.className = "modo-busqueda__desde";
@@ -832,7 +837,7 @@ function barraModoBusqueda(m) {
     compartir.className = "boton boton--pequeno i i-compartir";
     compartir.textContent = "Compartir";
     compartir.title = "Comparte su página en WhatsApp o redes para que más gente ayude a buscar";
-    compartir.addEventListener("click", () => compartirPerdida(m));
+    compartir.addEventListener("click", () => compartirPerdida(m, !!m.llevoBusqueda));
     const cartel = document.createElement("button");
     cartel.type = "button";
     cartel.className = "boton boton--pequeno boton--secundario i i-imprimir";
@@ -859,6 +864,7 @@ function barraModoBusqueda(m) {
     const enlaces = document.createElement("div");
     enlaces.className = "modo-busqueda__enlaces";
     enlaces.append(mover, mensaje);
+    if (m.llevoBusqueda) enlaces.append(botonTelefonoBusqueda(m));   // js/confianza.js
     boton.className = "boton boton--pequeno boton--secundario i i-sirena";
     boton.textContent = "Finalizar la búsqueda";
     barra.append(fila, enlaces, boton);
@@ -867,7 +873,7 @@ function barraModoBusqueda(m) {
     boton.textContent = "Se ha perdido";
     boton.title = "Empieza la búsqueda y avisa a sus contactos de confianza.";
   }
-  boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
+  boton.addEventListener("click", () => (m.llevoBusqueda ? terminarBusquedaContacto : cambiarModoPerdida)(m, boton));
   return m.modo_perdida ? barra : boton;
 }
 
@@ -940,10 +946,12 @@ async function cambiarMensajeBusqueda(m) {
     texto.focus();
   });
   if (!guardar) return;
-  const { error } = await bd.from("mascotas").update({ mensaje_perdida: texto.value.trim() || null }).eq("id", m.id);
+  const nuevo = texto.value.trim() || null;
+  const { error } = m.llevoBusqueda ? await cambiarBusquedaContacto(m, { mensaje: nuevo })   // js/confianza.js
+    : await bd.from("mascotas").update({ mensaje_perdida: nuevo }).eq("id", m.id);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, "Mensaje guardado");
-  cargarMascotas();
+  if (m.llevoBusqueda) cargarCuidadas(); else cargarMascotas();
 }
 
 // Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"

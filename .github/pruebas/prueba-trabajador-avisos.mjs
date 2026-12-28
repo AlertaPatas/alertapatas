@@ -27,6 +27,16 @@ assert.match(prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_res
 const familia=prepararMensaje({...base,alcance:"copropietario",token:null});
 assert.doesNotMatch(JSON.stringify(familia),/600111222|Se ha caído|Calle Mayor|alerta\.html|Ana/);
 assert.ok(prepararConfirmacion({id:"c",email:"qa@example.invalid",token:"b".repeat(64),propietario:"Ana",contacto:"Luis"}).html.includes("/invitacion.html?confirmar="+"b".repeat(64)));
+// SQL 91: la busca el contacto que la cuidaba. A él, que contacte ya; a la familia, copia sin depender de ella.
+{ const busca={nombre:"Marta",telefono:"612345678",soy_yo:false,cerrada:false},de=(alcance,tipo,b={})=>prepararMensaje({...base,alcance,tipo_evento:"nuevo",token:null,mascota:"Lua",codigo_placa:"ABC",busca:{...busca,...b},
+    aviso:{...aviso,tipo,mensaje:null,lugar:null,telefono:tipo==="encontrada"?"655444333":null}});
+  const ella=de("contacto","encontrada",{soy_yo:true}),ana=de("propietario","encontrada");
+  assert.match(ella.texto,/Llevas su búsqueda: contacta cuanto antes/);assert.match(ella.texto,/655444333/);assert.match(ella.notificacion.cuerpo,/Te ha dejado su móvil: 655444333/);
+  assert.match(ana.texto,/Marta lleva la búsqueda y ha recibido este mismo aviso/);assert.match(ana.notificacion.cuerpo,/Marta lleva la búsqueda.*655444333/);
+  for(const x of ["propietario","contacto"]){const p=de(x,"perdida");assert.match(p.texto,/Marta, que cuida de Lua, ha empezado su búsqueda/);assert.match(p.texto,/Teléfono de Marta: 612345678/);assert.doesNotMatch(p.texto,/Ana está buscando/);
+    assert.match(de(x,"en_casa",{cerrada:true,telefono:null}).texto,/Marta ha finalizado la búsqueda: Lua ya está a salvo/);}
+  assert.match(de("contacto","en_casa",{soy_yo:true}).texto,/ha vuelto a casa con Ana/);   // la ha cerrado Ana
+  assert.doesNotMatch(prepararMensaje({...base,alcance:"propietario",tipo_evento:"nuevo",token:null,mascota:"Lua",aviso:{...aviso,tipo:"perdida"}}).texto,/lleva la búsqueda|directamente/); }
 // SQL 90: han escaneado su placa, igual para quien la comparte, y sin decir que la han encontrado
 for(const alcance of ["propietario","copropietario"]){
   const n=prepararMensaje({...base,canal:"push",alcance,tipo_evento:"nuevo",token:null,propietario:null,mascota:"Lua",aviso:{...aviso,tipo:"escaneo",mensaje:null,lugar:null,telefono:null}}).notificacion;

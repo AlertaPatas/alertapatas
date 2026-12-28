@@ -12,7 +12,7 @@ const ctx=vm.createContext({usuarioId:"carla",misPapeles:[],cuidadas:[],planDato
  bd:{from(tabla){let filtros={};let data=()=>tabla==="personas_confianza"?permisos:tabla==="mascotas"?permisos.some(p=>p.confianza_mascotas.length)?[m]:[]:permisos.filter(p=>p.id===filtros.persona_id).flatMap(p=>p.confianza_mascotas).filter(c=>!filtros.mascota_id||c.mascota_id===filtros.mascota_id);let q={select(){return q},eq(k,v){filtros[k]=v;return q},neq(){return q},in(){return q},order(){return q},then(f){return Promise.resolve({data:data(),error:null}).then(f)}};return q},
  async rpc(_n,a){llamadas.push(a);if(falla)return {error:Error("Red")};if(!inmutable)permisos=permisos.filter(p=>p.id!==a.p_persona);return {error:null}}}});
 vm.runInContext(bloque,ctx);
-const botones=()=>get("lista-cuidadas").children[0].children.flatMap(x=>x.children).filter(x=>x.click&&x.textContent!=="Ver ficha");
+const botones=()=>get("lista-cuidadas").children[0].children.flatMap(x=>x.children).filter(x=>x.click&&!["Ver ficha","Se ha perdido"].includes(x.textContent));
 await ctx.cargarCuidadas();
 assert.deepEqual(botones().map(b=>b.textContent),["Dejar de cuidar de Luna (Ana)","Dejar de cuidar de Luna (Luis)"]);
 acepta=false;await botones()[1].click();assert.equal(llamadas.length,0);

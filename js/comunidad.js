@@ -487,6 +487,7 @@ function claveEnBytes(base64) {
 
 // ---------- 2. "¿DÓNDE LE VISTE POR ÚLTIMA VEZ?" ----------
 // Devuelve { latitud, longitud, avisar, mensaje } o null si se cancela.
+// Si quien la pierde es un contacto que la cuidaba (contacto = { titular, telefono }), también { telefono, titularAtiende }: SQL 91.
 // (Al activar se escribe también el mensaje para quien encuentre a la mascota; en «Nuevo avistamiento», no.)
 const ventanaBusqueda = document.getElementById("ventana-busqueda");
 const formBusqueda = document.getElementById("form-busqueda");
@@ -513,7 +514,7 @@ function marcarPuntoBusqueda() {
   document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "nearest" });   // que no lo tape el pie
 }
 
-function preguntarDondeSePerdio(m, moviendo = false) {
+function preguntarDondeSePerdio(m, moviendo = false, contacto = null) {
   if (sesionBusqueda || ventanaBusqueda.open) return Promise.resolve(null);
   return new Promise((resolver) => {
     const form = formBusqueda;
@@ -532,6 +533,22 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     document.getElementById("busqueda-mas").open = false;
     form.mensaje.value = "";
     guardar.textContent = moviendo ? "Guardar el nuevo sitio" : "Empezar la búsqueda";
+    const cajaContacto = document.getElementById("busqueda-contacto"), sinTelefono = document.getElementById("busqueda-sin-telefono");
+    const errorTelefono = document.getElementById("busqueda-contacto-error");
+    cajaContacto.hidden = cajaContacto.disabled = sinTelefono.hidden = !contacto;
+    errorTelefono.hidden = true;
+    sinTelefono.disabled = false;
+    document.getElementById("busqueda-intro").textContent = contacto
+      ? "Avisaremos ahora mismo a " + contacto.titular + " y a sus demás contactos de confianza. Tú llevarás la búsqueda."
+      : "Quien escanee su placa verá que se está buscando, y tus contactos de confianza también.";
+    if (contacto) {
+      document.getElementById("busqueda-intro").hidden = false;
+      document.getElementById("busqueda-contacto-porque").textContent = contacto.titular + " puede no estar en condiciones de contestar, y tú cuidas de " + m.nombre + ".";
+      document.getElementById("busqueda-titular-atiende").textContent = contacto.titular + " sí puede atender llamadas: mostrar también su teléfono";
+      form.telefono_contacto.value = contacto.telefono || "";
+      form.titular_atiende.checked = false;
+      guardar.textContent = "Empezar y mostrar mi teléfono";
+    }
     guardar.disabled = false;
     cancelar.disabled = false;
     ubicar.disabled = true;
@@ -567,15 +584,22 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "center" });
         return;
       }
+      const mostrar = contacto && e.submitter !== sinTelefono;
+      const telefono = mostrar ? form.telefono_contacto.value.trim() : null;
+      if (mostrar && !telefonoParaWhatsApp(telefono)) {   // js/conexion.js
+        mostrarAviso(errorTelefono, telefono ? AVISO_TELEFONO : "Escribe tu teléfono o pulsa «Empezar sin mostrarlo».", "error");
+        return form.telefono_contacto.focus();
+      }
       const p = sinLugar ? null : puntoBusqueda.getLatLng();
       const resultado = {
         latitud: p ? redondear(p.lat) : null,
         longitud: p ? redondear(p.lng) : null,
         avisar: form.avisar_comunidad.checked && !sinLugar,
         mensaje: moviendo ? undefined : form.mensaje.value.trim() || null,
+        ...(contacto ? { telefono, titularAtiende: form.titular_atiende.checked } : {}),
       };
       sesion.guardando = true;
-      guardar.disabled = true;
+      guardar.disabled = sinTelefono.disabled = true;
       cancelar.disabled = true;
       ubicar.disabled = true;
       try {
@@ -681,12 +705,13 @@ async function moverBusqueda(m) {
 async function guardarNuevoSitio(m, latitud, longitud, avisar, falloComunidad = false) {
   const cambios = { busqueda_latitud: latitud, busqueda_longitud: longitud };
   if (typeof avisar === "boolean") cambios.avisar_comunidad = avisar;
-  const { data, error } = await bd.from("mascotas").update(cambios).eq("id", m.id).select("avisar_comunidad").maybeSingle();
+  const { data, error } = m.llevoBusqueda ? await cambiarBusquedaContacto(m, { latitud, longitud, ...(typeof avisar === "boolean" ? { avisar } : {}) })   // js/confianza.js
+    : await bd.from("mascotas").update(cambios).eq("id", m.id).select("avisar_comunidad").maybeSingle();
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   if (!data) return mostrarAviso(aviso, "No hemos podido confirmar el cambio. Recarga para consultar la zona de búsqueda.", "error");
   avisar = data.avisar_comunidad;
-  await cargarMascotas();   // está en js/mi-cuenta.js
-  const revision = solicitudes.get(m.id);
+  if (m.llevoBusqueda) await cargarCuidadas(); else await cargarMascotas();   // js/confianza.js y js/mi-cuenta.js
+  const revision = m.llevoBusqueda ? busquedasContacto.get(m.id)?.comunidad : solicitudes.get(m.id);
   mostrarAviso(aviso, "Hecho. Buscamos a " + m.nombre + " por la nueva zona" +
     (!avisar || revision === "rechazada" ? "." : revision === "pendiente" ? ". " + COMUNIDAD_PENDIENTE : ". Avisamos a la Comunidad de esa zona.") +
     (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : ""));
