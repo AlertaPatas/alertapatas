@@ -88,7 +88,7 @@ function pintarResumen(r) {
     ["Cómo se enteran", n(r.miembros_movil) + " / " + n(r.miembros_email),
       "Miembros por móvil / por email" + (r.alertas_dia_media != null ? " · eligen " + n(r.alertas_dia_media) + " alertas al día de media" : "")],
     ["Avisos al móvil activados", n(r.movil_activado), "Cuentas con avisos al móvil"],
-    ["Lista de espera", n(Object.values(r.lista_espera || {}).reduce((a, b) => a + b, 0)), espera || "Nadie apuntado todavía"],
+    ["Lista del kit", n(Object.values(r.lista_espera || {}).reduce((a, b) => a + b, 0)), espera || "Nadie apuntado todavía"],
   ];
   const caja = document.getElementById("cifras");
   caja.replaceChildren(...cifras.map(([titulo, valor, nota]) => {

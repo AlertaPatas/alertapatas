@@ -719,7 +719,7 @@ async function elegirZonaCartel(m, telefono) {
   campo.value = zonasCartel.get(m.id) || "";
   document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
     : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
-    : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste no enseñarlo nunca."
+    : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste «Solo mis contactos»."
     : "Saldrá sin teléfono. Si quieres que te llamen, guárdalo antes en Ajustes.";
   ventana.returnValue = "";
   const descargar = await new Promise((resolver) => {

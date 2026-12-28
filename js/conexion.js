@@ -114,16 +114,16 @@ function traducirError(error) {
   if (m.includes("already registered")) return "Ya existe una cuenta con ese email. Prueba a entrar.";
   if (m.includes("Password should be")) return "La contraseña debe tener al menos 8 caracteres.";
   if (m.includes("rate limit")) return "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.";
-  if (m.includes("BAJA_FOTOS_PENDIENTE")) return "No hemos podido completar la baja sin poner en riesgo tus fotos. Tu cuenta y sus fotos se conservan. Contacta con soporte para completar la eliminación.";
+  if (m.includes("BAJA_FOTOS_PENDIENTE")) return "No hemos podido completar la baja sin poner en riesgo tus fotos. Tu cuenta y sus fotos se conservan. Escríbenos a hola@alertapatas.es para completar la eliminación.";
   if (m.includes("FOTO_NO_DISPONIBLE")) return "Una de las imágenes ya no está disponible. Quita esa imagen de la ficha o vuelve a subirla.";
   if (m.includes("DEMASIADAS_FOTOS")) return "Ya tiene el máximo de fotos. Quita alguna para añadir otra.";
-  if (m.includes("DIFUSION_RETIRADA")) return "La difusión pública de esta búsqueda está retirada. Puedes continuar la búsqueda privada y contactar con soporte.";
+  if (m.includes("DIFUSION_RETIRADA")) return "La difusión pública de esta búsqueda está retirada. Puedes continuar la búsqueda privada y escribirnos a hola@alertapatas.es.";
   if (m.includes("MAPA_NO_DISPONIBLE")) return "Esta búsqueda no está publicada en el mapa.";
   if (m.includes("DENUNCIA_CONFIRMA_EMAIL")) return "Confirma tu email para registrar una denuncia.";
   if (m.includes("DENUNCIA_MOTIVO")) return "Selecciona un motivo.";
   if (m.includes("DENUNCIA_NO_DISPONIBLE")) return "Esta búsqueda ya no está disponible.";
   if (m.includes("DENUNCIA_PROPIA")) return "Puedes gestionar tu propia búsqueda desde tu cuenta.";
-  if (m.includes("DENUNCIA_LIMITE")) return "Has registrado varias denuncias hoy. Contacta con soporte si necesitas ayuda.";
+  if (m.includes("DENUNCIA_LIMITE")) return "Has registrado varias denuncias hoy. Escríbenos a hola@alertapatas.es si necesitas ayuda.";
   if (m.includes("DIFUSION_CONFIRMA_EMAIL")) return "Confirma tu email para volver a avisar a la Comunidad. Puedes continuar la búsqueda sin avisar a la Comunidad.";
   if (m.includes("DIFUSION_LIMITE_DIARIO")) return "Ya se han solicitado tres difusiones en las últimas 24 horas. Puedes continuar la búsqueda sin avisar a la Comunidad o volver a intentarlo más tarde.";
   if (m.includes("LOTE_DATOS_DISTINTOS")) return "Este pedido ya se registró con otros datos. Revisa los lotes antes de generar otro.";
@@ -147,7 +147,7 @@ function traducirError(error) {
   if (m.includes("NO_ES_TU_MASCOTA")) return "Ya no tienes permiso para realizar este cambio.";
   if (m.includes("CONTACTO_DATOS_NO_VALIDOS")) return "Revisa los datos del contacto.";
   if (m.includes("CONTACTO_NO_CONFIRMADO")) return "No hemos podido confirmar el contacto. Reintenta sin cambiar los datos o revisa tu lista.";
-  if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
+  if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que puedan contactar contigo.";
   if (m.includes("CASA_SIN_NOMBRE")) return "Escribe un nombre para cada casa.";
   if (m.includes("CASA_REPETIDA")) return "Ya tienes una casa con ese nombre. Elige otro.";
   if (m.includes("CASA_SIN_MASCOTAS")) return "Elige al menos una mascota.";
@@ -185,7 +185,7 @@ function traducirError(error) {
   if (m.includes("YA_HAS_RESPONDIDO")) return "Ya habías respondido a esta alerta.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA") || m.includes("CARTEL_NO_VALIDO") || m.includes("CODIGO_NO_VALIDO")) return "Este código no existe o ya no está activo.";
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
-  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Termínala antes de empezar otra.";
+  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Finalízala antes de empezar otra.";
   if (m.includes("PRUEBA_RECIENTE")) return "Ya has probado tu plan esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
   if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido la prueba dos veces esta semana. Podrás volver a probar dentro de unos días, para no cansar a tus contactos.";
   if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
