@@ -1,6 +1,6 @@
 /*
   casas.js: un cartel por casa, para quien tiene más de una (SQL 81).
-  Con una sola casa no se ve nada de esto, salvo «Añadir un cartel para otra casa».
+  Con una sola casa no se ve nada de esto, salvo «+ Añadir cartel para otra casa».
   «casas» y «casaActual» están en js/mi-cuenta.js: el resto de Kit trabaja siempre con la casa elegida.
 */
 const MAX_CASAS = 5;
@@ -40,11 +40,17 @@ function opcionCasa(tipo, name, valor, marcada, texto) {
   label.append(input, span);
   return label;
 }
+const textoDescargarCartel = () => casas.length > 1 ? "Descargar cartel de " + casaActual.nombre : "Descargar cartel (PDF)";
 function pintarCasas() {
   const varias = casas.length > 1;
   document.getElementById("elegir-casa").hidden = document.getElementById("nota-cartel-casas").hidden = !varias;
   document.getElementById("eliminar-casa").hidden = !casaActual.id;
-  document.getElementById("anadir-casa").hidden = !casasListas || casas.length >= MAX_CASAS;
+  const anadir = document.getElementById("anadir-casa"), sitio = document.getElementById(varias ? "lista-casas" : "fila-descargar-cartel");
+  anadir.hidden = !casasListas || casas.length >= MAX_CASAS;
+  anadir.textContent = varias ? "+ Añadir otra casa" : "+ Añadir cartel para otra casa";
+  if (sitio.nextElementSibling !== anadir) sitio.after(anadir);   // con varias, el último de la lista; con una, bajo la descarga
+  // Que no se imprima el de la casa equivocada
+  if (!botonCartelPdf.disabled) botonCartelPdf.textContent = textoDescargarCartel();
   document.getElementById("lista-casas").replaceChildren(...(varias ? casas : []).map(c => opcionCasa("radio", "casa_cartel", c.id || "", c === casaActual, c.nombre)));
   pintarVinculosKit();
 }
@@ -122,7 +128,7 @@ formCasa.addEventListener("submit", async e => {
       const { data, error } = await bd.from(casaActual.id ? "casas_v2" : "propietarios").update({ [columna]: nombre }).eq("id", casaActual.id || usuarioId).select(columna).maybeSingle();
       if (error || data?.[columna] !== nombre) throw error || Error();
       casaActual.nombre = nombre;
-      pintarCasas();
+      pintarCasas(); pintarResumenCartel();
     }
     ventanaCasa.close();
     estadoMascotasCartel.textContent = idCasaNueva ? "Casa añadida. Descarga su cartel: lleva su propio QR." : "Nombre guardado.";

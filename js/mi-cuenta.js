@@ -2063,7 +2063,7 @@ function pintarResumenCartel() {
   poner("cartel-resumen-mascotas", nombres);
   poner("cartel-resumen-qr", RESUMEN_CARTEL_QR[cartelQr] || RESUMEN_CARTEL_QR.avisar);
   poner("cartel-resumen-tamano", tamano === "A5" ? "A5, para verlo desde más lejos" : "A6, para la puerta");
-  poner("kit-cartel-estado", planDatos.perfil && mascotas.length ? nombres : "Para que sepan que hay mascotas dentro");
+  poner("kit-cartel-estado", casas.length > 1 ? casas.length + " casas: " + casas.map(c => c.nombre).join(" · ") : planDatos.perfil && mascotas.length ? nombres : "Para que sepan que hay mascotas dentro");
   document.getElementById("vista-cartel").hidden = cartelQr !== "cuidados";
 }
 document.getElementById("opciones-cartel-tamano").addEventListener("change", pintarResumenCartel);

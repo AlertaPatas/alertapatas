@@ -2262,7 +2262,8 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .casa-del-cartel { display: grid; gap: 6px; font-weight: 600; }
 .casa-del-cartel select { width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-weight: 400; background: var(--superficie); color: var(--texto);
   border: 1px solid var(--borde); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
-#anadir-casa { justify-self: start; }
+.boton--anadir { width: 100%; background: none; color: var(--texto); border: 1px dashed var(--borde-control); box-shadow: none; }
+#kit-detalles #lista-casas + #anadir-casa { margin-top: 8px; }
 .casa-nueva:not([hidden]) { display: grid; gap: 14px; margin-top: 14px; }
 .casa-nueva .elegir { margin: 0; }
 
@@ -2316,7 +2317,7 @@ summary > small.resumen--falta { color: var(--texto-accion); font-weight: 600; }
 .linea[open] > summary::after { transform: rotate(90deg); }
 .linea > :not(summary) { margin: 0 14px 14px; }
 .kit-enlaces { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.kit-enlaces .enlace { min-height: 44px; }
+.kit-enlaces .enlace { min-height: 44px; text-align: left; }
 
 /* Alertas: «Buscando a Luna» lleva a su búsqueda */
 .fila-enlace { display: grid; grid-template-columns: minmax(0, 1fr) 14px; align-items: center; gap: 2px 12px; width: 100%; min-height: 60px; padding: 12px 16px; text-align: left; font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); cursor: pointer; }
