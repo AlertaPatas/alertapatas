@@ -124,9 +124,20 @@ function cerrarInfo(id) {
       marcarCambios(form)     para cambios que no son escribir ni pulsar (p. ej. mover un punto en el mapa).
       vigilarCambios(hay, guardar)  si la página sabe por su cuenta si hay algo sin guardar (panel admin):
                               hay() dice si hay cambios; guardar() los guarda («Guardar y continuar»).
+  · Abrir un menú (.quien) no es un cambio, y si las casillas vuelven a quedar como estaban, tampoco.
   · form.reset() también lo deja «sin cambios».
 */
 const formulariosConCambios = new Set();
+const cambiadosPorCodigo = new WeakSet();   // con cambios que no están en sus casillas (fotos, mapa, filas añadidas): solo se limpian al guardar
+const alEmpezar = new WeakMap();            // cómo estaban las casillas antes de tocarlas
+const casillasDe = (form) => JSON.stringify([...form.elements].filter((c) => !["BUTTON", "FIELDSET", "OUTPUT"].includes(c.nodeName) && c.type !== "file")
+  .map((c) => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value));
+function recordarCasillas(e) {
+  const form = e.target.form || e.target.closest?.("form");
+  if (formularioVigilado(form) && !formulariosConCambios.has(form)) alEmpezar.set(form, casillasDe(form));
+}
+document.addEventListener("focusin", recordarCasillas, true);
+document.addEventListener("pointerdown", recordarCasillas, true);
 const otrosVigilantes = [];
 let saliendoSinGuardar = false;   // ya ha elegido «Salir sin guardar»: no volver a preguntar
 
@@ -135,11 +146,16 @@ function formularioVigilado(form) {
 }
 function marcarCambios(form) {
   if (!formularioVigilado(form)) return;
+  cambiadosPorCodigo.add(form);
+  anotarCambios(form);
+}
+function anotarCambios(form) {
   formulariosConCambios.add(form);
   form.classList.add("con-cambios");   // la ficha deja «Guardar» a la vista (estilos.css)
 }
 function cambiosGuardados(form) {
   formulariosConCambios.delete(form);
+  if (form) { cambiadosPorCodigo.delete(form); alEmpezar.delete(form); }
   form?.classList?.remove("con-cambios");
 }
 function vigilarCambios(hay, guardar) {
@@ -156,7 +172,17 @@ function hayCambiosSinGuardar(ids) {
 function alCambiarCampo(e) {
   if (!e.isTrusted || !e.target.closest) return;   // solo lo que hace la persona, no nuestro código
   if (e.target.closest("[data-sin-aviso]")) return;
-  marcarCambios(e.target.form || e.target.closest("form"));
+  const form = e.target.form || e.target.closest("form");
+  if (!formularioVigilado(form)) return;
+  if (e.target.type === "file") return marcarCambios(form);
+  revisarCambios(form);
+}
+// Si todo vuelve a estar como al principio, no hay nada que perder
+function revisarCambios(form) {
+  if (!cambiadosPorCodigo.has(form) && alEmpezar.get(form) === casillasDe(form)) {
+    formulariosConCambios.delete(form);
+    form.classList.remove("con-cambios");
+  } else anotarCambios(form);
 }
 document.addEventListener("input", alCambiarCampo, true);
 document.addEventListener("change", alCambiarCampo, true);
@@ -167,7 +193,7 @@ document.addEventListener("click", (e) => {
   if (!e.isTrusted || !e.target.closest) return;
   const boton = e.target.closest("button");
   if (!boton || !boton.form || boton.type === "submit") return;
-  if (boton.matches(".info, [data-sin-cambios], [data-descarta]") || boton.closest("[data-sin-aviso]")) return;
+  if (boton.matches(".info, .quien, [data-sin-cambios], [data-descarta]") || boton.closest("[data-sin-aviso]")) return;
   marcarCambios(boton.form);
 }, true);
 

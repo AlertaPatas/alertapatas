@@ -2332,6 +2332,10 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 #panel .mascota__botones .boton--perdida { min-height: 44px; font-size: .9rem; padding: 8px 10px; justify-content: center; }
 /* Solo para lectores de pantalla */
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Elegir una foto también con el teclado: la casilla está, aunque no se vea */
+.boton input.solo-lectores { min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0; }
+.boton:has(input.solo-lectores) { position: relative; }
+.boton:has(input.solo-lectores:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
 @media (max-width: 350px) { #panel .mascota__botones .boton--perdida::before { display: none; } }
 
 /* ---------- Mi cuenta: una línea por cosa, con su resumen; se abre al tocarla (js/resumen-cuenta.js) ---------- */

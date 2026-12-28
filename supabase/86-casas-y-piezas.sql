@@ -52,6 +52,11 @@ as $$
     left join public.casas_v2 h on h.id = d.casa_id;
 $$;
 
+-- Quien nunca eligió mascotas enseña todas. Se deja escrito cuáles son hoy: las que añada después no saldrán sin elegirlas.
+update public.propietarios p set cartel_mascotas=x.ids from (select p2.id,array_agg(m.id order by m.creado_en) ids from public.propietarios p2
+    join public.mascotas m on m.propietario_id=p2.id or exists(select 1 from public.mascota_propietarios c where c.mascota_id=m.id and c.usuario_id=p2.id)
+    where p2.cartel_qr='cuidados' and p2.cartel_mascotas is null group by p2.id) x where p.id=x.id;
+
 -- ============ 2. El mismo orden siempre: cartel, cuenta y casa ============
 create or replace function public.eliminar_casa_v2(p_id uuid) returns void
 language plpgsql security definer set search_path='' as $$

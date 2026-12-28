@@ -205,7 +205,7 @@
       </div>
     </section>
 
-    <!-- Mapa «Se buscan ahora»: solo aparece si hay alguna mascota en búsqueda (js/mapa-perdidas.js) -->
+    <!-- Mapa «Se buscan ahora»: aparece si hay alguna mascota en búsqueda, o si no se ha podido comprobar (js/mapa-perdidas.js) -->
     <div id="se-buscan-ancla"></div>
     <section class="se-buscan" id="se-buscan" hidden>
       <div class="contenedor">
@@ -213,7 +213,12 @@
         <h2>¿Has visto a alguna?</h2>
         <p id="se-buscan-texto" class="se-buscan__texto"></p>
         <div id="se-buscan-mapa" class="se-buscan__mapa"></div>
-        <p class="grupo__nota">Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.</p>
+        <button type="button" id="se-buscan-reintentar" class="boton boton--secundario" hidden>Volver a intentar</button>
+        <details class="ficha-seccion se-buscan__lista" id="se-buscan-lista" hidden>
+          <summary>Ver en una lista</summary>
+          <ul></ul>
+        </details>
+        <p class="grupo__nota" id="se-buscan-nota">Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.</p>
       </div>
     </section>
 

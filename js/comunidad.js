@@ -320,6 +320,7 @@ formComunidad.activo.addEventListener("change", async () => {
     if (!respuesta) {
       formComunidad.activo.checked = true;
       document.getElementById("comunidad-opciones").hidden = false;
+      revisarCambios(formComunidad);   // sigue como estaba (js/app.js)
       return;
     }
     const error = await guardarEstadoComunidad(false, respuesta.borrarZonas ? [] : null);
@@ -337,6 +338,8 @@ formComunidad.activo.addEventListener("change", async () => {
 document.getElementById("boton-anadir-zona").addEventListener("click", anadirZona);
 document.getElementById("comunidad-ubicacion").addEventListener("click", usarMiUbicacionComunidad);
 
+let movilRecienElegido = false;
+formComunidad.por_movil.addEventListener("change", () => { movilRecienElegido = formComunidad.por_movil.checked; });
 formComunidad.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (guardandoComunidad || !formComunidad.activo.checked || formComunidad.querySelector("button[type=submit]").disabled) return;
@@ -355,7 +358,8 @@ formComunidad.addEventListener("submit", async (e) => {
   // Si aquí no se pueden recibir notificaciones (casilla escondida), se deja como estaba:
   // quizá las tiene activadas en otro móvil.
   let porMovil = puedeRecibirNotificaciones() ? formComunidad.por_movil.checked : !!(miembro && miembro.por_movil);
-  if (puedeRecibirNotificaciones() && porMovil && !(await activarNotificacionesMovil())) {
+  // El permiso de este aparato solo se pide al encenderlas aquí, no al cambiar una zona (quizá las recibe en otro móvil).
+  if (puedeRecibirNotificaciones() && porMovil && (movilRecienElegido || !yaEraMiembro || !miembro.por_movil) && !(await activarNotificacionesMovil())) {
     // No se han podido activar: no guardamos nada, para que el mensaje rojo no lo tape uno verde.
     // La persona lo lee, y si quiere guarda otra vez solo con el email.
     formComunidad.por_movil.checked = false;
@@ -370,6 +374,7 @@ formComunidad.addEventListener("submit", async (e) => {
     boton.disabled = false;
     return mostrarAviso(aviso, mensajeErrorComunidad(error), "error");
   }
+  movilRecienElegido = false;
   mostrarAviso(aviso, yaEraMiembro ? "Cambios guardados"
     : "¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
   await cargarComunidad();

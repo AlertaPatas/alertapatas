@@ -597,15 +597,16 @@ async function cargarDenuncias() {
     lista.replaceChildren();
     for (const d of data) {
       const fila = document.createElement("section"), titulo = document.createElement("h3"), nota = document.createElement("p");
-      titulo.textContent = d.nombre + (d.bloqueada ? " · Difusión retirada" : "");
-      nota.textContent = d.pendientes + (d.pendientes === 1 ? " pendiente" : " pendientes") + (d.motivos.length ? " · " + [...new Set(d.motivos.map(m => MOTIVOS_DENUNCIA[m]))].join(", ") : "");
+      titulo.textContent = d.nombre + (d.bloqueada ? " · Difusión retirada" : d.actual ? "" : " · Búsqueda anterior");
+      nota.textContent = (d.perdida_desde ? "Búsqueda del " + fechaCorta(d.perdida_desde) + " · " : "") + d.pendientes + (d.pendientes === 1 ? " pendiente" : " pendientes") + (d.motivos.length ? " · " + [...new Set(d.motivos.map(m => MOTIVOS_DENUNCIA[m]))].join(", ") : "");
       fila.append(titulo,nota);
       if (!d.bloqueada) {
         const ver = document.createElement("a");
         ver.href = "/p/" + encodeURIComponent(d.codigo) + "?desde=revision";
         ver.target = "_blank"; ver.rel = "noopener"; ver.textContent = "Revisar ficha"; fila.append(ver);
       }
-      const acciones = d.bloqueada ? [["restaurar","Restaurar difusión"]] : [["retirar","Retirar difusión"],["descartar","Descartar denuncias"]];
+      // Una denuncia de otra búsqueda ya no puede retirar la de ahora (SQL 87)
+      const acciones = [...(d.bloqueada ? [["restaurar","Restaurar difusión"]] : d.actual ? [["retirar","Retirar difusión"]] : []), ...(d.pendientes && !(d.bloqueada && d.actual) ? [["descartar","Descartar denuncias"]] : [])];
       for (const [accion,texto] of acciones) {
         const b = document.createElement("button");
         b.type="button"; b.className="boton boton--secundario"; b.textContent=texto;
@@ -614,7 +615,7 @@ async function cargarDenuncias() {
           const botones = [...fila.querySelectorAll("button")];
           botones.forEach(c => c.disabled=true);
           try {
-            const {data,error} = await bd.rpc("admin_moderar_busqueda_v2",{p_mascota:d.id,p_accion:accion});
+            const {data,error} = await bd.rpc("admin_moderar_busqueda_v2",{p_mascota:d.id,p_accion:accion,p_desde:d.perdida_desde});
             if (error || data !== true) throw error || new Error("Ficha no disponible");
             await cargarDenuncias();
           } catch(e) { estado.textContent = traducirError(e); }

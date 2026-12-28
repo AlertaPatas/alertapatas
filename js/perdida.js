@@ -44,7 +44,7 @@ form.especie.value = "perro";
     prepararMapa();
     return;
   }
-  if (m && m.modo_perdida) return mostrarHecho(m, usuario.new_email || usuario.email || "");
+  if (m && m.modo_perdida) return mostrarHecho(m, usuario.new_email || usuario.email || "", null, await difusionPendiente(m));
   if (m) return mostrarCuentaExistente(false);
   prepararMapa();
 })();
@@ -262,6 +262,7 @@ function reducirFoto(archivo) {
     img.src = URL.createObjectURL(archivo);
   });
 }
+const fotoActual = () => foto;
 function ponerFoto(archivo, datos) {
   foto = { archivo, datos };
   const vista = el("foto-vista");
@@ -345,9 +346,14 @@ form.addEventListener("submit", async (e) => {
   document.getElementById("perdida-ubicacion").disabled = true;
   form.sin_lugar.disabled = true;
   aviso.hidden = true;
+  form.setAttribute("aria-busy", "true");
   el("empezar-texto").textContent = "Empezando la búsqueda…";
+  // Lo que se envía es lo que se ve: nada cambia mientras tanto
+  const campos = [...form.querySelectorAll("input, select, textarea, button")].filter((c) => !c.disabled);
   try {
-    await empezarBusqueda();
+    const enviando = empezarBusqueda();
+    campos.forEach((c) => { c.disabled = true; });
+    await enviando;
   } catch (error) {
     // Cada error, junto a lo que hay que arreglar
     const caja = error.donde ? el(error.donde) : aviso;
@@ -355,6 +361,8 @@ form.addEventListener("submit", async (e) => {
     caja.scrollIntoView({ block: "center" });
   } finally {
     buscando = false;
+    form.removeAttribute("aria-busy");
+    campos.forEach((c) => { c.disabled = false; });
     el("empezar-texto").textContent = "Empezar la búsqueda";
     boton.disabled = false;
     form.sin_lugar.disabled = false;
@@ -392,7 +400,11 @@ async function empezarBusqueda() {
     session = data.session;
   }
   const usuario = session.user;
-  if (!usuario.is_anonymous) throw propio("Ya has entrado en tu cuenta. Recarga la página para continuar.");
+  if (!usuario.is_anonymous) {   // ha confirmado su email entre dos intentos: ya es una cuenta normal
+    conCuenta = usuario;
+    el("hecho-confirmar").hidden = true;
+    return empezarEnMiCuenta(p, avisarComunidad, telefono);
+  }
   const {data: existente,error: consultaError} = await bd.from("mascotas").select("*").limit(1).maybeSingle();
   if (consultaError) throw consultaError;
   if (existente) {
@@ -436,10 +448,11 @@ async function empezarBusqueda() {
   if (!m.modo_perdida) return mostrarCuentaExistente(false);
 
   cambiosGuardados(form);   // js/app.js
-  mostrarHecho(m, email, telefono);
+  mostrarHecho(m, email, telefono, await difusionPendiente(m));
 }
 
 async function subirFoto(usuarioId, id) {
+  const foto = fotoActual();   // la misma de principio a fin, aunque tarde en subir
   if (foto && !foto.ruta) {
     const ruta = usuarioId + "/" + id + "/" + crypto.randomUUID() + ".jpg";
     const { error } = await bd.storage.from("fotos-mascotas").upload(ruta, foto.archivo, { contentType: "image/jpeg" });
@@ -470,9 +483,10 @@ async function empezarEnMiCuenta(p, avisarComunidad, telefono) {
     avisar_comunidad: avisarComunidad, mensaje_perdida: form.mensaje.value.trim() || null }).eq("id", id).select("*").single();
   if (error) throw error;
   cambiosGuardados(form);
-  const pendiente = (await solicitudesComunidad([m]).catch(() => new Map())).get(m.id) === "pendiente";   // js/conexion.js
-  mostrarHecho(m, "", telefono, pendiente);
+  mostrarHecho(m, "", telefono, await difusionPendiente(m));
 }
+
+const difusionPendiente = async (m) => (await solicitudesComunidad([m]).catch(() => new Map())).get(m.id) === "pendiente";   // js/conexion.js
 
 function mostrarCuentaExistente(emailRegistrado) {
   if (emailRegistrado) guardarBorrador();

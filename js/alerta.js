@@ -529,6 +529,9 @@ window.addEventListener("pageshow", e => { if (e.persisted) revisar(true); });
 window.addEventListener("online", () => revisar(true));
 setInterval(() => revisar(false), 60000);
 
+// Con la sesión abierta, un camino de vuelta
+(async () => { try { document.getElementById("volver-cuenta").hidden = !(await bd.auth.getSession()).data.session; } catch { /* sin sesión */ } })();
+
 cargar().then(ok => {   // desde «Ya no puedo encargarme» de Mi cuenta (js/encargos.js)
   const panel = document.getElementById("renunciar-ayuda");
   if (ok && location.hash === "#renunciar-ayuda" && !panel.hidden) { panel.open = true; panel.scrollIntoView({ block: "center" }); }

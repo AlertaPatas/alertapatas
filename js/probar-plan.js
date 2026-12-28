@@ -138,7 +138,8 @@ function pintarProbarPlan() {
   const motivos = motivosDelFallo();
   if (motivos.length) {
     fallo.hidden = false;
-    fallo.textContent = "La prueba ha fallado: " + listaConY(motivos) + ".";   // js/plan.js
+    // Hubo ayuda para todas, pero alguien tardó o un email no salió: no es lo mismo que quedarse sin nadie
+    fallo.textContent = resumenCobertura?.completa ? "Todas tus mascotas tuvieron ayuda, pero " + listaConY(motivos) + "." : "La prueba ha fallado: " + listaConY(motivos) + ".";   // js/plan.js
   }
   if (dias < DIAS_ENTRE_PRUEBAS && motivos.length && turnoPrueba.puede) {
     document.getElementById("probar-plan-titulo").textContent = "Resultado de tu prueba";

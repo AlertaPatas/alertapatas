@@ -10,7 +10,7 @@ assert.ok(portada.includes('Crear plan de emergencia')&&portada.includes('perdid
 // Las preguntas para buscadores son las mismas, palabra por palabra
 const datos=JSON.parse(portada.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
 const seo=datos['@graph'].find(x=>x['@type']==='FAQPage').mainEntity.map(q=>[q.name,q.acceptedAnswer.text]);
-const vistas=[...portada.matchAll(/<summary>(.*?)<\/summary>\s*<p>(.*?)<\/p>/gs)].map(x=>[plano(x[1]),plano(x[2])]);
+const vistas=[...portada.matchAll(/<details class="pregunta">\s*<summary>(.*?)<\/summary>\s*<p>(.*?)<\/p>/gs)].map(x=>[plano(x[1]),plano(x[2])]);
 assert.deepEqual(seo,vistas);
 // Ninguna promesa sin decidir o sin demostrar en lo que ve la gente
 for(const f of readdirSync(raiz).filter(f=>/\.html$/.test(f)&&f!=='admin.html')){

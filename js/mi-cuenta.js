@@ -140,6 +140,14 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuQuien.hidden) { const b = botonDelMenu; cerrarMenuQuien(); if (b) b.focus(); } });
 window.addEventListener("resize", cerrarMenuQuien);
 
+// «Comida · Solo mis contactos»: con un lector de pantalla, cada botón dice de qué dato es
+let numeroQuien = 0;
+function nombrarQuien(boton, titulo) {
+  titulo.id ||= "quien-dato-" + ++numeroQuien;
+  boton.id ||= "quien-boton-" + numeroQuien;
+  boton.setAttribute("aria-labelledby", titulo.id + " " + boton.id);
+  return boton;
+}
 function crearBotonQuien(valor, alCambiar) {
   const boton = document.createElement("button");
   boton.type = "button";
@@ -150,6 +158,7 @@ function crearBotonQuien(valor, alCambiar) {
 }
 formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) => {
   boton.addEventListener("click", (e) => { e.stopPropagation(); abrirMenuQuien(boton); });
+  nombrarQuien(boton, boton.closest("li").querySelector("span"));
 });
 
 // ---------- 1. ¿HA ENTRADO? ----------
@@ -974,7 +983,7 @@ function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza
   const ponerTitulo = () => { titulo.textContent = nombre.value.trim() || "Dato sin nombre"; };
   nombre.addEventListener("input", ponerTitulo);
   ponerTitulo();
-  linea.append(titulo, quien);
+  linea.append(titulo, nombrarQuien(quien, titulo));
   document.getElementById("quien-extras").append(linea);
 
   const valor = document.createElement("textarea");
@@ -1032,7 +1041,10 @@ bd.from("ajustes").select("valor").eq("clave", "mascota_fotos_max").maybeSingle(
 });
 
 // Avisa al formulario de que algo ha cambiado (para el aviso de cambios sin guardar)
-const fichaCambiada = () => formMascota.dispatchEvent(new Event("input", { bubbles: true }));
+const fichaCambiada = () => {
+  marcarCambios(formMascota);   // js/app.js
+  formMascota.dispatchEvent(new Event("input", { bubbles: true }));
+};
 
 const perfilDeLaFicha = () => fotosFicha.find((f) => f.perfil) || null;
 
@@ -1162,7 +1174,7 @@ function pintarFotos({ animar = false } = {}) {
     const ponerTitulo = () => { titulo.textContent = "Imagen: " + pieDeFoto(foto); };
     ponerTitulo();
     detalle.addEventListener("input", ponerTitulo);
-    linea.append(titulo, crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }));
+    linea.append(titulo, nombrarQuien(crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }), titulo));
     quienFotos.append(linea);
 
     caja.append(crearImagenAmpliable(foto, foto.descripcion || "Imagen " + (i + 1)));
@@ -2506,7 +2518,10 @@ document.getElementById("boton-borrar-cuenta").addEventListener("click", async e
     // Puede haberse perdido la respuesta justo tras el borrado definitivo.
     if (!await comprobarBajaPendiente())
       mostrarAviso(aviso,"No hemos podido confirmar la eliminación de tu cuenta. Vuelve a intentarlo en unos minutos. Si sigue fallando, escríbenos a hola@alertapatas.es.","error");
-  } finally { bajaCuentaEnCurso = boton.disabled = false; }
+  } finally {
+    bajaCuentaEnCurso = boton.disabled = false;
+    if (!salidaEnCurso) boton.focus({ preventScroll: true });   // al cancelar, el foco vuelve al botón
+  }
 });
 
 // ---------- Instalar la app (las funciones están en js/app.js) ----------

@@ -1236,7 +1236,15 @@
     "Ver su ficha": "See their page",
     "Se busca desde hoy": "Missing since today",
     "Se busca desde ayer": "Missing since yesterday",
-    "Ahora mismo se busca 1 mascota. Si la reconoces, toca su foto y avisa a su familia.": "1 pet is missing right now. If you recognise them, tap their photo and let their family know.",
+    "Ahora mismo se busca 1 mascota. Si la reconoces, avisa a su familia desde su ficha.": "1 pet is missing right now. If you recognise them, let their family know from their page.",
+    "Ver en una lista": "See as a list",
+    "Volver a intentar": "Try again",
+    "No hemos podido comprobar si hay mascotas en búsqueda.": "We couldn't check whether any pets are missing.",
+    "Ha habido muchos intentos seguidos. Prueba dentro de una hora.": "There have been too many attempts. Try again in an hour.",
+    "Elige su casa": "Choose its home",
+    "Elige una casa": "Choose a home",
+    "Mi casa": "My home",
+    "Guardado.": "Saved.",
     "Tu móvil, para que su familia te llame o te escriba por WhatsApp": "Your mobile, so their family can call you or message you on WhatsApp",
     "Déjalo, por favor: es la forma más rápida de que su familia te encuentre.": "Please leave it: it's the fastest way for their family to reach you.",
     "Revisa tu móvil: parece que le falta algún número.": "Check your mobile number: it seems to be missing a digit.",
@@ -2447,7 +2455,7 @@
     [/^(.+): sin respuesta registrada$/, (m, a) => a + ": no reply recorded"],
     [/^(\d+) de (\d+) mascotas con ayuda aceptada\.\s*(.*)$/, (m, a, b, c) => a + " of " + b + " pets have someone to care for them." + (c ? " " + traducir(c) : "")],
     [/^Se busca desde hace (\d+) días$/, (m, n) => "Missing for " + n + " days"],
-    [/^Ahora mismo se buscan (\d+) mascotas\. Si reconoces alguna, toca su foto y avisa a su familia\.$/, (m, n) => n + " pets are missing right now. If you recognise one, tap their photo and let their family know."],
+    [/^Ahora mismo se buscan (\d+) mascotas\. Si reconoces alguna, avisa a su familia desde su ficha\.$/, (m, n) => n + " pets are missing right now. If you recognise one, let their family know from their page."],
     [/^(\d+) en tu cuenta$/, (m, n) => n + " in your account"],
     [/^Código: (.+) · (Retirado|Sin vincular|Activo)$/, (m, a, b) => "Code: " + a + " · " + { Retirado: "Removed", "Sin vincular": "Not linked", Activo: "Active" }[b]],
     [/^Publicación en el mapa hasta el (\d+) de (\p{L}+)(?: de (\d{4}))?\.$/u, (m, d, mes, a) => "On the map until " + (MESES[mes] || mes) + " " + d + (a ? ", " + a : "") + "."],
@@ -2514,6 +2522,7 @@
     [/^Cartel de emergencia · (.+)$/, (m, n) => "Emergency sign · " + n],
     [/^Alguien ha avisado con el cartel de «(.+)»: puede pasar algo en esa casa$/, (m, n) => "Someone has used the “" + n + "” poster: something may be wrong at that home"],
     [/^Puede pasar algo en casa de (.+) \(«(.+)»\)$/, (m, p, n) => "Something may be wrong at " + p + "'s home (“" + n + "”)"],
+    [/^Código: (.+) · Activo · Avisa, pero falta decir en qué casa está$/, (m, c) => "Code: " + c + " · Active · It sends alerts, but you still need to say which home it is in"],
     [/^Código: (.+) · Activo$/, (m, c) => "Code: " + c + " · Active"],
     [/^Alertas: (\d+) sin leer$/, (m, n) => "Alerts: " + n + " unread"],
     [/^¿Guardar las alertas solo (\d+) mes(es)?\?$/, (m, n) => "Keep alerts for only " + n + (n === "1" ? " month?" : " months?")],
@@ -2597,8 +2606,6 @@
       .replace(/avisos? en preparación/, "being prepared").replace(/avisos? caducados? sin enviar/, "expired without sending").replace(/avisos? sin nadie a quien enviarlos?/, "with nobody to send to")
       .replace(/con retraso \(seguimos intentándolo\)/g, "delayed (we keep trying)").replace(/caducados? sin enviar/g, "expired without sending")
       .replace(/no necesarios?/g, "not needed").replace(/enviados?/g, "sent").replace(/en camino/g, "on the way").replace(/fallidos?/g, "failed")],
-    [/^Se busca desde hace (\d+) días$/, (m, n) => "Missing for " + n + " days"],
-    [/^Ahora mismo se buscan (\d+) mascotas\. Si reconoces alguna, toca su foto y avisa a su familia\.$/, (m, n) => n + " pets are missing right now. If you recognise one, tap their photo and let their family know."],
     // Emergencia abierta hasta «Estoy bien» (SQL 29)
     [/^(.+) se encarga de tus mascotas$/, (m, n) => n + " is looking after your pets"],
     [/^(.+): se encarga de tus mascotas$/, (m, n) => n + ": is looking after your pets"],
@@ -2606,6 +2613,8 @@
     [/^Cuando estés bien, pulsa el botón: cerraremos la alerta y avisaremos a (.+)\.$/, (m, n) => "When you're fine, press the button: we'll close the alert and let " + n + " know."],
     [/^(.+) nos ha confirmado que está bien y la emergencia ha terminado\. Poneos de acuerdo para que sus mascotas vuelvan a casa\. ¡Gracias por encargarte!$/, (m, n) => n + " has confirmed they're fine and the emergency is over. Arrange together for their pets to get back home. Thanks for stepping in!"],
     // «Probar tu plan»
+    [/^Todas tus mascotas tuvieron ayuda, pero (.+)\.$/, (m, t) => "All your pets got help, but " + t
+      .replace("un contacto avisado no respondió a tiempo", "a contact we alerted did not reply in time").replace("un email no pudo salir", "an email could not be sent").replace(" y ", " and ") + "."],
     [/^La prueba ha fallado: (.+)\.$/, (m, t) => "The test failed: " + t
       .replace("alguna mascota se quedó sin nadie que se encargara", "a pet was left with nobody to look after them")
       .replace("un contacto avisado no respondió a tiempo", "a contact didn't reply in time")

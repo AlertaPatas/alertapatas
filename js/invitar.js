@@ -12,7 +12,8 @@ async function apuntarInvitacion() {
   let codigo = null;
   try { codigo = localStorage.getItem("alertapatas-invitado-por"); } catch (e) { /* sin acceso */ }
   if (codigo) {
-    await bd.rpc("apuntar_invitacion", { p_codigo: codigo });
+    // Si no ha llegado al servidor, se conserva para la próxima vez que entre
+    try { if ((await bd.rpc("apuntar_invitacion", { p_codigo: codigo })).error) return; } catch (e) { return; }
     try { localStorage.removeItem("alertapatas-invitado-por"); } catch (e) { /* nada */ }
   }
 }
