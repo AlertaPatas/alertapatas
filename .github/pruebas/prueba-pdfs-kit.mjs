@@ -42,7 +42,7 @@ await ctx.pdfCartelPuerta(['perro','perro','gato'].map(especie=>({especie})),nul
 copiarCartel('cartel-ejemplo-web.pdf');
 await ctx.pdfCartelPuerta(['perro','perro','gato','petauro','tortuga-terrestre','conejo'].map(especie=>({especie})),'https://alertapatas.es/c/PRUEBA03');
 copiarCartel('cartel-varias-especies.pdf');
-// Regresión: composición por especie, pictogramas y límite de la rejilla.
+// Regresión: composición por especie, plural, pictogramas y límite de la rejilla.
 const carteles = [
   ['cartel-dos-especies.pdf',['perro','gato']],
   ['cartel-tres-especies.pdf',['perro','perro','gato','canario','canario']],
@@ -55,9 +55,9 @@ for (const [nombre,especies] of carteles) {
 }
 const leerCartel=n=>fs.readFileSync(path.join(salida,n+'.txt'),'utf8');
 for (const [archivo,frases] of [
-  ['cartel-dos-perros.pdf',['AVISA A LOS BOMBEROS','EN ESTA CASA VIVEN','PERRO\n2','Escanea el QR']],
+  ['cartel-dos-perros.pdf',['AVISA A LOS BOMBEROS','EN ESTA CASA VIVEN','PERROS\n2','Escanea el QR']],
   ['cartel-un-gato-sin-qr.pdf',['AVISA A LOS BOMBEROS','EN ESTA CASA VIVE\n','GATO\n1','112']],
-  ['cartel-tres-especies.pdf',['PERRO\n2','GATO\n1','CANARIO\n2']],
+  ['cartel-tres-especies.pdf',['PERROS\n2','GATO\n1','CANARIOS\n2']],
   // Los nombres largos, en dos líneas y enteros
   ['cartel-varias-especies.pdf',['PETAURO\nDEL AZÚCAR\n1','TORTUGA\nDE TIERRA\n1']],
   ['cartel-seis-especies.pdf',['PERRO','GATO','CONEJO','HÁMSTER','SERPIENTE','PEZ']],

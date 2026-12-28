@@ -314,7 +314,7 @@ async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6", casa = nu
   const cuenta = new Map();
   mascotas.forEach(m=>cuenta.set(m.especie,(cuenta.get(m.especie)||0)+1));
   let grupos = [...cuenta].sort((a,b)=>b[1]-a[1])
-    .map(([esp,n])=>({esp,n,texto:esp==="otro"?"Otra":nombreDeEspecie(esp)}));
+    .map(([esp,n])=>({esp,n,texto:esp==="otro"?(n===1?"Otra":"Otras"):especieConCantidad(esp,n).replace(/^\d+ /,"")}));
   if (grupos.length > 6) {
     grupos=grupos.slice(0,5).concat({esp:"otro",n:grupos.slice(5).reduce((s,g)=>s+g.n,0),texto:"Otras"});
   }
