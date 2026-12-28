@@ -1,6 +1,6 @@
 -- 60 días y producto físico: apagado no cambia nada; encendido (solo aquí, con datos ficticios) nunca toca lo esencial (SQL 78, 83 y 88)
 create function prueba.derecho(p_u uuid,p_t text,p_m uuid default null) returns text language sql security definer as $$ select public.derechos_v2(p_u,p_t,p_m)->>'estado' $$;
-create function prueba.dia(p_u uuid,p_dias int) returns void language sql security definer as $$ update public.propietarios set creado_en=now()-make_interval(days=>p_dias) where id=p_u $$;
+create function prueba.dia(p_u uuid,p_dias int) returns void language sql security definer as $$ update public.prueba_cuenta_v2 set primera_mascota_en=now()-make_interval(days=>p_dias) where usuario_id=p_u $$;
 create function prueba.reloj(p_u uuid) returns text language sql security definer as $$ select public.inicio_prueba_v2(p_u)::text $$;
 create function prueba.objeto(p_t text) returns text language plpgsql security definer as $$ declare a uuid; s uuid:=gen_random_uuid(); begin
   perform public.avisar_objeto_encontrado(p_t,s,'tarjeta','La he visto','Plaza','600123123',null);
@@ -33,17 +33,23 @@ begin
   antes:=public.ver_placa(placa)::text;
 
   -- Encendido en esta base de prueba
-  update public.propietarios set creado_en=now()-interval '2 years' where id=vieja;
+  perform prueba.mascota(vieja,'Rex'); perform prueba.dia(vieja,730);
   update public.comercial_v2 set activo=true,activo_desde=now()-interval '18 months';
   perform prueba.igual('cuenta anterior: conserva todo',prueba.derecho(vieja,'tarjeta'),'anterior');
-  perform prueba.igual('nueva sin preparar nada: ya corre, desde el alta',prueba.derecho(ana,'tarjeta')||(prueba.reloj(ana)=(select creado_en::text from public.propietarios where id=ana)),'pruebatrue');
-  perform prueba.igual('termina a los 60 días justos',public.derechos_v2(ana,'tarjeta')->>'termina_en',(select to_jsonb(creado_en+interval '60 days')#>>'{}' from public.propietarios where id=ana));
-  perform prueba.como(ana); perform prueba.falla('nadie cambia su fecha de alta',format('update public.propietarios set creado_en=now() where id=%L',ana),'permission denied');
+  perform prueba.igual('sin mascota propia, no corre: solo contacto o copropietario',prueba.derecho(cid,'tarjeta')||prueba.derecho(ben,'tarjeta')||coalesce(prueba.reloj(cid),'-'),'sin_empezarsin_empezar-');
+  perform prueba.igual('con su primera mascota, corre sin preparar nada',prueba.derecho(ana,'tarjeta'),'prueba');
+  perform prueba.igual('termina a los 60 días justos',public.derechos_v2(ana,'tarjeta')->>'termina_en',(select to_jsonb(primera_mascota_en+interval '60 days')#>>'{}' from public.prueba_cuenta_v2 where usuario_id=ana));
+  -- Eliminar la mascota y crear otra no regala más días
+  update public.propietarios set creado_en=now()-interval '300 days' where id=cid; perform prueba.mascota(cid,'Uno');
+  perform prueba.igual('contacto desde hace meses: 60 días enteros al añadir su mascota',prueba.derecho(cid,'tarjeta'),'prueba');
+  perform prueba.dia(cid,40); f:=prueba.reloj(cid); delete from public.mascotas where nombre='Uno'; perform prueba.mascota(cid,'Dos'); perform prueba.igual('eliminarla y crear otra no lo reinicia',prueba.reloj(cid),f);
+  delete from public.mascotas where nombre='Dos';
+  perform prueba.como(ana); perform prueba.falla('nadie cambia su fecha','update public.prueba_cuenta_v2 set primera_mascota_en=now()','permission denied');
   perform prueba.falla('ni consulta la de otra cuenta',format('select public.inicio_prueba_v2(%L)',ben),'permission denied'); perform prueba.servidor();
-  insert into public.prueba_cuenta_v2(usuario_id,iniciada_en,condiciones_aceptadas_en) values(vieja,now()-interval '10 days',now()-interval '10 days');
+  update public.prueba_cuenta_v2 set iniciada_en=now()-interval '10 days',condiciones_aceptadas_en=now()-interval '10 days' where usuario_id=vieja;
   perform prueba.igual('cuenta anterior ya avisada: cuenta desde el aviso',prueba.derecho(vieja,'tarjeta'),'prueba');
   update public.prueba_cuenta_v2 set iniciada_en=now()-interval '61 days' where usuario_id=vieja; update public.comercial_v2 set hay_stock=true;
-  perform prueba.igual('y termina a los 60 del aviso',prueba.derecho(vieja,'tarjeta'),'basico'); update public.comercial_v2 set hay_stock=false; delete from public.prueba_cuenta_v2;
+  perform prueba.igual('y termina a los 60 del aviso',prueba.derecho(vieja,'tarjeta'),'basico'); update public.comercial_v2 set hay_stock=false; update public.prueba_cuenta_v2 set iniciada_en=null,condiciones_aceptadas_en=null where usuario_id=vieja;
   perform prueba.dia(ana,59); f:=prueba.reloj(ana);
   perform prueba.igual('día 59',prueba.derecho(ana,'tarjeta'),'prueba');
   -- Nada lo reinicia
