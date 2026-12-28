@@ -151,6 +151,13 @@ function confirmarLugar() {
   document.getElementById("lugar-error").hidden = true;
   estadoLugar("Zona seleccionada. Puedes cambiarla antes de guardar.");
 }
+// Tocar el mapa o arrastrar el punto: solo vale de cerca (puntoPreciso, en js/conexion.js)
+function marcarLugar() {
+  if (puntoPreciso(mapa, punto.getLatLng())) return confirmarLugar();
+  revisionLugar++;
+  punto.movido = false;
+  estadoLugar(ACERCANDO_MAPA);
+}
 async function prepararMapa() {
   try {
     const css = document.createElement("link");
@@ -168,9 +175,9 @@ async function prepararMapa() {
     }).addTo(mapa);
     mapa.on("click", (e) => {
       if (buscando || form.sin_lugar.checked) return;
-      punto.setLatLng(e.latlng); confirmarLugar();
+      punto.setLatLng(e.latlng); marcarLugar();
     });
-    punto.on("dragend", confirmarLugar);
+    punto.on("dragend", marcarLugar);
     // El centro inicial es solo una referencia. No pedir GPS automáticamente.
     estadoLugar("");
     document.getElementById("perdida-ubicacion").disabled = buscando;

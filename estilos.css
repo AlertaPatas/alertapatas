@@ -1401,6 +1401,10 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 .perdida-paso > h1 { text-wrap: balance; overflow-wrap: anywhere; }
 .perdida-entrar a { display: inline-block; padding: 10px 6px; font-weight: 600; }
 .perdida-entrar { margin: -14px 0 -6px !important; }
+.perdida-ajena { margin: -16px 0 -4px; }
+.perdida-ajena > summary { min-height: 44px; align-content: center; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+.perdida-ajena > summary::-webkit-details-marker { display: none; }
+.perdida-ajena > p { margin: 0 0 8px; color: var(--gris); }
 .perdida-elegir { display: grid; gap: 10px; }
 .perdida-elegir .boton { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; background: var(--superficie); border: 1px solid var(--borde); }
 .perdida-elegir strong { overflow-wrap: anywhere; min-width: 0; text-align: left; }
@@ -2378,6 +2382,7 @@ summary > small.resumen--falta { color: var(--texto-accion); font-weight: 600; }
 .ventana__pie .boton { flex: 1 1 auto; }
 .busqueda-mas > summary { min-height: 44px; align-content: center; font-weight: 600; cursor: pointer; }
 .busqueda-mas > label { margin-top: 12px; }
+#busqueda-estado-mapa { scroll-margin-bottom: 120px; }
 /* Ficha: con algún cambio, «Guardar ficha» se queda a la vista */
 #form-mascota.con-cambios > .botones { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 -6px 24px rgba(20, 33, 61, .16); }
 #form-mascota.con-cambios #boton-borrar-mascota { display: none; }

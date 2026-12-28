@@ -83,6 +83,17 @@ function mostrarAviso(caja, texto, tipo = "ok") {
   }
 }
 
+// Marcar un punto en un mapa: con toda España a la vista, un toque puede caer a muchos kilómetros.
+// Si aún no se ven las calles, acerca el mapa a ese sitio y devuelve false: hay que volver a tocar.
+const ZOOM_CALLES = 14;
+const ACERCANDO_MAPA = "Hemos acercado el mapa. Toca otra vez el sitio, hasta ver las calles.";
+function puntoPreciso(mapa, sitio) {
+  const zoom = mapa.getZoom();
+  if (zoom >= ZOOM_CALLES) return true;
+  mapa.setView(sitio, Math.min(zoom + 5, 16));
+  return false;
+}
+
 // Traduce al español los errores más habituales de Supabase
 // Si la cuenta ha llegado a su límite, la alerta a la Comunidad espera revisión (SQL 70).
 // Devuelve un Map id de mascota => "pendiente" | "aprobada" | "rechazada", solo de la búsqueda actual.

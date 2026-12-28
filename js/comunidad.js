@@ -498,6 +498,16 @@ function confirmarPuntoBusqueda() {
   estadoMapaBusqueda("Zona seleccionada. Puedes cambiarla antes de guardar.");
 }
 
+// Tocar el mapa o arrastrar el punto: solo vale de cerca (puntoPreciso, en js/conexion.js)
+function marcarPuntoBusqueda() {
+  if (!sesionBusqueda?.mapaListo || !ventanaBusqueda.open) return;
+  if (puntoPreciso(mapaBusqueda, puntoBusqueda.getLatLng())) return confirmarPuntoBusqueda();
+  sesionBusqueda.puntoElegido = false;
+  sesionBusqueda.revisionPunto++;
+  estadoMapaBusqueda(ACERCANDO_MAPA);
+  document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "nearest" });   // que no lo tape el pie
+}
+
 function preguntarDondeSePerdio(m, moviendo = false) {
   if (sesionBusqueda || ventanaBusqueda.open) return Promise.resolve(null);
   return new Promise((resolver) => {
@@ -591,8 +601,8 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         if (!mapaBusqueda) {
           mapaBusqueda = nuevoMapa(document.getElementById("busqueda-mapa"), sitio, zoom);
           puntoBusqueda = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin() }).addTo(mapaBusqueda);
-          mapaBusqueda.on("click", (e) => { puntoBusqueda.setLatLng(e.latlng); confirmarPuntoBusqueda(); });
-          puntoBusqueda.on("dragend", confirmarPuntoBusqueda);
+          mapaBusqueda.on("click", (e) => { puntoBusqueda.setLatLng(e.latlng); marcarPuntoBusqueda(); });
+          puntoBusqueda.on("dragend", marcarPuntoBusqueda);
         } else {
           mapaBusqueda.setView(sitio, zoom);
           puntoBusqueda.setLatLng(sitio);

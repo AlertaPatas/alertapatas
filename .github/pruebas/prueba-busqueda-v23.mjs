@@ -13,12 +13,13 @@ const L={marker(sitio){marker={p:{lat:sitio[0],lng:sitio[1]},setLatLng(x){this.p
 const ctx=vm.createContext({
  document:{getElementById:get,querySelectorAll:()=>[]},window:{L},L,zones:[],zonas:[],miembro:null,CENTRO_ESPANA:[40,-3],RADIO_DEFECTO_KM:5,RADIO_MAX_KM:20,
  cerrarInfo(){},mostrarSinLugar(){},cargarLeaflet:()=>new Promise((r,j)=>loads.push({r,j})),setTimeout:f=>f(),iconoPin(){},
- nuevoMapa(){map={on(k,f){mapActions[k]=f},setView(){},invalidateSize(){}};return map},
+ nuevoMapa(){map={zoom:15,getZoom(){return this.zoom},on(k,f){mapActions[k]=f},setView(s,z){if(z>5)this.zoom=z},invalidateSize(){}};return map},
  pedirUbicacion:()=>new Promise(r=>geo.push(r)),redondear:n=>n,guardarMiembro:async()=>null,cargarComunidad(){},
  bd:{from(){return {update(){updated++;return {eq:()=>deferred||Promise.resolve({error:null})}}}},rpc:async()=>{closure++;return {error:rpcError}}},
  mostrarAviso:(_a,m,t)=>notices.push([m,t]),aviso:{},traducirError:e=>e.message,
  preguntarSiHaVuelto:async()=> 'volvio',cargarMascotas:async()=>refreshOk
 });
+const cx=source('conexion.js');vm.runInContext(cx.slice(cx.indexOf('const ZOOM_CALLES'),cx.indexOf('// Traduce al español')),ctx);
 const comunidad=source('comunidad.js'),cuenta=source('mi-cuenta.js');
 vm.runInContext(fragment(comunidad,'const ventanaBusqueda =','// «No sé por dónde se ha perdido»'),ctx);
 vm.runInContext(fragment(comunidad,'async function ponerEnMiUbicacion()','document.getElementById("busqueda-ubicacion").addEventListener'),ctx);
@@ -28,7 +29,7 @@ const resolveMap=async()=>{loads.at(-1).r();await Promise.resolve();await Promis
 let result=open();get('busqueda-cancelar').onclick();assert.equal(await result,null);loads[0].r();await Promise.resolve();assert.equal(dialog.open,false);
 result=open();await submit();assert(dialog.open);assert.match(get('busqueda-estado-mapa').textContent,/no está disponible/);await resolveMap();
 await submit();assert(dialog.open);assert.match(get('busqueda-estado-mapa').textContent,/Marca el lugar/);assert.equal(geo.length,0);
-mapActions.click({latlng:{lat:42,lng:1}});await submit();assert.equal((await result).latitud,42);
+map.zoom=5;mapActions.click({latlng:{lat:42,lng:1}});assert.equal(map.zoom,10);await submit();assert(dialog.open,'un toque lejano no vale');map.zoom=15;mapActions.click({latlng:{lat:42,lng:1}});await submit();assert.equal((await result).latitud,42);
 result=open();form.sin_lugar.checked=true;await submit();const sin=await result;assert.equal(sin.latitud,null);assert.equal(sin.avisar,false);loads.at(-1).r();await Promise.resolve();
 result=open({nombre:'Nube',busqueda_latitud:41,busqueda_longitud:2},true);loads.at(-1).j(Error('offline'));await Promise.resolve();await Promise.resolve();form.sin_lugar.checked=true;await submit();assert(dialog.open);get('busqueda-cancelar').onclick();assert.equal(await result,null);
 result=open();await resolveMap();const locating=vm.runInContext('ponerEnMiUbicacion()',ctx);get('busqueda-cancelar').onclick();await result;
