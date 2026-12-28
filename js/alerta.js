@@ -44,7 +44,13 @@ function ordenar() {
   if (!cuidando) ["cuidados", "cartas", "renunciar-ayuda"].forEach(id => contenido.append(document.getElementById(id)));
   contenido.append(document.getElementById("invitar-cuenta"));
   document.getElementById("que-ha-pasado").open = !cuidando || iba;
-  document.getElementById("queda-en-casa").hidden = !iba || (alerta.mascotas || []).length < 2;
+  // Quien avisa no sabe qué mascota es: puede ser otra, y la suya seguir sola en casa
+  const suyas = alerta.mascotas || [], nota = document.getElementById("queda-en-casa");
+  const enCasa = alerta.propietario ? "en casa de " + alerta.propietario : "en su casa";
+  nota.hidden = !iba || !suyas.length;
+  nota.textContent = nota.hidden ? "" : suyas.length === 1
+    ? "Comprueba que es " + suyas[0].nombre + ". Si no lo es, puede que te espere " + enCasa + "."
+    : "Comprueba cuáles son. Las demás puede que te esperen " + enCasa + ".";
 }
 
 // Llamar es lo primero. En una prueba, solo después de responder.
