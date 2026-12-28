@@ -86,7 +86,7 @@ end $$;
 -- El enlace personal del contacto es la llave. Las mismas condiciones que la carta (SQL 82).
 create or replace function public.leer_recogidas_v2(p_token text) returns jsonb
 language sql stable security definer set search_path='' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('nombre',m.nombre,'texto',k.texto) order by m.nombre),'[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('id',m.id,'nombre',m.nombre,'texto',k.texto) order by m.nombre,m.id),'[]'::jsonb)
   from public.avisos_cadena c
     join public.avisos a on a.id=c.aviso_id and a.tipo='accidente' and not a.es_prueba and a.terminado_en is null
     join public.avisos_mascotas am on am.aviso_id=a.id
@@ -98,6 +98,18 @@ language sql stable security definer set search_path='' as $$
 revoke all on function public.guardar_recogida_v2(uuid,text,timestamptz),public.leer_recogidas_v2(text) from public,anon,authenticated;
 grant execute on function public.guardar_recogida_v2(uuid,text,timestamptz) to authenticated;
 grant execute on function public.leer_recogidas_v2(text) to anon,authenticated;
+-- La carta, igual que en el SQL 82 y además de qué mascota es: si deja de cuidar de una, solo se quita la suya.
+create or replace function public.leer_cartas_v2(p_token text) returns jsonb
+language sql stable security definer set search_path='' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id',m.id,'nombre',m.nombre,'especie',m.especie,'texto',k.texto,'actualizada_en',k.actualizada_en,'de',p.nombre) order by m.nombre,m.id),'[]'::jsonb)
+  from public.avisos_cadena c
+    join public.avisos a on a.id=c.aviso_id and a.tipo='accidente' and not a.es_prueba and a.terminado_en is null
+    join public.avisos_mascotas am on am.aviso_id=a.id
+    join public.avisos_cadena x on x.id=am.cubierta_por and x.persona_id=c.persona_id   -- se encarga esta misma persona
+    join public.cartas_v2 k on k.mascota_id=am.mascota_id
+    join public.mascotas m on m.id=k.mascota_id
+    join public.propietarios p on p.id=k.autor_id
+  where c.token=p_token and public.cuidador_elegible_aviso(a.id,c.persona_id,am.mascota_id); $$;
 
 -- ============ 3. La alerta, con el teléfono de quien ha tenido la emergencia ============
 -- Igual que en el SQL 73, más «propietario_telefono». No lo lleva si ha terminado, si dijo que no puede o si no tiene mascotas que atender.
@@ -141,6 +153,6 @@ revoke all on function public.ver_alerta(text) from public;
 grant execute on function public.ver_alerta(text) to anon,authenticated;
 commit;
 
--- Para volver atrás: pega otra vez «ver_alerta» del SQL 73 y «ver_invitacion» del SQL 20 (elimínala antes) y ejecuta
+-- Para volver atrás: pega otra vez «ver_alerta» del SQL 73, «leer_cartas_v2» del SQL 82 y «ver_invitacion» del SQL 20 (elimínala antes) y ejecuta
 -- drop function public.rechazar_invitacion_v2(text), public.leer_recogidas_v2(text), public.guardar_recogida_v2(uuid,text,timestamptz); drop table public.recogidas_v2;
 -- drop trigger olvidar_rechazo_v2 on public.personas_confianza; drop function public.olvidar_rechazo_v2(); alter table public.personas_confianza drop column rechazada_en;

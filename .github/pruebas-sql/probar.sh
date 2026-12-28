@@ -23,4 +23,15 @@ for t in "$aqui"/prueba-${1:-*}.sql; do
     echo "bien  $(basename "$t") · $(psql -d "$copia" -Atc 'select count(*) from prueba.hechas') comprobaciones"
   else echo "MAL   $(basename "$t")"; grep -v NOTICE /tmp/ap-sql.txt | head -4; mal=1; fi
 done
+# Dos conexiones a la vez y la función de la Comunidad con su base de datos de verdad (proveedores fingidos)
+if [ -z "${1:-}" ]; then
+  esperar=()
+  for t in a-la-vez comunidad-completa; do for i in 1 2 3 4; do
+    copia=${base}_$(tr -- - _ <<<"$t")_$i; createdb -T $base "$copia"
+    PGDATABASE=$copia PARTE=$i/4 node "$aqui/$t.mjs" >"/tmp/ap-$t-$i.txt" 2>&1 & esperar+=("$!:$t-$i")
+  done; done
+  for e in "${esperar[@]}"; do
+    if wait "${e%%:*}"; then tail -1 "/tmp/ap-${e#*:}.txt"; else echo "MAL   ${e#*:}"; tail -8 "/tmp/ap-${e#*:}.txt"; mal=1; fi
+  done
+fi
 exit $mal

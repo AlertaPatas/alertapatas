@@ -49,8 +49,8 @@ async function enviarPush(movil: NonNullable<Contexto["movil"]>, n: Notificacion
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY"), privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   if (!publicKey || !privateKey) { console.error("Faltan las claves VAPID"); return { estado: "reintento", motivo: "configuracion" }; }
   try {
-    // El mismo tema para toda la alerta: a un móvil apagado le llega solo lo último, no la apertura después del cierre
-    const tema = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(envio.grupo)));
+    // Un tema por paso: si la apertura entra después del cierre, a un móvil apagado no se lo quita. El orden lo pone sw.js con la versión
+    const tema = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(envio.tema)));
     const r = await webpush.sendNotification(
       { endpoint: movil.endpoint, keys: { p256dh: movil.p256dh, auth: movil.auth } }, JSON.stringify(n), {
         // Hasta un día: si el móvil está apagado o sin cobertura, la recibe al volver.

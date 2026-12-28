@@ -213,7 +213,8 @@ async function pdfHojaDeCuidados({ mascotas, nombre, telefono, reserva, codigoTa
 
 // ---------- La carta para quien cuide de una mascota (js/carta.js y js/alerta.js) ----------
 const fechaCarta = (fecha) => new Date(fecha).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
-async function pdfCarta({ mascota, texto, fecha, firma, enlacesFotos }) {
+// sigue: si mientras se prepara deja de estar autorizada, no se entrega
+async function pdfCarta({ mascota, texto, fecha, firma, enlacesFotos, sigue }) {
   await cargarLibrerias();
   const doc = nuevoPDF(), x = 24, ancho = 162, renglon = 6.85, fin = 272;
   await usarLetraWeb(doc);
@@ -246,5 +247,6 @@ async function pdfCarta({ mascota, texto, fecha, firma, enlacesFotos }) {
     doc.text("Su comida, medicación y teléfonos están en la hoja de cuidados.", x, 286);
     if (paginas > 1) doc.text(i + " de " + paginas, x + ancho, 286, { align: "right" });
   }
+  if (sigue && !sigue()) throw new Error("La carta ya no está disponible");
   doc.save("carta-" + nombreDeArchivo(mascota.nombre) + ".pdf");
 }

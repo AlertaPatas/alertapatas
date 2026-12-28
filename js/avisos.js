@@ -561,12 +561,16 @@ function escucharAvisos() {
   prepararInterruptorNotificaciones();
 }
 
+const DE_BUSQUEDA = ["perdida", "en_casa", "busqueda_quitada"];   // la última sustituye a las anteriores
 async function avisoNuevo(cambio) {
   if (avisosConocidos.has(cambio.new.id)) return;     // ya lo teníamos
   avisosConocidos.add(cambio.new.id);
   if (typeof cargarEncargos === "function") cargarEncargos();   // js/encargos.js
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
+  // Mientras se cargaba ha terminado, o ya hay otra más nueva de esa búsqueda: no se anuncia como algo que esté pasando
+  if (a.terminado_en || DE_BUSQUEDA.includes(a.tipo) && avisos.some((x) => x.mascota_id === a.mascota_id
+    && DE_BUSQUEDA.includes(x.tipo) && new Date(x.creado_en) > new Date(a.creado_en))) return;
   const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Tienes una alerta nueva";
 
   // 1. Mensaje destacado arriba y la tarjeta del aviso parpadea
@@ -585,7 +589,7 @@ async function avisoNuevo(cambio) {
       const registro = await navigator.serviceWorker?.getRegistration();
       const opciones = { body: a.mensaje || "Entra para ver los detalles", icon: "/iconos/icono-192.png?v=5",
         // La misma etiqueta que la notificación del servidor (SQL 85): así nunca salen dos iguales
-        tag: ["perdida", "en_casa", "busqueda_quitada"].includes(a.tipo) ? "busqueda-" + a.mascota_id : "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
+        tag: DE_BUSQUEDA.includes(a.tipo) ? "busqueda-" + a.mascota_id : "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
       if (registro) registro.showNotification(texto, opciones);
       else new Notification(texto, opciones);
     }

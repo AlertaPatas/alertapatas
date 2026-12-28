@@ -37,6 +37,7 @@ async function laUltima(datos) {
       caja.get(datos.etiqueta).onsuccess = (e) => {
         const guardada = e.target.result;
         if (guardada && guardada.version > datos.version) salida = { ...guardada, atrasada: true };
+        else if (guardada && guardada.version === datos.version && guardada.titulo === datos.titulo && guardada.cuerpo === datos.cuerpo) salida = { ...datos, atrasada: true };   // la misma otra vez: sin volver a sonar
         else caja.put({ ...datos, guardada: Date.now() });
       };
       caja.openCursor().onsuccess = (e) => {   // lo de hace días ya no hace falta

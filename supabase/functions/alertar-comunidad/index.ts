@@ -18,7 +18,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
 import { prepararCorreo, prepararNotificacion, prepararRevision, type Mascota } from "./correo.ts";
-import { enviarLote, huella, mejor, porLotes, resultadoPush, type Resultado } from "./envio.ts";
+import { enviarLote, huella, mejor, porLotes, resultadoEmail, resultadoPush, type Resultado } from "./envio.ts";
 import { direccionFoto, queEnsenar, type MascotaFoto } from "./foto.ts";
 import { WEB } from "./plantilla.ts";
 
@@ -36,7 +36,7 @@ if (VAPID_PUBLICA && VAPID_PRIVADA) {
 }
 
 type Tipo = "busqueda" | "en_casa";
-type Miembro = { id: string; usuario_id: string; por_email: boolean; distancia_km?: number | null; lote: number | null };
+type Miembro = { id: string; usuario_id: string; por_email: boolean; distancia_km?: number | null; lote: number | null; version: number };
 
 // null = no tiene; undefined = no se ha podido consultar
 async function emailDeUsuario(id: string): Promise<string | null | undefined> {
@@ -72,25 +72,49 @@ async function anotar(resultados: Map<string, Resultado>, tipo: Tipo) {
   }
 }
 
-async function enviarEmails(miembros: Miembro[], mascota: Mascota) {
+// Justo antes de enviar: quién sigue teniendo que recibirla (la búsqueda sigue, no se ha retirado, no ha cambiado de idea).
+// Si no se puede comprobar no se envía: queda pendiente y se repite.
+async function separarVigentes(miembros: Miembro[], tipo: Tipo, resultados: Map<string, Resultado>): Promise<Miembro[]> {
+  if (!miembros.length) return [];
+  const { data, error } = await bd.rpc("vigentes_comunidad_v2", { p_ids: miembros.map((v) => v.id), p_tipo: tipo });
+  if (error) { miembros.forEach((v) => resultados.set(v.id, "reintento")); return []; }
+  const si = new Set(data as string[]);
+  return miembros.filter((v) => si.has(v.id) || (resultados.set(v.id, "fallida"), false));
+}
+
+async function separarLote(ids: string[], lote: number): Promise<number | null> {
+  const { data, error } = await bd.rpc("separar_lote_comunidad_v2", { p_ids: ids, p_lote: lote });
+  return error ? null : (data as number[])[0] ?? null;
+}
+
+async function enviarEmails(miembros: Miembro[], mascotaId: string, mascota: Mascota) {
   const resultados = new Map<string, Resultado>();
-  for (const lote of porLotes(miembros)) {
-    const correos: { id: string; correo: Correo }[] = [];
-    for (const v of lote) {
-      const email = await emailDeUsuario(v.usuario_id);
-      if (!email) { resultados.set(v.id, email === null ? "fallida" : "reintento"); continue; }
+  for (const [lote, todos] of porLotes(miembros)) {
+    const direcciones = new Map<string, string | null | undefined>();
+    for (let i = 0; i < todos.length; i += 10)
+      await Promise.all(todos.slice(i, i + 10).map(async (v) => direcciones.set(v.id, await emailDeUsuario(v.usuario_id))));
+    const vigentes = await separarVigentes(todos, "busqueda", resultados), correos: { id: string; correo: Correo }[] = [], sinSaber: string[] = [];
+    for (const v of vigentes) {
+      const email = direcciones.get(v.id);
+      if (email === undefined) { sinSaber.push(v.id); resultados.set(v.id, "reintento"); continue; }
+      if (email === null) { resultados.set(v.id, "fallida"); continue; }
       const c = prepararCorreo({ tipo: "busqueda", mascota, distanciaKm: v.distancia_km ?? null });
       correos.push({ id: v.id, correo: { from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto,
         // Enlace de baja estándar: Gmail y Outlook muestran «Cancelar suscripción» en vez de que la gente pulse «Es spam»
         headers: { "List-Unsubscribe": "<mailto:hola@alertapatas.es?subject=Baja%20Comunidad>, <https://alertapatas.es/mi-cuenta#bloque-comunidad>" } } });
     }
-    await enviarLote(correos, mandarCorreos, resultados);
+    // Quien no va en este envío pasa antes a otro lote: con el mismo número, al repetirlo parecería ya enviado
+    if (sinSaber.length && correos.length && await separarLote(sinSaber, lote) === null) { correos.forEach((c) => resultados.set(c.id, "reintento")); continue; }
+    const yaAceptado = await enviarLote(correos, lote, {
+      mandar: mandarCorreos, separar: separarLote, clave: (n) => ["comunidad", mascotaId, todos[0].version, n].join("/"),
+    }, resultados);
+    if (yaAceptado) sinSaber.forEach((id) => resultados.set(id, "enviada"));   // iban en el envío que se aceptó
   }
   return resultados;
 }
 
 // Qué ha pasado con cada persona. «fallida» = no tiene ningún dispositivo que pueda recibirla.
-async function mandarNotificaciones(usuarios: string[], preparar: (usuario: string) => { etiqueta: string }, segundos = 6 * 3600) {
+async function mandarNotificaciones(usuarios: string[], preparar: (usuario: string) => { etiqueta: string }, version: number, segundos = 6 * 3600) {
   const resultados = new Map<string, Resultado>();
   if (usuarios.length === 0) return resultados;
   const todas = (r: Resultado) => { usuarios.forEach((u) => resultados.set(u, r)); return resultados; };
@@ -101,7 +125,6 @@ async function mandarNotificaciones(usuarios: string[], preparar: (usuario: stri
   const { data: moviles, error } = await bd.from("suscripciones_push").select("id, usuario_id, endpoint, p256dh, auth").in("usuario_id", usuarios);
   if (error) return todas("reintento");
   const cada = new Map<string, Resultado[]>(usuarios.map((u) => [u, []]));
-  const version = Date.now();   // sw.js: una notificación atrasada no tapa la más nueva
   await Promise.all((moviles ?? []).map(async (m) => {
     if (!destinoPushValido(m.endpoint) || !clavesPushValidas(m.p256dh, m.auth)) {   // no podría recibir nada
       await bd.from("suscripciones_push").delete().eq("id", m.id);
@@ -113,7 +136,8 @@ async function mandarNotificaciones(usuarios: string[], preparar: (usuario: stri
       const r = await webpush.sendNotification(
         { endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } },
         JSON.stringify({ ...n, version }),
-        { TTL: segundos, urgency: "high", topic: (await huella(n.etiqueta)).slice(0, 32), timeout: 10000 },
+        // El tema es de cada paso: a un móvil apagado, una apertura que entre tarde no le quita el cierre. El orden lo pone sw.js con la versión.
+        { TTL: segundos, urgency: "high", topic: (await huella(n.etiqueta + version)).slice(0, 32), timeout: 10000 },
       );
       estado = r.statusCode;
     } catch (e) {
@@ -128,23 +152,24 @@ async function mandarNotificaciones(usuarios: string[], preparar: (usuario: stri
   return resultados;
 }
 
-// Envía a estos miembros y anota qué ha pasado con cada uno. Devuelve cuántos lo han recibido.
+// Envía a estos miembros (de una misma búsqueda) y anota qué ha pasado con cada uno. Devuelve cuántos lo han recibido.
 async function repartir(tipo: Tipo, mascotaId: string, mascota: Mascota, miembros: Miembro[]): Promise<string> {
   const porMovil = miembros.filter((v) => !v.por_email), resultados = new Map<string, Resultado>();
-  const [emails, recibidas] = await Promise.all([
-    enviarEmails(miembros.filter((v) => v.por_email), mascota),
-    mandarNotificaciones(porMovil.map((v) => v.usuario_id), (usuario) =>
-      prepararNotificacion({ tipo, mascota, distanciaKm: porMovil.find((q) => q.usuario_id === usuario)?.distancia_km ?? null })),
-  ]);
+  const notificar = async () => {
+    const vigentes = await separarVigentes(porMovil, tipo, resultados);
+    const recibidas = await mandarNotificaciones(vigentes.map((v) => v.usuario_id), (usuario) =>
+      prepararNotificacion({ tipo, mascota, distanciaKm: vigentes.find((q) => q.usuario_id === usuario)?.distancia_km ?? null }), miembros[0].version);
+    vigentes.forEach((v) => resultados.set(v.id, recibidas.get(v.usuario_id) ?? "fallida"));
+    return vigentes.filter((v) => resultados.get(v.id) !== "enviada");
+  };
+  const [emails, sinRecibir] = await Promise.all([enviarEmails(miembros.filter((v) => v.por_email), mascotaId, mascota), notificar()]);
   emails.forEach((r, id) => resultados.set(id, r));
-  porMovil.forEach((v) => resultados.set(v.id, recibidas.get(v.usuario_id) ?? "fallida"));
   // Si la notificación no ha llegado a ninguno de sus dispositivos, el email es la reserva
-  const sinRecibir = tipo === "busqueda" ? porMovil.filter((v) => resultados.get(v.id) !== "enviada") : [];
-  if (sinRecibir.length) {
-    const { data, error } = await bd.rpc("emails_reserva_comunidad_v2", { p_mascota_id: mascotaId, p_usuarios: sinRecibir.map((v) => v.usuario_id) });
+  if (tipo === "busqueda" && sinRecibir.length) {
+    const { data, error } = await bd.rpc("reserva_comunidad_v2", { p_ids: sinRecibir.map((v) => v.id) });
     if (error) console.error("No se pudieron preparar los emails de reserva:", error.message);
-    const reserva = ((data ?? []) as { usuario_id: string; lote: number }[]).map((x) => ({ ...sinRecibir.find((v) => v.usuario_id === x.usuario_id)!, por_email: true, lote: x.lote }));
-    (await enviarEmails(reserva, mascota)).forEach((r, id) => resultados.set(id, r));
+    const reserva = ((data ?? []) as { id: string; lote: number }[]).map((x) => ({ ...sinRecibir.find((v) => v.id === x.id)!, por_email: true, lote: x.lote }));
+    (await enviarEmails(reserva, mascotaId, mascota)).forEach((r, id) => resultados.set(id, r));
   }
   await anotar(resultados, tipo);
   const cuantos = (que: Resultado) => [...resultados.values()].filter((r) => r === que).length;
@@ -160,7 +185,10 @@ async function reintentar(): Promise<Response> {
   const { data, error } = await bd.rpc("reintentar_alerta_comunidad_v2");
   if (error) return new Response("Error", { status: 500 });
   const grupos = new Map<string, (Miembro & { tipo: Tipo; mascota_id: string })[]>();
-  for (const x of (data ?? []) as (Miembro & { tipo: Tipo; mascota_id: string })[]) grupos.set(x.tipo + x.mascota_id, [...(grupos.get(x.tipo + x.mascota_id) ?? []), x]);
+  for (const x of (data ?? []) as (Miembro & { tipo: Tipo; mascota_id: string })[]) {
+    const cual = [x.tipo, x.mascota_id, x.version].join();
+    grupos.set(cual, [...(grupos.get(cual) ?? []), x]);
+  }
   const partes: string[] = [];
   for (const g of grupos.values()) {
     const { data: m } = await bd.from("mascotas").select(CAMPOS).eq("id", g[0].mascota_id).maybeSingle();
@@ -170,18 +198,22 @@ async function reintentar(): Promise<Response> {
 }
 
 // Si la cuenta ha llegado a su límite (SQL 70), la alerta espera: se avisa a la administración, una vez.
-async function avisarRevision(mascotaId: string, nombre: string): Promise<boolean> {
+async function avisarRevision(mascotaId: string, nombre: string, desde: string | null): Promise<boolean> {
   const { data, error } = await bd.rpc("preparar_revision_comunidad_v2", { p_mascota_id: mascotaId });
   if (error) console.error("No se pudo comprobar la revisión:", error.message);
   const usuarios = ((data ?? []) as { usuario_id: string }[]).map((a) => a.usuario_id);
   if (usuarios.length === 0) return false;
-  const { notificacion, correo } = prepararRevision(nombre);
-  const emails = (await Promise.all(usuarios.map(emailDeUsuario))).filter((e): e is string => !!e);
-  await Promise.all([
-    emails.length ? enviarLote(emails.map((email) => ({ id: mascotaId + email, correo: { from: REMITENTE, to: [email], reply_to: RESPONDER_A,
-      subject: correo.asunto, html: correo.html, text: correo.texto } })), mandarCorreos) : null,
-    mandarNotificaciones(usuarios, () => notificacion),
-  ]);
+  const { notificacion, correo } = prepararRevision(nombre), busqueda = Date.parse(desde ?? "") || 0;
+  const porCorreo = async () => {
+    for (const u of usuarios) {
+      const email = await emailDeUsuario(u);
+      if (!email) continue;
+      const enviar = () => mandarCorreos([{ from: REMITENTE, to: [email], reply_to: RESPONDER_A, subject: correo.asunto, html: correo.html, text: correo.texto }],
+        ["comunidad-revision", mascotaId, busqueda, u].join("/")).then((r) => resultadoEmail(r.status, r.texto), () => "reintento" as Resultado);
+      if (await enviar() === "reintento") await enviar();   // una vez más; si no, sigue a la vista en el panel
+    }
+  };
+  await Promise.all([porCorreo(), mandarNotificaciones(usuarios, () => ({ ...notificacion, etiqueta: "revision-comunidad-" + mascotaId }), busqueda)]);
   return true;
 }
 
@@ -222,7 +254,7 @@ Deno.serve(async (req) => {
     .select(CAMPOS).eq("id", mascota_id).maybeSingle();
   if (!mascota) return new Response("Mascota no encontrada", { status: 200 });
 
-  if (tipo === "busqueda" && await avisarRevision(mascota_id!, mascota.nombre))
+  if (tipo === "busqueda" && await avisarRevision(mascota_id!, mascota.nombre, mascota.perdida_desde))
     return new Response("Pendiente de revisión", { status: 200 });
 
   // A quién avisar (la base de datos decide y lo apunta)

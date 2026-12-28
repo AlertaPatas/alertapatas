@@ -25,24 +25,35 @@ export function resultadoPush(status: number | undefined): Resultado {
 // De varios dispositivos: basta con que llegue a uno; si alguno puede recuperarse, se espera.
 export const mejor = (r: Resultado[]): Resultado => r.includes("enviada") ? "enviada" : r.includes("reintento") ? "reintento" : "fallida";
 
-// Un lote de 100 como mucho. La clave sale de quién lo recibe: repetirlo no lo envía dos veces.
-// Si el proveedor lo rechaza entero por una dirección mala, se parte en dos hasta dejarla sola.
-export async function enviarLote<C>(piezas: Pieza<C>[], mandar: Mandar<C>, resultados = new Map<string, Resultado>()): Promise<Map<string, Resultado>> {
-  if (!piezas.length) return resultados;
+// Un lote de 100 como mucho. La clave sale del número del lote, guardado en la base de datos (SQL 87), y no de quién va dentro:
+// si se perdió la respuesta y al repetir falta alguien, el proveedor lo reconoce y no lo envía dos veces.
+// Si lo rechaza entero por una dirección mala, se parte en dos hasta dejarla sola. Cada parte estrena número, guardado antes
+// de enviarla; si no se puede guardar, no se envía y se repite más tarde.
+export type Proveedor<C> = {
+  mandar: Mandar<C>;
+  clave: (lote: number) => string;
+  separar: (ids: string[], lote: number) => Promise<number | null>;   // null = no se ha podido, o lo lleva otro proceso
+};
+// Devuelve true si el lote ya se había aceptado antes con otro contenido.
+export async function enviarLote<C>(piezas: Pieza<C>[], lote: number, p: Proveedor<C>, resultados: Map<string, Resultado>): Promise<boolean> {
+  if (!piezas.length) return false;
   const orden = [...piezas].sort((a, b) => a.id < b.id ? -1 : 1);
   let r: { status: number; texto?: string };
-  try { r = await mandar(orden.map((p) => p.correo), "comunidad-" + await huella(orden.map((p) => p.id).join())); } catch { r = { status: 0 }; }
+  try { r = await p.mandar(orden.map((x) => x.correo), p.clave(lote)); } catch { r = { status: 0 }; }
   const que = resultadoEmail(r.status, r.texto);
   if (que === "fallida" && orden.length > 1) {
     const mitad = Math.ceil(orden.length / 2);
-    await enviarLote(orden.slice(0, mitad), mandar, resultados);
-    await enviarLote(orden.slice(mitad), mandar, resultados);
-  } else orden.forEach((p) => resultados.set(p.id, que));
-  return resultados;
+    for (const parte of [orden.slice(0, mitad), orden.slice(mitad)]) {
+      const nuevo = await p.separar(parte.map((x) => x.id), lote);
+      if (nuevo === null) parte.forEach((x) => resultados.set(x.id, "reintento"));
+      else await enviarLote(parte, nuevo, p, resultados);
+    }
+  } else orden.forEach((x) => resultados.set(x.id, que));
+  return r.status === 409 && que === "enviada";
 }
 
-export function porLotes<T extends { id: string; lote: number | null }>(filas: T[]): T[][] {
-  const lotes = new Map<number | null, T[]>();
-  filas.forEach((f) => lotes.set(f.lote, [...(lotes.get(f.lote) ?? []), f]));
-  return [...lotes.values()].flatMap((l) => Array.from({ length: Math.ceil(l.length / 100) }, (_, i) => l.slice(i * 100, i * 100 + 100)));
+export function porLotes<T extends { lote: number | null }>(filas: T[]): Map<number, T[]> {
+  const lotes = new Map<number, T[]>();
+  filas.forEach((f) => { if (f.lote !== null) lotes.set(f.lote, [...(lotes.get(f.lote) ?? []), f]); });
+  return lotes;
 }

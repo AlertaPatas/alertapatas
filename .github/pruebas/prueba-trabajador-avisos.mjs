@@ -78,7 +78,7 @@ fallo=false;fin=false;assert.equal(await procesarReserva(r,uno),"sin_confirmar")
 let push;fin=true;await procesarReserva(r,{...uno,enviarEmail:async()=>({...resultadoEmail(200),proveedor:"re_1"})});assert.deepEqual(anotado,{estado:"aceptada",proveedor:"re_1"});
 contexto={...base,canal:"push",movil:{endpoint:"x",p256dh:"x",auth:"x"},grupo:"aviso-1",version:1767000000000,segundos:3600};
 await procesarReserva({...r,canal:"push"},{...uno,enviarPush:async(...x)=>{push=x;return resultadoPush(201)}});
-assert.equal(push[1].etiqueta,"aviso-1");assert.equal(push[1].version,1767000000000);assert.deepEqual(push[2],{grupo:"aviso-1",segundos:3600});contexto=base;
+assert.equal(push[1].etiqueta,"aviso-1");assert.equal(push[1].version,1767000000000);assert.deepEqual(push[2],{tema:"aviso-1/1767000000000",segundos:3600});contexto=base;
 // La cola entera: 45 entregas en una sola llamada, y otra llamada simultánea no entra
 let cola=Array.from({length:45},(_,i)=>({id:"e"+i,lease_id:"l",canal:"email"})),turno=false,reloj=0,emails=0;
 const op={tomarTurno:async()=>{turno=true;return true},soltarTurno:async()=>{turno=false;return false},planificar:async()=>0,reservar:async()=>cola.splice(0,20),

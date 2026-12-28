@@ -8,8 +8,8 @@ select orden, comprobacion, case when bien then 'sí' else 'NO' end resultado fr
   (0,'Ninguna emergencia abierta ahora mismo',not exists(select 1 from public.avisos where tipo='accidente' and terminado_en is null and eliminada_en is null)),
   (83,'Aplicado el 83',to_regprocedure('public.tiene_kit_v2(uuid,timestamptz)') is not null),
   (84,'Aplicado el 84',to_regclass('public.recogidas_v2') is not null),
-  (85,'Aplicado el 85',to_regclass('public.correos_envios_v2') is not null),
+  (85,'Aplicado el 85',to_regclass('public.correos_envios_v2') is not null and to_regprocedure('public.finalizar_busqueda_v2(uuid,boolean,timestamptz)') is not null),
   (86,'Aplicado el 86',exists(select 1 from information_schema.columns where table_schema='public' and table_name='codigos_fisicos' and column_name='casa_pendiente')),
-  (87,'Aplicado el 87',exists(select 1 from information_schema.columns where table_schema='public' and table_name='alertas_comunidad' and column_name='envio')),
+  (87,'Aplicado el 87',exists(select 1 from information_schema.columns where table_schema='public' and table_name='alertas_comunidad' and column_name='envio') and to_regprocedure('public.reserva_comunidad_v2(uuid[])') is not null),
   (88,'Aplicado el 88',to_regprocedure('public.inicio_prueba_v2(uuid)') is not null)
 ) t(orden,comprobacion,bien) order by orden, comprobacion;

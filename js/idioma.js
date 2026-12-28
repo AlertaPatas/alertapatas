@@ -921,7 +921,7 @@
     "Entra con tu email y pulsa «Se ha perdido» junto a tu mascota.": "Sign in with your email and tap “Missing” next to your pet.",
     "En búsqueda": "Being searched for",
     "¡Qué alegría! Tu mascota está en casa y hemos finalizado la búsqueda.": "Great news! Your pet is home and we’ve ended the search.",
-    "Búsqueda finalizada, pero no hemos podido confirmar el registro del aviso de cierre. Recarga si la vista no se actualiza.": "The search has ended, but we couldn’t confirm the closure record. Reload if your view hasn’t updated.",
+    "Esta búsqueda ha cambiado desde otro dispositivo. Comprueba cómo está antes de finalizarla.": "This search has changed on another device. Check how it is before ending it.",
     "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.": "Change saved, but we couldn’t refresh the view. Reload to check the search status.",
     "No hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.": "We couldn’t refresh the view. Reload to check the search status.",
     "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.": "We couldn’t confirm the change. Reload to check the search status before trying again.",

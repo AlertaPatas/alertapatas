@@ -600,13 +600,13 @@ async function cargarDenuncias() {
       titulo.textContent = d.nombre + (d.bloqueada ? " · Difusión retirada" : d.actual ? "" : " · Búsqueda anterior");
       nota.textContent = (d.perdida_desde ? "Búsqueda del " + fechaCorta(d.perdida_desde) + " · " : "") + d.pendientes + (d.pendientes === 1 ? " pendiente" : " pendientes") + (d.motivos.length ? " · " + [...new Set(d.motivos.map(m => MOTIVOS_DENUNCIA[m]))].join(", ") : "");
       fila.append(titulo,nota);
-      if (!d.bloqueada) {
+      if (!d.retirada) {   // retirada, por esta búsqueda o por otra: su enlace no abre
         const ver = document.createElement("a");
         ver.href = "/p/" + encodeURIComponent(d.codigo) + "?desde=revision";
         ver.target = "_blank"; ver.rel = "noopener"; ver.textContent = "Revisar ficha"; fila.append(ver);
       }
-      // Una denuncia de otra búsqueda ya no puede retirar la de ahora (SQL 87)
-      const acciones = [...(d.bloqueada ? [["restaurar","Restaurar difusión"]] : d.actual ? [["retirar","Retirar difusión"]] : []), ...(d.pendientes && !(d.bloqueada && d.actual) ? [["descartar","Descartar denuncias"]] : [])];
+      // Cada acción es de su búsqueda (SQL 87): solo se retira la que está en marcha y solo se restaura la que se retiró
+      const acciones = [...(d.bloqueada ? [["restaurar","Restaurar difusión"]] : d.actual && !d.retirada ? [["retirar","Retirar difusión"]] : []), ...(d.pendientes ? [["descartar","Descartar denuncias"]] : [])];
       for (const [accion,texto] of acciones) {
         const b = document.createElement("button");
         b.type="button"; b.className="boton boton--secundario"; b.textContent=texto;
@@ -616,8 +616,9 @@ async function cargarDenuncias() {
           botones.forEach(c => c.disabled=true);
           try {
             const {data,error} = await bd.rpc("admin_moderar_busqueda_v2",{p_mascota:d.id,p_accion:accion,p_desde:d.perdida_desde});
-            if (error || data !== true) throw error || new Error("Ficha no disponible");
+            if (error) throw error;
             await cargarDenuncias();
+            if (data !== true) estado.textContent = "No se ha cambiado nada: esa búsqueda ya no está como la veías. La lista está actualizada.";
           } catch(e) { estado.textContent = traducirError(e); }
           finally { botones.forEach(c => c.disabled=false); }
         });

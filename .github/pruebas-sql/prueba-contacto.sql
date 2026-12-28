@@ -53,7 +53,7 @@ begin
   perform prueba.igual('antes de aceptar, solo su teléfono',public.leer_recogidas_v2(tok)::text||(public.ver_alerta(tok)->>'propietario_telefono'),'[]600111222');
   perform prueba.cierto('ver_alerta no lleva cómo recogerla',public.ver_alerta(tok)::text !~ 'llaves');
   perform public.responder_alerta_mascotas(tok,'me_encargo',array[lua]);
-  perform prueba.igual('solo la que cuida',public.leer_recogidas_v2(tok)::text,'[{"texto": "Las llaves las tiene Eva.", "nombre": "Lua"}]');
+  perform prueba.igual('solo la que cuida',(select string_agg((x->>'nombre')||':'||(x->>'texto')||':'||(x->>'id'),',') from jsonb_array_elements(public.leer_recogidas_v2(tok)) x),'Lua:Las llaves las tiene Eva.:'||lua);
   perform prueba.igual('y sigue el teléfono',public.ver_alerta(tok)->>'propietario_telefono','600111222');
   perform prueba.igual('un enlace inventado, nada',public.leer_recogidas_v2(repeat('0',64))::text,'[]');
   perform prueba.como(ana); perform public.estoy_bien(a); perform prueba.como(null);

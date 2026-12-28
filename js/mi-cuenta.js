@@ -894,22 +894,20 @@ async function cambiarModoPerdida(m, etiqueta) {
       Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud,
         avisar_comunidad: donde.avisar, mensaje_perdida: donde.mensaje });
     }
-    const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
-    if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    actualizado = true;
-
-    // Confirmamos el registro, no la entrega de cada aviso. Un error de cierre
-    // no equivale a que la mascota siga en búsqueda ni se reintenta a ciegas.
-    if (volvio !== null) {
-      try {
-        const { error: errorCierre } = await bd.rpc("registrar_fin_busqueda", { p_mascota_id: m.id, p_volvio: volvio });
-        if (errorCierre) throw errorCierre;
-      } catch {
-        await cargarMascotas();
-        mostrarAviso(aviso, "Búsqueda finalizada, pero no hemos podido confirmar el registro del aviso de cierre. Recarga si la vista no se actualiza.", "error");
-        return;
-      }
+    // Finalizar y avisar de que ha terminado van en una sola operación (SQL 85): o las dos cosas, o ninguna
+    const { data, error } = activar ? await bd.from("mascotas").update(cambios).eq("id", m.id)
+      : await bd.rpc("finalizar_busqueda_v2", { p_mascota: m.id, p_volvio: volvio, p_desde: m.perdida_desde || null });
+    if (error) {
+      // Puede que se guardara y solo se perdiera la respuesta: manda lo que diga la cuenta
+      const guardado = await cargarMascotas() && mascotas.find((x) => x.id === m.id)?.modo_perdida === activar;
+      if (!guardado) return mostrarAviso(aviso, traducirError(error), "error");
     }
+    actualizado = true;
+    if (data === "otra") {
+      await cargarMascotas();
+      return mostrarAviso(aviso, "Esta búsqueda ha cambiado desde otro dispositivo. Comprueba cómo está antes de finalizarla.", "error");
+    }
+
     if (!(await cargarMascotas())) {
       mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
       return;

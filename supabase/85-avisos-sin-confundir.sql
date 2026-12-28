@@ -4,6 +4,7 @@
 --   · La salud de una dirección no retrocede: un rechazo antiguo que llega tarde ya no pisa una entrega posterior.
 --   · Cada notificación lleva su versión: la apertura de una alerta que llega tarde no tapa su cierre.
 --   · El resumen de envíos dice a qué persona no hemos podido avisar por ninguna vía.
+--   · Finalizar una búsqueda y avisar de que ha terminado van juntos: si se corta la conexión, o las dos cosas o ninguna.
 -- Se pega entero en Supabase, SQL Editor, DESPUÉS del 84 y ANTES de redesplegar «procesar-avisos» y «estado-correos». Se puede repetir.
 begin;
 do $$ begin
@@ -152,6 +153,29 @@ revoke all on function public.aplicar_rechazo_envio_v2(text),public.terminar_env
   public.contexto_envio_v2(uuid,uuid),public.resumen_personas_aviso_v2(uuid) from public,anon,authenticated;
 grant execute on function public.terminar_envio_v2(uuid,uuid,text,text,text),public.registrar_estado_correo_v2(text,text,text[],timestamptz,text),public.contexto_envio_v2(uuid,uuid) to service_role;
 grant execute on function public.resumen_personas_aviso_v2(uuid) to authenticated;
+
+-- ============ 4. Finalizar una búsqueda y decirlo, a la vez ============
+-- Antes eran dos peticiones: si la conexión se cortaba entre ellas, los contactos seguían buscando a una mascota que ya estaba en casa.
+-- p_desde es la búsqueda que se ve en pantalla: si ya hay otra en marcha, no se toca. Repetirla no avisa dos veces.
+create or replace function public.finalizar_busqueda_v2(p_mascota uuid,p_volvio boolean,p_desde timestamptz default null) returns text
+language plpgsql security definer set search_path='' as $$
+declare m public.mascotas;
+begin
+  if p_mascota is null or p_volvio is null then raise exception 'NO_ES_TU_MASCOTA'; end if;
+  select * into m from public.mascotas where id=p_mascota for update;
+  if not found or not public.es_mi_mascota(p_mascota::text) then raise exception 'NO_ES_TU_MASCOTA'; end if;
+  if m.modo_perdida then
+    if p_desde is not null and m.perdida_desde is distinct from p_desde then return 'otra'; end if;
+    update public.mascotas set modo_perdida=false where id=p_mascota;
+  elsif coalesce((select a.tipo<>'perdida' from public.avisos a where a.mascota_id=p_mascota
+      and a.tipo in ('perdida','en_casa','busqueda_quitada') order by a.creado_en desc,a.tipo='perdida' limit 1),true) then
+    return 'ya_estaba';
+  end if;
+  perform public.registrar_fin_busqueda(p_mascota,p_volvio);
+  return 'finalizada';
+end $$;
+revoke all on function public.finalizar_busqueda_v2(uuid,boolean,timestamptz) from public,anon;
+grant execute on function public.finalizar_busqueda_v2(uuid,boolean,timestamptz) to authenticated;
 commit;
 
 -- Para volver atrás: redesplegar las funciones anteriores y repetir registrar_estado_correo_v2 del SQL 80. Las tablas pueden quedarse.
