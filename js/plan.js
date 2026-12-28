@@ -172,7 +172,9 @@ function tieneCuidadoBasico(m) {
 function nombresCortos(nombres) { return listaConY(nombres.length > 3 ? [...nombres.slice(0, 2), (nombres.length - 2) + " más"] : nombres); }
 const conPuntos = (nombres, tope = 3) => (nombres.length > tope ? [...nombres.slice(0, tope - 1), (nombres.length - tope + 1) + " más"] : nombres).join(" · ");
 // Quien ha dicho que no puede (SQL 84) no cuenta como pendiente: hay que elegir a otra persona
-const contactosPendientesDe = (m) => personas.filter((p) => p.estado === "pendiente" && !p.rechazada_en && mascotasDe(p).includes(m.id));
+// Pendientes: quien no ha aceptado la invitación y quien ya es contacto pero no ha respondido por esta mascota (SQL 89)
+const contactosPendientesDe = (m) => personas.filter((p) => p.estado === "pendiente" ? !p.rechazada_en && mascotasDe(p).includes(m.id)
+  : permisosContactos.some((c) => c.persona_id === p.id && c.mascota_id === m.id && c.estado === "pendiente"));
 // Lleva a elegir quién cuida de una mascota: a su ficha, o a crear el primer contacto
 function elegirContactoPara(m) {
   if (personas.length) return abrirFicha(m, "cuidadores");

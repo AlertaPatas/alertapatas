@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const src=readFileSync(new URL('../../js/plan.js',import.meta.url),'utf8');
 const ele=()=>({dataset:{},children:[],textContent:'',addEventListener(k,f){this[k]=f},setAttribute(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x;this.textContent=x.map(y=>y.textContent??y).join('')},click(){this.pulsado=true}});
 const nodos={},ir=[],mudo=new Set();
-const ctx=vm.createContext({document:{createElement:ele,getElementById:id=>nodos[id]??=ele()},mascotas:[],personas:[],coberturaIndividualDisponible:true,comprobada:false,lista:false,
+const ctx=vm.createContext({document:{createElement:ele,getElementById:id=>nodos[id]??=ele()},mascotas:[],personas:[],permisosContactos:[],coberturaIndividualDisponible:true,comprobada:false,lista:false,
   abrirFicha:(m,s)=>ir.push('ficha '+(m?.nombre??'nueva')+' '+s),irABloquePlan:id=>ir.push(id),mascotasDe:p=>p.confianza_mascotas.map(c=>c.mascota_id),sePuedeAvisar:p=>!mudo.has(p.nombre)});
 const tramo=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
 vm.runInContext(tramo('function listaConY','const BLOQUES_KIT')+'const tarjetaComprobada=()=>comprobada,tarjetaLista=()=>lista;'+tramo('function prepararTarjetaPlan','function ponerTextoPlan'),ctx);
@@ -25,6 +25,9 @@ t.children[2].click();assert.equal(ir.at(-1),'ficha Milo cuidadores');
 // Solo pendientes: no cuenta como cubierta
 ctx.personas=[p('Marta','aceptada','1'),p('Iván','pendiente','2')];
 assert.deepEqual(pasos()[1],[false,'Iván aún no ha aceptado','Revisar invitaciones']);assert.equal(tarjeta(milo).textContent,'Iván aún no ha aceptado · Revisar');
+// Ya es contacto de Lua y todavía no ha respondido por Milo (SQL 89)
+ctx.personas=[{...p('Marta','aceptada','1'),id:'marta'}];ctx.permisosContactos=[{persona_id:'marta',mascota_id:'2',estado:'pendiente'}];
+assert.deepEqual(pasos()[1],[false,'Marta aún no ha aceptado','Revisar invitaciones']);ctx.permisosContactos=[];
 // Aceptó, pero no hay forma de avisarle
 ctx.personas=[p('Marta','aceptada','1','2')];mudo.add('Marta');assert.equal(tarjeta(milo).textContent,'No podemos avisar a Marta · Revisar');assert.equal(pasos()[1][0],false);mudo.clear();
 // Todo hecho

@@ -3,6 +3,8 @@
   invitacion.html: aquí llega quien recibe el enlace de invitación
   ("Te he elegido como contacto de confianza"). Puede aceptarla
   entrando en su cuenta o creando una nueva.
+  Y quien ya es contacto responde aquí si también puede cuidar de una
+  mascota nueva, desde el enlace de su email (?solicitud=…, SQL 89).
 -->
 <html lang="es">
 <head>
@@ -18,7 +20,7 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.10">
+  <link rel="stylesheet" href="estilos.css?v=2.11">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -50,6 +52,10 @@
         <li id="supone-dia">Dices si puedes cuidarlas ese día.</li>
         <li>Si puedes, ves su comida, su medicación y su veterinario.</li>
       </ol>
+
+      <!-- Mascotas nuevas de alguien de quien ya es contacto (SQL 89) -->
+      <div id="solicitudes" class="solicitudes" hidden></div>
+      <a href="mi-cuenta.html" id="solicitudes-cuenta" class="boton boton--secundario" hidden>Ir a mi cuenta</a>
 
       <!-- Si NO ha entrado en su cuenta: puede aceptar solo con su email (SQL 20) -->
       <div id="sin-cuenta" hidden>
@@ -89,8 +95,8 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.10"></script>
-  <script src="js/conexion.js?v=2.10"></script>
+  <script src="/js/config.js?v=2.11"></script>
+  <script src="js/conexion.js?v=2.11"></script>
   <script>
     const aviso = document.getElementById("aviso");
     const codigo = new URLSearchParams(location.search).get("codigo") || "";
@@ -109,6 +115,67 @@
       yaEsContacto("", data.propietario, data.email);
     }
 
+    // Ya es contacto y le piden que cuide de otra mascota (SQL 89). Responde sin entrar en su cuenta
+    const enlaceSolicitud = new URLSearchParams(location.search).get("solicitud") || "";
+    const ponTexto = (id, texto) => { document.getElementById(id).textContent = texto; };
+    function listaDe(nombres) { return nombres.length > 1 ? nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1] : nombres[0]; }
+    async function verSolicitudes() {
+      const { data, error } = await bd.rpc("ver_solicitudes_enlace_v2", { p_token: enlaceSolicitud });
+      if (error) throw error;
+      if (!data || !data.solicitudes.length) {
+        ponTexto("titulo", data ? "No tienes nada pendiente" : "Este enlace ya no sirve");
+        ponTexto("texto", data ? "Ya has respondido, o " + data.propietario + " ha cancelado la solicitud." : "Ha caducado. Si tienes cuenta, entra para ver tus solicitudes. Si no, pide que te lo vuelvan a enviar.");
+        document.getElementById("solicitudes-cuenta").hidden = !!data && !data.con_cuenta;
+        return;
+      }
+      const varias = data.solicitudes.length > 1;
+      ponTexto("titulo", data.propietario + " te pide que cuides de " + listaDe(data.solicitudes.map(s => s.mascota)));
+      ponTexto("texto", "Ya eres su contacto de confianza. " + (varias ? "Responde por cada mascota." : "Dile si puede contar contigo también para " + data.solicitudes[0].mascota + "."));
+      if (!varias) ponTexto("supone-dia", "Dices si puedes cuidar de " + data.solicitudes[0].mascota + " ese día.");
+      document.getElementById("que-supone").hidden = false;
+      const zona = document.getElementById("solicitudes"), respuestas = [];
+      zona.hidden = false;
+      zona.replaceChildren(...data.solicitudes.map(s => {
+        const caja = document.createElement("section");
+        caja.className = "solicitud";
+        if (varias) { const h = document.createElement("h2"); h.textContent = s.mascota; caja.append(h); }
+        const botones = document.createElement("div");
+        botones.className = "solicitud__botones";
+        [["acepto", "boton", "Acepto"], ["no", "boton boton--secundario", "No, gracias"], ["nunca", "enlace", "No me lo pidas más"]].forEach(([respuesta, clase, texto]) => {
+          const boton = document.createElement("button");
+          boton.type = "button"; boton.className = clase; boton.textContent = texto;
+          if (varias) boton.setAttribute("aria-label", texto + ": " + s.mascota);
+          boton.addEventListener("click", async () => {
+            if (respuesta === "nunca" && !confirm("¿No recibir más solicitudes para cuidar de " + s.mascota + "?")) return;
+            const todos = [...botones.children];
+            todos.forEach(b => (b.disabled = true));
+            let error;
+            try { ({ error } = await bd.rpc("responder_solicitud_enlace_v2", { p_token: enlaceSolicitud, p_id: s.id, p_generacion: s.generacion, p_respuesta: respuesta })); }
+            catch { error = { message: "No podemos confirmar tu respuesta. Recarga para comprobar su estado.", sinConfirmar: true }; }
+            if (error) { todos.forEach(b => (b.disabled = false)); return mostrarAviso(aviso, error.sinConfirmar ? error.message : traducirError(error), "error"); }
+            aviso.hidden = true;
+            respuestas.push([s.mascota, respuesta === "acepto"]);
+            const hecho = document.createElement("p");
+            hecho.className = "solicitud__hecho";
+            hecho.textContent = respuesta === "acepto" ? "✓ Has aceptado" : "Has dicho que no";
+            botones.replaceWith(hecho);
+            if (respuestas.length === data.solicitudes.length) terminarSolicitudes(data, respuestas);
+          });
+          botones.append(boton);
+        });
+        caja.append(botones);
+        return caja;
+      }));
+    }
+    function terminarSolicitudes(data, respuestas) {
+      const si = respuestas.filter(r => r[1]).map(r => r[0]);
+      ["que-supone", "solicitudes"].forEach(id => (document.getElementById(id).hidden = true));
+      ponTexto("titulo", si.length ? "¡Hecho! Gracias" : "Gracias por decirlo");
+      ponTexto("texto", si.length ? "Ya eres contacto de confianza de " + listaDe(si) + ". Si pasa algo, te avisaremos."
+        : "Se lo hemos contado a " + data.propietario + " para que elija a otra persona. Lo que ya cuidas no cambia.");
+      document.getElementById("solicitudes-cuenta").hidden = !data.con_cuenta;
+    }
+
     // Aceptada sin cuenta: ya no se enseña nada de la pregunta
     let invitacion = null;
     function yaEsContacto(nombre, propietario, email) {
@@ -120,6 +187,7 @@
 
     async function empezar() {
       if (confirmacion) return confirmarEmail();
+      if (enlaceSolicitud) return verSolicitudes();
       // 1. ¿De quién es la invitación?
       const { data, error } = await bd.rpc("ver_invitacion", { p_codigo: codigo });
       if (error) {
@@ -249,7 +317,7 @@
       document.getElementById("reintentar-invitacion").hidden = false;
     });
   </script>
-  <script src="/js/idioma.js?v=2.10"></script>
-  <script src="/js/app.js?v=2.10"></script>
+  <script src="/js/idioma.js?v=2.11"></script>
+  <script src="/js/app.js?v=2.11"></script>
 </body>
 </html>

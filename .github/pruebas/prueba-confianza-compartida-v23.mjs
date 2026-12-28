@@ -27,7 +27,7 @@ ctx.bd.rpc=async(n,a)=>n==="mis_solicitudes_confianza_v2"?{data:pedidas,error:nu
 await ctx.cargarSolicitudesConfianza();
 const zona=get("solicitudes-confianza");assert.equal(zona.hidden,false);
 assert.equal(zona.children[0].children[1].textContent,"Ana te pide que cuides de Sol");
-const opciones=zona.children[0].children.at(-1).children;assert.deepEqual(opciones.map(b=>b.textContent),["Aceptar","No, gracias","No me lo pidas más"]);
+const opciones=zona.children[0].children.at(-1).children;assert.deepEqual(opciones.map(b=>b.textContent),["Acepto","No, gracias","No me lo pidas más"]);
 acepta=false;await opciones[2].click();assert.equal(respuestas.length,0,"cancelar no responde");acepta=true;
 await opciones[1].click();assert.deepEqual({...respuestas[0]},{p_id:"s1",p_generacion:3,p_respuesta:"no"});assert.equal(zona.hidden,true);
 console.log("Confianza compartida: 7 escenarios ficticios correctos (permisos independientes, cancelación, error, verificación, revocación y delegante desconocido)");

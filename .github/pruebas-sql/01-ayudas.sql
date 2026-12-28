@@ -27,3 +27,13 @@ create function prueba.falla(p_que text,p_sql text,p_error text) returns void la
   begin execute p_sql; sale:='(sin error)'; exception when others then sale:=sqlerrm; end;
   if position(p_error in sale)=0 then raise exception 'MAL · %: sale «%», se esperaba el error «%»',p_que,sale,p_error; end if;
   perform prueba.anotar(p_que); end $$;
+-- Las pruebas preparan contactos ya aceptados escribiendo en la base de datos. Desde el SQL 89 cada mascota necesita su sí:
+-- aquí se anota solo cuando escribe el servidor. Lo que hace una persona pasa por las reglas de verdad.
+create function prueba.dar_por_aceptada() returns trigger language plpgsql security definer as $$ begin
+  if auth.uid() is null then
+    insert into public.confianza_consentimientos_v2(propietario_id,persona_id,mascota_id,usuario_id,huella_email,estado)
+      select propietario_id,id,new.mascota_id,usuario_id,public.huella_email_v2(email),'aceptada' from public.personas_confianza where id=new.persona_id and estado='aceptada'
+      on conflict do nothing;
+  end if;
+  return new; end $$;
+create trigger a_prueba_dar_por_aceptada before insert on public.confianza_mascotas for each row execute function prueba.dar_por_aceptada();

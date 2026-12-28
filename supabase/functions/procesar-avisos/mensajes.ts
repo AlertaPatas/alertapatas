@@ -4,7 +4,7 @@ import { prepararCorreo, type Aviso } from "./correo.ts";
 import { alertaContacto, cierre, informacionNueva, lista } from "./correo-cadena.ts";
 import { prepararCorreoConfianza } from "./correo-confianza.ts";
 import { prepararNotificacion } from "./notificacion.ts";
-import { COLOR, WEB, emailHtml } from "./plantilla.ts";
+import { COLOR, WEB, emailHtml, limpio } from "./plantilla.ts";
 
 export type Contexto = {
   entrega: string; canal: "email" | "push"; alcance: "propietario" | "copropietario" | "contacto";
@@ -141,10 +141,33 @@ export function prepararConfirmacion(c: Confirmacion) {
   };
 }
 
+// Un contacto que ya había aceptado tiene que decir si también puede cuidar de una mascota nueva (SQL 89)
+function solicitudConfianza(c: CorreoCuenta) {
+  const quien = c.invita || "Alguien", nombres = c.mascotas ?? [], cuales = nombres.length ? lista(nombres) : "otra mascota";
+  const titulo = quien + " te pide que cuides de " + cuales;
+  const intro = "Ya eres contacto de confianza de " + quien + " y ahora quiere contar contigo también para " + cuales +
+    ". Dinos si podrías cuidar de " + cuales + " si algún día le pasa algo a " + quien + ".";
+  const nota = "Hasta que aceptes, no contaremos contigo para " + cuales + ". Lo que ya cuidas no cambia.";
+  const url = WEB + "/invitacion.html?solicitud=" + c.codigo;
+  return {
+    asunto: titulo.slice(0, 200),
+    html: emailHtml({ preencabezado: intro, pegatina: "Contactos de confianza", colorPegatina: COLOR.lila, titulo, intro, boton: { texto: "Responder", url },
+      nota: limpio(nota) + " El enlace vale 30 días.", pie: "Recibes este email porque aceptaste ser contacto de confianza en AlertaPatas." }),
+    texto: [titulo, "", intro, "", "Responder: " + url, "", nota + " El enlace vale 30 días."].join("\n"),
+  };
+}
+export function notificacionSolicitud(c: CorreoCuenta): Notificacion {
+  const quien = c.invita || "Alguien", nombres = c.mascotas ?? [];
+  return { titulo: quien + " te pide que cuides de " + (nombres.length ? lista(nombres) : "otra mascota"), cuerpo: "Dile si puede contar contigo.",
+    url: "/mi-cuenta.html", etiqueta: "solicitud-" + c.id };
+}
+
 // Compartir una mascota (SQL 74): la invitación a un correo y el aviso a quien pierde el acceso.
-export type CorreoCuenta = { id: string; clase: "invitacion_propietario" | "acceso_retirado" | "contacto_retirado"; email: string;
-  codigo: string | null; mascota: string | null; invita: string | null };
+export type CorreoCuenta = { id: string; clase: "invitacion_propietario" | "acceso_retirado" | "contacto_retirado" | "solicitud_confianza"; email: string | null;
+  codigo: string | null; mascota: string | null; invita: string | null;
+  mascotas?: string[] | null; moviles?: NonNullable<Contexto["movil"]>[] | null };   // solo en una solicitud
 export function prepararCorreoCuenta(c: CorreoCuenta) {
+  if (c.clase === "solicitud_confianza") return solicitudConfianza(c);
   const mascota = c.mascota || "una mascota";
   const cuenta = { texto: "Ir a mi cuenta", url: WEB + "/mi-cuenta.html" };
   const [asunto, intro, boton, nota] = c.clase === "invitacion_propietario"

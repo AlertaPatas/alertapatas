@@ -1168,6 +1168,14 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 .encargo h2 { color: inherit; margin: 4px 0 6px; text-align: left; overflow-wrap: anywhere; }
 .encargo p { margin: 0 0 12px; }
 .encargo--prueba { background: var(--amarillo); color: var(--sobre-color); }
+.solicitudes { display: grid; gap: 14px; margin: 20px 0; }
+.solicitudes[hidden] { display: none; }
+.solicitud { padding: 18px 20px; border-radius: calc(18px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--superficie); }
+.solicitud h2 { margin: 0 0 12px; overflow-wrap: anywhere; }
+.solicitud__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.solicitud__botones .boton { flex: 1 1 160px; }
+.solicitud__botones .enlace { flex-basis: 100%; }
+.solicitud__hecho { margin: 0; font-weight: 700; }
 .encargo__solas { font-weight: 700; }
 .encargo--pendiente:not(.encargo--prueba) { background: var(--alerta); color: var(--sobre-alerta); }
 .encargo__acciones { display: flex; flex-wrap: wrap; gap: 10px; }

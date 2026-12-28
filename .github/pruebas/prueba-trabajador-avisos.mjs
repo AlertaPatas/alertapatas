@@ -95,4 +95,10 @@ const opCuenta={...op,reservar:async()=>[],correosCuenta:async()=>deCuenta.splic
 assert.equal((await vaciarCola(opCuenta)).confirmaciones,1);assert.deepEqual(hechos,[["i","aceptada"]]);assert.deepEqual(claves,["ap/cuenta/i"]);
 deCuenta=[{id:"j",clase:"acceso_retirado",email:"qa@example.invalid",codigo:null,mascota:"Luna",invita:null}];hechos=[];
 await vaciarCola({...opCuenta,enviarEmail:async()=>resultadoEmail(503)});assert.deepEqual(hechos,[],"un fallo temporal la deja pendiente");
+// SQL 89: otra mascota para quien ya es contacto. Email con su enlace, y notificación si tiene móvil
+const sol={id:"s",clase:"solicitud_confianza",email:"qa@example.invalid",codigo:"c".repeat(64),mascota:null,invita:"Ana <b>",mascotas:["Rayo","Nube"],moviles:[{endpoint:"x",p256dh:"x",auth:"x"}]};
+const ms=prepararCorreoCuenta(sol);assert.equal(ms.asunto,"Ana <b> te pide que cuides de Rayo y Nube");assert.ok(ms.texto.includes("/invitacion.html?solicitud="+sol.codigo)&&!ms.html.includes("Ana <b>"));
+let pushes=[];const opSol={...opCuenta,enviarPush:async(...x)=>{pushes.push(x);throw Error("red")}};
+deCuenta=[sol];hechos=[];claves=[];await vaciarCola(opSol);assert.equal(pushes.length,1);assert.match(pushes[0][1].titulo,/^Ana .* Rayo y Nube$/);assert.deepEqual(hechos,[["s","aceptada"]],"si falla la notificación, el email sale igual");
+deCuenta=[{...sol,email:null,codigo:null}];hechos=[];claves=[];await vaciarCola(opSol);assert.deepEqual(claves,[]);assert.deepEqual(hechos,[["s","aceptada"]]);
 console.log("Trabajador: contenido, privacidad, respuestas de proveedores, claves sin duplicados, cola completa y turno único.");

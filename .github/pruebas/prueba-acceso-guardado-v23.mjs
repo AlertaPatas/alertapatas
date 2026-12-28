@@ -26,9 +26,9 @@ function el(){return {disabled:false,hidden:false,textContent:'Guardar',value:''
 }
 {
  const p={id:'p',nombre:'Luis'}, casilla={value:'p',checked:true,dataset:{inicial:'0'}};let rows=[],writes=0,fail=false,drop=false,renuncia=false;const pedidos=[];
- const c=vm.createContext({document:{querySelectorAll:()=>[casilla]},personas:[p],planDatos:{contactos:true},permisoDe:()=>renuncia&&{estado:'renunciada'},cargarPermisosContactos:async()=>{},bd:{rpc:async(n,a)=>{pedidos.push([n,a.p_persona,a.p_mascota]);return{}},from:()=>({
+ const c=vm.createContext({document:{querySelectorAll:()=>[casilla]},personas:[p],planDatos:{contactos:true},bd:{rpc:async(n,a)=>{pedidos.push([n,a.p_persona,a.p_mascota]);return{}},from:()=>({
  select:()=>({eq:async()=>({data:rows.map(m=>({mascota_id:m}))})}),
- insert:async({mascota_id})=>{writes++;if(fail)return{error:Error()};rows.push(mascota_id);return{}},
+ insert:async({mascota_id})=>{if(renuncia)return{error:{message:'CONTACTO_DEBE_ACEPTAR'}};writes++;if(fail)return{error:Error()};rows.push(mascota_id);return{}},
  delete:()=>({eq:()=>({eq:async(_,id)=>{writes++;if(!drop)rows=rows.filter(m=>m!==id);return{}}})})
  })}});
  vm.runInContext(fragment(src('confianza.js'),'async function guardarConfianzaFicha','// Nombres bonitos'),c);
@@ -37,7 +37,7 @@ function el(){return {disabled:false,hidden:false,textContent:'Guardar',value:''
  casilla.checked=false;r=await c.guardarConfianzaFicha('m');assert.equal(r.sinMascotas.length,1);assert.equal(writes,1);
  rows.push('otra');drop=true;r=await c.guardarConfianzaFicha('m');assert.equal(r.fallos.length,1);assert.equal(rows.includes('m'),true);
  drop=false;r=await c.guardarConfianzaFicha('m');assert.equal(r.fallos.length,0);assert.equal(rows.includes('m'),false);
- renuncia=true;casilla.checked=true;{const antes=writes;r=await c.guardarConfianzaFicha('m');assert.equal(writes,antes,'quien dejó de cuidarla no se asigna sin preguntar');assert.deepEqual(pedidos,[['pedir_consentimiento_v2','p','m']]);assert.equal(r.solicitados[0],'Luis');assert.equal(casilla.checked,false)}renuncia=false;
+ renuncia=true;casilla.checked=true;{const antes=writes;r=await c.guardarConfianzaFicha('m');assert.equal(writes,antes,'quien no ha aceptado esta mascota no se asigna sin preguntar');assert.deepEqual(pedidos,[['pedir_consentimiento_v2','p','m']]);assert.equal(r.solicitados[0],'Luis');assert.equal(casilla.checked,false)}renuncia=false;
  casilla.checked=true;fail=true;r=await c.guardarConfianzaFicha('m');assert.equal(r.fallos.length,1);
  // Cambio no editado: otra sesión puede haber retirado una asignación o añadido una nueva.
  casilla.checked=false;casilla.dataset.inicial='0';rows=['m','otra'];const prev=writes;
