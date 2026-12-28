@@ -320,7 +320,7 @@
         new URLSearchParams(location.search).has("code")) {
       location.replace("mi-cuenta.html" + location.search + location.hash);
     }
-    // Si ya ha entrado antes, el botón dice "Cuenta" en vez de "Entrar"
+    // Si ya ha entrado antes, "Entrar" pasa a ser el icono de Mi cuenta (lo pone js/idioma.js)
     if (localStorage.getItem("sb-upioadobazfwtvhiyegp-auth-token")) {
       const enlace = document.getElementById("enlace-cuenta");
       enlace.textContent = "Cuenta";

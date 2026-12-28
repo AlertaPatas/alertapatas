@@ -161,7 +161,38 @@
     }).catch(() => {});
   }
 
+  // ---------- 1d. El icono de Mi cuenta (solo con la sesión abierta) ----------
+  // Para volver a tu cuenta desde las páginas que no son la cuenta. Sin sesión no sale:
+  // en la portada se sigue leyendo «Entrar». Tampoco al escanear un QR: ahí lo primero es ayudar.
+  const PERSONA = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c.6-4 3.8-6.3 8-6.3s7.4 2.3 8 6.3"/></svg>';
+  const CON_ICONO_CUENTA = ["", "/index", "/ayuda", "/preguntas", "/privacidad", "/perdida", "/activar", "/invitacion", "/propietario", "/admin"];
+
+  function haySesion() {   // Supabase la guarda como «sb-…-auth-token»; así sirve también en páginas sin base de datos
+    try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; }
+  }
+  function ponerIconoCuenta() {
+    const ruta = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
+    // La ficha pública solo lo lleva si se abre desde el mapa o desde el panel, no al escanear la placa
+    const desdeLaWeb = ruta.startsWith("/p/") && ["mapa", "revision"].includes(new URLSearchParams(location.search).get("desde"));
+    const caja = document.querySelector(".cabecera__botones");
+    if (!caja || !haySesion() || !(desdeLaWeb || CON_ICONO_CUENTA.includes(ruta))) return;
+    const enlace = document.createElement("a");
+    enlace.id = "icono-cuenta";
+    enlace.className = "boton-tema";
+    enlace.href = "/mi-cuenta.html";
+    enlace.innerHTML = PERSONA;
+    enlace.title = idioma === "en" ? "My account" : "Mi cuenta";
+    enlace.setAttribute("aria-label", enlace.title);
+    enlace.dataset.sinTraducir = "";
+    const entrar = caja.querySelector("#enlace-cuenta");   // portada: ocupa el sitio de «Entrar»
+    if (entrar) entrar.replaceWith(enlace); else caja.append(enlace);
+    const volver = document.getElementById("volver-arriba");   // Ayuda
+    if (volver) volver.hidden = false;
+    if (typeof bd !== "undefined") bd.auth.onAuthStateChange((evento) => { if (evento === "SIGNED_OUT") enlace.remove(); });
+  }
+
   ponerBoton();
+  ponerIconoCuenta();
   comprobarAdmin();
 
   if (idioma !== "en") return;   // En español no hay nada más que hacer

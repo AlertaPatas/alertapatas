@@ -2414,3 +2414,8 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 .estado-plan__abrir:focus-visible { outline: 3px solid #ffae73; outline-offset: -4px; border-radius: calc(20px * var(--abrir-curva)); }
 .ventana__pie .boton { padding-inline: 14px; font-size: 1rem; }
 @media (min-width: 360px) { .ventana__pie { flex-wrap: nowrap; } .ventana__pie .boton--secundario { flex: 0 0 auto; } }
+
+/* Ayuda, con la sesión abierta: la vuelta a la cuenta, a la vista sin bajar */
+.volver-arriba { margin: 0 0 6px; }
+.volver-arriba a { display: inline-flex; align-items: center; min-height: 44px; }
+.volver-arriba a::before { content: "‹"; content: "‹" / ""; margin-right: 6px; }
