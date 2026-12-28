@@ -29,15 +29,22 @@ function hace(fecha) {
 // Está cuidando de alguna mascota y la emergencia (o la prueba) sigue abierta
 const estaCuidando = () => alerta?.respuesta === "me_encargo" && !alerta.terminado_en && !!nombresAceptadas();
 
+// Quien avisó marcó «Iba con alguna mascota» (js/tarjeta.js lo pone al principio del mensaje)
+const ibaConMascota = () => !alerta.es_prueba && [alerta, ...(alerta.aportaciones || [])].some(x => (x.mensaje || "").startsWith("Iba con alguna mascota."));
+
 function ordenar() {
   const contenido = document.getElementById("contenido"), cuidando = estaCuidando();
-  (cuidando ? ["ahora", "cuidados", "cartas", "que-ha-pasado", "rectificar-ayuda", "renunciar-ayuda"]
+  // Si iba con ella, dónde está la mascota hace falta para ir a recogerla: sigue abierto y arriba
+  const iba = ibaConMascota();
+  (cuidando && iba ? ["ahora", "que-ha-pasado", "cuidados", "cartas", "rectificar-ayuda", "renunciar-ayuda"]
+    : cuidando ? ["ahora", "cuidados", "cartas", "que-ha-pasado", "rectificar-ayuda", "renunciar-ayuda"]
     : ["que-ha-pasado", "ahora", "responder", "rectificar-ayuda", "estado-alerta"])
     .forEach(id => contenido.append(document.getElementById(id)));
   contenido.append(contenido.querySelector(".emergencia"));
   if (!cuidando) ["cuidados", "cartas", "renunciar-ayuda"].forEach(id => contenido.append(document.getElementById(id)));
   contenido.append(document.getElementById("invitar-cuenta"));
-  document.getElementById("que-ha-pasado").open = !cuidando;
+  document.getElementById("que-ha-pasado").open = !cuidando || iba;
+  document.getElementById("queda-en-casa").hidden = !iba || (alerta.mascotas || []).length < 2;
 }
 
 // Llamar es lo primero. En una prueba, solo después de responder.

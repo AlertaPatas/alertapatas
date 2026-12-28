@@ -1813,6 +1813,7 @@
     "Avisar ahora": "Send alert now",
     "Contar qué ha pasado (opcional)": "Say what happened (optional)",
     "Iba con alguna mascota": "They had a pet with them",
+    "Comprueba también si queda alguna mascota en casa.": "Please also check whether any pets are still at home.",
     ". Avisaremos a sus contactos para que vayan a recogerla.": ". We'll alert their contacts so they can pick it up.",
     "¿Cuántas son y dónde están ahora? (opcional)": "How many are there and where are they now? (optional)",
     "Ej.: Dos perros, están con la policía local": "E.g. Two dogs, they're with the local police",

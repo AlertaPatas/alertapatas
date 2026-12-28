@@ -63,6 +63,12 @@ p=await alerta(null,[]);assert.equal(p.get('no-existe').hidden,false);assert.equ
 const dos=[{nombre:'Lua',texto:'Llaves: Pablo'},{nombre:'Milo',texto:'Llaves: Pablo'}],recoger=p=>p.get('ahora-recoger').children.map(x=>x.textContent).join('|');
 p=await alerta({...real,respuesta:'me_encargo'},[],dos);assert.equal(recoger(p),'Cómo recoger a Lua y Milo|Llaves: Pablo');assert.equal(p.get('ahora').hidden,false);assert.equal(p.get('que-ha-pasado').open,false);
 for(const otra of [{respuesta:null},{respuesta:'me_encargo',es_prueba:true},{respuesta:'me_encargo',terminado_en:'x'}]){p=await alerta({...real,...otra},[],dos);assert.equal(p.pedidas.includes('leer_recogidas_v2'),false);assert.equal(recoger(p),'')}
+// «Iba con alguna mascota»: recordar las de casa a quien cuida de varias, y no plegar dónde está
+const varias=[real.mascotas[0],{id:'b',nombre:'Milo',especie:'gato',aceptada:true}],iba='Iba con alguna mascota. Un perro. Ha tenido un accidente';
+for(const [cambio,frase,abierto] of [[{mensaje:iba,mascotas:varias},true,true],[{mensaje:iba},false,true],[{mensaje:'Ha tenido un accidente',mascotas:varias},false,false],
+  [{mensaje:'Otra cosa',aportaciones:[{mensaje:iba,creado_en:real.creado_en}],mascotas:varias},true,true],[{mensaje:iba,mascotas:varias,es_prueba:true},false,false]]){
+  p=await alerta({...real,respuesta:'me_encargo',...cambio});assert.equal(p.get('queda-en-casa').hidden,!frase);assert.equal(p.get('que-ha-pasado').open,abierto);
+}
 // Al volver a la página se pregunta otra vez: si ya no cuida, lo privado desaparece
 for(const evento of ['visibilitychange','pageshow','online','minuto']){
   p=await alerta({...real,respuesta:'me_encargo'},undefined,dos);assert.equal(p.get('cartas').hidden,false);const carta=p.get('cartas').children[0];
