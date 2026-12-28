@@ -155,7 +155,7 @@ end $$;
 -- Activar, retirar una caja y cambiar una pieza esperan su turno: nunca se quedan esperándose.
 do $$ declare f text; d text; begin
   foreach f in array array['public.activar_producto_v2(text,text,uuid)','public.admin_caja_v2(uuid,text,text)','public.admin_cambiar_pieza_v2(text,text)'] loop
-    d:=pg_get_functiondef(f::regprocedure);
+    d:=replace(pg_get_functiondef(f::regprocedure),chr(13),'');   -- lo pegado desde el navegador guarda los saltos de línea de otra forma
     if position('''cajas''' in d)=0 then
       d:=regexp_replace(d,'\nbegin\n',E'\nbegin\n  perform pg_advisory_xact_lock(hashtextextended(''cajas'',0));\n');
       if position('''cajas''' in d)=0 then raise exception 'No se ha podido cambiar %',f; end if;
