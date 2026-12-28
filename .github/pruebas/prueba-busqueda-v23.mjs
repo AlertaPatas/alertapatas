@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const source=name=>readFileSync(new URL('../../js/'+name,import.meta.url),'utf8');
 const fragment=(s,ini,fin)=>s.slice(s.indexOf(ini),s.indexOf(fin,s.indexOf(ini)));
-const elems=new Map(), get=id=>{if(!elems.has(id))elems.set(id,{textContent:'',disabled:false,hidden:false});return elems.get(id)};
+const elems=new Map(), get=id=>{if(!elems.has(id))elems.set(id,{textContent:'',disabled:false,hidden:false,scrollIntoView(){}});return elems.get(id)};
 const form=get('form-busqueda'), dialog=get('ventana-busqueda'), boton={};
 Object.assign(form,{mensaje:{value:''},avisar_comunidad:{},sin_lugar:{},unirme:{},querySelector:()=>boton});
 Object.assign(dialog,{open:false,showModal(){this.open=true},close(){this.open=false}});

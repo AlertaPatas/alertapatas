@@ -665,7 +665,7 @@ function pintarBotonesPlacas() {
       const sustituir = document.createElement("button");
       sustituir.type = "button";
       sustituir.className = "enlace";
-      sustituir.textContent = !delKit && m.placa === "impresa" ? "Ha perdido su placa" : "Cambiar el QR para imprimir";
+      sustituir.textContent = !delKit && m.placa === "impresa" ? "Ha perdido su placa" : "Anular este QR y crear otro";
       sustituir.addEventListener("click", () => abrirRotacionQr("placa", m));
       enlaces.append(sustituir);
     }

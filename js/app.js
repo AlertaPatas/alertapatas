@@ -127,10 +127,13 @@ function formularioVigilado(form) {
   return form && form.nodeName === "FORM" && !form.closest("[data-sin-aviso]");
 }
 function marcarCambios(form) {
-  if (formularioVigilado(form)) formulariosConCambios.add(form);
+  if (!formularioVigilado(form)) return;
+  formulariosConCambios.add(form);
+  form.classList.add("con-cambios");   // la ficha deja «Guardar» a la vista (estilos.css)
 }
 function cambiosGuardados(form) {
   formulariosConCambios.delete(form);
+  form?.classList?.remove("con-cambios");
 }
 function vigilarCambios(hay, guardar) {
   otrosVigilantes.push({ hay, guardar });

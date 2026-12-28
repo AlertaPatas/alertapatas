@@ -514,6 +514,7 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     cerrarInfo("nota-avisar-comunidad");
     document.getElementById("busqueda-sin-lugar").hidden = moviendo;
     document.getElementById("busqueda-mensaje").hidden = moviendo;
+    document.getElementById("busqueda-mas").open = false;
     form.mensaje.value = "";
     guardar.textContent = moviendo ? "Guardar el nuevo sitio" : "Activar modo búsqueda";
     guardar.disabled = false;
@@ -522,7 +523,7 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     form.avisar_comunidad.checked = m.avisar_comunidad !== false;
     form.sin_lugar.checked = false;
     form.unirme.checked = false;
-    mostrarSinLugar(false);
+    mostrarSinLugar(false, moviendo);
     estadoMapaBusqueda("Cargando mapa…");
 
     // Registrar salida y submit ANTES de cargar el mapa: cancelar nunca depende de la red.
@@ -547,6 +548,8 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         estadoMapaBusqueda(sesion.mapaListo
           ? "Marca el lugar en el mapa o pulsa «Estoy ahí ahora» antes de guardar."
           : "El mapa no está disponible todavía. " + (moviendo ? "Cancela y vuelve a intentarlo." : "Puedes elegir «No sé por dónde se ha perdido»."));
+        // El botón está siempre a la vista: llevar hasta el mensaje a quien lo pulse sin haber bajado
+        document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "center" });
         return;
       }
       const p = sinLugar ? null : puntoBusqueda.getLatLng();
@@ -608,12 +611,17 @@ function preguntarDondeSePerdio(m, moviendo = false) {
 
 // «No sé por dónde se ha perdido»: se esconde el mapa, no se puede avisar a la Comunidad
 // (no sabemos a quién) y una nota lo explica y anima a marcar al menos un sitio aproximado.
-function mostrarSinLugar(sinLugar) {
+function mostrarSinLugar(sinLugar, moviendo = false) {
   document.getElementById("busqueda-donde").hidden = sinLugar;
   document.getElementById("nota-sin-lugar").hidden = !sinLugar;
   formBusqueda.avisar_comunidad.closest("label").hidden = sinLugar;
   if (sinLugar) cerrarInfo("nota-avisar-comunidad");
-  document.getElementById("busqueda-unirme").hidden = sinLugar || !!(miembro && miembro.activo);
+  const puedeUnirse = !sinLugar && !(miembro && miembro.activo);
+  document.getElementById("busqueda-unirme").hidden = !puedeUnirse;
+  // Lo opcional va plegado, para que lo urgente quepa en la pantalla
+  document.getElementById("busqueda-mas").hidden = moviendo && !puedeUnirse;
+  document.getElementById("busqueda-mas-titulo").textContent = moviendo ? "Unirme a la Comunidad (opcional)"
+    : puedeUnirse ? "Mensaje y Comunidad (opcional)" : "Añadir un mensaje (opcional)";
   if (!sinLugar && mapaBusqueda) setTimeout(() => mapaBusqueda.invalidateSize(), 50);
 }
 formBusqueda.sin_lugar.addEventListener("change", () => {

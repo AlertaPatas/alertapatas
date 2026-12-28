@@ -123,6 +123,10 @@
         </section>
 
         <section class="bloque estado-plan" id="estado-plan" hidden>
+          <!-- Con una mascota en búsqueda, el plan se queda en esta línea (js/plan.js) -->
+          <button type="button" id="estado-plan-abrir" class="estado-plan__abrir" aria-expanded="false" hidden>
+            <strong>Tu plan de emergencia</strong><small id="estado-plan-resumen"></small>
+          </button>
           <p class="estado-plan__etiqueta">Tu plan de emergencia</p>
           <h2 id="estado-plan-titulo"></h2>
           <p id="estado-plan-sub"></p>
@@ -343,7 +347,7 @@
               </div>
               <div class="kit-enlaces">
                 <button type="button" id="anadir-casa" class="enlace" hidden>Añadir un cartel para otra casa</button>
-                <button type="button" id="rotar-cartel" class="enlace">Cambiar su QR</button>
+                <button type="button" id="rotar-cartel" class="enlace">Anular este QR y crear otro</button>
               </div>
               </div>
             </details>
@@ -981,7 +985,9 @@
           <span><strong>Avisar a la Comunidad de la zona</strong></span>
         </label>
         <p id="nota-avisar-comunidad" class="grupo__nota nota-visible">Los miembros solo verán una zona aproximada, nunca el sitio exacto.</p>
-        <label id="busqueda-mensaje">Mensaje para quien encuentre a <span class="busqueda-nombre"></span> <small>(opcional)</small>
+        <details id="busqueda-mas" class="busqueda-mas">
+          <summary id="busqueda-mas-titulo">Añadir un mensaje (opcional)</summary>
+        <label id="busqueda-mensaje">Mensaje para quien encuentre a <span class="busqueda-nombre"></span>
           <textarea name="mensaje" rows="2" maxlength="500"
             placeholder="Ej.: Se asusta con facilidad: por favor, no corras detrás. ¡Gracias!"></textarea>
         </label>
@@ -990,7 +996,8 @@
           <span><strong>Unirme también a la Comunidad AlertaPatas</strong>
             Hoy por ti, mañana por mí: te avisaremos si se pierde una mascota cerca de esta zona.</span>
         </label>
-        <div class="botones">
+        </details>
+        <div class="botones ventana__pie">
           <button type="submit" class="boton boton--alerta i i-sirena">Activar modo búsqueda</button>
           <button type="button" id="busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
         </div>
@@ -1136,12 +1143,12 @@
 
     <dialog id="ventana-rotar-qr" class="ventana" aria-labelledby="rotar-qr-titulo">
       <form method="dialog" class="formulario" data-sin-aviso>
-        <h2 id="rotar-qr-titulo">Generar nuevo QR</h2>
+        <h2 id="rotar-qr-titulo">Anular este QR y crear otro</h2>
         <p id="rotar-qr-explicacion"></p>
         <p id="rotar-qr-activadas" hidden>Las piezas que activaste en tu cuenta seguirán funcionando.</p>
         <p class="grupo__nota">Hazlo si has perdido una copia o necesitas cambiar el QR. El anterior no se podrá recuperar.</p>
         <p id="rotar-qr-aviso" class="aviso" role="status" hidden></p>
-        <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Generar nuevo QR y anular el anterior</button>
+        <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Anular y crear otro</button>
         <button id="rotar-qr-cancelar" type="submit" class="boton boton--secundario" autofocus>Cancelar</button>
       </form>
     </dialog>

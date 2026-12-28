@@ -139,11 +139,16 @@ function resumenProteccion(misMascotas, contactos, tarjetaPreparada) {
     tarjetaPreparada: tieneMascotas && tarjetaPreparada };
 }
 
+let contactosPedidos = false;   // en una cuenta vacía, los contactos salen al pedirlos desde su paso
 const BLOQUES_KIT = new Set(["bloque-kit", "bloque-imprimir", "kit-placas", "bloque-puerta", "kit-documento", "kit-fisico"]);
 function irABloquePlan(id) {
   const destino = BLOQUES_KIT.has(id) ? "kit" : "plan";
   if (pestanaActual !== destino) elegirPestana(destino, { subir: false });
-  if (id === "bloque-confianza") document.getElementById("cuidadores-detalles").open = true;
+  if (id === "bloque-confianza") {
+    contactosPedidos = true;
+    document.getElementById("bloque-confianza").hidden = false;
+    document.getElementById("cuidadores-detalles").open = true;
+  }
   const bloque = document.getElementById(id);
   if (!bloque) return;
   // Los apartados del kit están plegados: al llegar a uno, se abre
@@ -280,9 +285,13 @@ function actualizarPlan() {
   document.getElementById("resumen-cuidadores").textContent = resumenContactos(personas, planDatos.contactos);
   // A contact who has no own animals should see their entrusted animals, not a setup wizard.
   document.getElementById("bloque-confianza").hidden = !!soloCuidador;
+  document.getElementById("kit-tarjeta-estado").classList.toggle("esta-bien", tarjetaComprobada());
   if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Pendiente de preparar");
   pintarComprobarTarjeta();
+  document.getElementById("bloque-mascotas").hidden = false;
   if (!datosListos) {
+    caja.classList.remove("estado-plan--plegado");
+    document.getElementById("estado-plan-abrir").hidden = true;
     planListo = planProbable = false;
     pintarComprobarTarjeta();
     document.getElementById("plan-cobertura-parcial").hidden = true;
@@ -298,6 +307,10 @@ function actualizarPlan() {
     return;
   }
   lista.hidden = false;
+  // Cuenta vacía: los pasos del plan ya dicen qué añadir; no repetirlo debajo
+  const cuentaVacia = !mascotas.length && !soloCuidador;
+  document.getElementById("bloque-mascotas").hidden = cuentaVacia;
+  if (cuentaVacia && !personas.length && !contactosPedidos) document.getElementById("bloque-confianza").hidden = true;
   const r = resumenProteccion(mascotas, personas, tarjetaComprobada());
   const pasos = pasosDelPlan();
   const hechos = pasos.filter((p) => p.hecho).length;
@@ -312,7 +325,7 @@ function actualizarPlan() {
   const comprobarTarjeta = !!siguiente?.tarjeta && tarjetaLista();
   planProbable = planListo || comprobarTarjeta;
   pintarComprobarTarjeta(comprobarTarjeta && !soloCuidador);
-  ponerTextoPlan("estado-plan-titulo", planListo ? "Plan preparado" : hechos === 0 ? "Empieza tu plan" : hechos === 2 ? "Te queda un paso" : "Te quedan dos pasos");
+  ponerTextoPlan("estado-plan-titulo", planListo ? "Plan preparado" : hechos === 0 ? (planEmpezado() ? "Completa tu plan" : "Empieza tu plan") : hechos === 2 ? "Te queda un paso" : "Te quedan dos pasos");
   const avisoCobertura = document.getElementById("plan-cobertura-parcial");
   avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
   ponerTextoPlan("estado-plan-sub", planListo ? "Tienes hecho lo esencial." : "");
@@ -329,11 +342,29 @@ function actualizarPlan() {
     const m = mascotas.find((x) => x.id === el.dataset.planMascota);
     if (m) pintarContactosDeMascota(el, m);
   });
+  plegarPlanEnBusqueda(caja, pasos.length - hechos);
   pintarHojaCuidados();
   if (typeof pintarProbarPlan === "function") pintarProbarPlan();
   // Recompensas de suscripción no activas hasta definir el modelo comercial.
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();
 }
+// Algo hay ya hecho, aunque ningún paso esté completo para todas las mascotas
+const planEmpezado = () => mascotas.some((m) => tieneCuidadoBasico(m) || coberturaDeMascota(m).length) || tarjetaLista();
+// Mientras se busca a una mascota, lo urgente es eso: el plan, en una línea que se puede abrir
+let planAbierto = false;
+function plegarPlanEnBusqueda(caja, faltan) {
+  const plegar = !planAbierto && mascotas.some((m) => m.modo_perdida) && !(typeof ultimaPrueba !== "undefined" && ultimaPrueba && !ultimaPrueba.terminado_en);
+  caja.classList.toggle("estado-plan--plegado", plegar);
+  document.getElementById("estado-plan-abrir").hidden = !plegar;
+  ponerTextoPlan("estado-plan-resumen", !faltan ? "Preparado" : faltan === 1 ? "Falta un paso" : "Faltan " + faltan + " pasos");
+}
+document.getElementById("estado-plan-abrir").addEventListener("click", () => {
+  planAbierto = true;
+  actualizarPlan();
+  const titulo = document.getElementById("estado-plan-titulo");
+  titulo.setAttribute("tabindex", "-1");
+  titulo.focus({ preventScroll: true });
+});
 document.querySelectorAll("[data-plan-ir]").forEach((b) =>
   b.addEventListener("click", () => irABloquePlan(b.dataset.planIr)));
 document.getElementById("kit-vacio-boton").addEventListener("click", () => { if (!planDatos.perfil || !planDatos.mascotas) return location.reload(); elegirPestana("plan"); abrirFicha(null); });

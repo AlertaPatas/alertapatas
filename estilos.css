@@ -2339,3 +2339,27 @@ summary > small.resumen--falta { color: var(--texto-accion); font-weight: 600; }
 .quien-lista:empty { display: none; }
 #form-mascota legend.solo-lectores { width: 1px; min-width: 0; padding: 0; margin: 0; font-size: 0; }
 #form-mascota > .botones > .boton[type="submit"] { white-space: nowrap; }
+
+/* Ventanas largas: los botones de decidir, siempre a la vista */
+.ventana__pie { position: sticky; bottom: 0; z-index: 1000; margin: 0 -24px -24px; padding: 14px 24px calc(16px + env(safe-area-inset-bottom)); background: var(--superficie); border-top: 1px solid var(--borde); }
+.ventana__pie .boton { flex: 1 1 auto; }
+.busqueda-mas > summary { min-height: 44px; align-content: center; font-weight: 600; cursor: pointer; }
+.busqueda-mas > label { margin-top: 12px; }
+/* Ficha: con algún cambio, «Guardar ficha» se queda a la vista */
+#form-mascota.con-cambios > .botones { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 -6px 24px rgba(20, 33, 61, .16); }
+#form-mascota.con-cambios #boton-borrar-mascota { display: none; }
+html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
+/* Botones secundarios dentro de una caja gris: blancos y con borde, para que se vean como botones */
+#panel .grupo .boton--secundario { background: var(--superficie); border: 1px solid var(--borde-control); }
+#kit-tarjeta-estado.esta-bien { color: var(--ok-texto); }
+#avisos-busquedas { padding: 0; }
+/* Plan en una línea mientras se busca a una mascota */
+#panel .estado-plan--plegado { padding: 0; }
+.estado-plan--plegado > :not(.estado-plan__abrir) { display: none !important; }
+.estado-plan__abrir { display: grid; grid-template-columns: minmax(0, 1fr) 14px; align-items: center; gap: 2px 12px; width: 100%; min-height: 64px; padding: 12px 20px; font: inherit; text-align: left; color: #fff; background: none; border: 0; cursor: pointer; }
+.estado-plan__abrir[hidden] { display: none; }
+.estado-plan__abrir small { grid-column: 1; color: #dde6f3; }
+.estado-plan__abrir::after { content: "›"; grid-column: 2; grid-row: 1 / 3; font-size: 1.4rem; line-height: 1; }
+.estado-plan__abrir:focus-visible { outline: 3px solid #ffae73; outline-offset: -4px; border-radius: calc(20px * var(--abrir-curva)); }
+.ventana__pie .boton { padding-inline: 14px; font-size: 1rem; }
+@media (min-width: 360px) { .ventana__pie { flex-wrap: nowrap; } .ventana__pie .boton--secundario { flex: 0 0 auto; } }
