@@ -118,6 +118,9 @@ async function cargarAvisos() {
     document.getElementById("avisos-error-carga").hidden = reintentar.hidden = true;
     hayMasAvisos = (data||[]).length >= limiteAvisos;
     avisosListos = true;
+    // Una alerta terminada no deja su notificación puesta en este aparato
+    const terminadas = new Set(avisos.filter(a=>a.terminado_en).map(a=>"aviso-"+a.id));
+    quitarNotificaciones(n=>terminadas.has(n.tag));   // js/app.js
     pintarAvisos();
   } catch {
     if (revision !== revisionAvisos) return;
@@ -581,7 +584,8 @@ async function avisoNuevo(cambio) {
     if ("Notification" in window && Notification.permission === "granted") {
       const registro = await navigator.serviceWorker?.getRegistration();
       const opciones = { body: a.mensaje || "Entra para ver los detalles", icon: "/iconos/icono-192.png?v=5",
-        tag: "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
+        // La misma etiqueta que la notificación del servidor (SQL 85): así nunca salen dos iguales
+        tag: ["perdida", "en_casa", "busqueda_quitada"].includes(a.tipo) ? "busqueda-" + a.mascota_id : "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
       if (registro) registro.showNotification(texto, opciones);
       else new Notification(texto, opciones);
     }

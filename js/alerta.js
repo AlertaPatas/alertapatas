@@ -60,14 +60,16 @@ function pintarLlamadas() {
 }
 
 // Quién tiene llaves, dónde está el transportín… El servidor solo lo da a quien ha aceptado cuidar de esa mascota.
+const cambia = (caja, datos) => { const antes = caja.datos; caja.datos = JSON.stringify(datos); return antes !== caja.datos; };   // sin cambios, no se repinta mientras alguien lee
 let turnoRecogidas = 0;
 async function pintarRecogidas() {
   const turno = ++turnoRecogidas, caja = document.getElementById("ahora-recoger");
-  let datos = [];
+  let datos = [], fallo = false;
   if (estaCuidando() && !alerta.es_prueba) {
-    try { const { data, error } = await bd.rpc("leer_recogidas_v2", { p_token: token }); if (!error && Array.isArray(data)) datos = data; } catch { /* sin conexión: se ve al recargar */ }
+    try { const { data, error } = await bd.rpc("leer_recogidas_v2", { p_token: token }); if (!error && Array.isArray(data)) datos = data; else fallo = true; } catch { fallo = true; /* sin conexión: se ve al recargar */ }
   }
-  if (turno !== turnoRecogidas) return;
+  if (turno !== turnoRecogidas || (fallo && caja.children.length)) return;
+  if (!cambia(caja, datos)) return void (datos.length && (document.getElementById("ahora").hidden = false));
   caja.replaceChildren();
   caja.hidden = !datos.length;
   if (datos.length) document.getElementById("ahora").hidden = false;
@@ -290,6 +292,7 @@ async function cargar() {
     pintarDatos();
     pintarCuidados();
     pintarCartas();
+    if (alerta.terminado_en && typeof quitarNotificaciones === "function") quitarNotificaciones(n => String(n.data?.url).includes(token));   // js/app.js
     return true;
   } catch {
     alerta = null;
@@ -302,11 +305,13 @@ async function cargar() {
 let turnoCartas = 0;
 async function pintarCartas() {
   const turno = ++turnoCartas, caja = document.getElementById("cartas");
-  let cartas = [];
+  let cartas = [], fallo = false;
   if (!alerta || (!alerta.es_prueba && alerta.respuesta === "me_encargo" && !alerta.terminado_en)) {
-    try { const { data, error } = await bd.rpc("leer_cartas_v2", { p_token: token }); if (!error && Array.isArray(data)) cartas = data; } catch { /* sin conexión: se ve al recargar */ }
+    try { const { data, error } = await bd.rpc("leer_cartas_v2", { p_token: token }); if (!error && Array.isArray(data)) cartas = data; else fallo = true; } catch { fallo = true; /* sin conexión: se ve al recargar */ }
   }
   if (turno !== turnoCartas) return false;
+  if (fallo && caja.children.length) return true;
+  if (!cambia(caja, cartas)) return cartas.length > 0;
   caja.replaceChildren();
   caja.hidden = !cartas.length;
   cartas.forEach((c) => {
@@ -489,6 +494,40 @@ async function rectificarAyuda(){
 }
 document.getElementById("boton-rectificar-ayuda").addEventListener("click",rectificarAyuda);
 document.getElementById("boton-renunciar-ayuda").addEventListener("click",renunciarAyuda);
+
+// Los datos privados solo siguen en pantalla mientras el servidor los siga dando: al volver a la página, al recuperar la
+// conexión y cada minuto con ella delante. Un PDF o una captura que ya se tenga no se puede retirar.
+const seleccionando = () => [...document.querySelectorAll("#responder input, #renunciar-ayuda input, #rectificar-ayuda input")].some(i => i.checked !== i.defaultChecked);
+const situacion = a => a && JSON.stringify([a.terminado_en, a.resuelto_en, a.respuesta, a.solicitud_sustituida, a.renunciadas,
+  (a.mascotas || []).map(m => [m.id, m.aceptada]), (a.aportaciones || []).length, (a.rectificables || []).map(m => m.id)]);
+let revisando = false;
+let retirado = false;
+function retirarPrivado() {
+  retirado = true; turnoRecogidas++; turnoCartas++;
+  ["ahora-recoger", "cartas"].forEach(id => { const caja = document.getElementById(id); caja.replaceChildren(); caja.hidden = true; caja.datos = null; });
+  ["lista-cuidados", "alerta-datos", "ahora-llamar"].forEach(id => document.getElementById(id).replaceChildren());
+  mostrarErrorConsultaPublica();
+}
+async function revisar(volviendo) {
+  const soloCarta = !alerta && !document.getElementById("alerta-antigua").hidden;   // la alerta ya no se ve, pero su carta sí
+  if (revisando || respuestaEnCurso || document.hidden || !token || !(alerta || soloCarta || retirado)) return;
+  revisando = true;
+  try {
+    if (soloCarta || retirado) { retirado = !(await cargar()) && !document.getElementById("error-consulta").hidden; return; }
+    let data, error;
+    try { ({ data, error } = await bd.rpc("ver_alerta", { p_token: token })); } catch (e) { error = e; }
+    if (respuestaEnCurso) return;
+    // Sin conexión y con la página delante se mantiene lo que ya se ve: puede ser lo que hace falta para cuidar.
+    if (error) { if (volviendo && navigator.onLine !== false) retirarPrivado(); return; }
+    if (situacion(data) === situacion(alerta)) return void (estaCuidando() && (pintarRecogidas(), pintarCartas()));
+    if (data && seleccionando() && !data.terminado_en && situacion({ ...data, aportaciones: [] }) === situacion({ ...alerta, aportaciones: [] })) return;   // solo hay más información: no perder lo marcado
+    await cargar();
+  } finally { revisando = false; }
+}
+document.addEventListener("visibilitychange", () => revisar(true));
+window.addEventListener("pageshow", e => { if (e.persisted) revisar(true); });
+window.addEventListener("online", () => revisar(true));
+setInterval(() => revisar(false), 60000);
 
 cargar().then(ok => {   // desde «Ya no puedo encargarme» de Mi cuenta (js/encargos.js)
   const panel = document.getElementById("renunciar-ayuda");

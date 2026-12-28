@@ -9,7 +9,7 @@ const document={getElementById:get};
 const row=(id,extra={})=>({id,tipo:'encontrada',propietario_id:'u',creado_en:'2026-12-22T00:00:00Z',...extra});
 const old=row('antigua',{tipo:'accidente',creado_en:'2026-12-15T00:00:00Z',oculto:true});
 let history,open,render=0,detalles=[];
-const ctx=vm.createContext({document,usuarioId:'u',pintarAvisos:()=>render++,personasRelacionadas:async ids=>new Map(ids.map(id=>[id,{id,nombre:'Ana'}])),bd:{rpc:async(n,a)=>({data:detalles.filter(d=>a.p_ids.includes(d.id))}),from:()=>({select:()=>({order(){return this},eq(){this.abiertas=true;return this},is(){return this},async limit(){return this.abiertas?open:history}})})}});
+const ctx=vm.createContext({document,quitarNotificaciones(){},usuarioId:'u',pintarAvisos:()=>render++,personasRelacionadas:async ids=>new Map(ids.map(id=>[id,{id,nombre:'Ana'}])),bd:{rpc:async(n,a)=>({data:detalles.filter(d=>a.p_ids.includes(d.id))}),from:()=>({select:()=>({order(){return this},eq(){this.abiertas=true;return this},is(){return this},async limit(){return this.abiertas?open:history}})})}});
 vm.runInContext(fragment(src('avisos.js'),'let avisos =','// Guarda el estado personal'),ctx);
 history={data:[row('reciente')]};open={data:[old]};
 await ctx.cargarAvisos();assert.equal(vm.runInContext('avisos.map(a=>a.id).join(",")',ctx),'antigua,reciente');

@@ -153,6 +153,7 @@ function traducirError(error) {
   if (m.includes("CASA_SIN_MASCOTAS")) return "Elige al menos una mascota.";
   if (m.includes("DEMASIADAS_CASAS")) return "Ya tienes el máximo de 5 casas.";
   if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Mis productos del kit» antes de eliminarla.";
+  if (m.includes("ELIGE_CASA")) return "Elige en qué casa vas a poner este cartel.";
   if (m.includes("CASA_NO_VALIDA")) return "Esa casa ya no existe. Recarga la página.";
   if (m.includes("RECOGIDA_CAMBIADA")) return "Otra persona acaba de cambiarlo. Copia tu texto, cierra la ficha y vuelve a abrirla.";
   if (m.includes("RECOGIDA_LARGA")) return "Es demasiado largo. Puede tener hasta 500 letras.";

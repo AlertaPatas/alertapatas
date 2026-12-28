@@ -764,7 +764,9 @@
     "Tienes hecho lo esencial.": "You've done the essentials.",
     "Resultado de tu prueba": "Your test result",
     "Prueba en marcha. Aquí verás lo que responde cada contacto.": "Test under way. You'll see each contact's reply here.",
-    "Algún email no ha podido salir. Comprueba que el email de tus contactos está bien escrito y, si es urgente, llámales por teléfono.": "An email could not be sent. Check that your contacts' email addresses are correct and, if it's urgent, phone them.",
+    "Algún aviso no ha podido salir. Si es urgente, llama por teléfono a tus contactos.": "An alert could not be sent. If it's urgent, phone your contacts.",
+    "Si es urgente, llama por teléfono.": "If it's urgent, call.",
+    "Después, revisa su email en «Contactos».": "Then check their email in “Contacts”.",
     "Algún aviso está tardando más de lo normal. Seguimos intentándolo: si es urgente, llama por teléfono a tus contactos.": "An alert is taking longer than usual. We keep trying: if it's urgent, phone your contacts.",
     "Estamos enviando los avisos…": "We're sending the alerts…",
     "Los avisos se han enviado correctamente.": "The alerts have been sent.",
@@ -2412,6 +2414,8 @@
   const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone", "Alguien": "Someone" }[x] || x);
 
   const FRASES = [
+    [/^No hemos podido avisar a quien comparte la mascota\.$/, () => "We couldn't alert the person who shares the pet."],
+    [/^No hemos podido avisar a (.+)\.$/, (m, n) => "We couldn't alert " + n.replace("quien comparte la mascota", "the person who shares the pet").replace("un contacto", "a contact").replace(/ y (?!.* y )/, " and ") + "."],
     // Mensajes con nombres, fechas o números dentro
     [/^En esta prueba te encargas de (.+)$/, (m, a) => "In this test you're looking after " + enIngles(a)],
     [/^Así lo verías en una emergencia real, hasta que (.+) termine la prueba\. Si tienes cuenta, también aparece en «Plan»\.$/, (m, a) => "This is how you'd see it in a real emergency, until " + a + " ends the test. If you have an account, it also appears under “Plan”."],

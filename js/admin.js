@@ -919,7 +919,7 @@ async function consultarPieza(entrada) {
   if (p.reactivable) botones.append(botonKit("Reactivar", cambiar("reactivar", "Volverá a funcionar con la misma cuenta. ¿Reactivarla?")));
   if (p.estado !== "nueva") botones.append(botonKit("Dejar como nueva", cambiar("como_nueva", "Se quita de la cuenta que la tenía y pedirá una clave otra vez. Úsalo solo si tienes la pieza en la mano. ¿Continuar?")));
   zona.replaceChildren(nodo("h4", TIPO_PIEZA[p.tipo] + " " + p.codigo), nodo("p", ESTADO_PIEZA[p.estado]),
-    nodo("p", [p.cuenta, p.caja && "caja " + p.caja, p.lote && "lote " + p.lote, p.activado_en && p.cuenta && "activada el " + fechaCorta(p.activado_en)].filter(Boolean).join(" · "), "grupo__nota"), botones);
+    nodo("p", [p.cuenta, p.caja && "caja " + p.caja, p.lote && "lote " + p.lote, p.falta_casa && p.estado === "activa" && "falta que su cuenta elija casa", p.activado_en && p.cuenta && "activada el " + fechaCorta(p.activado_en)].filter(Boolean).join(" · "), "grupo__nota"), botones);
   zona.scrollIntoView({ block: "center" });
 }
 document.getElementById("form-pieza").addEventListener("submit", e => {

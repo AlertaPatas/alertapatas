@@ -6,7 +6,8 @@
 const MAX_CASAS = 5;
 let casasListas = false;              // sin comprobar cuáles hay, no se ofrece añadir
 let cartelesDeCasa = new Map();       // código del cartel físico → id de su casa
-const casaDelCartel = codigo => casas.find(c => c.id === cartelesDeCasa.get(codigo)) || casas[0];
+let cartelesSinCasa = new Set();      // volvieron a funcionar y su casa ya no existe: hay que elegir otra (SQL 86)
+const casaDelCartel = codigo => cartelesSinCasa.has(codigo) ? null : casas.find(c => c.id === cartelesDeCasa.get(codigo)) || casas[0];
 
 async function cargarCasas() {
   const cuenta = usuarioId;
@@ -14,7 +15,7 @@ async function cargarCasas() {
     const [primera, otras, carteles] = await Promise.all([
       bd.from("propietarios").select("cartel_nombre").eq("id", cuenta).single(),
       bd.from("casas_v2").select("id, nombre, mascotas, codigo").order("creada_en").order("id"),
-      bd.from("codigos_fisicos").select("codigo, casa_id").eq("tipo", "cartel"),
+      bd.from("codigos_fisicos").select("codigo, casa_id, casa_pendiente").eq("tipo", "cartel"),
     ]);
     const error = primera.error || otras.error || carteles.error;
     if (error) throw error;
@@ -22,6 +23,7 @@ async function cargarCasas() {
     casas[0].nombre = primera.data.cartel_nombre;
     casas = [casas[0], ...(otras.data || [])];
     cartelesDeCasa = new Map((carteles.data || []).filter(c => c.casa_id).map(c => [c.codigo, c.casa_id]));
+    cartelesSinCasa = new Set((carteles.data || []).filter(c => c.casa_pendiente).map(c => c.codigo));
     casasListas = true;
   } catch { casasListas = false; }
   elegirCasa(casaActual.id);
@@ -66,7 +68,8 @@ function selectorCasa(p) {
   const label = document.createElement("label"), select = document.createElement("select"), actual = casaDelCartel(p.codigo);
   label.className = "casa-del-cartel";
   label.append("¿En qué casa está?", select);
-  casas.forEach(c => select.add(new Option(c.nombre, c.id || "", false, c === actual)));
+  if (!actual) { select.add(new Option("Elige una casa", "", true, true)); select.options[0].disabled = true; }
+  casas.forEach(c => select.add(new Option(c.nombre || "Mi casa", c.id || "", false, c === actual)));
   select.addEventListener("change", async () => {
     const id = select.value || null;
     select.disabled = true;
@@ -74,7 +77,8 @@ function selectorCasa(p) {
       const { error } = await bd.rpc("asignar_cartel_casa_v2", { p_codigo: p.codigo, p_casa: id });
       if (error) throw error;
       if (id) cartelesDeCasa.set(p.codigo, id); else cartelesDeCasa.delete(p.codigo);
-      mostrarAviso(aviso, "Guardado. Las alertas de este cartel dirán «" + casaDelCartel(p.codigo).nombre + "».");
+      cartelesSinCasa.delete(p.codigo);
+      mostrarAviso(aviso, casas.length > 1 ? "Guardado. Las alertas de este cartel dirán «" + casaDelCartel(p.codigo).nombre + "»." : "Guardado.");
     } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }
     pintarProductosVinculados();
   });

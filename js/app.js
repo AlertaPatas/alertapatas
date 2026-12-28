@@ -5,6 +5,13 @@
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
+// Cierra en este aparato las notificaciones que ya no dicen la verdad
+async function quitarNotificaciones(sobra) {
+  try {
+    const registro = await navigator.serviceWorker?.getRegistration();
+    (await registro?.getNotifications() || []).filter(sobra).forEach(n => n.close());
+  } catch { /* el navegador no lo permite */ }
+}
 
 // Android/Chrome avisa cuando la app se puede instalar: guardamos ese aviso
 // para usarlo cuando la persona pulse nuestro botón "Instalar la app".

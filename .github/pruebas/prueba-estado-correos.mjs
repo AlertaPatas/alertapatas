@@ -15,7 +15,9 @@ assert.equal(await ok(cuerpo+" ",cab(firmar())),false);assert.equal(await ok(cue
 const viejo=String(ahora/1000-301);assert.equal(await ok(cuerpo,cab(firmar(cuerpo,viejo),viejo)),false,"un aviso viejo no se puede repetir");
 assert.equal(await ok(cuerpo,new Headers()),false);assert.equal(await ok(cuerpo,cab(firmar()),"mal puesta!"),false);assert.equal(await ok(cuerpo,cab(firmar().replace("v1","v2"))),false);
 const a=(type,data={})=>({type,created_at:"2026-12-27T01:00:00Z",data:{to:["qa@example.invalid"],subject:"privado",...data}});
-assert.deepEqual(leerAviso(a("email.delivered")),{tipo:"entregado",emails:["qa@example.invalid"],cuando:"2026-12-27T01:00:00Z"});
+assert.deepEqual(leerAviso(a("email.delivered")),{tipo:"entregado",emails:["qa@example.invalid"],cuando:"2026-12-27T01:00:00Z",proveedor:null});
+assert.equal(leerAviso(a("email.bounced",{email_id:"56761188-7520-42d8-8898-ff6fc54ce618"})).proveedor,"56761188-7520-42d8-8898-ff6fc54ce618","se sabe qué envío es");
+assert.equal(leerAviso(a("email.bounced",{email_id:"x y"})).proveedor,null);
 assert.equal(leerAviso(a("email.bounced",{bounce:{type:"Permanent"}})).tipo,"rechazado");assert.equal(leerAviso(a("email.suppressed")).tipo,"rechazado");
 assert.equal(leerAviso(a("email.complained")).tipo,"no_deseado");
 for(const x of [a("email.bounced",{bounce:{type:"Transient"}}),a("email.opened"),a("email.delivered",{to:[]}),{...a("email.delivered"),created_at:"ayer"},{}]) assert.equal(leerAviso(x),null);

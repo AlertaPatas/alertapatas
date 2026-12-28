@@ -498,7 +498,7 @@ function pintarVinculosKit() {
 function nombreProducto(p) {
   if (p.tipo === "placa") return p.mascota_id ? "Placa · " + (mascotas.find(m => m.id === p.mascota_id)?.nombre || "Mascota") : "Placa para mascota";
   return p.tipo === "tarjeta" ? "Tarjeta o llavero"
-    : "Cartel de emergencia" + (casas.length > 1 && !p.revocado_en ? " · " + casaDelCartel(p.codigo).nombre : "");
+    : "Cartel de emergencia" + (casas.length > 1 && !p.revocado_en ? " · " + (casaDelCartel(p.codigo)?.nombre || "Elige su casa") : "");
 }
 function pintarProductosVinculados() {
   const activos = document.getElementById("kit-productos-activos");
@@ -518,7 +518,10 @@ function pintarProductosVinculados() {
     info.className = "grupo__nota";
     info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : p.liberado_en ? " · Sin vincular" : " · Activo");
     fila.append(nombre, info);
-    if (p.tipo === "cartel" && !p.revocado_en && casas.length > 1) fila.append(selectorCasa(p));   // js/casas.js
+    if (p.tipo === "cartel" && !p.revocado_en && (casas.length > 1 || cartelesSinCasa.has(p.codigo))) {   // js/casas.js
+      if (cartelesSinCasa.has(p.codigo)) info.textContent += " · Avisa, pero falta decir en qué casa está";
+      fila.append(selectorCasa(p));
+    }
     if (p.liberado_en && !p.revocado_en) {
       const vincular = document.createElement("a");
       vincular.className = "boton boton--secundario";

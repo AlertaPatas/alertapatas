@@ -16,8 +16,8 @@ export async function firmaValida(cuerpo: string, cabeceras: Headers, secreto: s
   return false;
 }
 
-export type Estado = { tipo: "entregado" | "rechazado" | "no_deseado"; emails: string[]; cuando: string };
-type Aviso = { type?: string; created_at?: string; data?: { to?: unknown; bounce?: { type?: string } } };
+export type Estado = { tipo: "entregado" | "rechazado" | "no_deseado"; emails: string[]; cuando: string; proveedor: string | null };
+type Aviso = { type?: string; created_at?: string; data?: { email_id?: unknown; to?: unknown; bounce?: { type?: string } } };
 
 // null = un aviso que no nos interesa (abierto, retrasado, rechazo temporal…)
 export function leerAviso(a: Aviso): Estado | null {
@@ -27,5 +27,7 @@ export function leerAviso(a: Aviso): Estado | null {
   const para = a.data?.to;
   const emails = (Array.isArray(para) ? para : [para]).filter((e): e is string => typeof e === "string" && e.includes("@"));
   if (!tipo || !emails.length || !a.created_at || Number.isNaN(Date.parse(a.created_at))) return null;
-  return { tipo, emails, cuando: a.created_at };
+  // El número del correo: así un rechazo solo afecta a ese envío, no a otros para la misma dirección (SQL 85)
+  const id = a.data?.email_id;
+  return { tipo, emails, cuando: a.created_at, proveedor: typeof id === "string" && /^[\w-]{1,100}$/.test(id) ? id : null };
 }

@@ -3,7 +3,9 @@
 import { prepararConfirmacion, prepararCorreoCuenta, prepararMensaje, type Confirmacion, type Contexto, type CorreoCuenta, type Notificacion } from "./mensajes.ts";
 
 export type Reserva = { id: string; lease_id: string; canal: "email" | "push" };
-export type Resultado = { estado: "aceptada" | "reintento" | "fallida" | "omitida"; motivo?: string };
+// proveedor: el número que da el servicio al correo. Con él se sabe después si ese envío ha sido rechazado (SQL 85).
+export type Resultado = { estado: "aceptada" | "reintento" | "fallida" | "omitida"; motivo?: string; proveedor?: string };
+export type Envio = { grupo: string; segundos: number };   // lo que se reemplaza entre sí, y cuánto espera a un móvil apagado
 export type Correo = { para: string; asunto: string; html: string; texto: string; clave: string };
 export type Operaciones = {
   tomarTurno: () => Promise<boolean>;
@@ -17,7 +19,7 @@ export type Operaciones = {
   correosCuenta: () => Promise<CorreoCuenta[]>;
   finalizarCorreoCuenta: (id: string, estado: "aceptada" | "fallida") => Promise<void>;
   enviarEmail: (c: Correo) => Promise<Resultado>;
-  enviarPush: (movil: NonNullable<Contexto["movil"]>, n: Notificacion, entrega: string) => Promise<Resultado>;
+  enviarPush: (movil: NonNullable<Contexto["movil"]>, n: Notificacion, envio: Envio) => Promise<Resultado>;
   esperar: (ms: number) => Promise<void>;
   ahora: () => number;
 };
@@ -55,7 +57,7 @@ export async function procesarReserva(r: Reserva, op: Operaciones): Promise<Resu
     if (!c || c.entrega !== r.id || c.canal !== r.canal) resultado = { estado: "omitida", motivo: "ya_no_vigente" };
     else {
       const m = prepararMensaje(c);
-      if (c.canal === "push") resultado = await op.enviarPush(c.movil!, m.notificacion, c.entrega);
+      if (c.canal === "push") resultado = await op.enviarPush(c.movil!, { ...m.notificacion, etiqueta: c.grupo, version: c.version }, { grupo: c.grupo, segundos: c.segundos });
       else resultado = await op.enviarEmail({ para: c.email!, asunto: m.asunto, html: m.html, texto: m.texto, clave: await claveDeEnvio(c.entrega, [c.email!, m.asunto, m.html]) });
     }
   } catch (e) {

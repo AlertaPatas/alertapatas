@@ -15,8 +15,10 @@ export type Contexto = {
   sin_alternativa?: string[] | null; repregunta?: boolean; repreguntados?: string[] | null;
   mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
   aviso: Aviso & { id: string; es_prueba: boolean; resuelto_por: string | null };
+  // SQL 85: las notificaciones del mismo grupo se reemplazan, y una versión anterior nunca tapa a otra posterior (sw.js)
+  grupo: string; version: number; segundos: number;
 };
-export type Notificacion = { titulo: string; cuerpo: string; url: string; etiqueta: string };
+export type Notificacion = { titulo: string; cuerpo: string; url: string; etiqueta: string; version?: number };
 export type Mensaje = { asunto: string; html: string; texto: string; notificacion: Notificacion };
 
 const CUENTA = "/mi-cuenta.html#bloque-avisos";

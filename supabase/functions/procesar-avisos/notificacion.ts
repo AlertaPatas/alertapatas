@@ -56,6 +56,6 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     titulo: corto(titulo, 90),
     cuerpo: corto(cuerpo, 160),
     url: aviso.tipo === "accidente" && paraPropietario ? "/mi-cuenta.html#alerta-activa" : "/mi-cuenta.html#bloque-avisos",
-    etiqueta: "aviso-" + aviso.id,   // la misma que usa js/avisos.js: así nunca salen dos iguales
+    etiqueta: "aviso-" + aviso.id,   // trabajador.ts pone la del grupo, la misma que usa js/avisos.js
   };
 }
