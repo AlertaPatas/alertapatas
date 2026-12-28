@@ -16,7 +16,11 @@ const get=id=>svg.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))?.[1] || svg.
 ctx.logo={simbolo:get('logo-simbolo'),nombre:get('logo-nombre')};
 vm.runInContext('trazosLogo=logo',ctx);
 vm.runInContext(fs.readFileSync(path.join(root,"js/especies.js"),"utf8"),ctx);
-ctx.nuevoPDF=()=>{const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});doc.save=n=>fs.writeFileSync(path.join(salida,n),Buffer.from(doc.output('arraybuffer')));return doc};
+ctx.nuevoPDF=()=>{
+  const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});
+  // La letra va incrustada y en el archivo no se lee: se apunta aparte lo que se escribe
+  const escribir=doc.text,textos=[];doc.text=function(t,...r){textos.push([t].flat().join(' '));return escribir.call(this,t,...r)};
+  doc.save=n=>{fs.writeFileSync(path.join(salida,n),Buffer.from(doc.output('arraybuffer')));fs.writeFileSync(path.join(salida,n+'.txt'),textos.join('\n'))};return doc};
 ctx.fetch=async url=>{
   const bytes=fs.readFileSync(path.join(root,url));
   return {ok:true,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
@@ -30,14 +34,15 @@ if(!tamanoMalo) throw Error('Tamaño de cartel no comprobado');
 await ctx.pdfTarjetaYLlavero('PRUEBA02','Usuario ficticio de prueba');
 await ctx.pdfCartelPuerta([{especie:'perro'},{especie:'perro'}],'https://alertapatas.es/c/PRUEBA03');
 const cartel=path.join(salida,'cartel-emergencia-casa-alertapatas.pdf');
-fs.copyFileSync(cartel,path.join(salida,'cartel-dos-perros.pdf'));
+const copiarCartel=n=>{for(const f of ['','.txt']) fs.copyFileSync(cartel+f,path.join(salida,n+f))};
+copiarCartel('cartel-dos-perros.pdf');
 await ctx.pdfCartelPuerta([{especie:'gato'}],null);
-fs.copyFileSync(cartel,path.join(salida,'cartel-un-gato-sin-qr.pdf'));
+copiarCartel('cartel-un-gato-sin-qr.pdf');
 await ctx.pdfCartelPuerta(['perro','perro','gato'].map(especie=>({especie})),null);
-fs.copyFileSync(cartel,path.join(salida,'cartel-ejemplo-web.pdf'));
+copiarCartel('cartel-ejemplo-web.pdf');
 await ctx.pdfCartelPuerta(['perro','perro','gato','petauro','tortuga-terrestre','conejo'].map(especie=>({especie})),'https://alertapatas.es/c/PRUEBA03');
-fs.copyFileSync(cartel,path.join(salida,'cartel-varias-especies.pdf'));
-// Regresión: composición por especie, plural, pictogramas y límite de la rejilla.
+copiarCartel('cartel-varias-especies.pdf');
+// Regresión: composición por especie, pictogramas y límite de la rejilla.
 const carteles = [
   ['cartel-dos-especies.pdf',['perro','gato']],
   ['cartel-tres-especies.pdf',['perro','perro','gato','canario','canario']],
@@ -46,15 +51,17 @@ const carteles = [
 ];
 for (const [nombre,especies] of carteles) {
   await ctx.pdfCartelPuerta(especies.map(especie=>({especie})), 'https://alertapatas.es/c/PRUEBA03');
-  fs.copyFileSync(cartel,path.join(salida,nombre));
+  copiarCartel(nombre);
 }
-const leerCartel=n=>fs.readFileSync(path.join(salida,n),'latin1');
+const leerCartel=n=>fs.readFileSync(path.join(salida,n+'.txt'),'utf8');
 for (const [archivo,frases] of [
-  ['cartel-dos-perros.pdf',['AVISA A LOS BOMBEROS','PERROS']],
-  ['cartel-un-gato-sin-qr.pdf',['AVISA A LOS BOMBEROS','EN ESTA CASA VIVE','GATO']],
-  ['cartel-tres-especies.pdf',['PERROS','GATO','CANARIOS']],
+  ['cartel-dos-perros.pdf',['AVISA A LOS BOMBEROS','EN ESTA CASA VIVEN','PERRO\n2','Escanea el QR']],
+  ['cartel-un-gato-sin-qr.pdf',['AVISA A LOS BOMBEROS','EN ESTA CASA VIVE\n','GATO\n1','112']],
+  ['cartel-tres-especies.pdf',['PERRO\n2','GATO\n1','CANARIO\n2']],
+  // Los nombres largos, en dos líneas y enteros
+  ['cartel-varias-especies.pdf',['PETAURO\nDEL AZÚCAR\n1','TORTUGA\nDE TIERRA\n1']],
   ['cartel-seis-especies.pdf',['PERRO','GATO','CONEJO','HÁMSTER','SERPIENTE','PEZ']],
-  ['cartel-mas-de-seis-especies.pdf',['OTRAS MASCOTAS']],
+  ['cartel-mas-de-seis-especies.pdf',['OTRAS\n3']],
 ]) {
   const contenido=leerCartel(archivo);
   for (const frase of frases) if(!contenido.includes(frase)) throw Error(archivo+': falta '+frase);

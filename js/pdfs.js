@@ -289,89 +289,102 @@ function dibujarPictogramaCartel(doc,esp,cx,cy,tam,c) {
 // Tamaños del cartel, en milímetros. El dibujo está pensado en A6 y el A5 es el mismo, más grande.
 const TAMANOS_CARTEL = { A6: [105, 148], A5: [148, 210] };
 
+// El nombre de una especie en mayúsculas: en una línea o, si no cabe en "ancho" con letra de "tam" puntos, en dos.
+function lineasDeEspecie(doc, nombre, ancho, tam) {
+  const texto = nombre.toUpperCase();
+  doc.setFontSize(tam);
+  const cabe = (t) => doc.getTextWidth(t) <= ancho;
+  if (cabe(texto) || !texto.includes(" ")) return [texto];
+  // El corte que deja las dos líneas más parecidas
+  const palabras = texto.split(" ");
+  const cortes = palabras.slice(1).map((_, i) => [palabras.slice(0, i + 1).join(" "), palabras.slice(i + 1).join(" ")]);
+  const largo = (c) => Math.max(...c.map((t) => doc.getTextWidth(t)));
+  return cortes.sort((a, b) => largo(a) - largo(b))[0];
+}
+
 // enlace: QR de la casa o null si se eligió «sin QR». Todo el cartel es vectorial.
+// Es el mismo diseño que el cartel rígido del kit: una ficha por especie, con el dibujo, el tipo y la cantidad.
 async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6", casa = null) {
   if (!mascotas.length) throw Error("No hay mascotas");
   if (!TAMANOS_CARTEL[tamano]) throw Error("Tamaño de cartel desconocido");
   await cargarLibrerias();
   const doc = nuevoPDF();
+  await usarLetraWeb(doc);
   const rojo = [178, 30, 45], papel = [255, 253, 250];
   const cuenta = new Map();
   mascotas.forEach(m=>cuenta.set(m.especie,(cuenta.get(m.especie)||0)+1));
   let grupos = [...cuenta].sort((a,b)=>b[1]-a[1])
-    .map(([esp,n])=>({esp,n,texto:especieConCantidad(esp,n).replace(/^\d+ /,"")}));
+    .map(([esp,n])=>({esp,n,texto:esp==="otro"?"Otra":nombreDeEspecie(esp)}));
   if (grupos.length > 6) {
-    const n=grupos.slice(5).reduce((s,g)=>s+g.n,0);
-    grupos=grupos.slice(0,5).concat({esp:"otro",n,texto:n===1?"otra mascota":"otras mascotas"});
+    grupos=grupos.slice(0,5).concat({esp:"otro",n:grupos.slice(5).reduce((s,g)=>s+g.n,0),texto:"Otras"});
   }
 
   // El cartel va centrado en una hoja A4, a tamaño real, con su línea de corte.
   const [W,H]=TAMANOS_CARTEL[tamano], k=W/105, x0=(210-W)/2, y0=(297-H)/2+(tamano==="A6"?0:4);
   const X=v=>x0+v*k, Y=v=>y0+v*k;
-  const centrado=(t,x,y,ancho,tam)=>textoQueQuepa(doc,t,X(x),Y(y),ancho*k,tam*k);
-  doc.setFont("helvetica","bold");doc.setFontSize(12);color(doc,"texto",COLOR.tinta);
+  // Todo en Inter extragruesa. "cap" es la altura de las mayúsculas, en mm; "base", la línea sobre la que se apoyan.
+  const puntos=cap=>cap*k/.727/.352778;
+  const escribir=(t,x,base,cap,c,align="center")=>{
+    doc.setFont("InterTitulo","normal");doc.setFontSize(puntos(cap));color(doc,"texto",c);
+    doc.text(t,X(x),Y(base),{align});
+    return doc.getTextWidth(t)/k;
+  };
+  doc.setFont("Inter","bold");doc.setFontSize(12);color(doc,"texto",COLOR.tinta);
   // El nombre de la casa va fuera de la línea de corte: sirve para no confundir los carteles y no se queda en la puerta
-  doc.text(doc.splitTextToSize("Cartel de emergencia para casa · "+tamano+(casa?" · "+casa:""),190)[0],105,16,{align:"center"});
-  doc.setFont("helvetica","normal");doc.setFontSize(10);color(doc,"texto",COLOR.gris);
+  doc.text(doc.splitTextToSize("Cartel de emergencia para casa · "+tamano+(casa?" · "+textoWeb(doc,casa):""),190)[0],105,16,{align:"center"});
+  doc.setFont("Inter","normal");doc.setFontSize(10);color(doc,"texto",COLOR.gris);
   doc.text("Imprime al 100 % (sin \"ajustar a la página\") y recorta por la línea de puntos. Mejor si lo plastificas.",105,22,{align:"center"});
   lineaDeCorte(doc);rectSuave(doc,x0-.5,y0-.5,W+1,H+1,10.3*k,"S");sinRayas(doc);
 
   color(doc,"relleno",rojo);rectSuave(doc,x0,y0,W,H,10*k,"F");
-  dibujarLogo(doc,X(30),Y(7),45*k,COLOR.blanco,COLOR.blanco);
-  doc.setFont("helvetica","bold"); color(doc,"texto",COLOR.blanco);
-  centrado("En caso de",52.5,20.5,90,14);
-  centrado("EMERGENCIA",52.5,30.5,93,33);
+  dibujarLogo(doc,X(29.9),Y(6),45.2*k,COLOR.blanco,COLOR.blanco);
+  escribir("En caso de",52.5,19.6,3.9,COLOR.blanco);
+  escribir("EMERGENCIA",52.5,32,9.85,COLOR.blanco);
+  escribir(mascotas.length===1?"EN ESTA CASA VIVE":"EN ESTA CASA VIVEN",52.5,40,3.7,COLOR.blanco);
 
-  color(doc,"relleno",papel);rectSuave(doc,X(6),Y(38.5),93*k,66*k,5*k,"F");
-  color(doc,"texto",COLOR.tinta);
-  centrado(mascotas.length===1?"EN ESTA CASA VIVE":"EN ESTA CASA VIVEN",52.5,45,86,11);
-
-  // Una imagen por especie, siempre acompañada de cantidad y nombre.
-  // Hasta tres especies: mucha presencia; de cuatro a seis: rejilla compacta.
-  const pocos=grupos.length<=3;
-  const cols=pocos?grupos.length:grupos.length<=4?2:3;
+  // Una ficha por especie: hasta cuatro, en una fila; con cinco o seis, en dos filas de tres.
+  const cols=grupos.length<=4?grupos.length:3, filas=Math.ceil(grupos.length/cols);
+  const anchoFicha=[40,34,28.4,21.6][cols-1], hueco=[0,8,3.9,2.2][cols-1];
+  const altoFicha=filas===1?41:21.5, corte=filas===1?27:14.9;
+  const capNumero=filas===1?9.6:4.8;
   // Todos los nombres, del mismo tamaño: el que necesite el más largo
-  const anchoCol=86/cols, tamNombre=pocos?[17,14,11.5][cols-1]:cols===2?10:8.5;
-  doc.setFontSize(10);
-  const masLargo=Math.max(...grupos.map(g=>doc.getTextWidth(g.texto.toUpperCase())))/10;
-  const tamTexto=Math.max(6,Math.min(tamNombre,(anchoCol-3)/masLargo));
+  let capNombre=filas===1?[4.2,4,3.4,2.8][cols-1]:2.1;
+  doc.setFont("InterTitulo","normal");
+  const anchoTexto=(anchoFicha-2.4)*k;
+  const enLineas=()=>grupos.map(g=>lineasDeEspecie(doc,g.texto,anchoTexto,puntos(capNombre)));
+  let nombres=enLineas();
+  const noCaben=()=>{doc.setFontSize(puntos(capNombre));return nombres.flat().some(t=>doc.getTextWidth(t)>anchoTexto)};
+  while (noCaben()&&capNombre>1.4) { capNombre-=.1; nombres=enLineas(); }
+  // Si algún nombre ocupa dos líneas, se guarda ese hueco en todas las fichas para que los dibujos queden a la misma altura
+  const salto=capNombre*1.28, altoNombre=capNombre+(Math.max(...nombres.map(l=>l.length))-1)*salto;
+  const aire=filas===1?1.9:.8, tamIcono=Math.min(filas===1?[20,20,18.2,17][cols-1]:10,corte-altoNombre-aire*3.1);
   grupos.forEach((g,i)=>{
-    const fila=Math.floor(i/cols),col=i%cols;
-    const enFila=Math.min(cols,grupos.length-fila*cols);
-    const x=52.5+(col-(enFila-1)/2)*anchoCol;
-    const icono=(cx,cy,t)=>dibujarPictogramaCartel(doc,g.esp,X(cx),Y(cy),t*k,rojo);
-    if (pocos) {
-      icono(x-8.5,63,cols===3?14:17);
-      color(doc,"texto",rojo); centrado(String(g.n),x+8.5,63,14,cols===3?36:42);
-      color(doc,"texto",COLOR.tinta); centrado(g.texto.toUpperCase(),x,79,anchoCol-3,tamTexto);
-    } else {
-      const cy=56+fila*18.5;
-      icono(x-6.5,cy,11);
-      color(doc,"texto",rojo); centrado(String(g.n),x+6.5,cy,12,24);
-      color(doc,"texto",COLOR.tinta); centrado(g.texto.toUpperCase(),x,cy+9,anchoCol-3,tamTexto);
-    }
+    const fila=Math.floor(i/cols), enFila=Math.min(cols,grupos.length-fila*cols);
+    const x=52.5+(i%cols-(enFila-1)/2)*(anchoFicha+hueco), y=(filas===1?43.8:42.6)+fila*(altoFicha+1.3);
+    color(doc,"relleno",papel);rectSuave(doc,X(x-anchoFicha/2),Y(y),anchoFicha*k,altoFicha*k,2.8*k,"F");
+    dibujarPictogramaCartel(doc,g.esp,X(x),Y(y+aire+tamIcono/2),tamIcono*k,rojo);
+    const lineas=nombres[i], baja=(altoNombre-capNombre-(lineas.length-1)*salto)/2;
+    lineas.forEach((t,l)=>escribir(t,x,y+corte-aire*1.3-altoNombre+baja+capNombre+l*salto,capNombre,rojo));
+    color(doc,"linea",rojo);doc.setLineWidth(.25*k);doc.line(X(x-anchoFicha/2),Y(y+corte),X(x+anchoFicha/2),Y(y+corte));
+    escribir(String(g.n),x,y+corte+(altoFicha-corte+capNumero)/2,capNumero,rojo);
   });
-  color(doc,"linea",[226,218,216]);doc.setLineWidth(.2*k);
-  doc.line(X(14),Y(89.5),X(91),Y(89.5));
-  color(doc,"texto",rojo);
-  centrado("AVISA A LOS BOMBEROS",52.5,97,84,18);
+  escribir("AVISA A LOS BOMBEROS",52.5,filas===1?94.9:95.7,5.15,COLOR.blanco);
 
-  // QR independiente del 112. El espacio en blanco incluye cuatro módulos
-  // de margen interno; alto contraste, sin decoración ni logo sobre el código.
-  color(doc,"texto",COLOR.blanco);
+  color(doc,"relleno",papel);rectSuave(doc,X(4.6),Y(100.6),95.8*k,41.4*k,2.8*k,"F");
   if (enlace) {
-    dibujarQR(doc,enlace,X(6),Y(109),34*k,COLOR.tinta);
-    centrado("Emergencias: 112",71.5,113.5,56,17);
-    color(doc,"linea",[236,177,183]);doc.setLineWidth(.25*k);doc.line(X(45),Y(121),X(98),Y(121));
-    centrado("Escanea el QR",71.5,128,54,15);
-    doc.setFont("helvetica","normal");
-    centrado("para avisar a su familia",71.5,134.5,54,11);
-    centrado("alertapatas.es",71.5,140.5,54,9);
+    // Alrededor del QR quedan sus cuatro cuadros de margen en claro
+    dibujarQRSinMargen(doc,enlace,X(9.8),Y(105.8),31*k,COLOR.tinta);
+    const ancho=escribir("Emergencias",47.6,113.4,3.07,COLOR.tinta,"left");
+    escribir("112",47.6+ancho+2.1,113.4,7.27,rojo,"left");
+    color(doc,"relleno",COLOR.tinta);doc.rect(X(47.8),Y(116.4),45.4*k,.7*k,"F");
+    escribir("Escanea el QR",47.6,124,4.5,COLOR.tinta,"left");
+    escribir("para avisar",47.6,129.5,3.2,COLOR.tinta,"left");
+    escribir("a su familia",47.6,134.2,3.2,COLOR.tinta,"left");
+    escribir("alertapatas.es",47.6,138.9,2.9,COLOR.tinta,"left");
   } else {
-    centrado("Emergencias",52.5,113,90,14);
-    centrado("112",52.5,124.5,90,46);
-    doc.setFont("helvetica","normal");
-    centrado("AlertaPatas.es",52.5,138,90,11);
+    escribir("Emergencias",52.5,111.5,4.8,rojo);
+    escribir("112",52.5,132,17,rojo);
+    escribir("alertapatas.es",52.5,138.4,3.2,rojo);
   }
   doc.save("cartel-emergencia-casa-"+(casa?nombreDeArchivo(casa)+"-":"")+"alertapatas.pdf");
 }
