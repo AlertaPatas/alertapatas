@@ -450,7 +450,7 @@ function tarjetaDeAviso(a, enFila = false) {
   else if (anterior && a.oculto && !seCierraSola(a)) acciones.append(botonResuelta(a, false));
   if (acciones.children.length) tarjeta.append(acciones);
   if (cajaMapa) tarjeta.append(cajaMapa);
-  if (a.propietario_id===usuarioId) {
+  if (a.propietario_id===usuarioId && a.tipo!=="escaneo") {   // el escaneo no pide ayuda a nadie
     const entregas=crear("div","");
     tarjeta.append(entregas);
     insertarResumenEntregas(entregas,a.id,{soloProblemas:true});   // en Alertas, solo si algo ha fallado

@@ -111,7 +111,7 @@ function paraContacto(c: Contexto): Mensaje | null {
 }
 
 export function prepararMensaje(c: Contexto): Mensaje {
-  const deMascota = ["encontrada", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"].includes(c.aviso.tipo);
+  const deMascota = ["encontrada", "escaneo", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"].includes(c.aviso.tipo);
   if (c.alcance === "copropietario" && !deMascota) return paraFamilia(c);
   const propio = c.alcance === "contacto" ? paraContacto(c) : paraPropietario(c);
   if (propio) return propio;

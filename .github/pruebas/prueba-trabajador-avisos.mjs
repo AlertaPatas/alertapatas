@@ -27,6 +27,11 @@ assert.match(prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_res
 const familia=prepararMensaje({...base,alcance:"copropietario",token:null});
 assert.doesNotMatch(JSON.stringify(familia),/600111222|Se ha caído|Calle Mayor|alerta\.html|Ana/);
 assert.ok(prepararConfirmacion({id:"c",email:"qa@example.invalid",token:"b".repeat(64),propietario:"Ana",contacto:"Luis"}).html.includes("/invitacion.html?confirmar="+"b".repeat(64)));
+// SQL 90: han escaneado su placa, igual para quien la comparte, y sin decir que la han encontrado
+for(const alcance of ["propietario","copropietario"]){
+  const n=prepararMensaje({...base,canal:"push",alcance,tipo_evento:"nuevo",token:null,propietario:null,mascota:"Lua",aviso:{...aviso,tipo:"escaneo",mensaje:null,lugar:null,telefono:null}}).notificacion;
+  assert.match(n.titulo,/Han escaneado la placa de Lua/);assert.doesNotMatch(n.titulo+n.cuerpo,/encontrado/);assert.equal(n.url,"/mi-cuenta.html#bloque-avisos");
+}
 // Respuestas de los proveedores
 for(const s of [401,403,408,409,429,500,503]) assert.equal(resultadoEmail(s).estado,"reintento");
 assert.equal(resultadoEmail(422).estado,"fallida");

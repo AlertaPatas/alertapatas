@@ -28,6 +28,9 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     titulo = paraPropietario ? "🚨 Han escaneado el cartel de " + (aviso.casa ? "«" + aviso.casa + "»" : "tu casa")
       : "🚨 Emergencia en casa de " + dueno + (aviso.casa ? " («" + aviso.casa + "»)" : "");
     cuerpo = aviso.mensaje || "Toca para ver la alerta.";
+  } else if (aviso.tipo === "escaneo") {   // solo mientras se busca (SQL 90)
+    titulo = "👀 Han escaneado la placa de " + nombre;
+    cuerpo = "Puede que alguien esté con " + nombre + " ahora mismo. Si te deja un mensaje, te avisaremos.";
   } else if (aviso.tipo === "perdida") {
     titulo = "🚨 " + nombre + " se ha perdido";
     cuerpo = paraPropietario ? "Sus contactos de confianza ya lo saben." : dueno + " está buscando a " + nombre + ". Toca para ver la alerta.";
