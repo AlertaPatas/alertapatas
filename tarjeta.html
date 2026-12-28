@@ -80,6 +80,13 @@
             <input type="checkbox" name="ubicacion">
             <span><strong>Compartir ubicación</strong>. Tu móvil te pedirá permiso.</span>
           </label>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="con_mascota" aria-controls="campo-mascota">
+            <span><strong>Iba con alguna mascota</strong>. Avisaremos a sus contactos para que vayan a recogerla.</span>
+          </label>
+          <label id="campo-mascota" hidden>¿Cuántas son y dónde están ahora? (opcional)
+            <input type="text" name="mascota" maxlength="120" placeholder="Ej.: Dos perros, están con la policía local">
+          </label>
           <label>Tu teléfono, para que te puedan llamar (opcional)
             <input type="tel" name="telefono" maxlength="30" autocomplete="tel">
           </label>
