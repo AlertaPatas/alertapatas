@@ -58,7 +58,7 @@ export function prepararRevision(nombre: string) {
     pie: "Recibes este email porque administras AlertaPatas.",
   });
   return {
-    notificacion: { titulo, cuerpo: "Ha llegado al límite de 30 días. Toca aquí para revisarla.", url: PANEL, etiqueta: "revision-comunidad" },
+    notificacion: { titulo, cuerpo: "Ha llegado al límite de 30 días. Toca aquí para revisarla.", url: PANEL },
     correo: { asunto: titulo.slice(0, 200), html, texto: [titulo, "", intro, "", "Revisar en el panel: " + WEB + PANEL].join("\n") },
   };
 }

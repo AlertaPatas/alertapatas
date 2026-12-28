@@ -20,7 +20,7 @@
   <meta property="og:url" content="https://alertapatas.es/">
   <meta property="og:title" content="Si te pasa algo, tu mascota no se queda sola · AlertaPatas">
   <meta property="og:description" content="Crea gratis el plan de emergencia de tu mascota: quién puede ayudarla, qué necesita y cómo se enteran.">
-  <meta property="og:image" content="https://alertapatas.es/img/compartir.jpg">
+  <meta property="og:image" content="https://alertapatas.es/img/compartir.jpg?v=3">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="AlertaPatas: el plan de emergencia para tu mascota">
@@ -64,7 +64,7 @@
   <!-- Conecta esta página con su archivo de diseño -->
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.9">
+  <link rel="stylesheet" href="estilos.css?v=2.10">
   <!-- Icono de la pestaña del navegador (el símbolo de AlertaPatas) -->
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
@@ -93,7 +93,7 @@
 
     <!-- Para quien acaba de perder a su mascota: ayuda al momento, sin cuenta (perdida.html) -->
     <div class="aviso-perdida">
-      <div class="contenedor"><a href="perdida.html">¿Se ha perdido tu mascota ahora mismo? <span>Pide ayuda en un minuto, sin cuenta</span></a></div>
+      <div class="contenedor"><a href="perdida.html">¿Se ha perdido tu mascota ahora mismo? <span>Pide ayuda sin crear cuenta</span></a></div>
     </div>
 
     <!-- ========== 2. PORTADA: qué es, en 5 segundos ========== -->
@@ -167,7 +167,7 @@
             </div>
           </article>
           <article class="problema">
-            <div class="situacion__imagen situacion__imagen--roja" aria-hidden="true" data-sin-traducir><img class="pieza--cartel" src="/img/cartel-emergencia-ejemplo.svg" width="595" height="839" loading="lazy" alt=""></div>
+            <div class="situacion__imagen situacion__imagen--roja" aria-hidden="true" data-sin-traducir><img class="pieza--cartel" src="/img/cartel-emergencia-ejemplo.svg?v=2" width="595" height="839" loading="lazy" alt=""></div>
             <div class="problema__texto">
               <h3>Hay una emergencia en casa</h3>
               <p class="problema__que">Hay un incendio o una fuga de gas y nadie sabe que podría haber mascotas dentro.</p>
@@ -198,14 +198,14 @@
             <li><strong>Ficha de cuidados</strong> de cada mascota. Tú decides quién ve cada dato.</li>
             <li><strong>Avisos a tus contactos de confianza</strong> por email y, si lo activan, en el móvil.</li>
             <li><strong>Kit para imprimir:</strong> tarjeta, llaveros, placa para cada mascota y cartel para casa.</li>
-            <li><strong>Modo búsqueda</strong> con la Comunidad AlertaPatas de tu zona.</li>
+            <li><strong>Búsqueda</strong> con la Comunidad AlertaPatas de tu zona.</li>
             <li><strong>Simulacro</strong> para comprobar que tus contactos responden.</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- Mapa «Se buscan ahora»: solo aparece si hay alguna mascota en búsqueda (js/mapa-perdidas.js) -->
+    <!-- Mapa «Se buscan ahora»: aparece si hay alguna mascota en búsqueda, o si no se ha podido comprobar (js/mapa-perdidas.js) -->
     <div id="se-buscan-ancla"></div>
     <section class="se-buscan" id="se-buscan" hidden>
       <div class="contenedor">
@@ -213,7 +213,12 @@
         <h2>¿Has visto a alguna?</h2>
         <p id="se-buscan-texto" class="se-buscan__texto"></p>
         <div id="se-buscan-mapa" class="se-buscan__mapa"></div>
-        <p class="grupo__nota">Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.</p>
+        <button type="button" id="se-buscan-reintentar" class="boton boton--secundario" hidden>Volver a intentar</button>
+        <details class="ficha-seccion se-buscan__lista" id="se-buscan-lista" hidden>
+          <summary>Ver en una lista</summary>
+          <ul></ul>
+        </details>
+        <p class="grupo__nota" id="se-buscan-nota">Los círculos son zonas aproximadas, nunca el sitio exacto. Cada mascota desaparece del mapa en cuanto vuelve a casa.</p>
       </div>
     </section>
 
@@ -323,9 +328,9 @@
       document.getElementById("enlace-crear").hidden = true;   // ya tiene cuenta
     }
   </script>
-  <script src="/js/idioma.js?v=2.9"></script>
-  <script src="/js/app.js?v=2.9"></script>
-  <script src="/js/config.js?v=2.9"></script>
+  <script src="/js/idioma.js?v=2.10"></script>
+  <script src="/js/app.js?v=2.10"></script>
+  <script src="/js/config.js?v=2.10"></script>
   <script src="/js/lista-espera.js"></script>
   <script src="/js/mapa-perdidas.js"></script>
 </body>

@@ -12,7 +12,7 @@ const QUE_HACE = {
   cartel: "Vincula el cartel con la configuración de emergencia de tu hogar.",
 };
 const campoCasa = document.getElementById("elegir-casa-cartel");
-let casaNueva = null, casaCreada = false;   // identificador de la casa que se añade aquí: repetir el envío no crea dos
+let casaNueva = null;   // identificador de la casa que se añade aquí: repetir el envío no crea dos
 let tipo = null, usuario = null, ocupado = false, conClave = true, enCaja = false;   // volver a poner una placa propia no la pide
 const RESPUESTA_CLAVE = {
   no_valida: "No hemos podido activarlo con esa clave. Revísala. Si sigue fallando, escríbenos a hola@alertapatas.es.",
@@ -48,12 +48,12 @@ function mostrarActivado() {
     if (p.placa || p.tarjeta || p.cartel) document.getElementById("texto").textContent = "Ahora escanea el QR de las demás piezas de tu caja. No te pediremos la clave otra vez.";
   });
 }
-async function comprobarVinculo(mascota) {
+async function comprobarVinculo(mascota, casa) {
   // RLS no permite leer un producto ajeno; verificar dueño y destino exactos.
-  const { data, error } = await bd.from("codigos_fisicos").select("tipo, usuario_id, mascota_id, activado_en, revocado_en").eq("codigo", codigo).maybeSingle();
+  const { data, error } = await bd.from("codigos_fisicos").select("tipo, usuario_id, mascota_id, casa_id, activado_en, revocado_en").eq("codigo", codigo).maybeSingle();
   if (error) throw error;
   return !!data?.activado_en && !data.revocado_en && data.usuario_id === usuario && data.tipo === tipo &&
-    (tipo !== "placa" || data.mascota_id === mascota);
+    (tipo !== "placa" || data.mascota_id === mascota) && (!casa || data.casa_id === (casa.p_casa || null));
 }
 async function empezar() {
   if (!codigo) return poner("Código no válido", "Escanea de nuevo el QR del producto o revisa el código escrito.");
@@ -150,27 +150,15 @@ async function pintarCasas() {
 campoCasa.addEventListener("change", e => {
   if (e.target.name === "destino") document.getElementById("casa-nueva").hidden = e.target.value !== "nueva";
 });
-// Primero la casa: si falta algo se ve antes de gastar la clave. Devuelve su id, o null si es la primera.
-async function prepararCasa() {
-  const destino = form.querySelector("input[name=destino]:checked")?.value;
-  if (destino !== "nueva") return destino || null;
+// Qué casa se ha elegido, para guardarla en la misma operación que el cartel (SQL 86): o todo, o nada.
+function casaElegida() {
+  if (campoCasa.hidden) return { p_destino: "unica" };
+  const destino = form.querySelector("input[name=destino]:checked").value;
+  if (!destino) return { p_destino: "primera" };
+  if (destino !== "nueva") return { p_destino: "casa", p_casa: destino };
   casaNueva ||= crypto.randomUUID();
-  if (casaCreada) return casaNueva;
-  const { data, error } = await bd.rpc("anadir_casa_v2", { p_id: casaNueva, p_nombre: form.casa.value, p_nombre_primera: form.primera.value,
-    p_mascotas: [...form.querySelectorAll("input[name=mascota_casa]:checked")].map(i => i.value) });
-  if (error || data !== casaNueva) throw error || Error();
-  casaCreada = true;
-  return casaNueva;
-}
-// El cartel ya funciona aunque esto falle: avisaría de la primera casa, así que se dice.
-async function terminar(casa) {
-  let guardada = !casa;
-  for (let i = 0; i < 2 && !guardada; i++) {
-    try { guardada = !(await bd.rpc("asignar_cartel_casa_v2", { p_codigo: codigo, p_casa: casa })).error; } catch { /* se repite una vez */ }
-  }
-  cambiosGuardados(form);
-  mostrarActivado();
-  if (!guardada) mostrarAviso(aviso, "El cartel está vinculado, pero no hemos podido guardar su casa. Elígela en Kit, en «Productos físicos».", "error");
+  return { p_destino: "nueva", p_casa: casaNueva, p_nombre: form.casa.value, p_nombre_primera: form.primera.value,
+    p_mascotas: [...form.querySelectorAll("input[name=mascota_casa]:checked")].map(i => i.value) };
 }
 reintentar.addEventListener("click", () => location.reload());
 form.addEventListener("submit", async e => {
@@ -182,16 +170,14 @@ form.addEventListener("submit", async e => {
   ocupado = true; boton.disabled = true;
   const campo = document.getElementById("elegir-mascota");
   aviso.hidden = true;
-  let casa = null;
-  if (!campoCasa.hidden) {
-    try { casa = await prepararCasa(); }
-    catch (error) { ocupado = boton.disabled = false; return mostrarAviso(aviso, traducirError(error), "error"); }
-  }
+  const casa = tipo === "cartel" ? casaElegida() : null;
   campo.disabled = campoCasa.disabled = true;
   boton.textContent = "Vinculando…";
   try {
     if (conClave || enCaja) {
-      const { data, error } = await bd.rpc("activar_producto_v2", { p_codigo: codigo, p_clave: conClave ? form.clave.value : null, p_mascota: mascota });
+      const clave = { p_codigo: codigo, p_clave: conClave ? form.clave.value : null };
+      const { data, error } = casa ? await bd.rpc("activar_cartel_v2", { ...clave, ...casa })
+        : await bd.rpc("activar_producto_v2", { ...clave, p_mascota: mascota });
       if (error) throw error;
       if (data !== "activado") {
         if (data === "falta_clave") pedirClave(true);
@@ -202,13 +188,16 @@ form.addEventListener("submit", async e => {
       const { error } = await bd.rpc("activar_codigo", { p_codigo: codigo, p_mascota: mascota });
       if (error) throw error;
     }
-    await terminar(casa);
+    cambiosGuardados(form); mostrarActivado();
   } catch (error) {
     try {
-      if (await comprobarVinculo(mascota)) await terminar(casa);
+      if (await comprobarVinculo(mascota, casa)) { cambiosGuardados(form); mostrarActivado(); }
+      else if (String(error?.message).includes("ELIGE_CASA")) {   // hay otra casa desde que se abrió la página
+        await pintarCasas(); mostrarAviso(aviso, traducirError(error), "error");
+      }
       else if (error.code === "P0001") mostrarAviso(aviso, traducirError(error), "error");
       else { falloConsulta(); poner("No podemos confirmar la vinculación", "Vuelve a consultar el producto antes de intentar vincularlo otra vez."); }
     } catch { falloConsulta(); poner("No podemos confirmar la vinculación", "Vuelve a consultar el producto antes de intentar vincularlo otra vez."); }
-  } finally { ocupado = false; boton.disabled = false; campo.disabled = false; campoCasa.disabled = casaCreada; boton.textContent = "Vincular producto"; }
+  } finally { ocupado = false; boton.disabled = false; campo.disabled = false; campoCasa.disabled = false; boton.textContent = "Vincular producto"; }
 });
 empezar();

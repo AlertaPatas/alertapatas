@@ -83,6 +83,17 @@ function mostrarAviso(caja, texto, tipo = "ok") {
   }
 }
 
+// Marcar un punto en un mapa: con toda España a la vista, un toque puede caer a muchos kilómetros.
+// Si aún no se ven las calles, acerca el mapa a ese sitio y devuelve false: hay que volver a tocar.
+const ZOOM_CALLES = 14;
+const ACERCANDO_MAPA = "Hemos acercado el mapa. Toca otra vez el sitio, hasta ver las calles.";
+function puntoPreciso(mapa, sitio) {
+  const zoom = mapa.getZoom();
+  if (zoom >= ZOOM_CALLES) return true;
+  mapa.setView(sitio, Math.min(zoom + 5, 16));
+  return false;
+}
+
 // Traduce al español los errores más habituales de Supabase
 // Si la cuenta ha llegado a su límite, la alerta a la Comunidad espera revisión (SQL 70).
 // Devuelve un Map id de mascota => "pendiente" | "aprobada" | "rechazada", solo de la búsqueda actual.
@@ -103,16 +114,16 @@ function traducirError(error) {
   if (m.includes("already registered")) return "Ya existe una cuenta con ese email. Prueba a entrar.";
   if (m.includes("Password should be")) return "La contraseña debe tener al menos 8 caracteres.";
   if (m.includes("rate limit")) return "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.";
-  if (m.includes("BAJA_FOTOS_PENDIENTE")) return "No hemos podido completar la baja sin poner en riesgo tus fotos. Tu cuenta y sus fotos se conservan. Contacta con soporte para completar la eliminación.";
+  if (m.includes("BAJA_FOTOS_PENDIENTE")) return "No hemos podido completar la baja sin poner en riesgo tus fotos. Tu cuenta y sus fotos se conservan. Escríbenos a hola@alertapatas.es para completar la eliminación.";
   if (m.includes("FOTO_NO_DISPONIBLE")) return "Una de las imágenes ya no está disponible. Quita esa imagen de la ficha o vuelve a subirla.";
   if (m.includes("DEMASIADAS_FOTOS")) return "Ya tiene el máximo de fotos. Quita alguna para añadir otra.";
-  if (m.includes("DIFUSION_RETIRADA")) return "La difusión pública de esta búsqueda está retirada. Puedes continuar la búsqueda privada y contactar con soporte.";
+  if (m.includes("DIFUSION_RETIRADA")) return "La difusión pública de esta búsqueda está retirada. Puedes continuar la búsqueda privada y escribirnos a hola@alertapatas.es.";
   if (m.includes("MAPA_NO_DISPONIBLE")) return "Esta búsqueda no está publicada en el mapa.";
   if (m.includes("DENUNCIA_CONFIRMA_EMAIL")) return "Confirma tu email para registrar una denuncia.";
   if (m.includes("DENUNCIA_MOTIVO")) return "Selecciona un motivo.";
   if (m.includes("DENUNCIA_NO_DISPONIBLE")) return "Esta búsqueda ya no está disponible.";
   if (m.includes("DENUNCIA_PROPIA")) return "Puedes gestionar tu propia búsqueda desde tu cuenta.";
-  if (m.includes("DENUNCIA_LIMITE")) return "Has registrado varias denuncias hoy. Contacta con soporte si necesitas ayuda.";
+  if (m.includes("DENUNCIA_LIMITE")) return "Has registrado varias denuncias hoy. Escríbenos a hola@alertapatas.es si necesitas ayuda.";
   if (m.includes("DIFUSION_CONFIRMA_EMAIL")) return "Confirma tu email para volver a avisar a la Comunidad. Puedes continuar la búsqueda sin avisar a la Comunidad.";
   if (m.includes("DIFUSION_LIMITE_DIARIO")) return "Ya se han solicitado tres difusiones en las últimas 24 horas. Puedes continuar la búsqueda sin avisar a la Comunidad o volver a intentarlo más tarde.";
   if (m.includes("LOTE_DATOS_DISTINTOS")) return "Este pedido ya se registró con otros datos. Revisa los lotes antes de generar otro.";
@@ -136,13 +147,16 @@ function traducirError(error) {
   if (m.includes("NO_ES_TU_MASCOTA")) return "Ya no tienes permiso para realizar este cambio.";
   if (m.includes("CONTACTO_DATOS_NO_VALIDOS")) return "Revisa los datos del contacto.";
   if (m.includes("CONTACTO_NO_CONFIRMADO")) return "No hemos podido confirmar el contacto. Reintenta sin cambiar los datos o revisa tu lista.";
-  if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que el propietario pueda contactar contigo.";
+  if (m.includes("CONTACTO_OBJETO_NECESARIO")) return "Indica tu teléfono o tu correo para que puedan contactar contigo.";
   if (m.includes("CASA_SIN_NOMBRE")) return "Escribe un nombre para cada casa.";
   if (m.includes("CASA_REPETIDA")) return "Ya tienes una casa con ese nombre. Elige otro.";
   if (m.includes("CASA_SIN_MASCOTAS")) return "Elige al menos una mascota.";
   if (m.includes("DEMASIADAS_CASAS")) return "Ya tienes el máximo de 5 casas.";
-  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Productos físicos» antes de eliminarla.";
+  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Mis productos del kit» antes de eliminarla.";
+  if (m.includes("ELIGE_CASA")) return "Elige en qué casa vas a poner este cartel.";
   if (m.includes("CASA_NO_VALIDA")) return "Esa casa ya no existe. Recarga la página.";
+  if (m.includes("RECOGIDA_CAMBIADA")) return "Otra persona acaba de cambiarlo. Copia tu texto, cierra la ficha y vuelve a abrirla.";
+  if (m.includes("RECOGIDA_LARGA")) return "Es demasiado largo. Puede tener hasta 500 letras.";
   if (m.includes("CARTA_CAMBIADA")) return "Esta carta ha cambiado desde que la abriste. Copia tu texto, cierra y vuelve a abrirla.";
   if (m.includes("CARTA_LARGA")) return "La carta es demasiado larga. Puede tener hasta 6.000 letras.";
   if (m.includes("CARTA_NO_DISPONIBLE")) return "Ya no tienes permiso para cambiar esta carta.";
@@ -172,13 +186,13 @@ function traducirError(error) {
   if (m.includes("YA_HAS_RESPONDIDO")) return "Ya habías respondido a esta alerta.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA") || m.includes("CARTEL_NO_VALIDO") || m.includes("CODIGO_NO_VALIDO")) return "Este código no existe o ya no está activo.";
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
-  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Termínala antes de empezar otra.";
+  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Finalízala antes de empezar otra.";
   if (m.includes("PRUEBA_RECIENTE")) return "Ya has probado tu plan esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
   if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido la prueba dos veces esta semana. Podrás volver a probar dentro de unos días, para no cansar a tus contactos.";
   if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
   if (/CUENTA_PROVISIONAL(?!_)/.test(m)) return "Confirma tu email (te lo hemos enviado) para poder hacerlo.";
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";
-  if (m.includes("Anonymous sign-ins are disabled")) return "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y activa la búsqueda desde allí.";
+  if (m.includes("Anonymous sign-ins are disabled")) return "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y empieza la búsqueda desde allí.";
   if (m.includes("ELIGE_MASCOTA")) return "Elige qué mascota va a llevar esta placa.";
   if (m.includes("JWT expired"))
     return "Tu sesión se ha cerrado. Vuelve a entrar y prueba otra vez (lo que ya tenías guardado sigue ahí).";
@@ -264,6 +278,15 @@ function desdeCuando(fecha) {
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;
   return "desde hace " + horas + " h" + (resto ? " y " + resto + " min" : "");
+}
+
+// "Hace 18 minutos · 21:56" el primer día; después, el día y la hora
+function cuandoFue(fecha) {
+  const desde = new Date(fecha), minutos = Math.max(0, Math.floor((Date.now() - desde) / 60000));
+  if (minutos >= 1440) return desde.toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const horas = Math.floor(minutos / 60);
+  return (minutos < 1 ? "Ahora mismo" : horas ? "Hace " + horas + (horas === 1 ? " hora" : " horas") : "Hace " + minutos + (minutos === 1 ? " minuto" : " minutos"))
+    + " · " + desde.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 }
 
 // Estado compartido: solo se muestra tras confirmar la retirada en el servidor.

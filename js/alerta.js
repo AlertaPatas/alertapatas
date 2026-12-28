@@ -2,6 +2,7 @@
   alerta.js: la página alerta.html (responder a una alerta de la tarjeta de emergencia).
   Funciona SIN cuenta: el enlace personal ?c=TOKEN que llega por email es la llave.
   Usa ver_alerta y responder_alerta (SQL 19).
+  Quien ya cuida ve primero a quién llamar y cómo recogerla, luego los cuidados y la carta; lo demás, al final.
 */
 const aviso = document.getElementById("aviso");
 let token = new URLSearchParams(location.search).get("c") || "";
@@ -25,9 +26,105 @@ function hace(fecha) {
   return new Date(fecha).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 }
 
+// Está cuidando de alguna mascota y la emergencia (o la prueba) sigue abierta
+const estaCuidando = () => alerta?.respuesta === "me_encargo" && !alerta.terminado_en && !!nombresAceptadas();
+
+// Quien avisó marcó «Iba con alguna mascota» (js/tarjeta.js lo pone al principio del mensaje)
+const ibaConMascota = () => !alerta.es_prueba && [alerta, ...(alerta.aportaciones || [])].some(x => (x.mensaje || "").startsWith("Iba con alguna mascota."));
+
+function ordenar() {
+  const contenido = document.getElementById("contenido"), cuidando = estaCuidando();
+  // Si iba con ella, dónde está la mascota hace falta para ir a recogerla: sigue abierto y arriba
+  const iba = ibaConMascota();
+  (cuidando && iba ? ["ahora", "que-ha-pasado", "cuidados", "cartas", "rectificar-ayuda", "renunciar-ayuda"]
+    : cuidando ? ["ahora", "cuidados", "cartas", "que-ha-pasado", "rectificar-ayuda", "renunciar-ayuda"]
+    : ["que-ha-pasado", "ahora", "responder", "rectificar-ayuda", "estado-alerta"])
+    .forEach(id => contenido.append(document.getElementById(id)));
+  contenido.append(contenido.querySelector(".emergencia"));
+  if (!cuidando) ["cuidados", "cartas", "renunciar-ayuda"].forEach(id => contenido.append(document.getElementById(id)));
+  contenido.append(document.getElementById("invitar-cuenta"));
+  document.getElementById("que-ha-pasado").open = !cuidando || iba;
+  // Quien avisa no sabe qué mascota es: puede ser otra, y la suya seguir sola en casa
+  const suyas = alerta.mascotas || [], nota = document.getElementById("queda-en-casa");
+  const enCasa = alerta.propietario ? "en casa de " + alerta.propietario : "en su casa";
+  nota.hidden = !iba || !suyas.length;
+  nota.textContent = nota.hidden ? "" : suyas.length === 1
+    ? "Comprueba que es " + suyas[0].nombre + ". Si no lo es, puede que te espere " + enCasa + "."
+    : "Comprueba cuáles son. Las demás puede que te esperen " + enCasa + ".";
+}
+
+// Llamar es lo primero. En una prueba, solo después de responder.
+function pintarLlamadas() {
+  const caja = document.getElementById("ahora-llamar"), cuidando = estaCuidando(), vistos = new Set();
+  caja.replaceChildren();
+  const llamar = (telefono, texto) => {
+    const numero = (telefono || "").replace(/[^\d+]/g, "");
+    if (!numero || vistos.has(numero)) return;
+    vistos.add(numero);
+    crearEn(caja, "a", "boton i i-telefono" + (cuidando && !caja.children.length ? "" : " boton--secundario"), texto).href = "tel:" + numero;
+  };
+  if (!sinAccionPersonal(alerta) && !alerta.terminado_en && (!alerta.es_prueba || cuidando)) {
+    llamar(alerta.propietario_telefono, "Llamar a " + (alerta.propietario || "quien tiene la emergencia"));
+    llamar(alerta.telefono, "Llamar a quien ha avisado");
+    (alerta.aportaciones || []).forEach(x => llamar(x.telefono, "Llamar a quien ha añadido información"));
+  }
+  document.getElementById("ahora-titulo").hidden = !cuidando;
+  ajustarAhora();
+}
+
+// Lo privado (cómo recogerla y la carta) solo está en pantalla, y en memoria, mientras el servidor lo siga dando.
+// Si una comprobación dice que ya no cuida de una mascota, lo suyo se quita en el momento, sin esperar a leer el resto.
+const privado = {
+  recogidas: { leer: "leer_recogidas_v2", pintar: () => pintarRecogidas(), datos: [], turno: 0 },
+  cartas: { leer: "leer_cartas_v2", pintar: () => pintarCartas(), datos: [], turno: 0 },
+};
+const idsAceptadas = () => !estaCuidando() || alerta.es_prueba ? []
+  : (alerta.mascotas || []).filter(m => !alerta.cobertura_individual || m.aceptada === true).map(m => m.id);
+function quitarNoAutorizado() {
+  const ids = idsAceptadas();
+  for (const p of Object.values(privado)) {
+    p.turno++;   // lo que se hubiera pedido antes ya no vale
+    const quedan = p.datos.filter(d => ids.includes(d.id));
+    if (quedan.length !== p.datos.length) { p.datos = quedan; p.pintar(); }
+  }
+}
+// true = leído; false = no se ha podido, y sigue lo que ya había y estaba autorizado; undefined = la ha adelantado otra petición.
+async function leerPrivado(p) {
+  const turno = ++p.turno;
+  let datos = [];
+  if (idsAceptadas().length || (!alerta && p === privado.cartas)) {   // pasados tres días solo se puede leer la carta
+    try {
+      const { data, error } = await bd.rpc(p.leer, { p_token: token });
+      if (error || !Array.isArray(data)) throw error;
+      datos = data;
+    } catch { return turno === p.turno ? false : undefined; }
+  }
+  if (turno !== p.turno) return undefined;
+  if (JSON.stringify(datos) !== JSON.stringify(p.datos)) { p.datos = datos; p.pintar(); }   // sin cambios, no se repinta mientras alguien lee
+  return true;
+}
+
+// Quién tiene llaves, dónde está el transportín…
+function pintarRecogidas() {
+  const { datos } = privado.recogidas, caja = document.getElementById("ahora-recoger");
+  caja.replaceChildren();
+  caja.hidden = !datos.length;
+  // Si es lo mismo para varias, se dice una vez
+  [...new Set(datos.map(d => d.texto))].forEach(texto => {
+    crearEn(caja, "h3", "", "Cómo recoger a " + juntarNombres(datos.filter(d => d.texto === texto).map(d => d.nombre)));
+    crearEn(caja, "p", "alerta-recoger", texto).setAttribute("data-sin-traducir", "");
+  });
+  ajustarAhora();
+}
+function ajustarAhora() {
+  document.getElementById("ahora").hidden = !document.getElementById("ahora-llamar").children.length && !privado.recogidas.datos.length;
+}
+
 function pintarDatos() {
-  const dl = document.getElementById("alerta-datos");
+  const dl = document.getElementById("alerta-datos"), panel = document.getElementById("que-ha-pasado");
   dl.innerHTML = "";
+  panel.hidden = sinAccionPersonal(alerta) || !!alerta.terminado_en;
+  document.getElementById("que-ha-pasado-resumen").textContent = hace(alerta.creado_en);
   if(sinAccionPersonal(alerta))return;
   const fila = (etiqueta, valor) => {
     if (!valor) return;
@@ -35,15 +132,9 @@ function pintarDatos() {
     const dd = crearEn(dl, "dd", "");
     if (valor instanceof Node) dd.append(valor); else dd.textContent = valor;
   };
-  if (!alerta.es_prueba) fila("Qué ha pasado", alerta.mensaje);   // en una prueba ya lo dice la cabecera
+  if (!alerta.es_prueba) fila("Mensaje", alerta.mensaje);   // en una prueba ya lo dice la cabecera
   fila("Dónde está", alerta.lugar);
-  if (alerta.telefono) {
-    const a = document.createElement("a");
-    a.href = "tel:" + alerta.telefono.replace(/[^\d+]/g, "");
-    a.className = "boton boton--secundario boton--pequeno i i-telefono";
-    a.textContent = "Llamar al " + alerta.telefono;
-    fila("Teléfono de quien avisa", a);
-  }
+  fila("Teléfono de quien avisa", alerta.telefono);
   if (alerta.latitud != null && alerta.longitud != null) {
     const a = document.createElement("a");
     a.href = "https://www.google.com/maps/search/?api=1&query=" + alerta.latitud + "," + alerta.longitud;
@@ -56,12 +147,7 @@ function pintarDatos() {
     fila("Información adicional", hace(x.creado_en));
     fila("Mensaje", x.mensaje);
     fila("Lugar", x.lugar);
-    if (x.telefono) {
-      const a = document.createElement("a");
-      a.href = "tel:" + x.telefono.replace(/[^\d+]/g,""); a.textContent = "Llamar al " + x.telefono;
-      a.className = "boton boton--secundario boton--pequeno i i-telefono";
-      fila("Teléfono de quien avisa", a);
-    }
+    fila("Teléfono de quien avisa", x.telefono);
     if (Number.isFinite(x.latitud) && Number.isFinite(x.longitud)) {
       const a = document.createElement("a");
       a.href = "https://www.google.com/maps/search/?api=1&query=" + x.latitud + "," + x.longitud;
@@ -175,19 +261,21 @@ function pintarEstado() {
   // SQL 29: la dueña puede decir «Estoy bien» después de que alguien se encargue
   const porDueno = !!alerta.terminado_en || alerta.resuelto_por === "propietario";
   const yoMeEncargo = alerta.respuesta === "me_encargo";
-  const aceptadas = nombresAceptadas();
+  const aceptadas = nombresAceptadas(), cuidando = estaCuidando();
   document.getElementById("alerta-titulo").textContent = porDueno ? dueno + " está bien"
-    : yoMeEncargo ? (aceptadas ? "Te estás encargando de " + aceptadas : "Gracias, " + alerta.contacto)
+    : yoMeEncargo ? (aceptadas ? "Cuidas de " + aceptadas : "Gracias, " + alerta.contacto)
     : resuelta ? "Hay ayuda aceptada para las mascotas"
     : dueno + " necesita tu ayuda";
-  document.getElementById("alerta-etiqueta").textContent = resuelta ? "Respuestas registradas" : yoMeEncargo ? "Respuesta registrada" : "Alerta urgente";
-  document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta", resuelta);
+  document.getElementById("alerta-etiqueta").textContent = cuidando ? "Lo tienes tú" : resuelta ? "Respuestas registradas" : yoMeEncargo ? "Respuesta registrada" : "Alerta urgente";
+  document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta", (resuelta || porDueno) && !cuidando);
+  document.querySelector(".emergencia").hidden = !!alerta.terminado_en;
+  document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--cuidando", cuidando);
   document.getElementById("alerta-intro").textContent = porDueno && yoMeEncargo
     ? dueno + " nos ha confirmado que está bien y la emergencia ha terminado. Poneos de acuerdo para que sus mascotas vuelvan a casa. ¡Gracias por encargarte!"
     : porDueno
     ? dueno + " nos ha confirmado que está bien. Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : yoMeEncargo
-    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Es un cuidado temporal, hasta que " + dueno + " diga que está bien. Abajo tienes lo que hace falta saber. Puedes volver aquí desde el email o, si tienes cuenta, desde «Plan».")
+    ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Hasta que " + dueno + " diga que está bien. Para volver aquí, abre otra vez el email.")
     : resuelta
     ? "Ya no hace falta que hagas nada. ¡Gracias por estar ahí!"
     : textoRepregunta() ? textoRepregunta()
@@ -211,65 +299,81 @@ async function invitarACuenta(mostrar) {
   try { const { data } = await bd.auth.getSession(); caja.hidden = !!data.session; } catch { caja.hidden = false; }
 }
 
-async function cargar() {
-  const errorConsulta = document.getElementById("error-consulta");
-  document.getElementById("alerta-antigua").hidden = true;
+// Solo vale la última: una respuesta atrasada no devuelve a la pantalla lo que ya se había quitado.
+let turnoAlerta = 0;
+async function cargar(leida) {
+  const turno = ++turnoAlerta, errorConsulta = document.getElementById("error-consulta");
   try {
-    const { data, error } = await bd.rpc("ver_alerta", { p_token: token });
+    const { data, error } = leida || await bd.rpc("ver_alerta", { p_token: token });
+    if (turno !== turnoAlerta) return false;
     if (error) throw error;
+    alerta = data || null;
+    retirado = false;
+    quitarNoAutorizado();
     if (!data) {
-      alerta = null;
       document.getElementById("contenido").hidden = true;
       errorConsulta.hidden = true;
-      document.getElementById("no-existe").hidden = false;
-      if (await pintarCartas()) {
-        document.getElementById("no-existe").hidden = true;
-        document.getElementById("alerta-antigua").hidden = false;
-      }
+      document.getElementById("contenido").after(document.getElementById("cartas"));   // que se vea aunque lo demás se oculte
+      vaciarDatos();
+      await leerSoloCarta(true);
       return false;
     }
-    alerta = data;
+    document.getElementById("alerta-antigua").hidden = true;
     document.getElementById("no-existe").hidden = true;
     errorConsulta.hidden = true;
     document.getElementById("contenido").hidden = false;
+    ordenar();
     pintarEstado();
+    pintarLlamadas();
     pintarUltimaOpcion();
     pintarSeleccionMascotas();
     pintarRectificar();
     pintarRenuncia();
     pintarDatos();
     pintarCuidados();
-    pintarCartas();
+    leerPrivado(privado.recogidas);
+    leerPrivado(privado.cartas);
+    if (alerta.terminado_en && typeof quitarNotificaciones === "function") quitarNotificaciones(n => String(n.data?.url).includes(token));   // js/app.js
     return true;
   } catch {
-    alerta = null;
-    mostrarErrorConsultaPublica();
+    if (turno === turnoAlerta) retirarPrivado();
     return false;
   } finally { document.getElementById("cargando").hidden = true; }
 }
+// Pasados tres días la alerta ya no se enseña, pero su carta sí. exigir: si no se puede comprobar, no se enseña.
+async function leerSoloCarta(exigir) {
+  const turno = turnoAlerta, leida = await leerPrivado(privado.cartas);
+  if (turno !== turnoAlerta) return undefined;
+  if (leida === undefined || (!leida && !exigir)) return leida;
+  if (!leida) return void retirarPrivado();   // no se puede decir que la alerta no exista
+  const hay = privado.cartas.datos.length > 0;
+  document.getElementById("alerta-antigua").hidden = !hay;
+  document.getElementById("no-existe").hidden = hay;
+  return true;
+}
 
 // La carta de quien ha tenido la emergencia. El servidor solo la da a quien ha aceptado cuidar de esa mascota.
-let turnoCartas = 0;
-async function pintarCartas() {
-  const turno = ++turnoCartas, caja = document.getElementById("cartas");
-  let cartas = [];
-  if (!alerta || (!alerta.es_prueba && alerta.respuesta === "me_encargo" && !alerta.terminado_en)) {
-    try { const { data, error } = await bd.rpc("leer_cartas_v2", { p_token: token }); if (!error && Array.isArray(data)) cartas = data; } catch { /* sin conexión: se ve al recargar */ }
-  }
-  if (turno !== turnoCartas) return false;
-  caja.replaceChildren();
-  caja.hidden = !cartas.length;
-  cartas.forEach((c) => {
-    const art = crearEn(caja, "article", "bloque alerta-carta");
-    crearEn(art, "h2", "", c.de ? c.de + " te ha escrito una carta" : "Una carta para ti");
-    crearEn(art, "p", "grupo__nota nota-visible", "Para quien cuide de " + c.nombre);
-    crearEn(art, "div", "alerta-carta__texto", c.texto).setAttribute("data-sin-traducir", "");
-    const boton = crearEn(art, "button", "boton boton--secundario i i-documento", "Guardar en PDF");
-    boton.type = "button";
-    const nota = crearEn(art, "p", "grupo__nota nota-visible", "Guárdala si la quieres conservar: dejará de verse aquí cuando termine la emergencia.");
-    boton.addEventListener("click", () => guardarCartaPdf(boton, nota, c));
-  });
-  return cartas.length > 0;
+let cartasHechas = new Map();   // la que no cambia conserva su sitio: se puede seguir leyendo
+function pintarCartas() {
+  const { datos } = privado.cartas, caja = document.getElementById("cartas"), antes = cartasHechas;
+  cartasHechas = new Map(datos.map(c => [JSON.stringify(c), antes.get(JSON.stringify(c)) || hacerCarta(c)]));
+  caja.replaceChildren(...cartasHechas.values());
+  caja.hidden = !datos.length;
+}
+function hacerCarta(c) {
+  const art = document.createElement("article");
+  art.className = "bloque alerta-carta";
+  crearEn(art, "h2", "", c.de ? c.de + " te ha escrito una carta" : "Una carta para ti");
+  crearEn(art, "p", "grupo__nota nota-visible", "Para quien cuide de " + c.nombre);
+  const plegada = crearEn(art, "details", "alerta-carta__abrir");
+  plegada.open = !alerta;   // pasados tres días, la carta es lo único que queda
+  crearEn(plegada, "summary", "boton boton--secundario", "Leer la carta");
+  crearEn(plegada, "div", "alerta-carta__texto", c.texto).setAttribute("data-sin-traducir", "");
+  const boton = crearEn(plegada, "button", "boton boton--secundario i i-documento", "Guardar en PDF");
+  boton.type = "button";
+  const nota = crearEn(plegada, "p", "grupo__nota nota-visible", "Guárdala si la quieres conservar: dejará de verse aquí cuando termine la emergencia.");
+  boton.addEventListener("click", () => guardarCartaPdf(boton, nota, JSON.stringify(c)));
+  return art;
 }
 // Lo que hace falta para el PDF solo se carga al pedirlo, para que la alerta abra rápido
 const VERSION_ARCHIVOS = document.currentScript?.src.split("?")[1] || "";
@@ -278,12 +382,22 @@ const cargarParaPdf = (archivo) => new Promise((ok, fallo) => {
   s.src = "/js/" + archivo + "?" + VERSION_ARCHIVOS; s.onload = ok; s.onerror = fallo;
   document.head.append(s);
 });
-async function guardarCartaPdf(boton, nota, c) {
+async function guardarCartaPdf(boton, nota, clave) {
+  // Si el servidor ya no la da, desaparece; sin conexión sigue siendo la que se está leyendo.
+  // Se pregunta al pulsar y otra vez con el PDF hecho. Si otra lectura se adelanta, su respuesta aún no ha llegado: se repite.
+  const cartaVigente = async () => {
+    for (let i = 0; i < 3; i++) {
+      const leida = await (alerta ? leerPrivado(privado.cartas) : leerSoloCarta(false));
+      if (leida !== undefined) return privado.cartas.datos.find(c => JSON.stringify(c) === clave);
+    }
+  };
   boton.disabled = true;
   try {
     if (typeof cargarLibrerias !== "function") await cargarParaPdf("pdfs.js");
     if (typeof pdfCarta !== "function") await cargarParaPdf("pdf-plan.js");
-    await pdfCarta({ mascota: { nombre: c.nombre, especie: c.especie, fotos: [] }, texto: c.texto, fecha: c.actualizada_en, firma: c.de });
+    const c = await cartaVigente();
+    if (!c) throw new Error("La carta ya no está disponible");
+    await pdfCarta({ mascota: { nombre: c.nombre, especie: c.especie, fotos: [] }, texto: c.texto, fecha: c.actualizada_en, firma: c.de, sigue: cartaVigente });
   } catch { nota.setAttribute("role", "status"); nota.textContent = "No hemos podido generar el PDF. Inténtalo de nuevo."; }
   finally { boton.disabled = false; }
 }
@@ -437,6 +551,55 @@ async function rectificarAyuda(){
 document.getElementById("boton-rectificar-ayuda").addEventListener("click",rectificarAyuda);
 document.getElementById("boton-renunciar-ayuda").addEventListener("click",renunciarAyuda);
 
+// Los datos privados solo siguen en pantalla mientras el servidor los siga dando: al volver a la página, al recuperar la
+// conexión y cada minuto con ella delante. Un PDF o una captura que ya se tenga no se puede retirar.
+const seleccionando = () => [...document.querySelectorAll("#responder input, #renunciar-ayuda input, #rectificar-ayuda input")].some(i => i.checked !== i.defaultChecked);
+const situacion = a => a && JSON.stringify([a.terminado_en, a.resuelto_en, a.respuesta, a.solicitud_sustituida, a.renunciadas,
+  (a.mascotas || []).map(m => [m.id, m.aceptada]), (a.aportaciones || []).length, (a.rectificables || []).map(m => m.id)]);
+let revisando = null;   // la comprobación en curso
+let retirado = false;
+function vaciarDatos() {
+  ["lista-cuidados", "alerta-datos", "ahora-llamar"].forEach(id => document.getElementById(id).replaceChildren());
+}
+function retirarPrivado() {
+  retirado = true; alerta = null; turnoAlerta++;
+  quitarNoAutorizado();
+  vaciarDatos();
+  document.getElementById("alerta-antigua").hidden = true;
+  mostrarErrorConsultaPublica();
+}
+async function revisar(volviendo) {
+  const soloCarta = !alerta && privado.cartas.datos.length > 0;   // la alerta ya no se ve, pero su carta sí
+  if (respuestaEnCurso || document.hidden || !token || !(alerta || soloCarta || retirado)) return;
+  // Al volver se pregunta de nuevo aunque haya otra a medias; y una que se quedó colgada en segundo plano no bloquea las siguientes
+  if (revisando && Date.now() - revisando.desde < 10000 && (revisando.volviendo || !volviendo)) return;
+  const esta = revisando = { desde: Date.now(), volviendo: volviendo || !!revisando?.volviendo }, turno = turnoAlerta;
+  try {
+    if (retirado) return void await cargar();
+    let data, error;
+    try { ({ data, error } = await bd.rpc("ver_alerta", { p_token: token })); } catch (e) { error = e || true; }
+    if (respuestaEnCurso || turno !== turnoAlerta || revisando !== esta) return;
+    const exigir = esta.volviendo && navigator.onLine !== false;
+    // Sin conexión y con la página delante se mantiene lo que ya se ve: puede ser lo que hace falta para cuidar.
+    if (error) { if (exigir) retirarPrivado(); return; }
+    if (situacion(data || null) === situacion(alerta)) {
+      if (!alerta) await leerSoloCarta(exigir);
+      else if (estaCuidando()) { leerPrivado(privado.recogidas); leerPrivado(privado.cartas); }
+      return;
+    }
+    if (data && alerta && seleccionando() && !data.terminado_en && situacion({ ...data, aportaciones: [] }) === situacion({ ...alerta, aportaciones: [] })) return;   // solo hay más información: no perder lo marcado
+    await cargar({ data });
+  } finally { if (revisando === esta) revisando = null; }
+}
+document.addEventListener("visibilitychange", () => revisar(true));
+window.addEventListener("pageshow", e => { if (e.persisted) revisar(true); });
+window.addEventListener("online", () => revisar(true));
+setInterval(() => revisar(false), 60000);
+
+// Con la sesión abierta, un camino de vuelta
+(async () => { try { document.getElementById("volver-cuenta").hidden = !(await bd.auth.getSession()).data.session; } catch { /* sin sesión */ } })();
+
 cargar().then(ok => {   // desde «Ya no puedo encargarme» de Mi cuenta (js/encargos.js)
-  if (ok && location.hash === "#renunciar-ayuda") document.getElementById("renunciar-ayuda").scrollIntoView({ block: "center" });
+  const panel = document.getElementById("renunciar-ayuda");
+  if (ok && location.hash === "#renunciar-ayuda" && !panel.hidden) { panel.open = true; panel.scrollIntoView({ block: "center" }); }
 });

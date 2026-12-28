@@ -2,7 +2,8 @@
   mapa-perdidas.js: el mapa «Se buscan ahora» de la portada (SQL 27).
   Solo salen las mascotas cuya familia marcó «Avisar a la Comunidad», en su zona
   aproximada (nunca el sitio exacto), sin teléfonos, y solo las perdidas en los últimos 30 días.
-  Si no hay ninguna, la sección no aparece.
+  Si no hay ninguna, la sección no aparece. Si no se ha podido comprobar, se dice: no es lo mismo que cero.
+  Lo mismo que hay en el mapa se puede leer en una lista, para quien no usa el mapa o si no carga.
   Como lista-espera.js, no carga la librería de Supabase: habla con la base de datos con «fetch».
   Leaflet (el mapa) solo se descarga si hay alguna mascota y la sección está cerca de verse.
 */
@@ -55,11 +56,47 @@
     } catch { return {}; }
   }
 
+  const el = (id) => document.getElementById("se-buscan-" + id);
+  function pintarLista(mascotas, abierta) {
+    el("lista").hidden = false;
+    el("lista").open = abierta;
+    el("lista").querySelector("ul").replaceChildren(...mascotas.map((m) => {
+      const fila = crear("li"), ver = crear("a", "", m.nombre);
+      ver.href = "/p/" + encodeURIComponent(m.codigo) + "?desde=mapa";
+      ver.translate = false;
+      fila.append(ver, " · ", crear("span", "", hace(m.desde)));
+      return fila;
+    }));
+  }
+  function sinComprobar() {
+    seccion.hidden = false;
+    el("mapa").hidden = el("nota").hidden = el("lista").hidden = true;
+    el("reintentar").hidden = false;
+    el("texto").textContent = "No hemos podido comprobar si hay mascotas en búsqueda.";
+  }
+  el("reintentar").addEventListener("click", async () => {
+    el("reintentar").disabled = true;
+    await empezar();
+    el("reintentar").disabled = false;
+  });
+
   async function pintar(mascotas) {
+    const n = mascotas.length;
+    el("texto").textContent = n === 1
+      ? "Ahora mismo se busca 1 mascota. Si la reconoces, avisa a su familia desde su ficha."
+      : "Ahora mismo se buscan " + n + " mascotas. Si reconoces alguna, avisa a su familia desde su ficha.";
+    el("reintentar").hidden = true;
     try {
       await cargar("/js/leaflet/leaflet.css", true);
       await cargar("/js/leaflet/leaflet.js");
-    } catch { return; }
+    } catch {   // sin mapa, queda la lista
+      el("mapa").hidden = el("nota").hidden = true;
+      pintarLista(mascotas, true);
+      seccion.hidden = false;
+      return;
+    }
+    el("mapa").hidden = el("nota").hidden = false;
+    pintarLista(mascotas, false);
     seccion.hidden = false;
     const fotos = await enlacesDeFotos(mascotas.map((m) => m.foto).filter(Boolean));
     const mapa = L.map(document.getElementById("se-buscan-mapa"), { scrollWheelZoom: false });
@@ -83,25 +120,21 @@
       ver.href = "/p/" + encodeURIComponent(m.codigo) + "?desde=mapa";
       ficha.append(ver);
 
-      L.marker(sitio, { icon: L.divIcon({ html: marcador, className: "", iconSize: [120, 81], iconAnchor: [60, 53] }) })   // la foto, en el centro de la zona
+      L.marker(sitio, { alt: m.nombre, icon: L.divIcon({ html: marcador, className: "", iconSize: [120, 81], iconAnchor: [60, 53] }) })   // la foto, en el centro de la zona
         .addTo(mapa).bindPopup(ficha);
     }
     if (puntos.length === 1) mapa.setView(puntos[0], 13);
     else mapa.fitBounds(puntos, { padding: [60, 60], maxZoom: 13 });
-
-    const n = mascotas.length;
-    document.getElementById("se-buscan-texto").textContent = n === 1
-      ? "Ahora mismo se busca 1 mascota. Si la reconoces, toca su foto y avisa a su familia."
-      : "Ahora mismo se buscan " + n + " mascotas. Si reconoces alguna, toca su foto y avisa a su familia.";
   }
 
   async function empezar() {
     try {
       const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/mascotas_en_busqueda", { method: "POST", headers: cabeceras, body: "{}" });
-      if (!r.ok) return;
-      const mascotas = await r.json();
-      if (Array.isArray(mascotas) && mascotas.length) pintar(mascotas);
-    } catch { /* sin conexión: la sección se queda escondida */ }
+      const mascotas = r.ok ? await r.json() : null;
+      if (!Array.isArray(mascotas)) return sinComprobar();
+      if (mascotas.length) await pintar(mascotas);
+      else seccion.hidden = true;
+    } catch { sinComprobar(); }
   }
 
   // No retrasa la carga de la portada: se pide cuando el visitante baja hacia la sección

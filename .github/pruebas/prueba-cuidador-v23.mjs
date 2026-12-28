@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../../js/alerta.js',import.meta.url),'utf8').replace(/\ncargar\(\);\s*$/,'');
 const nodos = new Map(), writes=[];
-const el=()=>({children:[],events:{},hidden:false,disabled:false,textContent:'',checked:false,focus(){},scrollIntoView(){},
+const el=()=>({children:[],events:{},hidden:false,disabled:false,textContent:'',checked:false,focus(){},scrollIntoView(){},after(){},
   append(...els){this.children.push(...els)},replaceChildren(){this.children=[]},addEventListener(k,f){this.events[k]=f}});
 const get=id=>{if(!nodos.has(id))nodos.set(id,el());return nodos.get(id)};
 const inputs=()=>get('mascotas-aceptar-lista').children.map(label=>label.children[0]);
 let persistido, error, fallo;
 const context=vm.createContext({
-  document:{getElementById:get,createElement:el,createTextNode:t=>t,querySelectorAll:s=>s.endsWith(':checked')?inputs().filter(i=>i.checked):inputs()},
-  URLSearchParams, location:{search:'?c=FICTICIO'},window:{scrollTo(){}},
+  document:{getElementById:get,createElement:el,addEventListener(){},createTextNode:t=>t,querySelectorAll:s=>s.endsWith(':checked')?inputs().filter(i=>i.checked):inputs()},
+  URLSearchParams, location:{search:'?c=FICTICIO'},window:{scrollTo(){},addEventListener(){}},setInterval(){},
   estadoPublico:(a,m,t)=>{a.textContent=m;a.hidden=false;a.tipo=t},traducirError:e=>e.message,
   bd:{rpc:async(rpc,payload)=>{writes.push({rpc,payload});if(fallo)throw Error('offline');return {error}}}
 });

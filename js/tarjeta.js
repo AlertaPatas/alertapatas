@@ -47,12 +47,23 @@ async function empezar() {
   document.getElementById("objetos-no-disponible").hidden = data.objetos === true;
 }
 
+// Va lo primero del mensaje: así se lee también en la notificación y el email de sus contactos.
+const campoMascota = document.getElementById("campo-mascota");
+const verCampoMascota = () => { campoMascota.hidden = !emergencia.con_mascota.checked; };
+emergencia.con_mascota.addEventListener("change", verCampoMascota);
+verCampoMascota();   // el navegador puede volver a la página con la casilla ya marcada
+function textoMascota() {
+  if (!emergencia.con_mascota.checked) return "";
+  const detalle = emergencia.mascota.value.trim();
+  return "Iba con alguna mascota. " + (detalle ? detalle + (/[.!?…]$/.test(detalle) ? " " : ". ") : "");
+}
+
 const enviarEmergencia = nuevoEnvioPublico("accidente");
 prepararAvisoPublico(emergencia, aviso, ubicacion => {
   const detalles = emergencia.mensaje.value.trim();
   return enviarEmergencia({
     p_codigo: codigo,
-    p_mensaje: emergencia.que.value + (detalles ? ". " + detalles : ""),
+    p_mensaje: textoMascota() + emergencia.que.value + (detalles ? ". " + detalles : ""),
     p_telefono: emergencia.telefono.value.trim() || null,
     p_lugar: emergencia.lugar.value.trim() || null,
     p_latitud: ubicacion ? ubicacion.latitud : null,

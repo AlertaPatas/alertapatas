@@ -3,14 +3,16 @@
 
   Sale solo si no tiene mascotas ni contactos y no ha tocado «Ahora no» en este aparato.
   Una pregunta por pantalla, con «Paso X de 3», un botón grande y siempre «Atrás» y «Ahora no»:
-    1. ¿Cómo se llama tu mascota?  → crea su ficha con nombre y especie (lo demás, luego)
+    1. ¿Cómo se llama tu mascota?  → crea su ficha con nombre y especie, y luego pregunta su comida y su medicación
     2. ¿Quién podría ayudarla?     → crea el contacto de confianza y enseña los botones para invitarle
-    3. Tu tarjeta de emergencia     → descarga el PDF de la tarjeta y los llaveros
-  Al terminar (o con «Ahora no») se vuelve a «Tu plan», que dice lo que falta.
+    3. Tu tarjeta de emergencia     → la guarda en el móvil o descarga el PDF de la tarjeta y los llaveros
+  Al final dice la verdad: hasta que el contacto no acepte, nadie recibiría el aviso.
+  Después (o con «Ahora no») se vuelve a «Tu plan», que dice lo que falta.
 */
 const asistente = document.getElementById("asistente");
 const claveAsistente = () => "alertapatas-asistente-visto-" + usuarioId;   // usuarioId: js/mi-cuenta.js
 const formPaso1 = asistente.querySelector('[data-paso="1"]');
+const formPaso1b = asistente.querySelector('[data-paso="1b"]');
 const formPaso2 = asistente.querySelector('[data-paso="2"]');
 let mascotaAsistente = null;   // la mascota creada en el paso 1
 let intentoMascotaAsistente = null; // misma identidad hasta confirmar la creación
@@ -54,11 +56,12 @@ for (const [grupo, lista] of Object.entries(ESPECIES)) {
 function irAPaso(paso) {
   pasoAsistente = paso;
   asistente.querySelectorAll(".asistente__pantalla").forEach((p) => (p.hidden = p.dataset.paso !== paso));
-  const numero = parseInt(paso, 10);
-  document.getElementById("asistente-paso").textContent = "Paso " + numero + " de 3";
+  const numero = parseInt(paso, 10) || 3;
+  document.getElementById("asistente-paso").textContent = paso === "fin" ? "" : "Paso " + numero + " de 3";
   asistente.querySelectorAll(".asistente__progreso i").forEach((barra, i) => barra.classList.toggle("hecho", i < numero));
-  document.getElementById("asistente-atras").hidden = paso === "1";
-  document.getElementById("asistente-ahora-no").hidden = paso === "3";   // en el último ya está «Terminar»
+  document.getElementById("asistente-atras").hidden = ["1", "fin"].includes(paso);
+  document.getElementById("asistente-ahora-no").hidden = ["3", "fin"].includes(paso);   // ahí ya hay otra salida
+  if (paso === "3") pintarPasoTarjeta();
   // No abrir el teclado automáticamente en móvil; el encabezado anuncia el siguiente paso.
   const titulo = asistente.querySelector('.asistente__pantalla[data-paso="' + paso + '"] h2');
   if (titulo) {
@@ -90,7 +93,7 @@ function quizaAbrirAsistente() {
 
 document.getElementById("asistente-ahora-no").addEventListener("click", cerrarAsistente);
 document.getElementById("asistente-atras").addEventListener("click", () => {
-  if (!asistenteOcupado) irAPaso({ "2": "1", "2b": "2", "3": "2b" }[pasoAsistente] || "1");
+  if (!asistenteOcupado) irAPaso({ "1b": "1", "2": "1b", "2b": "2", "3": "2b" }[pasoAsistente] || "1");
 });
 
 // Paso 1: su nombre y qué es
@@ -126,13 +129,32 @@ protegerPaso(formPaso1, async () => {
     const {data,error}=await bd.rpc("guardar_cambios_mascota_v2",{p_id:mascotaAsistente.id,p_base:base,p_cambios:cambios});
     if (error || !data) throw error || Error();
     if (!data.ok) return mostrarAviso(aviso,"La ficha ha cambiado en otro dispositivo. Sal del asistente y revisa la ficha guardada en «Plan».","error");
-    mascotaAsistente={id:mascotaAsistente.id,nombre:data.ficha.nombre,especie:data.ficha.especie};
+    mascotaAsistente={...mascotaAsistente,nombre:data.ficha.nombre,especie:data.ficha.especie};
     formPaso1.nombre.value=mascotaAsistente.nombre;
     formPaso1.especie.value=mascotaAsistente.especie;
     intentoMascotaAsistente=null;
   }
   await cargarMascotas();   // js/mi-cuenta.js
+  document.getElementById("asistente-pregunta-cuidados").textContent = "¿Qué tiene que saber quien cuide de " + mascotaAsistente.nombre + "?";
   document.getElementById("asistente-pregunta-contacto").textContent = "¿Quién podría ayudar a " + mascotaAsistente.nombre + " si te pasa algo?";
+  irAPaso("1b");
+});
+
+// Paso 1, segunda pantalla: lo mínimo para poder cuidarla. Se puede dejar vacío.
+protegerPaso(formPaso1b, async () => {
+  const base = {}, cambios = {};
+  ["dieta", "medicacion"].forEach(campo => {
+    const valor = formPaso1b[campo].value.trim() || null, antes = mascotaAsistente[campo] ?? null;
+    if (valor !== antes) { base[campo] = antes; cambios[campo] = valor; }
+  });
+  if (Object.keys(cambios).length) {
+    if (!(await sesionActiva(usuarioId))) return sesionCerrada();
+    const { data, error } = await bd.rpc("guardar_cambios_mascota_v2", { p_id: mascotaAsistente.id, p_base: base, p_cambios: cambios });
+    if (error || !data) throw error || Error();
+    if (!data.ok) return mostrarAviso(aviso, "La ficha ha cambiado en otro dispositivo. Sal del asistente y revisa la ficha guardada en «Plan».", "error");
+    Object.assign(mascotaAsistente, cambios);
+    await cargarMascotas();
+  }
   irAPaso("2");
 });
 
@@ -186,27 +208,74 @@ protegerPaso(formPaso2, async () => {
   irAPaso("2b");
 });
 
-// Paso 3: la tarjeta de emergencia (el clic también marca ese paso en «Tu plan», js/plan.js)
-document.getElementById("asistente-tarjeta").addEventListener("click", async (e) => {
-  if (asistenteOcupado) return;
-  const boton = e.currentTarget;
+// Paso 3: la tarjeta. En el móvil, primero guardarla en él; en el ordenador, solo el PDF.
+// Guardarla o descargarla también marca ese paso en «Tu plan» (js/plan.js).
+const botonMovilAsistente = document.getElementById("asistente-movil"), botonPdfAsistente = document.getElementById("asistente-tarjeta");
+function pintarPasoTarjeta() {
+  const movil = esIphone() || esAndroid(), lista = tarjetaLista();   // js/app.js, js/movil.js y js/plan.js
   const terminar = document.getElementById("asistente-terminar");
-  const atras = document.getElementById("asistente-atras");
+  botonMovilAsistente.hidden = !movil;
+  botonMovilAsistente.className = "boton" + (lista ? " boton--secundario" : "");
+  botonPdfAsistente.className = "boton" + (movil || lista ? " boton--secundario" : "");
+  terminar.className = lista ? "boton" : "enlace";
+  terminar.textContent = lista ? "Siguiente" : "Lo haré luego";
+}
+botonMovilAsistente.addEventListener("click", () => { if (!asistenteOcupado) abrirVentanaMovil(); });   // js/movil.js
+document.getElementById("ventana-movil").addEventListener("close", () => { if (pasoAsistente === "3") pintarPasoTarjeta(); });
+botonPdfAsistente.addEventListener("click", async () => {
+  if (asistenteOcupado) return;
+  const botones = [botonMovilAsistente, botonPdfAsistente, document.getElementById("asistente-terminar"), document.getElementById("asistente-atras")];
   asistenteOcupado = true;
-  boton.disabled = terminar.disabled = atras.disabled = true;
-  boton.textContent = "Preparando tarjeta…";
-  try {
-    if (await descargarTarjetaEmergencia()) {
-      boton.className = "boton boton--secundario";
-      terminar.className = "boton";
-      boton.textContent = "Descargar de nuevo";
-    } else boton.textContent = "Descargar mi tarjeta de emergencia";
-  } finally {
+  botones.forEach(b => b.disabled = true);
+  botonPdfAsistente.textContent = "Preparando tarjeta…";
+  let hecha = false;
+  try { hecha = await descargarTarjetaEmergencia(); }
+  finally {
+    botonPdfAsistente.textContent = hecha ? "Descargar de nuevo" : "Descargar para imprimir";
     asistenteOcupado = false;
-    boton.disabled = terminar.disabled = atras.disabled = false;
+    botones.forEach(b => b.disabled = false);
+    pintarPasoTarjeta();
   }
 });
-document.getElementById("asistente-terminar").addEventListener("click", () => {
-  cerrarAsistente();
-  mostrarAviso(aviso, "¡Bien hecho! Tu plan ya está en marcha. Aquí ves lo que falta.");
+
+// Final: qué está hecho y qué falta, sin decir que el plan ya funciona si nadie ha aceptado
+document.getElementById("asistente-terminar").addEventListener("click", async () => {
+  if (asistenteOcupado) return;
+  asistenteOcupado = true;
+  try { await cargarPersonas(); } finally { asistenteOcupado = false; }   // puede haber aceptado mientras tanto
+  pintarFinal();
+  irAPaso("fin");
 });
+function pintarFinal() {
+  const persona = personas.find(p => p.id === contactoAsistente.id) || contactoAsistente, m = mascotaAsistente;
+  const acepto = persona.estado === "aceptada", tarjeta = tarjetaLista();
+  document.getElementById("asistente-fin-titulo").textContent = acepto ? persona.nombre + " ya ha aceptado" : "Falta que " + persona.nombre + " acepte";
+  document.getElementById("asistente-fin-nota").textContent = acepto ? "Si te pasa algo y alguien usa tu tarjeta, avisaremos a " + persona.nombre + "."
+    : "Hasta entonces, nadie recibiría el aviso si te pasa algo.";
+  const cuidados = m.dieta && m.medicacion ? "Con su comida y su medicación" : m.dieta ? "Con su comida apuntada" : m.medicacion ? "Con su medicación apuntada" : "";
+  document.getElementById("asistente-resumen").replaceChildren(...[
+    [!!cuidados, m.nombre, cuidados || "Faltan sus cuidados"],
+    [acepto, persona.nombre, acepto ? "Es su contacto de confianza" : "Tiene que aceptar tu invitación"],
+    [tarjeta, "Tu tarjeta de emergencia", tarjeta ? "Preparada. Te queda comprobarla en tu plan" : "Falta guardarla o imprimirla"],
+  ].map(([hecho, titulo, detalle]) => {
+    const li = document.createElement("li"), marca = document.createElement("span"), texto = document.createElement("span"),
+      fuerte = document.createElement("strong"), nota = document.createElement("small"), leer = document.createElement("span");
+    marca.className = "asistente__marca" + (hecho ? " hecho" : ""); marca.textContent = hecho ? "✓" : ""; marca.setAttribute("aria-hidden", "true");
+    leer.className = "solo-lectores"; leer.textContent = hecho ? "Hecho" : "Pendiente";
+    fuerte.textContent = titulo; nota.textContent = detalle;
+    texto.append(fuerte, nota, leer);
+    li.append(marca, texto);
+    return li;
+  }));
+  const botones = [], invitar = document.getElementById("asistente-invitar-botones").querySelector("a");
+  if (!acepto && invitar) {
+    const a = document.createElement("a");
+    a.className = "boton"; a.textContent = "Volver a escribir a " + persona.nombre;
+    a.href = invitar.href; a.target = invitar.target; a.rel = invitar.rel;
+    botones.push(a);
+  }
+  const plan = document.createElement("button");
+  plan.type = "button"; plan.className = "boton" + (botones.length ? " boton--secundario" : ""); plan.textContent = "Ver mi plan";
+  plan.addEventListener("click", cerrarAsistente);
+  document.getElementById("asistente-fin-botones").replaceChildren(...botones, plan);
+}

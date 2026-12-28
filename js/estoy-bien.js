@@ -183,9 +183,9 @@ function pintarAlertaActiva() {
   } else if (ventanaAyudaVencida(alertaActiva) && !resumen?.completa) {
     document.getElementById("alerta-activa-titulo").textContent = "Aviso abierto · Búsqueda automática finalizada";
   }
-  document.getElementById("boton-estoy-bien").textContent = prueba ? "Terminar la prueba" : "Estoy bien, yo me ocupo";
+  document.getElementById("boton-estoy-bien").textContent = prueba ? "Finalizar la prueba" : "Estoy bien, yo me ocupo";
   document.getElementById("alerta-activa-nota").textContent = prueba
-    ? "Termina la prueba cuando quieras. Avisaremos a tus contactos de que ha terminado."
+    ? "Finaliza la prueba cuando quieras. Avisaremos a tus contactos de que ha terminado."
     : encargado
     ? "Cuando estés bien, pulsa el botón: cerraremos la alerta y avisaremos a los contactos correspondientes."
     : "Si ha sido un error o ya estás bien, pulsa el botón. Avisaremos a quien haya recibido la alerta de que ya no hace falta que haga nada.";

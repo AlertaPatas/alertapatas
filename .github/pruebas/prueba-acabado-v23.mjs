@@ -15,6 +15,6 @@ ctx.pestanaActual='plan';ctx.formMascota.hidden=false;render();assert.equal(get(
 ctx.formMascota.hidden=true;ctx.avisos=[];render();assert.equal(get('franja-alertas').hidden,true);assert.equal(get('contador-alertas').hidden,true);
 vm.runInContext(fn(plan,'const BLOQUES_KIT','function prepararTarjetaPlan'),ctx);
 ctx.pestanaActual='ajustes';vm.runInContext('irABloquePlan("bloque-confianza")',ctx);assert.equal(ctx.pestanaActual,'plan');assert.equal(get('cuidadores-detalles').open,true);assert.equal(get('bloque-confianza').focused,true);assert.equal(get('bloque-confianza').scrolled,true);
-assert.match(html,/data-plan-ir="bloque-confianza" data-descarta="form-perfil form-comunidad form-persona">Gestionar contactos y prioridad/);
-assert.match(idioma,/"Gestionar contactos y prioridad": "Manage contacts and priority"/);
+assert.ok(html.indexOf('id="espera-cadena"')>html.indexOf('id="cuidadores-detalles"')&&html.indexOf('id="espera-cadena"')<html.indexOf('id="lista-personas"'),'la espera se elige junto a los contactos');
+assert.match(idioma,/"Tiempo para responder"/);
 console.log('Acabado de cuenta: 7 escenarios (contador, navegación, ficha y acceso directo a la red), traducción y guardia de edición presentes.');

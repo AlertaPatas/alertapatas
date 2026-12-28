@@ -3,7 +3,7 @@
     · Alguien ha encontrado a tu mascota (desde su placa)
     · Alguien ha escaneado su placa mientras estaba en modo perdida
     · Le ha pasado algo a una persona de la que eres "de confianza" (desde su tarjeta)
-    · Un contacto de confianza ya no puede cuidar de una mascota tuya (SQL 11)
+    · Un contacto de confianza no puede cuidar de una mascota tuya (SQL 11 y 84)
   (usa "bd", "usuarioId", "aviso" y "crear", de conexion.js, mi-cuenta.js y confianza.js)
 */
 let avisos = [];
@@ -41,7 +41,7 @@ function haElegidoOtraPersona(a) {
   const nombres = a.mascota_id ? [] : (a.lugar || "").split(", ").filter(Boolean);
   const afectadas = mascotas.filter((m) => a.mascota_id ? m.id === a.mascota_id : nombres.includes(m.nombre));
   return afectadas.length > 0 && afectadas.every((m) => personas.some((p) => p.estado === "aceptada" &&
-    (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id && c.creado_en && despuesDe(c.creado_en, a))));
+    (p.confianza_mascotas || []).some((c) => c.mascota_id === m.id && (c.creado_en && despuesDe(c.creado_en, a) || p.aceptada_en && despuesDe(p.aceptada_en, a)))));
 }
 const esAnterior = (a) => !esEmergenciaAbierta(a) && (a.oculto || seCierraSola(a));
 
@@ -59,14 +59,14 @@ const TEXTO_AVISO = {
     ? "Alguien ha usado tu tarjeta de emergencia: estamos avisando a tus contactos de confianza"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
   perdida: (a) => (a.creado_por === usuarioId
-    ? "Has activado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
+    ? "Has empezado la búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : (a.mascotas ? a.mascotas.nombre : "Una mascota") + " se ha perdido" + deQuien(a)),
   // Fin del modo búsqueda (SQL 33)
   en_casa: (a) => (a.creado_por === usuarioId
     ? (a.mascotas ? a.mascotas.nombre : "Tu mascota") + " ya está en casa"
     : "¡" + (a.mascotas ? a.mascotas.nombre : "La mascota") + " ya está en casa!" + deQuien(a)),
   busqueda_quitada: (a) => (a.creado_por === usuarioId
-    ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
+    ? "Has finalizado la búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : "Ya no se busca a " + (a.mascotas ? a.mascotas.nombre : "la mascota") + deQuien(a)),
   casa: (a) => a.propietario_id === usuarioId
     ? (a.casa_nombre ? "Alguien ha avisado con el cartel de «" + a.casa_nombre + "»: puede pasar algo en esa casa"
@@ -75,7 +75,7 @@ const TEXTO_AVISO = {
       + (a.casa_nombre ? " («" + a.casa_nombre + "»)" : ""),   // solo si tiene más de una (SQL 81)
   // En "mensaje" va el nombre del contacto de confianza. Si cuidaba de varias mascotas
   // hay un solo aviso, sin mascota, y sus nombres van en "lugar" (SQL 67)
-  confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " +
+  confianza_baja: (a) => (a.mensaje || "Un contacto de confianza") + " no puede cuidar de " +
     (a.mascotas ? a.mascotas.nombre : a.lugar || "tus mascotas") + (esAnterior(a) ? "" : ". Elige a otra persona"),
 };
 
@@ -118,6 +118,9 @@ async function cargarAvisos() {
     document.getElementById("avisos-error-carga").hidden = reintentar.hidden = true;
     hayMasAvisos = (data||[]).length >= limiteAvisos;
     avisosListos = true;
+    // Una alerta terminada no deja su notificación puesta en este aparato
+    const terminadas = new Set(avisos.filter(a=>a.terminado_en).map(a=>"aviso-"+a.id));
+    quitarNotificaciones(n=>terminadas.has(n.tag));   // js/app.js
     pintarAvisos();
   } catch {
     if (revision !== revisionAvisos) return;
@@ -173,7 +176,12 @@ function pintarBusquedasEnAlertas() {
   const enBusqueda = mascotas.filter(m=>m.modo_perdida);
   panel.hidden = !enBusqueda.length;
   lista.replaceChildren(...enBusqueda.map(m=>{
-    const li = crear("li","",m.nombre);
+    const li = crear("li"), ir = crear("button","fila-enlace");
+    ir.type = "button";
+    ir.append(crear("strong","","Buscando a " + m.nombre));
+    if (m.perdida_desde) ir.append(crear("small","",desdeCuando(m.perdida_desde)));
+    ir.addEventListener("click",()=>irABloquePlan("bloque-busquedas-activas"));   // js/plan.js
+    li.append(ir);
     return li;
   }));
 }
@@ -295,8 +303,7 @@ function tarjetaDeAviso(a, enFila = false) {
   }
   if (enFila) tarjeta.append(papeleraDeAviso(a));
   if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
-  tarjeta.append(crear("p", "aviso-item__fecha", new Date(a.creado_en).toLocaleString("es-ES",
-    { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })));
+  tarjeta.append(crear("p", "aviso-item__fecha", cuandoFue(a.creado_en)));   // js/conexion.js
 
   if (a.mensaje && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "aviso-item__mensaje",
     a.tipo === "traspaso_mascota" ? a.mensaje : "«" + a.mensaje + "»"));
@@ -306,7 +313,15 @@ function tarjetaDeAviso(a, enFila = false) {
     tarjeta.append(crear("p", "objeto-aviso-nota", "Objeto perdido · No se ha activado el plan de emergencia."));
   }
   if (["encontrada","objeto_encontrado"].includes(a.tipo) && (a.telefono || a.email_contacto)) tarjeta.append(crear("p","grupo__nota","Comprueba la información antes de quedar. Nunca pagues por adelantado para recuperar tu mascota o un objeto."));
+  if (a.tipo === "escaneo" && !anterior) tarjeta.append(crear("p", "grupo__nota", "Puede ser alguien que acaba de encontrar a tu mascota, o solo curiosidad. Si te deja un mensaje, lo verás aquí."));
   const acciones = crear("div", "persona__acciones");
+  // Algo pasa en casa: lo primero es poder pedir ayuda
+  if (a.tipo === "casa" && !anterior) {
+    tarjeta.append(crear("p", "grupo__nota", "Si alguien puede estar en peligro, llama al 112."));
+    const emergencias = crear("a", "boton boton--pequeno boton--alerta i i-telefono", "Llamar al 112");
+    emergencias.href = "tel:112";
+    acciones.append(emergencias);
+  }
   if (esEmergenciaAbierta(a) && a.propietario_id === usuarioId) {
     const seguimiento = crear("button","boton boton--pequeno","Ver seguimiento");
     seguimiento.type = "button";
@@ -325,7 +340,8 @@ function tarjetaDeAviso(a, enFila = false) {
     acciones.append(ir);
   }
   if (a.telefono) {
-    const llamar = crear("a", "boton boton--pequeno i i-telefono", "Llamar al " + a.telefono);
+    const llamar = crear("a", "boton boton--pequeno i i-telefono", matchMedia("(pointer: coarse)").matches ? "Llamar" : "Llamar al " + a.telefono);
+    llamar.setAttribute("aria-label", "Llamar al " + a.telefono);
     llamar.href = "tel:" + a.telefono.replace(/[^\d+]/g, "");
     acciones.append(llamar);
     const numero = telefonoParaWhatsApp(a.telefono);   // js/conexion.js
@@ -545,12 +561,30 @@ function escucharAvisos() {
   prepararInterruptorNotificaciones();
 }
 
+const DE_BUSQUEDA = ["perdida", "en_casa", "busqueda_quitada"];   // la última sustituye a las anteriores
+// Ha terminado, o ya hay otra más nueva de esa búsqueda: no se anuncia como algo que esté pasando
+function superada(leida) {
+  const a = avisos.find((x) => x.id === leida.id) || leida;
+  return !!a.terminado_en || DE_BUSQUEDA.includes(a.tipo) && avisos.some((x) => x.mascota_id === a.mascota_id
+    && DE_BUSQUEDA.includes(x.tipo) && new Date(x.creado_en) > new Date(a.creado_en));
+}
+// La enseña sw.js, que ordena por su versión estas y las que llegan del servidor: ninguna atrasada tapa a la última,
+// tampoco desde otra pestaña. false = no ha contestado (todavía es el sw.js anterior).
+function pedirNotificacion(trabajador, datos) {
+  return new Promise((ok) => {
+    const canal = new MessageChannel();
+    canal.port1.onmessage = () => { canal.port1.close(); ok(true); };
+    setTimeout(() => { canal.port1.close(); ok(false); }, 3000);
+    trabajador.postMessage({ tipo: "notificacion", datos }, [canal.port2]);
+  });
+}
 async function avisoNuevo(cambio) {
   if (avisosConocidos.has(cambio.new.id)) return;     // ya lo teníamos
   avisosConocidos.add(cambio.new.id);
   if (typeof cargarEncargos === "function") cargarEncargos();   // js/encargos.js
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
+  if (superada(a)) return;   // ha cambiado mientras se cargaba
   const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Tienes una alerta nueva";
 
   // 1. Mensaje destacado arriba y la tarjeta del aviso parpadea
@@ -567,8 +601,13 @@ async function avisoNuevo(cambio) {
     document.title = "(" + avisosSinVer + ") " + tituloOriginal;
     if ("Notification" in window && Notification.permission === "granted") {
       const registro = await navigator.serviceWorker?.getRegistration();
-      const opciones = { body: a.mensaje || "Entra para ver los detalles", icon: "/iconos/icono-192.png?v=5",
-        tag: "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
+      if (superada(a)) return;   // ha podido cambiar en cada espera
+      // La misma etiqueta y el mismo orden que la notificación del servidor (SQL 85): así nunca salen dos iguales
+      const datos = { titulo: texto, cuerpo: a.mensaje || "Entra para ver los detalles", url: "/mi-cuenta.html",
+        etiqueta: DE_BUSQUEDA.includes(a.tipo) ? "busqueda-" + a.mascota_id : "aviso-" + a.id, version: Date.parse(a.creado_en) };
+      if (registro?.active && await pedirNotificacion(registro.active, datos)) return;
+      if (superada(a)) return;
+      const opciones = { body: datos.cuerpo, icon: "/iconos/icono-192.png?v=5", tag: datos.etiqueta, data: { url: datos.url } };
       if (registro) registro.showNotification(texto, opciones);
       else new Notification(texto, opciones);
     }
@@ -644,13 +683,13 @@ async function prepararBarraNotificaciones() {
 
   const pintar = () => {
     barra.hidden = mostrar === "nada";
-    iphone.hidden = mostrar !== "iphone";
+    iphone.hidden = mostrar !== "iphone";   // «Ver cómo» lleva a los pasos, en Ajustes (js/resumen-cuenta.js)
     document.getElementById("notificaciones-pregunta").hidden = mostrar !== "boton";
     boton.hidden = mostrar !== "boton";
     pregunta.hidden = !["iphone", "es-este"].includes(mostrar);
     pregunta.textContent = mostrar === "es-este"
       ? "Ya recibes las alertas en un dispositivo Apple. ¿Es este?"
-      : "Recibe las alertas como notificación en este iPhone.";
+      : "Activa las notificaciones en este iPhone.";
     esEste.hidden = otro.hidden = mostrar !== "es-este";
     ocultar.hidden = mostrar === "es-este";
   };
@@ -661,7 +700,7 @@ async function prepararBarraNotificaciones() {
     barra.hidden = true;
   };
   esEste.onclick = ocultar.onclick = noPreguntarMas;
-  otro.onclick = () => { mostrar = "iphone"; pintar(); iphone.open = true; iphone.querySelector("summary").focus(); };
+  otro.onclick = () => { mostrar = "iphone"; pintar(); iphone.click(); };
   boton.onclick = async () => {
     boton.disabled = true;
     const ok = await activarNotificacionesMovil();
@@ -725,14 +764,15 @@ async function prepararInterruptorNotificaciones() {
   // iPhone en Safari: no hay interruptor, pero sí los pasos para activarlas desde el icono
   const pasos = document.getElementById("notificaciones-pasos");
   pasos.hidden = puede || !esIphone() || appYaInstalada();
-  if (!pasos.hidden && !pasos.querySelector("ol")) pasos.append(document.querySelector("#notificaciones-iphone ol").cloneNode(true));
   interruptorNotificaciones.closest(".formulario").hidden = !puede;
   bloque.hidden = !puede && pasos.hidden;
-  if (!puede) return;
+  const resumir = () => { if (typeof pintarResumenAjustes === "function") pintarResumenAjustes(); };   // js/resumen-cuenta.js
+  if (!puede) return resumir();
   document.getElementById("notificaciones-bloqueadas").hidden = Notification.permission !== "denied";
   try {
     interruptorNotificaciones.checked = Notification.permission === "granted" && !!(await suscripcionDeEsteDispositivo());
   } catch (e) { interruptorNotificaciones.checked = false; }
+  resumir();
 }
 interruptorNotificaciones.addEventListener("change", async () => {
   interruptorNotificaciones.disabled = true;
@@ -754,5 +794,6 @@ interruptorNotificaciones.addEventListener("change", async () => {
     }
   }
   interruptorNotificaciones.disabled = false;
+  if (typeof pintarResumenAjustes === "function") pintarResumenAjustes();
   prepararBarraNotificaciones();
 });

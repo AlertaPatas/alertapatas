@@ -85,7 +85,7 @@ async function cargarPersonas() {
   const turno = ++turnoContactos;
   try {
     const { data, error } = await bd.from("personas_confianza")
-      .select("id, nombre, relacion, email, telefono, codigo, estado, orden, usuario_id, confianza_mascotas(mascota_id, creado_en)")
+      .select("id, nombre, relacion, email, telefono, codigo, estado, rechazada_en, aceptada_en, orden, usuario_id, confianza_mascotas(mascota_id, creado_en)")
       .eq("propietario_id", usuarioId)
       .order("orden").order("creado_en").order("id");
     if (turno !== turnoContactos) return false;
@@ -93,7 +93,7 @@ async function cargarPersonas() {
     planDatos.contactos = true;
     personas = data;
     pintarPersonas();
-    if (typeof repintarAvisos === "function") repintarAvisos();   // «ya no puede cuidar de…» se cierra al elegir a otra persona
+    if (typeof repintarAvisos === "function") repintarAvisos();   // «no puede cuidar de…» se cierra al elegir a otra persona
     if (typeof alertaActiva !== "undefined" && alertaActiva) pintarAlertaActiva();   // sus teléfonos (js/estoy-bien.js)
     cargarCanalesContactos(turno);
     cargarPermisosContactos(turno);
@@ -248,7 +248,7 @@ function pintarPersonas() {
     if (detalle) texto.append(crear("p", "", detalle));
     const estado = p.estado === "aceptada"
       ? crear("span", "estado estado--ok", p.usuario_id ? "Aceptada, con cuenta" : "Aceptada por email")
-      : crear("span", "estado", "Invitación pendiente");
+      : crear("span", "estado", p.rechazada_en ? "Ha dicho que no puede" : "Invitación pendiente");
     cabecera.append(texto, estado);
     tarjeta.append(cabecera);
     if (p.estado === "aceptada") {
@@ -303,6 +303,12 @@ function pintarPersonas() {
 function actualizarInvitacionPersona(p, zona) {
   zona.hidden = p.estado !== "pendiente";
   if (zona.hidden) return;
+  if (p.rechazada_en) {   // SQL 84: su enlace sigue sirviendo si cambia de idea
+    const otra = crear("button", "boton boton--pequeno", "Añadir otro contacto");
+    otra.type = "button";
+    otra.addEventListener("click", () => document.getElementById("boton-anadir-persona").click());
+    return zona.replaceChildren(crear("p", "grupo__nota nota-visible", "Elige a otra persona. Si " + p.nombre + " cambia de idea, su enlace sigue sirviendo."), otra);
+  }
   zona.replaceChildren(...(mascotasDe(p).length ? botonesInvitar(p) :
     [crear("p","grupo__nota","Asigna una mascota antes de enviar la invitación.")]));
 }
@@ -523,11 +529,11 @@ async function cargarCuidadas() {
     const texto = crear("div");
     texto.append(crear("h3", "", m.nombre));
     texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su familia")));
-    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "Modo búsqueda"));
+    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "En búsqueda"));
     const ver = crear("button", "boton boton--pequeno boton--secundario", "Ver ficha");
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));
-    tarjeta.append(icono, texto, ver);
+    tarjeta.append(icono, texto);
     if (m.modo_perdida) {
       const compartir = crear("button", "boton boton--pequeno i i-compartir", "Compartir");
       compartir.type = "button";
@@ -538,6 +544,7 @@ async function cargarCuidadas() {
     const nombreDelegante = p=>nombresDelegantes.get(p.propietario_id) || (p.propietario_id===m.propietario_id ? m.propietarios?.nombre : null);
     // Mostrar el origen de cada permiso cuando difiere del titular o hay varias autorizaciones.
     const acciones=crear("div","contactos-delegados");
+    acciones.append(ver);
     papelesMascota.forEach(p=>{
       const nombre=nombreDelegante(p);
       const distinguir=papelesMascota.length>1 || p.propietario_id!==m.propietario_id;
@@ -600,6 +607,7 @@ function pintarConfianzaFicha(mascotaId) {
   if (!planDatos.contactos) { ponerTituloConfianzaFicha(); return; }
   personas.forEach((p) => lista.append(casillaConfianzaFicha(p, mascotaId ? mascotasDe(p).includes(mascotaId) : false)));
   ponerTituloConfianzaFicha();
+  if (typeof pintarResumenFicha === "function") pintarResumenFicha();   // js/resumen-cuenta.js
 }
 
 const AVISO_PERMISO = { pendiente: " (solicitud enviada)", renunciada: " (se lo pediremos)", rechazada: " (se lo pediremos)", bloqueada: " (no quiere solicitudes)" };
@@ -610,7 +618,7 @@ function casillaConfianzaFicha(p, marcada, inicial = marcada) {
   casilla.value = p.id;
   casilla.checked = marcada;
   casilla.dataset.inicial = inicial ? "1" : "0";
-  etiqueta.append(casilla, " " + p.nombre + (p.estado === "pendiente" ? " (pendiente de aceptar)" : marcada ? "" : AVISO_PERMISO[permisosContactos.find(c => c.persona_id === p.id && c.mascota_id === editandoId)?.estado] || ""));
+  etiqueta.append(casilla, " " + p.nombre + (p.rechazada_en ? " (ha dicho que no puede)" : p.estado === "pendiente" ? " (pendiente de aceptar)" : marcada ? "" : AVISO_PERMISO[permisosContactos.find(c => c.persona_id === p.id && c.mascota_id === editandoId)?.estado] || ""));
   if (permisosContactos.some(c => c.persona_id === p.id && c.mascota_id === editandoId && ["pendiente", "bloqueada"].includes(c.estado)) && !marcada) casilla.disabled = true;
   return etiqueta;
 }
@@ -733,7 +741,7 @@ async function guardarConfianzaFicha(mascotaId) {
 const NOMBRES_CAMPOS = {
   especie: "Especie", sexo: "Sexo", raza: "Raza o variedad", fecha_nacimiento: "Fecha de nacimiento",
   senas: "Color y señas", alergias: "Alergias", veterinario_nombre: "Veterinario",
-  veterinario_telefono: "Teléfono del veterinario", dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
+  veterinario_telefono: "Teléfono del veterinario", dieta: "Comida", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
 };
 const NOMBRES_SEXO = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 
@@ -808,7 +816,6 @@ async function verFicha(m) {
   mostrarSolo(document.getElementById("ver-ficha"),m.id);
   enfocarFicha(document.getElementById("ver-ficha-titulo"));
 }
-document.getElementById("boton-cerrar-ver").addEventListener("click", () => mostrarTodo());
 document.getElementById("boton-volver-ver").addEventListener("click", () => mostrarTodo());
 
 // ---------- AVISO EN CADENA (SQL 19): orden de los contactos y tiempo de espera ----------

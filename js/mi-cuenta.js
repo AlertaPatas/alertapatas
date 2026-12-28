@@ -34,7 +34,7 @@ let retornoFicha = null;
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
 const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "senas", "alergias",
   "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "telefono_en_placa", "microchip"];
-// (El modo búsqueda y su mensaje no están en la ficha: se activan con «Activar modo búsqueda» en la lista)
+// (El modo búsqueda y su mensaje no están en la ficha: se ponen con «Se ha perdido» en la lista)
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
 // Las casas con cartel. La primera (id null) está en la tabla «propietarios»; las demás, en «casas_v2» (SQL 81, js/casas.js).
 // mascotas: ids que viven en ella; null = aún no ha elegido (salen todas).
@@ -54,9 +54,9 @@ const VISIBILIDAD_POR_DEFECTO = {
   fecha_nacimiento: "confianza", microchip: "confianza",
 };
 const NIVELES_QUIEN = [
-  { valor: "todos", texto: "Público", explica: "Lo ve cualquiera que escanee su placa." },
-  { valor: "busqueda", texto: "Modo búsqueda", explica: "Lo ve cualquiera, pero solo cuando activas el modo búsqueda." },
-  { valor: "confianza", texto: "Privado", explica: "Solo tú, tu familia y tus contactos de confianza." },
+  { valor: "todos", texto: "Cualquiera", explica: "Lo ve cualquiera que escanee su placa." },
+  { valor: "busqueda", texto: "Cualquiera, si se pierde", explica: "Lo ve cualquiera que escanee su placa, pero solo mientras se busca a tu mascota." },
+  { valor: "confianza", texto: "Solo mis contactos", explica: "Solo lo veis tú, tu familia y tus contactos de confianza." },
 ];
 const TEXTO_QUIEN = Object.fromEntries(NIVELES_QUIEN.map((n) => [n.valor, n.texto]));
 const visiblePara = (valor, enBusqueda) => valor === "todos" || (enBusqueda && valor === "busqueda");
@@ -140,6 +140,14 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuQuien.hidden) { const b = botonDelMenu; cerrarMenuQuien(); if (b) b.focus(); } });
 window.addEventListener("resize", cerrarMenuQuien);
 
+// «Comida · Solo mis contactos»: con un lector de pantalla, cada botón dice de qué dato es
+let numeroQuien = 0;
+function nombrarQuien(boton, titulo) {
+  titulo.id ||= "quien-dato-" + ++numeroQuien;
+  boton.id ||= "quien-boton-" + numeroQuien;
+  boton.setAttribute("aria-labelledby", titulo.id + " " + boton.id);
+  return boton;
+}
 function crearBotonQuien(valor, alCambiar) {
   const boton = document.createElement("button");
   boton.type = "button";
@@ -150,6 +158,7 @@ function crearBotonQuien(valor, alCambiar) {
 }
 formMascota.querySelectorAll("button.quien[data-campo]").forEach((boton) => {
   boton.addEventListener("click", (e) => { e.stopPropagation(); abrirMenuQuien(boton); });
+  nombrarQuien(boton, boton.closest("li").querySelector("span"));
 });
 
 // ---------- 1. ¿HA ENTRADO? ----------
@@ -197,7 +206,11 @@ async function empezar() {
   planCargaTerminada = true;
   pintarPersonas();   // otra vez, ya con tus mascotas cargadas (cada persona muestra cuáles cuida)
   if (typeof apuntarInvitacion === "function") apuntarInvitacion().then(cargarInvitaciones);   // js/invitar.js
+  const buscar = new URLSearchParams(location.search).get("buscar");   // «¿A quién buscamos?» (js/perdida.js)
+  if (buscar) history.replaceState(history.state, "", location.pathname);
   elegirPestana(pestanaDeLaDireccion(), { subir: false, historial: "reemplazar" });
+  const perdida = buscar && mascotas.find((m) => m.id === buscar && !m.modo_perdida);
+  if (perdida) cambiarModoPerdida(perdida, document.createElement("button"));
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof vigilarEncargos === "function") vigilarEncargos();   // «Te estás encargando de…» (js/encargos.js)
   if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)
@@ -272,6 +285,7 @@ async function cargarPerfil() {
   } finally {
     perfilCargando = reintentarPerfil.disabled = false;
     if (typeof actualizarPlan === "function") actualizarPlan();
+    if (typeof pintarResumenAjustes === "function") pintarResumenAjustes();
   }
 }
 
@@ -292,6 +306,7 @@ formPerfil.addEventListener("submit", async (e) => {
     cambiosGuardados(formPerfil);
     pintarSaludo(data.nombre);
     mostrarAviso(aviso,"Tus datos se han guardado");
+    if (typeof pintarResumenAjustes === "function") pintarResumenAjustes();
     if (typeof actualizarPlan === "function") actualizarPlan();
   } catch {
     mostrarAviso(aviso, "No hemos podido confirmar que se hayan guardado tus datos. Reintenta.", "error");
@@ -412,10 +427,10 @@ async function pintarMascotas() {
     botones.className = "mascota__botones";
     botones.append(editar);
 
-    // En casa: Editar, y debajo la línea "En casa · Se ha perdido"
-    // En búsqueda: primero el recuadro con todo lo de la búsqueda, y Editar al final
+    // En casa: «Ver ficha» y «Se ha perdido», juntos
+    // En búsqueda: primero el recuadro con todo lo de la búsqueda, y «Ver ficha» al final
     if (m.modo_perdida) tarjeta.append(icono, texto, barraModoBusqueda(m), botones);
-    else tarjeta.append(icono, texto, botones, barraModoBusqueda(m));
+    else { botones.append(barraModoBusqueda(m)); tarjeta.append(icono, texto, botones); }
     (m.modo_perdida ? busquedas : normales).append(tarjeta);
   });
   const focoMascota = document.activeElement?.dataset.abrirMascota;
@@ -461,7 +476,7 @@ function pintarAvisosSinFoto() {
     anadir.className = "boton boton--pequeno boton--secundario";
     anadir.textContent = "Añadir foto de " + m.nombre;
     anadir.addEventListener("click", async () => {
-      if (!(await abrirFicha(m))) return;
+      if (!(await abrirFicha(m, "basico"))) return;
       document.getElementById("foto-perfil").closest("fieldset").scrollIntoView({ behavior: "smooth", block: "center" });
     });
     const no = document.createElement("button");
@@ -480,16 +495,19 @@ function pintarAvisosSinFoto() {
 
 function pintarVinculosKit() {
   const texto = tipo => !estadoVinculos ? "No hemos podido comprobar los productos físicos"
-    : productosFisicos.some(p => p.tipo === tipo && !p.revocado_en) ? "Producto físico vinculado a tu cuenta"
-    : "Sin producto físico vinculado a tu cuenta";
-  document.getElementById("kit-tarjeta-fisica").textContent = texto("tarjeta");
-  document.getElementById("kit-cartel-fisico").textContent = texto("cartel");
+    : productosFisicos.some(p => p.tipo === tipo && !p.revocado_en) ? "Tienes uno del kit en tu cuenta"
+    : "";
+  // Sin ninguno no se dice nada: solo se habla de lo que hay o de lo que no se ha podido comprobar
+  for (const [id, tipo] of [["kit-tarjeta-fisica", "tarjeta"], ["kit-cartel-fisico", "cartel"]]) document.getElementById(id).textContent = texto(tipo);
+  const activos = productosFisicos.filter(p => !p.revocado_en).length;
+  document.getElementById("kit-fisico-titulo").textContent = activos ? "Mis productos del kit" : "Activar un producto del kit";
+  document.getElementById("kit-fisico-estado").textContent = activos ? activos + " en tu cuenta" : "Si ya tienes alguno";
   pintarProductosVinculados();
 }
 function nombreProducto(p) {
   if (p.tipo === "placa") return p.mascota_id ? "Placa · " + (mascotas.find(m => m.id === p.mascota_id)?.nombre || "Mascota") : "Placa para mascota";
   return p.tipo === "tarjeta" ? "Tarjeta o llavero"
-    : "Cartel de emergencia" + (casas.length > 1 && !p.revocado_en ? " · " + casaDelCartel(p.codigo).nombre : "");
+    : "Cartel de emergencia" + (casas.length > 1 && !p.revocado_en ? " · " + (casaDelCartel(p.codigo)?.nombre || "Elige su casa") : "");
 }
 function pintarProductosVinculados() {
   const activos = document.getElementById("kit-productos-activos");
@@ -498,7 +516,6 @@ function pintarProductosVinculados() {
   document.getElementById("kit-retirados").hidden = !productosFisicos.some(p => p.revocado_en);
   const estado = document.getElementById("kit-vinculos-estado");
   estado.textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado."
-    : !productosFisicos.some(p => !p.revocado_en) ? "No tienes productos físicos activos."
     : !revocacionDisponible ? "La retirada de productos aún no está disponible."
     : "";
   productosFisicos.forEach(p => {
@@ -510,7 +527,10 @@ function pintarProductosVinculados() {
     info.className = "grupo__nota";
     info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : p.liberado_en ? " · Sin vincular" : " · Activo");
     fila.append(nombre, info);
-    if (p.tipo === "cartel" && !p.revocado_en && casas.length > 1) fila.append(selectorCasa(p));   // js/casas.js
+    if (p.tipo === "cartel" && !p.revocado_en && (casas.length > 1 || cartelesSinCasa.has(p.codigo))) {   // js/casas.js
+      if (cartelesSinCasa.has(p.codigo)) info.textContent += " · Avisa, pero falta decir en qué casa está";
+      fila.append(selectorCasa(p));
+    }
     if (p.liberado_en && !p.revocado_en) {
       const vincular = document.createElement("a");
       vincular.className = "boton boton--secundario";
@@ -577,6 +597,9 @@ document.getElementById("revocar-producto-confirmar").addEventListener("click", 
   } finally { retiradaEnCurso = confirmar.disabled = cancelar.disabled = false; }
 });
 // Una fila por mascota, diferenciando un QR descargable de una medalla física vinculada.
+const llevaPlaca = m => placasActivadas.has(m.id) || m.placa === "impresa";
+const estadoDePlaca = m => placasActivadas.has(m.id) ? "Lleva su placa del kit" : m.placa === "impresa" ? "Lleva la placa que le has hecho"
+  : m.placa === "kit" ? "Falta activar su placa del kit" : "Sin placa";
 async function descargarKit(boton, generar) {
   if (boton.disabled) return false;
   const mensaje = document.getElementById("aviso-kit");
@@ -623,36 +646,51 @@ function pintarBotonesPlacas() {
     const estado = document.createElement("p");
     estado.className = "grupo__nota";
     estado.textContent = !estadoVinculos ? "No hemos podido comprobar su placa física"
-      : placasActivadas.has(m.id) ? "Placa física vinculada"
-      : "QR disponible para imprimir; sin placa física vinculada";
+      : estadoDePlaca(m);
     cabecera.append(nombre, estado);
     const acciones = document.createElement("div");
     acciones.className = "kit-acciones";
     const placa = document.createElement("button");
     placa.type = "button";
-    placa.className = "boton boton--secundario i i-documento";
-    placa.textContent = "Descargar QR (PDF)";
+    placa.className = "boton i i-documento" + (llevaPlaca(m) ? " boton--secundario" : "");
+    placa.textContent = "Descargar placa (PDF)";
     placa.addEventListener("click", async () => {
       const opciones = await elegirOpcionesPlaca(m);
       if (opciones) descargarKit(placa, () => pdfPlaca(m, opciones.telefono));
     });
     const detalle = document.createElement("button");
     detalle.type = "button";
-    detalle.className = "boton boton--secundario";
-    detalle.textContent = "Gestionar placa";
+    detalle.className = "enlace";
+    detalle.textContent = "Qué se ve al escanearla";
     detalle.addEventListener("click", () => abrirFicha(m, "identificacion"));
-    acciones.append(placa, detalle);
+    const enlaces = document.createElement("div");
+    enlaces.className = "kit-enlaces";
+    acciones.append(placa);
+    enlaces.append(detalle);
+    // La placa del kit lleva su propio código: si se pierde, se retira esa y no el QR para imprimir
+    const delKit = productosFisicos.find(p => p.tipo === "placa" && p.mascota_id === m.id && !p.revocado_en);
+    if (delKit && revocacionDisponible && (delKit.usuario_id === usuarioId || m.propietario_id === usuarioId)) {
+      const perdida = document.createElement("button");
+      perdida.type = "button";
+      perdida.className = "enlace";
+      perdida.textContent = "Ha perdido su placa";
+      perdida.addEventListener("click", () => abrirRetirada(delKit.codigo));
+      enlaces.append(perdida);
+    }
     if (m.codigo_placa && m.propietario_id === usuarioId) {
       const sustituir = document.createElement("button");
       sustituir.type = "button";
-      sustituir.className = "boton boton--secundario";
-      sustituir.textContent = "Generar nuevo QR";
+      sustituir.className = "enlace";
+      sustituir.textContent = !delKit && m.placa === "impresa" ? "Ha perdido su placa" : "Anular este QR y crear otro";
       sustituir.addEventListener("click", () => abrirRotacionQr("placa", m));
-      acciones.append(sustituir);
+      enlaces.append(sustituir);
     }
-    fila.append(cabecera, acciones);
+    fila.append(cabecera, acciones, enlaces);
     caja.append(fila);
   });
+  const sinPlaca = mascotas.filter(m => !llevaPlaca(m)).map(m => m.nombre);
+  document.getElementById("kit-placas-estado").textContent = !estadoVinculos || !mascotas.length ? "Un QR para cada mascota"
+    : sinPlaca.length ? "Sin placa: " + sinPlaca.join(" · ") : "Todas llevan placa";
 }
 function abrirActivacionKit() {
   const campo = document.getElementById("codigo-producto-kit");
@@ -693,7 +731,7 @@ async function elegirZonaCartel(m, telefono) {
   campo.value = zonasCartel.get(m.id) || "";
   document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
     : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
-    : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste no enseñarlo nunca."
+    : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste «Solo mis contactos»."
     : "Saldrá sin teléfono. Si quieres que te llamen, guárdalo antes en Ajustes.";
   ventana.returnValue = "";
   const descargar = await new Promise((resolver) => {
@@ -746,9 +784,9 @@ async function renovarPublicacionMapa(m, boton) {
 }
 
 // Lo del modo búsqueda en cada tarjeta, todo en un mismo sitio:
-//   en casa     → "En casa" + botón "Activar modo búsqueda / si se ha perdido"
-//   en búsqueda → recuadro "Estamos buscando a…" con Compartir, Cartel,
-//                 "Nuevo avistamiento" y "Desactivar modo búsqueda" (luego: ¿ya está en casa u otro motivo?)
+//   en casa     → "En casa" + botón "Se ha perdido"
+//   en búsqueda → recuadro "Buscando a…" con Compartir, Cartel,
+//                 "Nuevo avistamiento" y "Finalizar la búsqueda" (luego: ¿ya está en casa u otro motivo?)
 function barraModoBusqueda(m) {
   const barra = document.createElement("div");
   const boton = document.createElement("button");
@@ -757,7 +795,7 @@ function barraModoBusqueda(m) {
     barra.className = "modo-busqueda modo-busqueda--activo";
     const titulo = document.createElement("p");
     titulo.className = "modo-busqueda__titulo";
-    titulo.textContent = "Estamos buscando a " + m.nombre;
+    titulo.textContent = "Buscando a " + m.nombre;
     barra.append(titulo);
     if (m.perdida_desde) {
       const desde = document.createElement("p");
@@ -822,25 +860,15 @@ function barraModoBusqueda(m) {
     enlaces.className = "modo-busqueda__enlaces";
     enlaces.append(mover, mensaje);
     boton.className = "boton boton--pequeno boton--secundario i i-sirena";
-    boton.textContent = "Desactivar modo búsqueda";
+    boton.textContent = "Finalizar la búsqueda";
     barra.append(fila, enlaces, boton);
   } else {
-    barra.className = "modo-busqueda";
-    const estado = document.createElement("p");
-    estado.className = "modo-busqueda__en-casa i i-casa";
-    estado.textContent = "Sin alerta de pérdida activa";
-    // Sirena y dos líneas: lo que hace el botón y, debajo, cuándo usarlo
-    boton.className = "boton boton--pequeno boton--perdida boton--dos-lineas i i-sirena";
-    const que = document.createElement("strong");
-    que.textContent = "Se ha perdido";
-    const cuando = document.createElement("small");
-    cuando.textContent = "Iniciar búsqueda";
-    boton.append(que, cuando);
-    boton.title = "Activa el modo búsqueda y avisa a sus contactos de confianza.";
-    barra.append(estado, boton);
+    boton.className = "boton boton--pequeno boton--perdida i i-sirena";
+    boton.textContent = "Se ha perdido";
+    boton.title = "Empieza la búsqueda y avisa a sus contactos de confianza.";
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
-  return barra;
+  return m.modo_perdida ? barra : boton;
 }
 
 // Activa o desactiva el modo perdida desde la lista
@@ -866,33 +894,31 @@ async function cambiarModoPerdida(m, etiqueta) {
       Object.assign(cambios, { busqueda_latitud: donde.latitud, busqueda_longitud: donde.longitud,
         avisar_comunidad: donde.avisar, mensaje_perdida: donde.mensaje });
     }
-    const { error } = await bd.from("mascotas").update(cambios).eq("id", m.id);
-    if (error) return mostrarAviso(aviso, traducirError(error), "error");
-    actualizado = true;
-
-    // Confirmamos el registro, no la entrega de cada aviso. Un error de cierre
-    // no equivale a que la mascota siga en búsqueda ni se reintenta a ciegas.
-    if (volvio !== null) {
-      try {
-        const { error: errorCierre } = await bd.rpc("registrar_fin_busqueda", { p_mascota_id: m.id, p_volvio: volvio });
-        if (errorCierre) throw errorCierre;
-      } catch {
-        await cargarMascotas();
-        mostrarAviso(aviso, "Búsqueda desactivada, pero no hemos podido confirmar el registro del aviso de cierre. Recarga si la vista no se actualiza.", "error");
-        return;
-      }
+    // Finalizar y avisar de que ha terminado van en una sola operación (SQL 85): o las dos cosas, o ninguna
+    const { data, error } = activar ? await bd.from("mascotas").update(cambios).eq("id", m.id)
+      : await bd.rpc("finalizar_busqueda_v2", { p_mascota: m.id, p_volvio: volvio, p_desde: m.perdida_desde || null });
+    if (error) {
+      // Puede que se guardara y solo se perdiera la respuesta: manda lo que diga la cuenta
+      const guardado = await cargarMascotas() && mascotas.find((x) => x.id === m.id)?.modo_perdida === activar;
+      if (!guardado) return mostrarAviso(aviso, traducirError(error), "error");
     }
+    actualizado = true;
+    if (data === "otra") {
+      await cargarMascotas();
+      return mostrarAviso(aviso, "Esta búsqueda ha cambiado desde otro dispositivo. Comprueba cómo está antes de finalizarla.", "error");
+    }
+
     if (!(await cargarMascotas())) {
       mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
       return;
     }
     const enRevision = solicitudes.get(m.id) === "pendiente";
     mostrarAviso(aviso, activar
-      ? "Modo búsqueda activado. Avisamos a los contactos de confianza que tenga asignados" +
+      ? "Búsqueda en marcha. Avisamos a los contactos de confianza que tenga asignados" +
         (cambios.avisar_comunidad && !enRevision ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
         (enRevision ? " " + COMUNIDAD_PENDIENTE : "") +
         (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
-      : volvio ? "¡Qué alegría! Búsqueda desactivada porque tu mascota ha vuelto a casa." : "Modo búsqueda desactivado.");
+      : volvio ? "¡Qué alegría! Tu mascota está en casa y hemos finalizado la búsqueda." : "Búsqueda finalizada.");
   } catch {
     mostrarAviso(aviso, actualizado ? "No hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda." : "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
   } finally {
@@ -923,7 +949,7 @@ async function cambiarMensajeBusqueda(m) {
 // Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"
 function preguntarSiHaVuelto(m) {
   const ventana = document.getElementById("ventana-vuelta");
-  document.getElementById("vuelta-titulo").textContent = "Desactivar modo búsqueda de " + m.nombre;
+  document.getElementById("vuelta-titulo").textContent = "Finalizar la búsqueda de " + m.nombre;
   ventana.returnValue = "cancelar";
   return new Promise((resolver) => {
     ventana.addEventListener("close", () => resolver(ventana.returnValue || "cancelar"), { once: true });
@@ -948,7 +974,15 @@ function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza
   nombre.required = true;
   nombre.value = dato.nombre;
   const quien = crearBotonQuien(dato.visibilidad || "confianza");
-  cabecera.append(nombre, quien);
+  cabecera.append(nombre);
+  // Quién lo ve se elige con los demás, en «Su placa y lo que ven los demás»
+  fila.quien = quien;
+  const linea = document.createElement("li"), titulo = document.createElement("span");
+  const ponerTitulo = () => { titulo.textContent = nombre.value.trim() || "Dato sin nombre"; };
+  nombre.addEventListener("input", ponerTitulo);
+  ponerTitulo();
+  linea.append(titulo, nombrarQuien(quien, titulo));
+  document.getElementById("quien-extras").append(linea);
 
   const valor = document.createElement("textarea");
   valor.className = "extra__valor";
@@ -961,7 +995,7 @@ function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza
   quitar.type = "button";
   quitar.className = "enlace enlace--peligro";
   quitar.textContent = "Eliminar este dato";
-  quitar.addEventListener("click", () => { fila.remove(); actualizarBotonExtra(); });
+  quitar.addEventListener("click", () => { fila.remove(); linea.remove(); actualizarBotonExtra(); });
 
   fila.append(cabecera, valor, quitar);
   listaExtra.append(fila);
@@ -978,7 +1012,7 @@ function leerExtras() {
     .map((fila) => ({
       nombre: fila.querySelector(".extra__nombre").value.trim(),
       valor: fila.querySelector(".extra__valor").value.trim(),
-      visibilidad: fila.querySelector(".quien").dataset.valor,
+      visibilidad: fila.quien.dataset.valor,
     }))
     .filter((d) => d.nombre !== "");
 }
@@ -1005,7 +1039,10 @@ bd.from("ajustes").select("valor").eq("clave", "mascota_fotos_max").maybeSingle(
 });
 
 // Avisa al formulario de que algo ha cambiado (para el aviso de cambios sin guardar)
-const fichaCambiada = () => formMascota.dispatchEvent(new Event("input", { bubbles: true }));
+const fichaCambiada = () => {
+  marcarCambios(formMascota);   // js/app.js
+  formMascota.dispatchEvent(new Event("input", { bubbles: true }));
+};
 
 const perfilDeLaFicha = () => fotosFicha.find((f) => f.perfil) || null;
 
@@ -1102,13 +1139,9 @@ function pintarFotos({ animar = false } = {}) {
     const caja = document.createElement("div");
     caja.className = "foto foto--principal";
     caja.foto = perfil;
-    const quien = document.createElement("span");
-    quien.className = "quien quien--fijo";
-    quien.textContent = TEXTO_QUIEN.todos;
-    quien.title = "La foto de perfil la ve todo el mundo: sirve para reconocer a tu mascota.";
     const pie = document.createElement("div");
     pie.className = "foto__pie";
-    pie.append(quien, crearBotonCambiar(perfil), crearBotonBorrar(perfil));
+    pie.append(crearBotonCambiar(perfil), crearBotonBorrar(perfil));
     caja.append(crearImagenAmpliable(perfil, "Foto de perfil"), pie);
     huecoPerfil.append(caja);
   }
@@ -1116,6 +1149,8 @@ function pintarFotos({ animar = false } = {}) {
 
   // Imágenes adicionales
   listaFotos.innerHTML = "";
+  const quienFotos = document.getElementById("quien-fotos");
+  quienFotos.replaceChildren();
   fotosFicha.filter((f) => !f.perfil).forEach((foto, i) => {
     const caja = document.createElement("div");
     caja.className = "foto";
@@ -1132,7 +1167,13 @@ function pintarFotos({ animar = false } = {}) {
 
     const pie = document.createElement("div");
     pie.className = "foto__pie";
-    pie.append(crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }), crearBotonCambiar(foto), crearBotonBorrar(foto));
+    pie.append(crearBotonCambiar(foto), crearBotonBorrar(foto));
+    const linea = document.createElement("li"), titulo = document.createElement("span");
+    const ponerTitulo = () => { titulo.textContent = "Imagen: " + pieDeFoto(foto); };
+    ponerTitulo();
+    detalle.addEventListener("input", ponerTitulo);
+    linea.append(titulo, nombrarQuien(crearBotonQuien(foto.visibilidad, (v) => { foto.visibilidad = v; fichaCambiada(); }), titulo));
+    quienFotos.append(linea);
 
     caja.append(crearImagenAmpliable(foto, foto.descripcion || "Imagen " + (i + 1)));
     // Solo una foto de la mascota puede ser la de perfil
@@ -1247,7 +1288,7 @@ entradaCambiar.addEventListener("change", async () => {
 const NOMBRES_PLACA = {
   sexo: "Sexo", raza: "Raza", fecha_nacimiento: "Fecha de nacimiento", senas: "Cómo reconocerme",
   alergias: "Alergias", veterinario_nombre: "Mi veterinario", veterinario_telefono: "Teléfono del veterinario",
-  dieta: "Dieta", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
+  dieta: "Comida", cuidados: "Cuidados", medicacion: "Medicación", microchip: "Microchip",
 };
 const SEXOS_PLACA = { macho: "Macho", hembra: "Hembra", desconocido: "No se sabe" };
 let vistaPlaca = "normal";
@@ -1261,33 +1302,15 @@ function crearEn(padre, etiqueta, clase, texto) {
 }
 
 // ¿Qué le falta a la ficha abierta para darla por completa? (lo elige el panel admin, js/plan.js)
-// Marca esos datos con «Necesario» y lo dice arriba. Nunca impide guardar.
-let abrirDetallesSiFalta = false;   // abrirFicha lo pone a true
+// Lo dice arriba y en el resumen de cada apartado. Nunca impide guardar.
 function revisarFichaCompleta() {
   const caja = document.getElementById("ficha-falta");
   if (formMascota.hidden || typeof datosPedidos !== "function") return;
-  formMascota.querySelectorAll(".necesario").forEach((e) => e.remove());
-  const marca = (dondeEsta, texto) => {
-    if (!dondeEsta) return;
-    const span = document.createElement("span");
-    span.className = "necesario";
-    span.textContent = texto;
-    dondeEsta.append(" ", span);
-  };
   const m = Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, formMascota[c] ? formMascota[c].value.trim() : ""]));
   m.id = editandoId;
   m.placa = placaElegida();
   const perfil = perfilDeLaFicha();
   m.fotos = perfil ? [perfil] : [];
-  datosPedidos().forEach((d) => {
-    if (!d.campos.length) marca(document.getElementById(d.donde), "Para ficha completa");
-    d.campos.forEach((c) => marca(formMascota.querySelector('label[for="f-' + c + '"]'), d.campos.length > 1 ? "Al menos uno" : "Para ficha completa"));
-    // Si lo que falta está plegado en «Añadir más detalles», se abre (solo al abrir la ficha)
-    if (abrirDetallesSiFalta && !d.hecho(m) && d.campos.some((c) => document.getElementById("mas-detalles").contains(formMascota[c]))) {
-      document.getElementById("mas-detalles").open = true;
-    }
-  });
-  abrirDetallesSiFalta = false;
   const falta = faltaEnFicha(m);
   caja.hidden = !falta.length;
   caja.textContent = falta.length ? "Para que su ficha esté completa falta: " + listaConY(falta) + ". Puedes guardarla igualmente y terminarla después." : "";
@@ -1297,6 +1320,7 @@ function pintarVistaPrevia() {
   const caja = document.getElementById("vista-placa-movil");
   if (formMascota.hidden) return;
   revisarFichaCompleta();
+  if (typeof pintarResumenFicha === "function") pintarResumenFicha();   // js/resumen-cuenta.js
   caja.innerHTML = "";
   const busqueda = vistaPlaca === "busqueda";
   const nombre = formMascota.nombre.value.trim() || "tu mascota";
@@ -1307,7 +1331,7 @@ function pintarVistaPrevia() {
     crearEn(banda, "span", "", "Mi familia me está buscando.");
     const mensaje = fichaAbierta && fichaAbierta.modo_perdida && fichaAbierta.mensaje_perdida;
     crearEn(banda, "em", "", mensaje ? "«" + mensaje + "»"
-      : "(Aquí saldrá el mensaje que escribas al pulsar «Activar modo búsqueda»)");
+      : "(Aquí saldrá el mensaje que escribas al pulsar «Se ha perdido»)");
     crearEn(caja, "p", "vista-placa__zona", !fichaAbierta?.modo_perdida ? "(Aquí saldrá un mapa con la zona aproximada, si la marcas)"
       : fichaAbierta.zona_latitud != null ? "Se perdió por esta zona (mapa con la zona aproximada)" : "No se sabe por qué zona se ha perdido.");
   }
@@ -1365,9 +1389,7 @@ function pintarVistaPrevia() {
     });
   }
   if (!datos.length && !publicas.length) {
-    crearEn(caja, "p", "vista-placa__vacio", busqueda
-      ? "No hay datos ni imágenes marcados Público o Modo búsqueda: solo se verán su nombre y el botón de aviso."
-      : "No hay datos ni imágenes marcados Público: solo se verán su nombre y el botón de aviso.");
+    crearEn(caja, "p", "vista-placa__vacio", "Solo se verán su nombre y el botón de aviso.");
   }
 }
 
@@ -1422,11 +1444,10 @@ document.getElementById("boton-placa-pdf").addEventListener("click", async e => 
 });   // js/pdfs.js
 
 // ---------- 6. ABRIR / CERRAR LA FICHA ----------
-async function abrirFicha(mascota, seccion = "basico") {
+// Una mascota nueva empieza por lo básico; una que ya existe, con los apartados plegados y su resumen
+async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
   const turno = ++aperturaFicha;
   formMascota.querySelectorAll(".ficha-seccion").forEach(d => d.open = d.id === "ficha-seccion-" + seccion);
-  document.querySelector(".ficha-privacidad-ayuda").open = false;
-  abrirDetallesSiFalta = true;
   formMascota.reset();
   editandoId = mascota ? mascota.id : null;
   idBorradorFicha = null;
@@ -1442,9 +1463,8 @@ async function abrirFicha(mascota, seccion = "basico") {
   const hoy = new Date();
   formMascota.fecha_nacimiento.max = hoy.getFullYear() + "-" + String(hoy.getMonth()+1).padStart(2,"0") + "-" + String(hoy.getDate()).padStart(2,"0");
   formMascota.querySelectorAll('input[name="placa"]').forEach((r) => (r.checked = !!mascota && r.value === mascota.placa));
-  // «Añadir más detalles» se abre solo si ya hay algo dentro; si no, queda plegado
-  document.getElementById("mas-detalles").open = !!mascota && (["sexo", "raza", "fecha_nacimiento", "senas"].some((c) => mascota[c]) ||
-    (mascota.campos_extra || []).length > 0 || (mascota.fotos || []).some((f) => !f.perfil));
+  // «Otros datos e imágenes» se abre solo si ya hay algo dentro; si no, queda plegado
+  document.getElementById("mas-detalles").open = !!mascota && ((mascota.campos_extra || []).length > 0 || (mascota.fotos || []).some((f) => !f.perfil));
   if (!mascota) formMascota.especie.value = "perro";
   if (!formMascota.telefono_en_placa.value) formMascota.telefono_en_placa.value = "perdida";
   const esTitular = !mascota || mascota.propietario_id === usuarioId;
@@ -1458,6 +1478,7 @@ async function abrirFicha(mascota, seccion = "basico") {
 
   // Otros datos
   listaExtra.innerHTML = "";
+  document.getElementById("quien-extras").replaceChildren();
   (mascota ? mascota.campos_extra : []).forEach((dato) => anadirFilaExtra(dato));
   actualizarBotonExtra();
 
@@ -1476,7 +1497,7 @@ async function abrirFicha(mascota, seccion = "basico") {
 
   // Sus contactos de confianza (js/confianza.js)
   pintarConfianzaFicha(mascota ? mascota.id : null);
-  if (typeof cargarCarta === "function") cargarCarta(mascota);   // js/carta.js
+  if (typeof cargarCarta === "function") { cargarCarta(mascota); cargarRecogida(mascota); }   // js/carta.js
 
   mostrarSolo(formMascota);
   // Vista previa de la placa: empieza en «Por defecto»
@@ -1485,7 +1506,7 @@ async function abrirFicha(mascota, seccion = "basico") {
   pintarPlaca();
   pintarVistaPrevia();
   aviso.hidden = true;
-  enfocarFicha(seccion === "basico" ? formMascota.querySelector("h2") : document.querySelector("#ficha-seccion-" + seccion + " > summary"));
+  enfocarFicha(!seccion || seccion === "basico" ? formMascota.querySelector("h2") : document.querySelector("#ficha-seccion-" + seccion + " > summary"));
   return true;
 }
 
@@ -1633,7 +1654,10 @@ function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
   if (nombre === "alertas" && typeof repintarAvisos === "function") repintarAvisos();   // lo ya leído pasa a «Anteriores»
   if (nombre === "ajustes") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
-  if (nombre === "ajustes" && formComunidad.activo.checked) prepararMapaComunidad();
+  if (nombre === "ajustes") {
+    if (typeof pintarResumenAjustes === "function") pintarResumenAjustes();   // js/resumen-cuenta.js
+    if (formComunidad.activo.checked) prepararMapaComunidad();
+  }
   mostrarInvitacionComunidad();   // el recuadro «Únete a la Comunidad» no sale en el propio apartado (js/comunidad.js)
   actualizarContadorAlertas();
   if (subir) window.scrollTo({ top: 0, behavior: "instant" });
@@ -1915,6 +1939,9 @@ async function guardarFicha() {
     mostrarAviso(aviso, "La ficha se ha guardado, pero quedan cambios pendientes en contactos o fotos. Reintenta antes de salir.", "error");
     return;
   }
+  // «Cómo recogerla» va en su propia tabla (js/carta.js, SQL 84)
+  try { await guardarRecogida(id); }
+  catch (error) { return mostrarAviso(aviso, "La ficha se ha guardado, pero no cómo recogerla. " + traducirError(error), "error"); }
   if (cuentaBloqueada) return;
   cerrarFicha();
   mostrarAviso(aviso, "Ficha de " + ficha.nombre + " guardada" + (sinQuitar.length
@@ -2042,7 +2069,21 @@ function pintarMascotasCartel() {
     texto.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
     label.append(input, texto); contenedor.append(label);
   });
+  pintarResumenCartel();
 }
+// Las tres líneas del cartel y su resumen en el título: lo elegido, sin abrir nada
+const RESUMEN_CARTEL_QR = { avisar: "Solo avisar, sin mostrar cuidados", cuidados: "Avisar y ver cuidados públicos", ninguno: "Sin QR" };
+function pintarResumenCartel() {
+  const poner = (id, texto) => { document.getElementById(id).textContent = texto; };
+  const nombres = mascotas.filter(enElCartel).map(m => m.nombre).join(" · ") || "Ninguna";
+  const tamano = document.querySelector('input[name="cartel_tamano"]:checked')?.value || "A6";
+  poner("cartel-resumen-mascotas", nombres);
+  poner("cartel-resumen-qr", RESUMEN_CARTEL_QR[cartelQr] || RESUMEN_CARTEL_QR.avisar);
+  poner("cartel-resumen-tamano", tamano === "A5" ? "A5, para verlo desde más lejos" : "A6, para la puerta");
+  poner("kit-cartel-estado", casas.length > 1 ? casas.length + " casas: " + casas.map(c => c.nombre).join(" · ") : planDatos.perfil && mascotas.length ? nombres : "Para que sepan que hay mascotas dentro");
+  document.getElementById("vista-cartel").hidden = cartelQr !== "cuidados";
+}
+document.getElementById("opciones-cartel-tamano").addEventListener("change", pintarResumenCartel);
 const campoCartelQr = document.getElementById("opciones-cartel-qr");
 const estadoMascotasCartel = document.getElementById("estado-mascotas-cartel");
 const campoMascotasCartel = document.getElementById("mascotas-cartel");
@@ -2122,6 +2163,7 @@ campoCartelQr.querySelectorAll("input").forEach(input => {
       guardandoCartel = false;
       campoCartelQr.disabled = campoMascotasCartel.disabled = false;
       botonCartelPdf.disabled = !estadoCartelConfirmado;
+      pintarResumenCartel();
       if (typeof actualizarVistaCartel === "function") actualizarVistaCartel();
     }
   });
@@ -2474,18 +2516,21 @@ document.getElementById("boton-borrar-cuenta").addEventListener("click", async e
     // Puede haberse perdido la respuesta justo tras el borrado definitivo.
     if (!await comprobarBajaPendiente())
       mostrarAviso(aviso,"No hemos podido confirmar la eliminación de tu cuenta. Vuelve a intentarlo en unos minutos. Si sigue fallando, escríbenos a hola@alertapatas.es.","error");
-  } finally { bajaCuentaEnCurso = boton.disabled = false; }
+  } finally {
+    bajaCuentaEnCurso = boton.disabled = false;
+    if (!salidaEnCurso) boton.focus({ preventScroll: true });   // al cancelar, el foco vuelve al botón
+  }
 });
 
 // ---------- Instalar la app (las funciones están en js/app.js) ----------
 function prepararBloqueApp() {
   const bloque = document.getElementById("bloque-app");
-  if (appYaInstalada()) { bloque.hidden = true; return; }
+  // En iPhone, los pasos ya están en «Notificaciones», justo encima
+  if (appYaInstalada() || (esIphone() && !avisoInstalar)) { bloque.hidden = true; return; }
   bloque.hidden = false;
   const puedeInstalar = !!avisoInstalar;
   document.getElementById("boton-instalar").hidden = !puedeInstalar;
-  document.getElementById("instrucciones-iphone").hidden = puedeInstalar || !esIphone();
-  document.getElementById("instrucciones-otras").hidden = puedeInstalar || esIphone();
+  document.getElementById("instrucciones-otras").hidden = puedeInstalar;
 }
 document.addEventListener("app-instalable", prepararBloqueApp);
 document.getElementById("boton-instalar").addEventListener("click", async () => {

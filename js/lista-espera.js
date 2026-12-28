@@ -50,7 +50,9 @@
         location.href = "/gracias.html";
         return;
       }
-      error("No hemos podido apuntarte. Revisa los datos y vuelve a probar.");
+      const detalle = await respuesta.text().catch(() => "");
+      if (detalle.includes("LISTA_DEMASIADAS")) error("Ha habido muchos intentos seguidos. Prueba dentro de una hora.");   // SQL 87
+      else error("No hemos podido apuntarte. Revisa los datos y vuelve a probar.");
     } catch {
       error("No hay conexión. Comprueba tu internet y vuelve a probar.");
     }

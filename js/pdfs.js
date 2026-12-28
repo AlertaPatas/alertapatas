@@ -218,50 +218,53 @@ function sinRayas(doc) { doc.setLineDashPattern([], 0); }
 // un solo color y peso óptico uniforme. Los puntos representan ojos, no adornos.
 const PICTOGRAMAS_CARTEL = {
   perro: {
-    trazo:"M 12 16 C 12 7 36 7 36 16 M 12 12 C 5 10 2 17 4 25 C 5 30 9 31 12 26 L 15 18 M 36 12 C 43 10 46 17 44 25 C 43 30 39 31 36 26 L 33 18 M 12 26 C 10 42 38 42 36 26 M 21 29 Q 24 27 27 29 Q 27 32 24 33 Q 21 32 21 29 Z M 24 33 L 24 35 M 19 35 Q 22 38 24 35 Q 26 38 29 35",
-    ojos:[[17.5,23],[30.5,23]]
+    trazo:"M 13.5 16 C 13.5 10 18 8 24 8 C 30 8 34.5 10 34.5 16 L 35 31 Q 35 42 24 42 Q 13 42 13 31 Z M 14.5 12.5 C 8 8 3 13 3 20 L 3.5 26 C 4 31 10 31 11.5 26 L 13.3 21 M 33.5 12.5 C 40 8 45 13 45 20 L 44.5 26 C 44 31 38 31 36.5 26 L 34.7 21 M 21.5 28.8 L 26.5 28.8 L 24 31.6 Z M 24 31.6 L 24 34.4 M 19.8 34.9 Q 22.3 35.8 24 34.4 Q 25.7 35.8 28.2 34.9",
+    ojos:[[18.8,22],[29.2,22]]
   },
   gato: {
-    trazo:"M 8 25 L 8 7 Q 8 4 11 7 L 21 15 Q 24 14 27 15 L 37 7 Q 40 4 40 7 L 40 25 C 44 43 4 43 8 25 Z M 21 29 L 27 29 L 24 32 Z M 24 32 L 24 35 M 20 35 Q 22 37 24 35 Q 26 37 28 35 M 3 28 L 14 30 M 3 35 L 14 33 M 34 30 L 45 28 M 34 33 L 45 35",
-    ojos:[[17,24],[31,24]]
+    trazo:"M 8 7 L 17 14 L 31 14 L 40 7 L 40 27 Q 40 42 24 42 Q 8 42 8 27 Z M 3 27 L 12 28.5 M 3 34 L 12.5 33 M 45 27 L 36 28.5 M 45 34 L 35.5 33 M 21.5 28.8 L 26.5 28.8 L 24 31.6 Z M 24 31.6 L 24 34.4 M 19.8 34.9 Q 22.3 35.8 24 34.4 Q 25.7 35.8 28.2 34.9",
+    ojos:[[17.5,23.5],[30.5,23.5]]
   },
   conejo: {
-    trazo:"M 14 23 C 8 11 10 3 15 3 C 20 3 22 12 21 21 Q 24 20 27 21 C 26 12 28 3 33 3 C 38 3 40 11 34 23 C 48 36 38 44 24 44 C 10 44 0 36 14 23 Z M 15 9 L 17 17 M 33 9 L 31 17 M 22 34 L 26 34 L 24 37 Z M 24 37 L 24 39",
-    ojos:[[16,31],[32,31]]
+    trazo:"M 15.5 22 C 7 27 8 44 24 44 C 40 44 41 27 32.5 22 C 37 12 37 3 32 3 C 27 3 26 12 26.5 19.5 Q 24 19 21.5 19.5 C 22 12 21 3 16 3 C 11 3 11 12 15.5 22 Z M 21.5 32 L 26.5 32 L 24 34.8 Z M 24 34.8 L 24 37.6 M 19.8 38.1 Q 22.3 39 24 37.6 Q 25.7 39 28.2 38.1",
+    ojos:[[18.3,28.5],[29.7,28.5]]
   },
   hamster: {
-    trazo:"M 10 18 C 5 16 6 8 11 8 C 15 8 17 10 17 13 Q 24 9 31 13 C 31 10 33 8 37 8 C 42 8 43 16 38 18 C 40 21 44 25 44 32 C 44 40 35 44 24 42 C 13 44 4 40 4 32 C 4 25 8 21 10 18 Z M 11 12 L 13 14 M 37 12 L 35 14 M 21 27 Q 24 25 27 27 Q 27 30 24 31 Q 21 30 21 27 Z M 24 31 L 24 33 M 18 33 Q 20 36 24 33 Q 28 36 30 33 M 21 35 L 21 38 Q 24 39 27 38 L 27 35 M 24 35 L 24 38 M 9 31 Q 12 29 15 31 M 33 31 Q 36 29 39 31",
-    ojos:[[16,23],[32,23]]
+    trazo:"M 24 9.5 C 31 9.5 34.5 13.5 36 19.5 C 41.5 22 44 26.5 43.5 31.5 C 42.5 39 35 42.5 24 42.5 C 13 42.5 5.5 39 4.5 31.5 C 4 26.5 6.5 22 12 19.5 C 13.5 13.5 17 9.5 24 9.5 Z M 12.6 17.5 C 8.5 15 7.5 9.5 10.5 7 C 13 6.5 16 8 17.6 10.8 M 35.4 17.5 C 39.5 15 40.5 9.5 37.5 7 C 35 6.5 32 8 30.4 10.8 M 22 24.8 L 26 24.8 L 24 27 Z M 24 27 L 24 29.5 M 18 30.3 Q 21 31 24 29.5 Q 27 31 30 30.3 M 21.3 30.6 L 21.3 35.2 L 26.7 35.2 L 26.7 30.6 M 24 29.5 L 24 35.2 M 8.5 28.5 L 13 29 M 9.3 33.8 L 13.4 32.8 M 39.5 28.5 L 35 29 M 38.7 33.8 L 34.6 32.8",
+    ojos:[[17.8,20],[30.2,20]]
   },
   roedor: {
-    trazo:"M 9 24 C 2 21 3 9 10 9 C 15 9 18 13 18 17 C 20 15 25 15 30 17 C 34 9 42 11 43 18 C 44 24 40 27 36 27 L 42 32 Q 45 35 40 37 C 30 44 13 42 9 33 C 7 29 7 26 9 24 Z M 42 33 L 46 30 M 42 35 L 46 37 M 13 38 C 6 46 1 43 2 37",
-    ojos:[[33,27]]
+    trazo:"M 34.6 20.6 C 39.5 23.3 43.3 27.5 45 32.5 Q 46 35 43.5 35 L 6 35 C 6 25 12 17 22 17 M 35 18 C 35 26.3 21.8 26.3 21.8 18 C 21.8 9.7 35 9.7 35 18 Z M 6 35 C 0 35 0 43 7 43 L 22 43",
+    ojos:[[38.3,27.5]]
   },
   ave: {
-    trazo:"M 5 29 L 13 25 C 16 21 18 14 24 11 C 32 7 39 12 39 19 L 45 23 L 38 26 C 34 37 26 40 15 37 L 5 40 L 9 33 Z M 15 29 C 19 21 29 22 31 26 C 26 34 20 35 15 29 Z M 23 38 L 22 44 M 29 37 L 30 44 M 19 44 L 25 44 M 27 44 L 33 44",
-    ojos:[[34,18]]
+    trazo:"M 37 17.5 C 37 10.5 32 6.5 26.5 6.5 C 20.5 6.5 17 10.5 15.5 16 C 14 21.5 12 25 8.5 27 L 3 29.5 L 7.5 33.5 L 4.5 39.5 L 14.5 36.5 C 28 40 37 33.5 37 22.5 Z M 36.7 14 L 45 18.3 L 37 22 M 15.5 28 C 18 21.5 25.5 20.5 29.5 24.5 C 27 31.5 20 33 15.5 28 Z M 21.5 38 L 21.5 44 M 28 36.8 L 28 44",
+    ojos:[[30,14.5]]
   },
   tortuga: {
-    trazo:"M 7 27 C 7 8 33 8 35 27 Z M 7 27 L 4 32 L 10 32 L 13 27 M 17 27 L 17 34 L 12 34 M 28 27 L 31 34 L 35 34 M 35 27 C 34 21 37 17 41 18 C 47 19 47 26 42 28 L 35 28 M 7 27 L 2 23 M 20 14 C 15 17 13 22 13 27 M 20 14 C 25 17 29 23 29 27 M 13 23 L 29 23",
-    ojos:[[42,22]]
+    trazo:"M 7 31 C 7 11 34 11 34 31 Z M 34 26 C 33 17 46 16 46 24 Q 46 31 39 31 L 34 31 M 11 31 L 11 37.5 L 17.5 37.5 L 17.5 31 M 24 31 L 24 37.5 L 30.5 37.5 L 30.5 31 M 7 31 L 2.5 33 M 13.5 19.5 L 20.5 24.5 L 27.5 19.5 M 20.5 24.5 L 20.5 31 M 45.5 27.3 L 42 27.3",
+    ojos:[[40.6,22.8]]
   },
   reptil: {
-    trazo:"M 8 34 C 2 40 5 45 13 42 C 20 39 21 30 25 25 C 30 27 34 25 38 20 L 44 14 Q 46 8 40 7 L 33 7 C 29 8 26 12 26 17 C 20 21 15 25 13 33 M 13 33 L 8 34 M 20 23 L 13 18 L 7 19 M 13 18 L 12 12 M 28 25 L 34 31 L 40 30 M 34 31 L 34 37 M 17 31 L 9 26 L 3 28 M 24 28 L 27 36 L 32 39",
-    ojos:[[37,12]]
+    trazo:"M 24 2.5 C 29 3 33 8 32 12 C 31 14.5 28.5 14.5 28 16 C 31 20 31 26 28.2 30 C 27.5 36 31 40 40 41 C 30 48 20 42 19.8 30 C 17 26 17 20 20 16 C 19.5 14.5 17 14.5 16 12 C 15 8 19 3 24 2.5 Z M 18.2 19 L 11 19.5 L 7.5 12 M 3.5 13 L 7.5 12 L 8.5 7.5 M 29.8 19 L 37 19.5 L 40.5 12 M 44.5 13 L 40.5 12 L 39.5 7.5 M 18.6 27.5 L 11 27 L 7.5 34 M 3.5 33 L 7.5 34 L 8.5 38 M 29.4 27.5 L 37 27 L 40.5 33 M 44.5 32 L 40.5 33 L 39.8 36.5",
+    ojos:[[20.3,9.3,1.5],[27.7,9.3,1.5]]
   },
   serpiente: {
-    trazo:"M 4 41 C 16 42 35 46 42 37 C 48 28 34 23 23 25 C 16 26 12 23 13 19 C 14 15 21 15 26 17 C 30 22 40 22 43 16 C 46 11 42 7 36 6 C 30 5 25 8 25 11 C 15 9 5 13 5 21 C 5 30 16 34 25 32 C 32 30 37 32 36 35 C 35 40 14 40 4 41 Z M 43 16 L 46 17 L 48 15 M 46 17 L 48 19",
-    ojos:[[37,12]]
+    trazo:"M 12 34 L 36 34 Q 42 34 42 39 Q 42 44 36 44 L 12 44 Q 6 44 6 39 Q 6 34 12 34 Z M 14 34 Q 10 33.5 10 29.5 Q 10 25 15 25 L 33 25 Q 38 25 38 29.5 Q 38 33.5 34 34 M 18 25 L 18 14 Q 18 4.5 27 4.5 L 33 4.5 Q 39 4.5 39 9.7 Q 39 15 33 15 L 30 15 Q 28 15 28 17 L 28 25 M 39 9.7 L 43 9.7 L 46 7.5 M 43 9.7 L 46 12",
+    ojos:[[32.5,9.7]]
   },
   pez: {
-    trazo:"M 5 24 L 2 10 Q 12 12 17 19 C 27 10 40 14 46 24 C 40 34 27 38 17 29 Q 12 36 2 38 Z M 33 16 Q 29 24 33 32 M 24 16 L 22 9 L 33 15",
-    ojos:[[39,23]]
+    trazo:"M 14 24 C 20 12 36 10 46 24 C 36 38 20 36 14 24 Z M 14 24 L 3 14 L 3 34 Z M 32.5 15.5 Q 28 24 32.5 32.5",
+    ojos:[[38.3,21.8]]
   },
   caballo: {
-    trazo:"M 10 42 C 12 35 12 25 17 17 L 20 6 L 25 13 L 32 5 L 35 15 C 38 20 40 25 43 29 C 46 33 43 38 37 37 L 29 30 C 28 34 25 39 24 42 Z M 17 17 C 11 18 7 25 7 33 M 20 16 C 17 23 17 29 16 35",
-    ojos:[[32,22]]
+    trazo:"M 7 44 C 7 26 11 13 21.5 9.5 L 22.5 3 L 28 9 C 32 13 36 19 40.5 25.5 C 44 31 41 35.5 36.5 35.5 C 32.5 35.5 32 31.5 27 30.5 C 25.5 30.2 24.5 29.5 23.5 28.5 C 24 35 28 38 29 44 Z M 20 15.5 C 15.5 19.5 13.5 26 13.5 34 M 41 31.3 L 36.3 30.3",
+    ojos:[[28.5,17.5],[37.6,25.8,1.1]]
   },
-  otros: {trazo:""}
+  otros: {
+    trazo:"M 24 21.9 C 28.5 21.9 30.5 25.4 33.5 28.4 C 38 32.9 36.5 39.9 30.5 39.9 C 28 39.9 26.8 38.4 24 38.4 C 21.2 38.4 20 39.9 17.5 39.9 C 11.5 39.9 10 32.9 14.5 28.4 C 17.5 25.4 19.5 21.9 24 21.9 Z M 12.7 20.6 C 13.6 23 13.1 25.5 11.4 26.2 C 9.7 26.8 7.5 25.4 6.5 23 C 5.6 20.6 6.1 18.1 7.8 17.4 C 9.5 16.8 11.7 18.2 12.7 20.6 Z M 21.9 12.9 C 22.3 15.7 21 18.2 19 18.5 C 17 18.7 15.1 16.7 14.7 13.9 C 14.3 11.1 15.6 8.6 17.6 8.3 C 19.6 8.1 21.5 10.1 21.9 12.9 Z M 33.3 13.9 C 32.9 16.7 31 18.7 29 18.5 C 27 18.2 25.7 15.7 26.1 12.9 C 26.5 10.1 28.4 8.1 30.4 8.3 C 32.4 8.6 33.7 11.1 33.3 13.9 Z M 41.5 23 C 40.5 25.4 38.3 26.8 36.6 26.2 C 34.9 25.5 34.4 23 35.3 20.6 C 36.3 18.2 38.5 16.8 40.2 17.4 C 41.9 18.1 42.4 20.6 41.5 23 Z",
+    ojos:[]
+  }
 };
 function pictogramaDeEspecie(esp) {
   if (["perro","gato","conejo","hamster","serpiente","pez"].includes(esp)) return esp;
@@ -274,102 +277,114 @@ function pictogramaDeEspecie(esp) {
 }
 function dibujarPictogramaCartel(doc,esp,cx,cy,tam,c) {
   const icono=PICTOGRAMAS_CARTEL[pictogramaDeEspecie(esp)];
-  if (!icono.trazo) { dibujarHuella(doc,cx,cy,tam*.74,c); return; }
   const escala=tam/48,x=cx-tam/2,y=cy-tam/2;
   doc.saveGraphicsState();
   color(doc,"linea",c); color(doc,"relleno",c);
   doc.setLineWidth(2.15*escala);doc.setLineCap("round");doc.setLineJoin("round");
   doc.path(trazoParaPDF(icono.trazo,{x:0,y:0},x,y,escala)).stroke();
-  for(const [ox,oy] of icono.ojos||[]) doc.circle(x+ox*escala,y+oy*escala,1.3*escala,"F");
+  for(const [ox,oy,r=1.8] of icono.ojos) doc.circle(x+ox*escala,y+oy*escala,r*escala,"F");
   doc.restoreGraphicsState();
 }
 
 // Tamaños del cartel, en milímetros. El dibujo está pensado en A6 y el A5 es el mismo, más grande.
 const TAMANOS_CARTEL = { A6: [105, 148], A5: [148, 210] };
 
+// El nombre de una especie en mayúsculas: en una línea o, si no cabe en "ancho" con letra de "tam" puntos, en dos.
+function lineasDeEspecie(doc, nombre, ancho, tam) {
+  const texto = nombre.toUpperCase();
+  doc.setFontSize(tam);
+  const cabe = (t) => doc.getTextWidth(t) <= ancho;
+  if (cabe(texto) || !texto.includes(" ")) return [texto];
+  // El corte que deja las dos líneas más parecidas
+  const palabras = texto.split(" ");
+  const cortes = palabras.slice(1).map((_, i) => [palabras.slice(0, i + 1).join(" "), palabras.slice(i + 1).join(" ")]);
+  const largo = (c) => Math.max(...c.map((t) => doc.getTextWidth(t)));
+  return cortes.sort((a, b) => largo(a) - largo(b))[0];
+}
+
 // enlace: QR de la casa o null si se eligió «sin QR». Todo el cartel es vectorial.
+// Es el mismo diseño que el cartel rígido del kit: una ficha por especie, con el dibujo, el tipo y la cantidad.
 async function pdfCartelPuerta(mascotas, enlace = null, tamano = "A6", casa = null) {
   if (!mascotas.length) throw Error("No hay mascotas");
   if (!TAMANOS_CARTEL[tamano]) throw Error("Tamaño de cartel desconocido");
   await cargarLibrerias();
   const doc = nuevoPDF();
+  await usarLetraWeb(doc);
   const rojo = [178, 30, 45], papel = [255, 253, 250];
   const cuenta = new Map();
   mascotas.forEach(m=>cuenta.set(m.especie,(cuenta.get(m.especie)||0)+1));
   let grupos = [...cuenta].sort((a,b)=>b[1]-a[1])
-    .map(([esp,n])=>({esp,n,texto:especieConCantidad(esp,n).replace(/^\d+ /,"")}));
+    .map(([esp,n])=>({esp,n,texto:esp==="otro"?(n===1?"Otra":"Otras"):especieConCantidad(esp,n).replace(/^\d+ /,"")}));
   if (grupos.length > 6) {
-    const n=grupos.slice(5).reduce((s,g)=>s+g.n,0);
-    grupos=grupos.slice(0,5).concat({esp:"otro",n,texto:n===1?"otra mascota":"otras mascotas"});
+    grupos=grupos.slice(0,5).concat({esp:"otro",n:grupos.slice(5).reduce((s,g)=>s+g.n,0),texto:"Otras"});
   }
 
   // El cartel va centrado en una hoja A4, a tamaño real, con su línea de corte.
   const [W,H]=TAMANOS_CARTEL[tamano], k=W/105, x0=(210-W)/2, y0=(297-H)/2+(tamano==="A6"?0:4);
   const X=v=>x0+v*k, Y=v=>y0+v*k;
-  const centrado=(t,x,y,ancho,tam)=>textoQueQuepa(doc,t,X(x),Y(y),ancho*k,tam*k);
-  doc.setFont("helvetica","bold");doc.setFontSize(12);color(doc,"texto",COLOR.tinta);
+  // Todo en Inter extragruesa. "cap" es la altura de las mayúsculas, en mm; "base", la línea sobre la que se apoyan.
+  const puntos=cap=>cap*k/.727/.352778;
+  const escribir=(t,x,base,cap,c,align="center")=>{
+    doc.setFont("InterTitulo","normal");doc.setFontSize(puntos(cap));color(doc,"texto",c);
+    doc.text(t,X(x),Y(base),{align});
+    return doc.getTextWidth(t)/k;
+  };
+  doc.setFont("Inter","bold");doc.setFontSize(12);color(doc,"texto",COLOR.tinta);
   // El nombre de la casa va fuera de la línea de corte: sirve para no confundir los carteles y no se queda en la puerta
-  doc.text(doc.splitTextToSize("Cartel de emergencia para casa · "+tamano+(casa?" · "+casa:""),190)[0],105,16,{align:"center"});
-  doc.setFont("helvetica","normal");doc.setFontSize(10);color(doc,"texto",COLOR.gris);
+  doc.text(doc.splitTextToSize("Cartel de emergencia para casa · "+tamano+(casa?" · "+textoWeb(doc,casa):""),190)[0],105,16,{align:"center"});
+  doc.setFont("Inter","normal");doc.setFontSize(10);color(doc,"texto",COLOR.gris);
   doc.text("Imprime al 100 % (sin \"ajustar a la página\") y recorta por la línea de puntos. Mejor si lo plastificas.",105,22,{align:"center"});
   lineaDeCorte(doc);rectSuave(doc,x0-.5,y0-.5,W+1,H+1,10.3*k,"S");sinRayas(doc);
 
   color(doc,"relleno",rojo);rectSuave(doc,x0,y0,W,H,10*k,"F");
-  dibujarLogo(doc,X(30),Y(7),45*k,COLOR.blanco,COLOR.blanco);
-  doc.setFont("helvetica","bold"); color(doc,"texto",COLOR.blanco);
-  centrado("En caso de",52.5,20.5,90,14);
-  centrado("EMERGENCIA",52.5,30.5,93,33);
+  dibujarLogo(doc,X(29.9),Y(6),45.2*k,COLOR.blanco,COLOR.blanco);
+  escribir("En caso de",52.5,19.6,3.9,COLOR.blanco);
+  escribir("EMERGENCIA",52.5,32,9.85,COLOR.blanco);
+  escribir(mascotas.length===1?"EN ESTA CASA VIVE":"EN ESTA CASA VIVEN",52.5,40,3.7,COLOR.blanco);
 
-  color(doc,"relleno",papel);rectSuave(doc,X(6),Y(38.5),93*k,66*k,5*k,"F");
-  color(doc,"texto",COLOR.tinta);
-  centrado(mascotas.length===1?"EN ESTA CASA VIVE":"EN ESTA CASA VIVEN",52.5,45,86,11);
-
-  // Una imagen por especie, siempre acompañada de cantidad y nombre.
-  // Hasta tres especies: mucha presencia; de cuatro a seis: rejilla compacta.
-  const pocos=grupos.length<=3;
-  const cols=pocos?grupos.length:grupos.length<=4?2:3;
+  // Una ficha por especie: hasta cuatro, en una fila; con cinco o seis, en dos filas de tres.
+  const cols=grupos.length<=4?grupos.length:3, filas=Math.ceil(grupos.length/cols);
+  const anchoFicha=[40,34,28.4,21.6][cols-1], hueco=[0,8,3.9,2.2][cols-1];
+  const altoFicha=filas===1?41:21.5, corte=filas===1?27:14.9;
+  const capNumero=filas===1?9.6:4.8;
   // Todos los nombres, del mismo tamaño: el que necesite el más largo
-  const anchoCol=86/cols, tamNombre=pocos?[17,14,11.5][cols-1]:cols===2?10:8.5;
-  doc.setFontSize(10);
-  const masLargo=Math.max(...grupos.map(g=>doc.getTextWidth(g.texto.toUpperCase())))/10;
-  const tamTexto=Math.max(6,Math.min(tamNombre,(anchoCol-3)/masLargo));
+  let capNombre=filas===1?[4.2,4,3.4,2.8][cols-1]:2.1;
+  doc.setFont("InterTitulo","normal");
+  const anchoTexto=(anchoFicha-2.4)*k;
+  const enLineas=()=>grupos.map(g=>lineasDeEspecie(doc,g.texto,anchoTexto,puntos(capNombre)));
+  let nombres=enLineas();
+  const noCaben=()=>{doc.setFontSize(puntos(capNombre));return nombres.flat().some(t=>doc.getTextWidth(t)>anchoTexto)};
+  while (noCaben()&&capNombre>1.4) { capNombre-=.1; nombres=enLineas(); }
+  // Si algún nombre ocupa dos líneas, se guarda ese hueco en todas las fichas para que los dibujos queden a la misma altura
+  const salto=capNombre*1.28, altoNombre=capNombre+(Math.max(...nombres.map(l=>l.length))-1)*salto;
+  const aire=filas===1?1.9:.8, tamIcono=Math.min(filas===1?[20,20,18.2,17][cols-1]:10,corte-altoNombre-aire*3.1);
   grupos.forEach((g,i)=>{
-    const fila=Math.floor(i/cols),col=i%cols;
-    const enFila=Math.min(cols,grupos.length-fila*cols);
-    const x=52.5+(col-(enFila-1)/2)*anchoCol;
-    const icono=(cx,cy,t)=>dibujarPictogramaCartel(doc,g.esp,X(cx),Y(cy),t*k,rojo);
-    if (pocos) {
-      icono(x-8.5,63,cols===3?14:17);
-      color(doc,"texto",rojo); centrado(String(g.n),x+8.5,63,14,cols===3?36:42);
-      color(doc,"texto",COLOR.tinta); centrado(g.texto.toUpperCase(),x,79,anchoCol-3,tamTexto);
-    } else {
-      const cy=56+fila*18.5;
-      icono(x-6.5,cy,11);
-      color(doc,"texto",rojo); centrado(String(g.n),x+6.5,cy,12,24);
-      color(doc,"texto",COLOR.tinta); centrado(g.texto.toUpperCase(),x,cy+9,anchoCol-3,tamTexto);
-    }
+    const fila=Math.floor(i/cols), enFila=Math.min(cols,grupos.length-fila*cols);
+    const x=52.5+(i%cols-(enFila-1)/2)*(anchoFicha+hueco), y=(filas===1?43.8:42.6)+fila*(altoFicha+1.3);
+    color(doc,"relleno",papel);rectSuave(doc,X(x-anchoFicha/2),Y(y),anchoFicha*k,altoFicha*k,2.8*k,"F");
+    dibujarPictogramaCartel(doc,g.esp,X(x),Y(y+aire+tamIcono/2),tamIcono*k,rojo);
+    const lineas=nombres[i], baja=(altoNombre-capNombre-(lineas.length-1)*salto)/2;
+    lineas.forEach((t,l)=>escribir(t,x,y+corte-aire*1.3-altoNombre+baja+capNombre+l*salto,capNombre,rojo));
+    color(doc,"linea",rojo);doc.setLineWidth(.25*k);doc.line(X(x-anchoFicha/2),Y(y+corte),X(x+anchoFicha/2),Y(y+corte));
+    escribir(String(g.n),x,y+corte+(altoFicha-corte+capNumero)/2,capNumero,rojo);
   });
-  color(doc,"linea",[226,218,216]);doc.setLineWidth(.2*k);
-  doc.line(X(14),Y(89.5),X(91),Y(89.5));
-  color(doc,"texto",rojo);
-  centrado("AVISA A LOS BOMBEROS",52.5,97,84,18);
+  escribir("AVISA A LOS BOMBEROS",52.5,filas===1?94.9:95.7,5.15,COLOR.blanco);
 
-  // QR independiente del 112. El espacio en blanco incluye cuatro módulos
-  // de margen interno; alto contraste, sin decoración ni logo sobre el código.
-  color(doc,"texto",COLOR.blanco);
+  color(doc,"relleno",papel);rectSuave(doc,X(4.6),Y(100.6),95.8*k,41.4*k,2.8*k,"F");
   if (enlace) {
-    dibujarQR(doc,enlace,X(6),Y(109),34*k,COLOR.tinta);
-    centrado("Emergencias: 112",71.5,113.5,56,17);
-    color(doc,"linea",[236,177,183]);doc.setLineWidth(.25*k);doc.line(X(45),Y(121),X(98),Y(121));
-    centrado("Escanea el QR",71.5,128,54,15);
-    doc.setFont("helvetica","normal");
-    centrado("para avisar a su familia",71.5,134.5,54,11);
-    centrado("alertapatas.es",71.5,140.5,54,9);
+    // Alrededor del QR quedan sus cuatro cuadros de margen en claro
+    dibujarQRSinMargen(doc,enlace,X(9.8),Y(105.8),31*k,COLOR.tinta);
+    const ancho=escribir("Emergencias",47.6,113.4,3.07,COLOR.tinta,"left");
+    escribir("112",47.6+ancho+2.1,113.4,7.27,rojo,"left");
+    color(doc,"relleno",COLOR.tinta);doc.rect(X(47.8),Y(116.4),45.4*k,.7*k,"F");
+    escribir("Escanea el QR",47.6,124,4.5,COLOR.tinta,"left");
+    escribir("para avisar",47.6,129.5,3.2,COLOR.tinta,"left");
+    escribir("a su familia",47.6,134.2,3.2,COLOR.tinta,"left");
+    escribir("alertapatas.es",47.6,138.9,2.9,COLOR.tinta,"left");
   } else {
-    centrado("Emergencias",52.5,113,90,14);
-    centrado("112",52.5,124.5,90,46);
-    doc.setFont("helvetica","normal");
-    centrado("AlertaPatas.es",52.5,138,90,11);
+    escribir("Emergencias",52.5,111.5,4.8,rojo);
+    escribir("112",52.5,132,17,rojo);
+    escribir("alertapatas.es",52.5,138.4,3.2,rojo);
   }
   doc.save("cartel-emergencia-casa-"+(casa?nombreDeArchivo(casa)+"-":"")+"alertapatas.pdf");
 }

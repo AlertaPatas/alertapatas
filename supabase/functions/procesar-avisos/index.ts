@@ -10,7 +10,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { clavesPushValidas, destinoPushValido } from "./clave-push.ts";
-import { resultadoEmail, resultadoPush, vaciarCola, type Correo, type Reserva, type Resultado } from "./trabajador.ts";
+import { resultadoEmail, resultadoPush, vaciarCola, type Correo, type Envio, type Reserva, type Resultado } from "./trabajador.ts";
 import type { Confirmacion, Contexto, CorreoCuenta, Notificacion } from "./mensajes.ts";
 
 const REMITENTE = "AlertaPatas <alertas@alertapatas.es>";
@@ -36,22 +36,25 @@ async function enviarEmail(c: Correo): Promise<Resultado> {
       headers: { Authorization: "Bearer " + clave, "Content-Type": "application/json", "Idempotency-Key": c.clave },
       body: JSON.stringify({ from: REMITENTE, to: [c.para], reply_to: RESPONDER_A, subject: c.asunto, html: c.html, text: c.texto }),
     });
-    await r.body?.cancel();
-    if (!r.ok) console.error("Resend:", r.status);
-    return resultadoEmail(r.status);
+    if (!r.ok) { await r.body?.cancel(); console.error("Resend:", r.status); return resultadoEmail(r.status); }
+    // El correo ya ha salido: si no se puede leer su número, no se repite
+    const id = await r.json().then((x) => x?.id, () => null);
+    return { ...resultadoEmail(r.status), proveedor: typeof id === "string" ? id : undefined };
   } catch { return { estado: "reintento", motivo: "timeout" }; }
 }
 
-async function enviarPush(movil: NonNullable<Contexto["movil"]>, n: Notificacion, entrega: string): Promise<Resultado> {
+async function enviarPush(movil: NonNullable<Contexto["movil"]>, n: Notificacion, envio: Envio): Promise<Resultado> {
   if (!destinoPushValido(movil.endpoint)) return { estado: "fallida", motivo: "rechazo" };
   if (!clavesPushValidas(movil.p256dh, movil.auth)) return { estado: "fallida", motivo: "dispositivo_retirado" };
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY"), privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   if (!publicKey || !privateKey) { console.error("Faltan las claves VAPID"); return { estado: "reintento", motivo: "configuracion" }; }
   try {
+    // Un tema por paso: si la apertura entra después del cierre, a un móvil apagado no se lo quita. El orden lo pone sw.js con la versión
+    const tema = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(envio.tema)));
     const r = await webpush.sendNotification(
       { endpoint: movil.endpoint, keys: { p256dh: movil.p256dh, auth: movil.auth } }, JSON.stringify(n), {
-        // Un día: si el móvil está apagado o sin cobertura, la recibe al volver.
-        TTL: 24 * 3600, urgency: "high", timeout: 10_000, topic: entrega.replaceAll("-", ""),
+        // Hasta un día: si el móvil está apagado o sin cobertura, la recibe al volver.
+        TTL: envio.segundos, urgency: "high", timeout: 10_000, topic: Array.from(tema.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join(""),
         vapidDetails: { subject: "mailto:alertas@alertapatas.es", publicKey, privateKey },
       });
     return resultadoPush(r.statusCode);
@@ -74,8 +77,8 @@ Deno.serve(async (req) => {
       soltarTurno: () => rpc<boolean>("soltar_turno_avisos_v2", yo),
       planificar: () => rpc<number>("planificar_pendientes_v2", { p_limite: 50 }),
       reservar: () => rpc<Reserva[]>("reservar_entregas_v2", { p_limite: 20 }),
-      contexto: (r) => rpc<Contexto | null>("contexto_entrega_v2", { p_entrega: r.id, p_lease: r.lease_id }),
-      finalizar: (r, x) => rpc<boolean>("finalizar_entrega_v2", { p_id: r.id, p_lease: r.lease_id, p_resultado: x.estado, p_motivo: x.motivo ?? null }),
+      contexto: (r) => rpc<Contexto | null>("contexto_envio_v2", { p_entrega: r.id, p_lease: r.lease_id }),
+      finalizar: (r, x) => rpc<boolean>("terminar_envio_v2", { p_id: r.id, p_lease: r.lease_id, p_resultado: x.estado, p_motivo: x.motivo ?? null, p_proveedor: x.proveedor ?? null }),
       confirmaciones: () => rpc<Confirmacion[]>("reservar_confirmaciones_v2", { p_limite: 10 }),
       finalizarConfirmacion: (id, estado) => rpc<void>("finalizar_confirmacion_v2", { p_id: id, p_resultado: estado }),
       correosCuenta: () => rpc<CorreoCuenta[]>("reservar_correos_cuenta_v2", { p_limite: 10 }),

@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../../js/mi-cuenta.js',import.meta.url),'utf8');
 let confirmacion=false,error=null,accesos=0,salidas=0,avisos=[],alertas=[],redirecciones=[],confirmada=false,estados=[],recibos=[],datos=new Map();
-const nodos=new Map(), get=id=>{if(!nodos.has(id))nodos.set(id,{hidden:false,disabled:false,events:{},addEventListener(k,f){this.events[k]=f}});return nodos.get(id)};
+const nodos=new Map(), get=id=>{if(!nodos.has(id))nodos.set(id,{focus(){this.enfocado=1},hidden:false,disabled:false,events:{},addEventListener(k,f){this.events[k]=f}});return nodos.get(id)};
 const ctx=vm.createContext({document:{getElementById:get},aviso:{},salidaEnCurso:false,usuarioId:'ana',crypto,AP_CONFIG:{url:'https://test',clave:'ficticia'},
   sessionStorage:{getItem:k=>datos.get(k)||null,setItem:(k,v)=>datos.set(k,v),removeItem:k=>datos.delete(k)},
   fetch:async()=>({ok:true,json:async()=>({estado:confirmada?'completada':'no_confirmada'})}),

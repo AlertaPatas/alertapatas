@@ -7,14 +7,23 @@ const get=id=>{if(!nodos.has(id))nodos.set(id,{textContent:'',disabled:false,hid
 const sin_lugar=get('sin_lugar'),com=Object.assign(get('avisar_comunidad'),{checked:true}),form={sin_lugar,avisar_comunidad:com};
 let marcador, mapa, fallo=false;
 const L={
- map(){mapa={setView(){return this},on(k,f){eventos[k]=f},invalidateSize(){}};return mapa},
+ map(){mapa={zoom:15,getZoom(){return this.zoom},setView(s,z){if(z)this.zoom=z;return this},on(k,f){eventos[k]=f},invalidateSize(){}};return mapa},
  tileLayer(){return{addTo(){}}},
  divIcon(){},
  marker(sitio){marcador={p:{lat:sitio[0],lng:sitio[1]},setLatLng(x){this.p=Array.isArray(x)?{lat:x[0],lng:x[1]}:x},getLatLng(){return this.p},addTo(){return this},on(k,f){eventos[k]=f}};return marcador}
 };
-const ctx=vm.createContext({L,capaDelMapa:()=>L.tileLayer(),mapa:null,punto:null,CENTRO_ESPANA:[40,-3],form,document:{getElementById:get,createElement:()=>({}),head:{append(){}}},cargarScript:async()=>{if(fallo)throw Error('offline')},pedirUbicacion:()=>new Promise(r=>geo.push(r)),setTimeout:f=>f(),propio:t=>Error(t)});
+const ctx=vm.createContext({L,lugarBorrador:null,capaDelMapa:()=>L.tileLayer(),mapa:null,punto:null,CENTRO_ESPANA:[40,-3],form,document:{getElementById:get,createElement:()=>({}),head:{append(){}}},cargarScript:async()=>{if(fallo)throw Error('offline')},pedirUbicacion:()=>new Promise(r=>geo.push(r)),setTimeout:f=>f(),propio:t=>Error(t)});
+const cx=readFileSync(new URL('../../js/conexion.js',import.meta.url),'utf8');vm.runInContext(cx.slice(cx.indexOf('const ZOOM_CALLES'),cx.indexOf('// Traduce al español')),ctx);
 vm.runInContext(s.slice(s.indexOf('// ---------- Mapa ----------'),s.indexOf('// ---------- Foto ----------')),ctx);
 await ctx.prepararMapa();
+// Desde lejos (zoom 5, toda España) los toques acercan el mapa; el punto solo se marca con las calles a la vista
+assert.equal(mapa.zoom,5);
+eventos.click({latlng:{lat:41,lng:2}});assert.equal(mapa.zoom,10);assert.throws(()=>ctx.lugarParaBusqueda(),/Marca en el mapa/);
+eventos.dragend();assert.equal(mapa.zoom,15);assert.throws(()=>ctx.lugarParaBusqueda(),/Marca en el mapa/);
+assert.match(get('perdida-estado-mapa').textContent,/Toca otra vez/);
+eventos.click({latlng:{lat:41.1,lng:2.1}});assert.equal(ctx.lugarParaBusqueda().lat,41.1);
+mapa.zoom=6;eventos.click({latlng:{lat:38,lng:0}});assert.throws(()=>ctx.lugarParaBusqueda(),/Marca en el mapa/,'al alejarse, el punto anterior ya no vale');
+await ctx.prepararMapa();mapa.zoom=15;
 assert.equal(geo.length,0,'No pedir ubicación automáticamente');
 assert.throws(()=>ctx.lugarParaBusqueda(),/Marca en el mapa/);
 const pendiente=ctx.ponerEnMiUbicacion();
@@ -46,5 +55,5 @@ for(const elegido of [true,false]){
     lugar(false);assert.equal(com.checked,elegido,'al volver a saber el lugar se conserva la elección');assert.equal(com.disabled,false);
   }
 }
-fallo=false;await ctx.prepararMapa();eventos.click({latlng:{lat:41,lng:2}});assert.equal(com.checked,false,'marcar el mapa no activa la difusión');
+fallo=false;await ctx.prepararMapa();mapa.zoom=15;eventos.click({latlng:{lat:41,lng:2}});assert.equal(com.checked,false,'marcar el mapa no activa la difusión');
 console.log('Búsqueda provisional: elección de la Comunidad, GPS explícito, selección tardía, copia, sin zona y mapa no disponible.');

@@ -1,14 +1,11 @@
 /*
   plan.js: el recuadro «Tu plan» de arriba del todo en Mi cuenta.
 
-  Enseña cómo va el plan de emergencia (un anillo que se va llenando) y UN solo botón
-  con lo siguiente que hay que hacer. Los pasos, en orden:
-    1. Añadir a tu mascota
-    2. Completar su ficha: foto de perfil, cuidados (comida, medicinas o cuidados) y veterinario
-    3. Tener al menos un contacto de confianza que haya aceptado
-    4. Llevar tu tarjeta de emergencia: se descarga en el móvil (js/movil.js, fondo de pantalla) o en PDF
-       y la persona confirma que la lleva y que el QR funciona (la web no puede saberlo sola)
-    5. Guardar AlertaPatas en tus contactos, para que los emails no acaben en spam
+  Enseña cómo va el plan de emergencia (los tres pasos, cada uno con lo que falta) y UN solo botón
+  con lo siguiente que hay que hacer. Con el plan listo, los pasos se pliegan. Los pasos, en orden:
+    1. Un cuidado básico de cada mascota
+    2. Un contacto de confianza que haya aceptado para cada una
+    3. La tarjeta de emergencia, descargada y comprobada (la web no puede saberlo sola: lo confirma la persona)
   Se recalcula cada vez que cambian tus mascotas o tus contactos (pintarMascotas y pintarPersonas
   llaman a actualizarPlan). Cuando todo está hecho, planListo pasa a true y aparece la invitación
   a la Comunidad (js/comunidad.js).
@@ -91,7 +88,7 @@ function ponerMarca(clave) { try { localStorage.setItem(clave, "1"); } catch (e)
 // Ningún dato es obligatorio para guardar: solo cuenta para el paso «Completa su ficha».
 const DATOS_FICHA = [
   // clave del ajuste, texto corto para «Falta: …», cómo se comprueba
-  { ajuste: "ficha_pide_foto", texto: "foto de perfil", campos: [], donde: "leyenda-foto", hecho: (m) => !!fotoDePerfil(m.fotos) },   // js/especies.js
+  { ajuste: "ficha_pide_foto", texto: "foto de perfil", campos: [], hecho: (m) => !!fotoDePerfil(m.fotos) },   // js/especies.js
   { ajuste: "ficha_pide_cuidados", texto: "un cuidado (comida, medicación o cuidados)", campos: ["dieta", "medicacion", "cuidados"],
     hecho: (m) => !!(m.dieta || m.cuidados || m.medicacion) },
   { ajuste: "ficha_pide_veterinario", texto: "veterinario", campos: ["veterinario_nombre"], hecho: (m) => !!m.veterinario_nombre },
@@ -102,7 +99,7 @@ const DATOS_FICHA = [
   { ajuste: "ficha_pide_sexo", texto: "sexo", campos: ["sexo"], hecho: (m) => !!m.sexo },
   { ajuste: "ficha_pide_nacimiento", texto: "fecha de nacimiento", campos: ["fecha_nacimiento"], hecho: (m) => !!m.fecha_nacimiento },
   // «Su placa» (SQL 34): del kit ya activada, hecha por ti o «No lleva placa». placasActivadas: js/mi-cuenta.js
-  { ajuste: "ficha_pide_placa", texto: (m) => (m.placa === "kit" ? "activar su placa" : "elegir su placa"), campos: [], donde: "leyenda-placa",
+  { ajuste: "ficha_pide_placa", texto: (m) => (m.placa === "kit" ? "activar su placa" : "elegir su placa"), campos: [],
     hecho: (m) => m.placa === "impresa" || m.placa === "sin_placa" || (m.placa === "kit" && placasActivadas.has(m.id)) },
 ];
 const PIDE_FICHA = { ficha_pide_foto: true, ficha_pide_cuidados: true, ficha_pide_veterinario: true };
@@ -142,11 +139,16 @@ function resumenProteccion(misMascotas, contactos, tarjetaPreparada) {
     tarjetaPreparada: tieneMascotas && tarjetaPreparada };
 }
 
+let contactosPedidos = false;   // en una cuenta vacía, los contactos salen al pedirlos desde su paso
 const BLOQUES_KIT = new Set(["bloque-kit", "bloque-imprimir", "kit-placas", "bloque-puerta", "kit-documento", "kit-fisico"]);
 function irABloquePlan(id) {
   const destino = BLOQUES_KIT.has(id) ? "kit" : "plan";
   if (pestanaActual !== destino) elegirPestana(destino, { subir: false });
-  if (id === "bloque-confianza") document.getElementById("cuidadores-detalles").open = true;
+  if (id === "bloque-confianza") {
+    contactosPedidos = true;
+    document.getElementById("bloque-confianza").hidden = false;
+    document.getElementById("cuidadores-detalles").open = true;
+  }
   const bloque = document.getElementById(id);
   if (!bloque) return;
   // Los apartados del kit están plegados: al llegar a uno, se abre
@@ -166,19 +168,78 @@ function prepararTarjetaPlan() {
 function tieneCuidadoBasico(m) {
   return [m.dieta, m.medicacion, m.cuidados].some(v => typeof v === "string" && v.trim());
 }
+// «Lua, Milo y 2 más»: para que una lista larga no ocupe media pantalla
+function nombresCortos(nombres) { return listaConY(nombres.length > 3 ? [...nombres.slice(0, 2), (nombres.length - 2) + " más"] : nombres); }
+const conPuntos = (nombres, tope = 3) => (nombres.length > tope ? [...nombres.slice(0, tope - 1), (nombres.length - tope + 1) + " más"] : nombres).join(" · ");
+// Quien ha dicho que no puede (SQL 84) no cuenta como pendiente: hay que elegir a otra persona
+const contactosPendientesDe = (m) => personas.filter((p) => p.estado === "pendiente" && !p.rechazada_en && mascotasDe(p).includes(m.id));
+// Lleva a elegir quién cuida de una mascota: a su ficha, o a crear el primer contacto
+function elegirContactoPara(m) {
+  if (personas.length) return abrirFicha(m, "cuidadores");
+  irABloquePlan("bloque-confianza");
+  document.getElementById("boton-anadir-persona").click();
+}
+function pasoDeContactos(r) {
+  const irContactos = () => irABloquePlan("bloque-confianza");
+  if (!r.tieneMascotas) return { detalle: "Quien cuidará de tus mascotas si te pasa algo", boton: "Elegir contactos de confianza", accion: () => { irContactos(); if (!personas.length) document.getElementById("boton-anadir-persona").click(); } };
+  // Primero, quien no tiene a nadie; después, quien solo espera una respuesta
+  const sinNadie = r.sinCuidador.filter((m) => !contactosPendientesDe(m).length);
+  if (sinNadie.length) return { detalle: nombresCortos(sinNadie.map((m) => m.nombre)) + (sinNadie.length === 1 ? " no tiene a nadie" : " no tienen a nadie"),
+    boton: "Elegir contacto para " + sinNadie[0].nombre, accion: () => elegirContactoPara(sinNadie[0]) };
+  if (r.sinCuidador.length) return { detalle: textoPendientes([...new Set(r.sinCuidador.flatMap(contactosPendientesDe))]), boton: "Revisar invitaciones", accion: irContactos };
+  if (!r.coberturaIntegral) return { detalle: "Falta alguien que pueda ayudar a todas", boton: "Revisar contactos asignados", accion: irContactos };
+  return { detalle: conPuntos(personas.filter((p) => contactoUtil(p) && mascotas.some((m) => mascotasDe(p).includes(m.id))).map((p) => p.nombre)), accion: irContactos };
+}
+function textoPendientes(pendientes) { return nombresCortos(pendientes.map((p) => p.nombre)) + (pendientes.length === 1 ? " aún no ha aceptado" : " aún no han aceptado"); }
 function pasosDelPlan() {
   const r = resumenProteccion(mascotas, personas, tarjetaComprobada());
-  const pendiente = personas.some((p) => p.estado === "pendiente");
-  const sinCuidados = mascotas.find((m) => !tieneCuidadoBasico(m));
+  const sinCuidados = mascotas.filter((m) => !tieneCuidadoBasico(m));
   return [
-    { hecho: r.tieneMascotas && !sinCuidados, texto: "Añade a tus mascotas y un cuidado básico de cada una",
-      boton: !r.tieneMascotas ? "Añadir mascota" : sinCuidados ? "Completar los cuidados de " + sinCuidados.nombre : "Completar cuidados",
-      accion: () => abrirFicha(sinCuidados || null, sinCuidados ? "cuidados" : "basico") },
-    { hecho: r.coberturaIntegral, texto: coberturaIndividualDisponible ? "Confirma un contacto de confianza para cada mascota" : "Confirma contactos que puedan ayudar a todas tus mascotas",
-      boton: r.tieneCuidador && !r.coberturaIntegral ? "Revisar contactos asignados" : pendiente ? "Revisar invitaciones" : "Elegir contactos de confianza",
-      accion: () => { irABloquePlan("bloque-confianza"); if (!personas.length) document.getElementById("boton-anadir-persona").click(); } },
-    { hecho: r.tarjetaPreparada, tarjeta: true, texto: tarjetaLista() ? "Comprueba tu tarjeta de emergencia y llévala encima" : "Prepara tu tarjeta de emergencia", boton: "Preparar mi tarjeta de emergencia", accion: prepararTarjetaPlan },
+    { hecho: r.tieneMascotas && !sinCuidados.length, titulo: "Cuidados de tus mascotas",
+      detalle: !r.tieneMascotas ? "Añade a la primera" : sinCuidados.length ? "Faltan los de " + nombresCortos(sinCuidados.map((m) => m.nombre)) : conPuntos(mascotas.map((m) => m.nombre)),
+      boton: !r.tieneMascotas ? "Añadir mascota" : sinCuidados.length ? "Completar los cuidados de " + sinCuidados[0].nombre : "",
+      accion: () => (r.tieneMascotas && !sinCuidados.length ? irABloquePlan("bloque-mascotas") : abrirFicha(sinCuidados[0] || null, sinCuidados.length ? "cuidados" : "basico")) },
+    { hecho: r.coberturaIntegral, titulo: "Contactos de confianza", ...pasoDeContactos(r) },
+    { hecho: r.tarjetaPreparada, tarjeta: true, titulo: "Tu tarjeta de emergencia",
+      detalle: tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Para llevarla siempre encima",
+      boton: "Preparar mi tarjeta", accion: prepararTarjetaPlan },
   ];
+}
+// Cada paso: su estado, qué falta y un toque para ir a él
+function pintarPasosPlan(pasos) {
+  document.getElementById("estado-plan-pasos").replaceChildren(...pasos.map((p, i) => {
+    const li = document.createElement("li"), boton = document.createElement("button"), marca = document.createElement("span"),
+      texto = document.createElement("span"), titulo = document.createElement("strong"), detalle = document.createElement("small"), leer = document.createElement("span"), flecha = document.createElement("span");
+    boton.type = "button";
+    boton.className = "paso-plan" + (p.hecho ? " paso-plan--hecho" : "");
+    marca.className = "paso-plan__marca"; marca.textContent = p.hecho ? "✓" : i + 1; marca.setAttribute("aria-hidden", "true");
+    titulo.textContent = p.titulo; detalle.textContent = p.detalle;
+    leer.className = "solo-lectores"; leer.textContent = p.hecho ? "Hecho" : "Pendiente";
+    texto.className = "paso-plan__texto"; texto.append(titulo, detalle, leer);
+    flecha.textContent = "›"; flecha.setAttribute("aria-hidden", "true");
+    boton.append(marca, texto, flecha);
+    boton.addEventListener("click", p.accion);
+    li.append(boton);
+    return li;
+  }));
+}
+// En la tarjeta de cada mascota: quién cuidaría de ella, por su nombre, o que no hay nadie
+function pintarContactosDeMascota(el, m) {
+  const confirmados = coberturaDeMascota(m).map((p) => p.nombre), pendientes = contactosPendientesDe(m);
+  const mudos = personas.filter((p) => p.estado === "aceptada" && !contactoUtil(p) && mascotasDe(p).includes(m.id)).map((p) => p.nombre);
+  el.dataset.estado = confirmados.length ? "ok" : "pendiente";
+  if (confirmados.length) {
+    const partes = [...confirmados, ...pendientes.map((p) => p.nombre + ", pendiente")];
+    el.textContent = (partes.length === 1 ? "Contacto: " : "Contactos: ") + conPuntos(partes);
+    return;
+  }
+  const texto = document.createElement("span"), enlace = document.createElement("button");
+  texto.textContent = pendientes.length ? textoPendientes(pendientes) : mudos.length ? "No podemos avisar a " + nombresCortos(mudos) : "Sin contacto de confianza";
+  enlace.type = "button"; enlace.className = "enlace";
+  enlace.textContent = pendientes.length || mudos.length ? "Revisar" : "Elegir";
+  enlace.setAttribute("aria-label", enlace.textContent + " contactos de " + m.nombre);
+  enlace.addEventListener("click", () => (pendientes.length || mudos.length ? irABloquePlan("bloque-confianza") : elegirContactoPara(m)));
+  el.replaceChildren(texto, " · ", enlace);
 }
 function ponerTextoPlan(id, texto) { document.getElementById(id).textContent = texto; }
 
@@ -199,9 +260,9 @@ function presentarMascotasConfiadas(primero) {
 function resumenContactos(contactos, cargados) {
   if (!cargados) return "No hemos podido cargar tus contactos";
   if (!contactos.length) return "Aún no tienes contactos";
-  const aceptados = contactos.filter(p => p.estado === "aceptada").length;
-  const pendientes = contactos.filter(p => p.estado === "pendiente").length;
-  return (aceptados === 1 ? "1 ha aceptado" : aceptados + " han aceptado") + " · " + pendientes + (pendientes === 1 ? " pendiente" : " pendientes");
+  const partes = [...contactos.filter(p => p.estado === "aceptada").map(p => p.nombre), ...contactos.filter(p => p.estado === "pendiente").map(p => p.nombre + (p.rechazada_en ? ", no puede" : ", pendiente"))];
+  if (!partes.length) return "Nadie ha aceptado todavía";
+  return conPuntos(partes, 4);
 }
 function actualizarPlan() {
   if (!usuarioId || !planCargaTerminada) return;
@@ -211,9 +272,8 @@ function actualizarPlan() {
   const soloCuidador = datosListos && !mascotas.length && (cuidadas.length || misPapeles.length);
   if (datosListos) presentarMascotasConfiadas(!!soloCuidador && cuidadas.length > 0);
   const boton = document.getElementById("estado-plan-boton");
-  const progreso = document.getElementById("estado-plan-progreso");
+  const lista = document.getElementById("estado-plan-lista"), sub = document.getElementById("estado-plan-sub");
   caja.hidden = !!soloCuidador;
-  document.getElementById("situaciones-plan").hidden = !datosListos || !mascotas.length;
   const tieneProductos = typeof productosFisicos !== "undefined" && productosFisicos.length > 0;
   document.getElementById("bloque-kit").hidden = !kitListo || (!mascotas.length && !tieneProductos);
   document.getElementById("kit-detalles").classList.toggle("kit-solo-productos", !mascotas.length);
@@ -225,82 +285,86 @@ function actualizarPlan() {
   document.getElementById("resumen-cuidadores").textContent = resumenContactos(personas, planDatos.contactos);
   // A contact who has no own animals should see their entrusted animals, not a setup wizard.
   document.getElementById("bloque-confianza").hidden = !!soloCuidador;
+  document.getElementById("kit-tarjeta-estado").classList.toggle("esta-bien", tarjetaComprobada());
   if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Pendiente de preparar");
   pintarComprobarTarjeta();
+  document.getElementById("bloque-mascotas").hidden = false;
   if (!datosListos) {
+    caja.classList.remove("estado-plan--plegado");
+    document.getElementById("estado-plan-abrir").hidden = true;
     planListo = planProbable = false;
     pintarComprobarTarjeta();
     document.getElementById("plan-cobertura-parcial").hidden = true;
     ponerTextoPlan("estado-plan-titulo", "No hemos podido cargar tu plan");
     ponerTextoPlan("estado-plan-sub", "Vuelve a intentarlo para consultar tus datos.");
-    progreso.hidden = true;
+    sub.hidden = false;
+    lista.hidden = true;
+    document.querySelectorAll("[data-plan-mascota]").forEach((el) => (el.textContent = ""));
     boton.hidden = false;
     boton.textContent = "Reintentar";
     boton.onclick = () => location.reload();
-    document.getElementById("estado-plan-hoja").hidden = true;
     document.getElementById("probar-plan").hidden = true;
-    document.querySelector(".estado-plan__lista").hidden = true;
     return;
   }
-  progreso.hidden = false;
-  document.querySelector(".estado-plan__lista").hidden = false;
+  lista.hidden = false;
+  // Cuenta vacía: los pasos del plan ya dicen qué añadir; no repetirlo debajo
+  const cuentaVacia = !mascotas.length && !soloCuidador;
+  document.getElementById("bloque-mascotas").hidden = cuentaVacia;
+  if (cuentaVacia && !personas.length && !contactosPedidos) document.getElementById("bloque-confianza").hidden = true;
   const r = resumenProteccion(mascotas, personas, tarjetaComprobada());
   const pasos = pasosDelPlan();
   const hechos = pasos.filter((p) => p.hecho).length;
   const siguiente = pasos.find((p) => !p.hecho);
+  const antesListo = planListo;
   planListo = hechos === pasos.length;
-  // Falta solo confirmar la tarjeta ya descargada: el simulacro y la hoja de cuidados no esperan a eso
+  // Con algo pendiente, los pasos siempre a la vista; al completarlos se pliegan, y luego manda la persona
+  lista.classList.toggle("estado-plan__lista--fija", !planListo);
+  caja.classList.toggle("estado-plan--listo", planListo);
+  if (!planListo || !antesListo) lista.open = !planListo;
+  // Falta solo confirmar la tarjeta ya descargada: el simulacro no espera a eso
   const comprobarTarjeta = !!siguiente?.tarjeta && tarjetaLista();
   planProbable = planListo || comprobarTarjeta;
   pintarComprobarTarjeta(comprobarTarjeta && !soloCuidador);
-  ponerTextoPlan("estado-plan-titulo", planListo ? "Plan básico preparado" : hechos === 0 ? "Empieza tu plan" : hechos === 2 ? "Te queda un paso esencial" : "Sigue preparando tu plan");
+  ponerTextoPlan("estado-plan-titulo", planListo ? "Plan preparado" : hechos === 0 ? (planEmpezado() ? "Completa tu plan" : "Empieza tu plan") : hechos === 2 ? "Te queda un paso" : "Te quedan dos pasos");
   const avisoCobertura = document.getElementById("plan-cobertura-parcial");
   avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
-  ponerTextoPlan("estado-plan-sub", planListo
-    ? "Tienes hecho lo esencial."
-    : "Pasos esenciales completados: " + hechos + " de 3");
-  progreso.value = hechos;
+  ponerTextoPlan("estado-plan-sub", planListo ? "Tienes hecho lo esencial." : "");
+  sub.hidden = !planListo;
   boton.hidden = planProbable || !!soloCuidador;
-  document.getElementById("estado-plan-hoja").hidden = !planProbable;
   if (siguiente) { boton.textContent = siguiente.boton; boton.onclick = siguiente.accion; }
-  const lista = document.getElementById("estado-plan-pasos");
-  lista.replaceChildren();
-  pasos.forEach((p) => {
-    const li = document.createElement("li");
-    li.className = p.hecho ? "hecho" : "";
-    li.textContent = (p.hecho ? "✓ " : "") + p.texto;
-    lista.append(li);
-  });
-  const pendientes = mascotas.filter((m) => !fichaCompleta(m));
-  if (pendientes.length) {
-    const li = document.createElement("li");
-    li.textContent = "Recomendado: completa los cuidados y datos de sus fichas.";
-    lista.append(li);
-  }
-  if (!leerMarca(CONTACTO_YA_GUARDADO)) {
-    const li = document.createElement("li");
-    li.textContent = "Recomendado: guarda AlertaPatas en tus contactos de correo.";
-    lista.append(li);
-  }
-  ponerTextoPlan("situacion-propietario", !r.tieneCuidador ? "Falta confirmar un contacto de confianza"
-    : !r.coberturaIntegral ? "Cobertura conjunta pendiente de verificar"
-    : !r.tarjetaPreparada ? (tarjetaLista() ? "Descargada, falta comprobarla" : "Tarjeta pendiente") : planListo ? "Plan básico preparado" : "Cuidados pendientes");
-  ponerTextoPlan("situacion-perdida", mascotas.some((m) => m.modo_perdida) ? "Una o más mascotas en búsqueda"
-    : mascotas.every((m) => m.placa === "kit" && placasActivadas.has(m.id)) ? "Placas vinculadas"
-    : "Consulta las placas de tus mascotas");
-  ponerTextoPlan("situacion-hogar", cartelQr !== "ninguno" && casaActual.codigo ? "Cartel listo para descargar" : "Preparar cartel");
+  pintarPasosPlan(pasos);
+  // Las recomendaciones, solo con el plan listo: antes distraen de lo que falta
+  const recomendado = [];
+  if (planListo && mascotas.some((m) => !fichaCompleta(m))) recomendado.push("Recomendado: completa los datos de sus fichas.");
+  if (planListo && !leerMarca(CONTACTO_YA_GUARDADO)) recomendado.push("Recomendado: guarda AlertaPatas en tus contactos de correo.");
+  document.getElementById("estado-plan-recomendado").replaceChildren(...recomendado.map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
   document.querySelectorAll("[data-plan-mascota]").forEach((el) => {
     const m = mascotas.find((x) => x.id === el.dataset.planMascota);
-    if (!m) return;
-    const confirmado = coberturaDeMascota(m).length > 0;
-    el.textContent = confirmado ? "Contacto de confianza confirmado" : "Sin contacto de confianza confirmado";
-    el.dataset.estado = confirmado ? "ok" : "pendiente";
+    if (m) pintarContactosDeMascota(el, m);
   });
+  plegarPlanEnBusqueda(caja, pasos.length - hechos);
   pintarHojaCuidados();
   if (typeof pintarProbarPlan === "function") pintarProbarPlan();
   // Recompensas de suscripción no activas hasta definir el modelo comercial.
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();
 }
+// Algo hay ya hecho, aunque ningún paso esté completo para todas las mascotas
+const planEmpezado = () => mascotas.some((m) => tieneCuidadoBasico(m) || coberturaDeMascota(m).length) || tarjetaLista();
+// Mientras se busca a una mascota, lo urgente es eso: el plan, en una línea que se puede abrir
+let planAbierto = false;
+function plegarPlanEnBusqueda(caja, faltan) {
+  const plegar = !planAbierto && mascotas.some((m) => m.modo_perdida) && !(typeof ultimaPrueba !== "undefined" && ultimaPrueba && !ultimaPrueba.terminado_en);
+  caja.classList.toggle("estado-plan--plegado", plegar);
+  document.getElementById("estado-plan-abrir").hidden = !plegar;
+  ponerTextoPlan("estado-plan-resumen", !faltan ? "Preparado" : faltan === 1 ? "Falta un paso" : "Faltan " + faltan + " pasos");
+}
+document.getElementById("estado-plan-abrir").addEventListener("click", () => {
+  planAbierto = true;
+  actualizarPlan();
+  const titulo = document.getElementById("estado-plan-titulo");
+  titulo.setAttribute("tabindex", "-1");
+  titulo.focus({ preventScroll: true });
+});
 document.querySelectorAll("[data-plan-ir]").forEach((b) =>
   b.addEventListener("click", () => irABloquePlan(b.dataset.planIr)));
 document.getElementById("kit-vacio-boton").addEventListener("click", () => { if (!planDatos.perfil || !planDatos.mascotas) return location.reload(); elegirPestana("plan"); abrirFicha(null); });

@@ -36,12 +36,12 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     cuerpo = paraPropietario ? "Sus contactos de confianza ya lo saben." : "Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "busqueda_quitada") {
     titulo = "Ya no se busca a " + nombre;
-    cuerpo = dueno + " ha desactivado el modo búsqueda. Ya no hace falta que sigas buscando.";
+    cuerpo = dueno + " ha finalizado la búsqueda. Ya no hace falta que sigas buscando.";
   } else if (aviso.tipo === "traspaso_mascota") {
     titulo = "Ha cambiado la titularidad de " + nombre;
     cuerpo = "La ficha se conserva. Revisa sus contactos de confianza y la configuración de su placa.";
   } else if (aviso.tipo === "confianza_baja") {
-    titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " ya no puede cuidar de " + nombre;
+    titulo = "🤝 " + (aviso.mensaje || "Un contacto de confianza") + " no puede cuidar de " + nombre;
     cuerpo = "Toca para elegir a otra persona.";
   } else {
     titulo = paraPropietario
@@ -56,6 +56,6 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     titulo: corto(titulo, 90),
     cuerpo: corto(cuerpo, 160),
     url: aviso.tipo === "accidente" && paraPropietario ? "/mi-cuenta.html#alerta-activa" : "/mi-cuenta.html#bloque-avisos",
-    etiqueta: "aviso-" + aviso.id,   // la misma que usa js/avisos.js: así nunca salen dos iguales
+    etiqueta: "aviso-" + aviso.id,   // trabajador.ts pone la del grupo, la misma que usa js/avisos.js
   };
 }

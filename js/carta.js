@@ -33,6 +33,7 @@ function pintarCarta() {
   botonCarta.textContent = hay ? "Leer o cambiar la carta" : "Escribir su carta";
   botonCartaPdf.hidden = !hay;
   estadoCarta.textContent = hay ? "Escrita el " + fechaCarta(carta.actualizada_en) : "Aún no tiene carta.";
+  if (typeof pintarResumenCarta === "function") pintarResumenCarta();   // js/resumen-cuenta.js
 }
 function pintarQuedan() {
   const quedan = 6000 - formCarta.texto.value.length, nota = document.getElementById("carta-quedan");
@@ -106,3 +107,36 @@ botonCartaPdf.addEventListener("click", async () => {
   } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
   finally { botonCartaPdf.disabled = false; }
 });
+
+// ---------- «Cómo recogerla» (SQL 84): se escribe en la ficha y se guarda con ella, pero en su propia tabla ----------
+const campoRecogida = document.getElementById("f-recogida"), estadoRecogida = document.getElementById("recogida-estado");
+let recogida = null;               // { texto, version } de la ficha abierta, o null si aún no se sabe
+let turnoRecogida = 0;
+
+async function cargarRecogida(mascota) {   // la llama abrirFicha (js/mi-cuenta.js)
+  const turno = ++turnoRecogida;
+  recogida = mascota ? null : { texto: "", version: null };
+  campoRecogida.value = "";
+  campoRecogida.disabled = !!mascota;
+  estadoRecogida.hidden = true;
+  if (!mascota) return;
+  try {
+    const { data, error } = await bd.from("recogidas_v2").select("texto, actualizada_en").eq("mascota_id", mascota.id).maybeSingle();
+    if (turno !== turnoRecogida) return;
+    if (error) throw error;
+    recogida = { texto: data?.texto || "", version: data?.actualizada_en || null };
+    campoRecogida.value = recogida.texto;
+    campoRecogida.disabled = false;
+  } catch {
+    if (turno !== turnoRecogida) return;
+    estadoRecogida.hidden = false;
+    estadoRecogida.textContent = "No hemos podido comprobar qué tenías escrito. Cierra la ficha y vuelve a abrirla para cambiarlo.";
+  }
+}
+async function guardarRecogida(id) {
+  const texto = campoRecogida.value.trim(), abierta = recogida;
+  if (!abierta || texto === abierta.texto) return;
+  const { data, error } = await bd.rpc("guardar_recogida_v2", { p_mascota: id, p_texto: texto, p_version: abierta.version });
+  if (error || (texto && !data)) throw error || Error();
+  Object.assign(abierta, { texto, version: data || null });
+}

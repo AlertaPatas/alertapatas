@@ -5,7 +5,7 @@
   1. El bloque "Comunidad AlertaPatas": quien quiera ser miembro marca sus zonas
      (casa, parque, monte…; hasta 5) con su distancia (1-20 km), cómo enterarse
      (email y/o móvil) y cuántas alertas al día como mucho.
-  2. La ventana "Activar modo búsqueda": el dueño marca dónde se vio por última vez
+  2. La ventana "Vamos a buscar a…": el dueño marca dónde se vio por última vez
      y decide si avisar a la comunidad de la zona (marcado por defecto). También
      sirve para cambiar ese sitio más tarde (moverBusqueda).
   3. "Buscar por aquí": mueve la búsqueda al sitio de un aviso (js/avisos.js).
@@ -112,6 +112,7 @@ async function cargarComunidad() {
   document.getElementById("comunidad-movil-nota").hidden = !(sinNotificaciones && !esIphone());
   comunidadCargada = true;
   mostrarInvitacionComunidad();
+  if (typeof pintarResumenAjustes === "function") pintarResumenAjustes();   // js/resumen-cuenta.js
   prepararInstalarAndroid();
   if (activo) prepararMapaComunidad();
   else abrirComunidadSiLaPide();
@@ -319,6 +320,7 @@ formComunidad.activo.addEventListener("change", async () => {
     if (!respuesta) {
       formComunidad.activo.checked = true;
       document.getElementById("comunidad-opciones").hidden = false;
+      revisarCambios(formComunidad);   // sigue como estaba (js/app.js)
       return;
     }
     const error = await guardarEstadoComunidad(false, respuesta.borrarZonas ? [] : null);
@@ -336,6 +338,8 @@ formComunidad.activo.addEventListener("change", async () => {
 document.getElementById("boton-anadir-zona").addEventListener("click", anadirZona);
 document.getElementById("comunidad-ubicacion").addEventListener("click", usarMiUbicacionComunidad);
 
+let movilRecienElegido = false;
+formComunidad.por_movil.addEventListener("change", () => { movilRecienElegido = formComunidad.por_movil.checked; });
 formComunidad.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (guardandoComunidad || !formComunidad.activo.checked || formComunidad.querySelector("button[type=submit]").disabled) return;
@@ -354,7 +358,8 @@ formComunidad.addEventListener("submit", async (e) => {
   // Si aquí no se pueden recibir notificaciones (casilla escondida), se deja como estaba:
   // quizá las tiene activadas en otro móvil.
   let porMovil = puedeRecibirNotificaciones() ? formComunidad.por_movil.checked : !!(miembro && miembro.por_movil);
-  if (puedeRecibirNotificaciones() && porMovil && !(await activarNotificacionesMovil())) {
+  // El permiso de este aparato solo se pide al encenderlas aquí, no al cambiar una zona (quizá las recibe en otro móvil).
+  if (puedeRecibirNotificaciones() && porMovil && (movilRecienElegido || !yaEraMiembro || !miembro.por_movil) && !(await activarNotificacionesMovil())) {
     // No se han podido activar: no guardamos nada, para que el mensaje rojo no lo tape uno verde.
     // La persona lo lee, y si quiere guarda otra vez solo con el email.
     formComunidad.por_movil.checked = false;
@@ -369,6 +374,7 @@ formComunidad.addEventListener("submit", async (e) => {
     boton.disabled = false;
     return mostrarAviso(aviso, mensajeErrorComunidad(error), "error");
   }
+  movilRecienElegido = false;
   mostrarAviso(aviso, yaEraMiembro ? "Cambios guardados"
     : "¡Gracias! Ya eres miembro de la Comunidad AlertaPatas. Te avisaremos si se pierde una mascota cerca de tus zonas.");
   await cargarComunidad();
@@ -410,12 +416,12 @@ function abrirComunidadSiLaPide() {
   localStorage.removeItem("quiere_comunidad");
   if (!pide || (miembro && miembro.activo)) return;
   formComunidad.activo.checked = true;
+  abrirAjuste("ajustes-comunidad", { enfocar: false });   // js/resumen-cuenta.js
   formComunidad.activo.dispatchEvent(new Event("change"));
-  elegirPestana("ajustes");   // js/mi-cuenta.js
 }
 
 // Recuadro «Únete a la Comunidad» (en «Tu plan», cuando el plan ya está listo).
-// Sale a quien no es miembro, hasta que se une o toca «No deseo unirme aún» (guardamos cuándo, en este
+// Sale a quien no es miembro, hasta que se une o toca «Ahora no» (guardamos cuándo, en este
 // dispositivo). Si después se une y deja la Comunidad, vuelve a salir: la baja (actualizado_en de su fila,
 // lo pone la base de datos) es posterior a aquel «no». Así funciona aunque se dé de baja desde otro aparato.
 const invitarComunidad = document.getElementById("invitar-comunidad");
@@ -431,7 +437,7 @@ function mostrarInvitacionComunidad() {
   invitarComunidad.hidden = !!ocultar || pestanaActual !== "plan" || !planListo;   // pestanaActual: js/mi-cuenta.js
 }
 document.getElementById("invitar-comunidad-si").addEventListener("click", () => {
-  elegirPestana("ajustes");   // js/mi-cuenta.js
+  abrirAjuste("ajustes-comunidad", { enfocar: false });   // js/resumen-cuenta.js
   formComunidad.activo.checked = true;
   formComunidad.activo.dispatchEvent(new Event("change"));
   formComunidad.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -497,6 +503,16 @@ function confirmarPuntoBusqueda() {
   estadoMapaBusqueda("Zona seleccionada. Puedes cambiarla antes de guardar.");
 }
 
+// Tocar el mapa o arrastrar el punto: solo vale de cerca (puntoPreciso, en js/conexion.js)
+function marcarPuntoBusqueda() {
+  if (!sesionBusqueda?.mapaListo || !ventanaBusqueda.open) return;
+  if (puntoPreciso(mapaBusqueda, puntoBusqueda.getLatLng())) return confirmarPuntoBusqueda();
+  sesionBusqueda.puntoElegido = false;
+  sesionBusqueda.revisionPunto++;
+  estadoMapaBusqueda(ACERCANDO_MAPA);
+  document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "nearest" });   // que no lo tape el pie
+}
+
 function preguntarDondeSePerdio(m, moviendo = false) {
   if (sesionBusqueda || ventanaBusqueda.open) return Promise.resolve(null);
   return new Promise((resolver) => {
@@ -513,15 +529,16 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     cerrarInfo("nota-avisar-comunidad");
     document.getElementById("busqueda-sin-lugar").hidden = moviendo;
     document.getElementById("busqueda-mensaje").hidden = moviendo;
+    document.getElementById("busqueda-mas").open = false;
     form.mensaje.value = "";
-    guardar.textContent = moviendo ? "Guardar el nuevo sitio" : "Activar modo búsqueda";
+    guardar.textContent = moviendo ? "Guardar el nuevo sitio" : "Empezar la búsqueda";
     guardar.disabled = false;
     cancelar.disabled = false;
     ubicar.disabled = true;
     form.avisar_comunidad.checked = m.avisar_comunidad !== false;
     form.sin_lugar.checked = false;
     form.unirme.checked = false;
-    mostrarSinLugar(false);
+    mostrarSinLugar(false, moviendo);
     estadoMapaBusqueda("Cargando mapa…");
 
     // Registrar salida y submit ANTES de cargar el mapa: cancelar nunca depende de la red.
@@ -546,6 +563,8 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         estadoMapaBusqueda(sesion.mapaListo
           ? "Marca el lugar en el mapa o pulsa «Estoy ahí ahora» antes de guardar."
           : "El mapa no está disponible todavía. " + (moviendo ? "Cancela y vuelve a intentarlo." : "Puedes elegir «No sé por dónde se ha perdido»."));
+        // El botón está siempre a la vista: llevar hasta el mensaje a quien lo pulse sin haber bajado
+        document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "center" });
         return;
       }
       const p = sinLugar ? null : puntoBusqueda.getLatLng();
@@ -587,8 +606,8 @@ function preguntarDondeSePerdio(m, moviendo = false) {
         if (!mapaBusqueda) {
           mapaBusqueda = nuevoMapa(document.getElementById("busqueda-mapa"), sitio, zoom);
           puntoBusqueda = L.marker(sitio, { draggable: true, autoPan: true, icon: iconoPin() }).addTo(mapaBusqueda);
-          mapaBusqueda.on("click", (e) => { puntoBusqueda.setLatLng(e.latlng); confirmarPuntoBusqueda(); });
-          puntoBusqueda.on("dragend", confirmarPuntoBusqueda);
+          mapaBusqueda.on("click", (e) => { puntoBusqueda.setLatLng(e.latlng); marcarPuntoBusqueda(); });
+          puntoBusqueda.on("dragend", marcarPuntoBusqueda);
         } else {
           mapaBusqueda.setView(sitio, zoom);
           puntoBusqueda.setLatLng(sitio);
@@ -607,12 +626,17 @@ function preguntarDondeSePerdio(m, moviendo = false) {
 
 // «No sé por dónde se ha perdido»: se esconde el mapa, no se puede avisar a la Comunidad
 // (no sabemos a quién) y una nota lo explica y anima a marcar al menos un sitio aproximado.
-function mostrarSinLugar(sinLugar) {
+function mostrarSinLugar(sinLugar, moviendo = false) {
   document.getElementById("busqueda-donde").hidden = sinLugar;
   document.getElementById("nota-sin-lugar").hidden = !sinLugar;
   formBusqueda.avisar_comunidad.closest("label").hidden = sinLugar;
   if (sinLugar) cerrarInfo("nota-avisar-comunidad");
-  document.getElementById("busqueda-unirme").hidden = sinLugar || !!(miembro && miembro.activo);
+  const puedeUnirse = !sinLugar && !(miembro && miembro.activo);
+  document.getElementById("busqueda-unirme").hidden = !puedeUnirse;
+  // Lo opcional va plegado, para que lo urgente quepa en la pantalla
+  document.getElementById("busqueda-mas").hidden = moviendo && !puedeUnirse;
+  document.getElementById("busqueda-mas-titulo").textContent = moviendo ? "Unirme a la Comunidad (opcional)"
+    : puedeUnirse ? "Mensaje y Comunidad (opcional)" : "Añadir un mensaje (opcional)";
   if (!sinLugar && mapaBusqueda) setTimeout(() => mapaBusqueda.invalidateSize(), 50);
 }
 formBusqueda.sin_lugar.addEventListener("change", () => {

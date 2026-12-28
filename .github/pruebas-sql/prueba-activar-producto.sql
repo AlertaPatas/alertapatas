@@ -37,7 +37,7 @@ begin
   perform prueba.falla('por la puerta antigua',format('select public.activar_codigo(%L,%L)',prueba.c('placa',1),luna),'FALTA_CLAVE');
   perform prueba.igual('sin clave',public.activar_producto_v2(prueba.c('placa',1),null,luna),'falta_clave');
   perform prueba.igual('con la caja sin entregar',public.activar_producto_v2(prueba.c('placa',1),prueba.k(1),luna),'no_valida');
-  perform prueba.como(jon); perform public.admin_caja_v2(prueba.caja(1),'entregar'); perform prueba.igual('ya entregada',prueba.estado(1),'entregada');
+  perform prueba.como(jon); perform public.admin_caja_v2(prueba.caja(1),'entregar'); perform prueba.igual('ya enviada',prueba.estado(1),'entregada');
   perform prueba.como(ana);
   perform prueba.igual('código inventado: misma respuesta',public.activar_producto_v2('ZZZZZZZZ',prueba.k(1),luna),'no_valida');
   perform prueba.igual('clave inventada',public.activar_producto_v2(prueba.c('placa',1),'AAAA-AAAA-AAAA',luna),'no_valida');
@@ -64,7 +64,7 @@ begin
   perform prueba.como(jon); perform prueba.falla('la vieja no vuelve si su hueco está ocupado',format('select public.admin_cambiar_pieza_v2(%L,''reactivar'')',prueba.c('placa',2)),'NO_REACTIVABLE');
   perform public.admin_cambiar_pieza_v2(prueba.c('placa',3),'desactivar'); perform prueba.igual('con el hueco libre, sí',public.admin_cambiar_pieza_v2(prueba.c('placa',2),'reactivar')->>'estado','activa');
   perform prueba.como(null); perform prueba.igual('y abre a Toby',public.ver_placa(prueba.c('placa',2))->>'nombre','Toby');
-  perform prueba.como(jon); perform prueba.igual('como nueva: sin cuenta ni caja',(public.admin_cambiar_pieza_v2(prueba.c('placa',3),'como_nueva')-'codigo'-'lote')::text,'{"caja": null, "tipo": "placa", "cuenta": null, "estado": "nueva", "activado_en": null, "reactivable": false}');
+  perform prueba.como(jon); perform prueba.igual('como nueva: sin cuenta ni caja',(public.admin_cambiar_pieza_v2(prueba.c('placa',3),'como_nueva')-'codigo'-'lote'-'falta_casa')::text,'{"caja": null, "tipo": "placa", "cuenta": null, "estado": "nueva", "activado_en": null, "reactivable": false}');
   perform prueba.igual('una sin estrenar también se desactiva',public.admin_cambiar_pieza_v2(prueba.c('placa',8),'desactivar')->>'estado','desactivada');
   perform prueba.servidor(); perform prueba.igual('y no cuenta como activada',(select count(*)::text from public.codigos_fisicos f where f.codigo=prueba.c('placa',8) and f.usuario_id is not null)||prueba.unidad(prueba.c('placa',8)),'0true/true');
   -- Buscar
@@ -72,7 +72,7 @@ begin
   foreach s in array array['Pedido ficticio 1','ana@prueba',prueba.c('cartel',1),prueba.k(1)] loop
     perform prueba.igual('se encuentra por '||left(s,9),(select string_agg(x->>'referencia',',') from jsonb_array_elements(public.admin_cajas_v2(s)->'cajas') x),'Pedido ficticio 1'); end loop;
   perform prueba.igual('filtra por estado',jsonb_array_length(public.admin_cajas_v2('','preparada')->'cajas')::text,'1');
-  perform prueba.igual('cuenta por estado',(public.admin_cajas_v2()->'cifras')::text,'{"completa": 1, "entregada": 1, "preparada": 1}');
+  perform prueba.igual('cuenta por estado',(public.admin_cajas_v2()->'cifras')::text,'{"vendida": 1, "completa": 1, "preparada": 1}');
   -- Clave perdida, anular y recuperar
   s:=public.admin_caja_v2(prueba.caja(3),'clave'); perform prueba.como(ben);
   perform prueba.igual('la anterior ya no vale',public.activar_producto_v2(prueba.c('placa',4),prueba.k(3),sol),'no_valida');
