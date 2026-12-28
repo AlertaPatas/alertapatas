@@ -405,10 +405,12 @@
             <div id="lista-avisos-abiertos" class="avisos"></div>
             <p id="avisos-limite-abiertas" class="grupo__nota" hidden>Hay muchas emergencias abiertas. Se muestran las 100 más recientes.</p>
           </section>
-          <!-- Pendientes: lo que queda por ver o por hacer. Anteriores: lo ya resuelto, en una línea (js/avisos.js) -->
+          <!-- Pendientes: lo que pide hacer algo. Nuevas: lo que solo informa. Anteriores: lo ya visto o resuelto (js/avisos.js) -->
           <h2 id="avisos-pendientes-titulo" hidden>Pendientes</h2>
           <p id="sin-pendientes" class="texto-suave" hidden>No tienes nada pendiente.</p>
           <div id="lista-avisos" class="avisos"></div>
+          <h2 id="avisos-nuevas-titulo" hidden>Nuevas</h2>
+          <div id="lista-nuevas" class="avisos-anteriores" hidden></div>
           <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
                (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
                los 3 pasos. Si la cuenta ya tiene un dispositivo Apple, antes pregunta si es este.

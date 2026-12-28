@@ -2179,6 +2179,10 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 .aviso-item__punto:focus-visible { outline: 3px solid var(--foco); outline-offset: -8px; border-radius: 50%; corner-shape: round; }
 #avisos-pendientes-titulo, #avisos-anteriores-titulo { margin: 0 0 12px; }
 #avisos-anteriores-titulo { margin-top: 32px; }
+#avisos-nuevas-titulo { margin: 0 0 12px; }
+#lista-avisos:not(:empty) + #avisos-nuevas-titulo { margin-top: 32px; }
+.aviso-anterior--nueva .aviso-anterior__titulo { font-weight: 700; }
+.aviso-anterior--nueva .aviso-anterior__fecha::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 10px; border-radius: 50%; corner-shape: round; background: var(--principal); }
 .avisos-anteriores { background: var(--superficie); border: 1px solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: var(--sombra); padding: 2px 18px; }
 .aviso-anterior + .aviso-anterior { border-top: 1px solid var(--borde); }
 .aviso-anterior summary { display: flex; align-items: flex-start; min-height: 48px; padding: 12px 0; cursor: pointer; list-style: none; line-height: 1.4; }

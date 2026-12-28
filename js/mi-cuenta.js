@@ -1651,7 +1651,7 @@ function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
   });
   // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
   guardarRutaCuenta(nombre,null,historial);
-  if (nombre === "alertas" && typeof repintarAvisos === "function") repintarAvisos();   // lo ya leído pasa a «Anteriores»
+  if (typeof nuevaVisitaAlertas === "function") nuevaVisitaAlertas();   // lo ya visto pasa a «Anteriores» (js/avisos.js)
   if (nombre === "ajustes") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
   if (nombre === "ajustes") {

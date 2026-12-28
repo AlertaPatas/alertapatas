@@ -699,6 +699,7 @@
     "Añadir más detalles (opcional)": "Add more details (optional)",
     "Comprueba la información antes de quedar. Nunca pagues por adelantado para recuperar tu mascota o un objeto.": "Verify the information before meeting. Never pay in advance to recover your pet or an item.",
     "Pendientes": "To deal with",
+    "Nuevas": "New",
     "Anteriores": "Earlier",
     "No tienes nada pendiente.": "There's nothing left to deal with.",
     "Ver más": "Show more",
