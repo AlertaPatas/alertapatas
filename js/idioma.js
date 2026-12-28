@@ -1487,12 +1487,12 @@
     "Clínica del barrio": "Local clinic",
     "AlertaPatas · ahora": "AlertaPatas · now",
 
-    // Portada: tres problemas, qué incluye y dudas
+    // Portada: tres imprevistos, qué incluye y dudas
     "Ficha de cuidados": "Care profile",
     "Quien te ayuda escanea tu tarjeta, pulsa un botón y avisamos a tus contactos de confianza. También te ayuda si tu mascota se pierde o si hay una emergencia en casa.": "Whoever helps you scans your card, taps a button and we alert your trusted contacts. It also helps if your pet gets lost or there's an emergency at home.",
     "Crear plan de emergencia": "Create emergency plan",
     "Gratis · Sin datos de pago · Sin instalar nada": "Free · No payment details · Nothing to install",
-    "Tres problemas, un solo plan": "Three problems, one plan",
+    "Tres imprevistos, un solo plan": "Three what-ifs, one plan",
     "Tienes un accidente. Tu mascota te espera en casa y nadie lo sabe.": "You have an accident. Your pet is waiting for you at home and nobody knows.",
     "Tu tarjeta de emergencia avisa por ti": "Your emergency card raises the alert for you",
     "Quien te ayuda la escanea con su móvil y pulsa para avisar.": "Whoever helps you scans it with their phone and taps to alert.",

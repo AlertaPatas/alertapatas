@@ -904,7 +904,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .leer-mas[open] summary { display: none; }
 
 /* ==========================================================================
-   PORTADA: qué es, tres problemas, qué incluye, dudas y cierre
+   PORTADA: qué es, tres imprevistos, qué incluye, dudas y cierre
    ========================================================================== */
 .portada { text-align: left; padding: 72px 0 80px; }
 .portada__dentro { display: grid; gap: 40px; align-items: center; justify-items: start; }
@@ -933,7 +933,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .pieza__web { font-weight: 800; font-size: 1.05em; letter-spacing: -0.02em; }
 .pieza--cartel { display: block; width: auto; height: 14em; border-radius: calc(1.1em * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: 0 6px 18px rgba(20, 33, 61, 0.18); }
 
-/* Los tres problemas: cada tarjeta lleva arriba la pieza de verdad */
+/* Los tres imprevistos: cada tarjeta lleva arriba la pieza de verdad */
 .situacion__imagen { isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 1.4em; height: 212px; font-size: 11.5px; background: var(--fondo-imagen); }
 .situacion__imagen--naranja { --fondo-imagen: #ffe9d8; }
 .situacion__imagen--azul { --fondo-imagen: #e3eafa; }
@@ -2215,7 +2215,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
     -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .portada h1 { text-wrap: balance; }
 
-  /* Tres problemas: el primero, a todo el ancho y con lo que ve el contacto */
+  /* Tres imprevistos: el primero, a todo el ancho y con lo que ve el contacto */
   .problemas__rejilla { grid-template-columns: minmax(0, 1fr); }
   .problema--principal .situacion__imagen { height: auto; min-height: 250px; padding: 26px 16px; }
   .pantalla-alerta { display: flex; flex-direction: column; gap: .7em; flex: 0 1 15.5em; padding: .8em; text-align: left;
