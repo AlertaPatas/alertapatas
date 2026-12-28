@@ -1661,7 +1661,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   .cabecera .logo__dibujo { max-width: 100%; }
   .cabecera button, .cabecera .boton { min-height: 44px; }
   /* align-content centra el texto también en los enlaces (<a>), no solo en los <button> */
-  .boton { text-align: center; align-content: center; min-height: 48px; vertical-align: middle; overflow-wrap: anywhere; }
+  .boton { text-align: center; align-content: center; min-height: 48px; vertical-align: middle; overflow-wrap: break-word; }   /* break-word y no anywhere: no parte «WhatsApp» para meter otro botón en la fila */
   .boton--pequeno { min-height: 44px; }
   :is(a, label).boton--pequeno { padding-block: 11px; }   /* móviles sin align-content en bloques */
   .boton--secundario { background: var(--control-secundario); color: var(--texto); }
@@ -1735,7 +1735,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   #panel #form-mascota .grupo { padding: 12px; }
   #panel :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones { grid-column: 1/-1; }
   #panel .persona { padding: 16px; }
-  #panel .persona__acciones .boton { flex: 1 1 115px; }
+  #panel .persona__acciones .boton { flex: 1 1 auto; }   /* cada botón ocupa lo que mide su texto; si no cabe, baja de línea */
   #panel #kit-detalles .bloque { padding: 16px; }
 }
 @media screen and (max-width: 360px) {
