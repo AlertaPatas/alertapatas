@@ -238,7 +238,7 @@ const PICTOGRAMAS_CARTEL = {
     ojos:[[38.3,27.5]]
   },
   ave: {
-    trazo:"M 37 18 C 37 10 32 6 26 6 C 19 6 15 11 15 18 C 15 27 10 33 4 38 L 24 38 C 33 38 37 31 37 23 Z M 36.8 14.5 L 45 18.5 L 37 22 M 15.5 31.5 C 23 32 28 28 28 20 M 20.5 38 L 20.5 44 M 27 38 L 27 44",
+    trazo:"M 37 17.5 C 37 10.5 32 6.5 26.5 6.5 C 20.5 6.5 17 10.5 15.5 16 C 14 21.5 12 25 8.5 27 L 3 29.5 L 7.5 33.5 L 4.5 39.5 L 14.5 36.5 C 28 40 37 33.5 37 22.5 Z M 36.7 14 L 45 18.3 L 37 22 M 15.5 28 C 18 21.5 25.5 20.5 29.5 24.5 C 27 31.5 20 33 15.5 28 Z M 21.5 38 L 21.5 44 M 28 36.8 L 28 44",
     ojos:[[30,14.5]]
   },
   tortuga: {
@@ -261,7 +261,10 @@ const PICTOGRAMAS_CARTEL = {
     trazo:"M 7 44 C 7 26 11 13 21.5 9.5 L 22.5 3 L 28 9 C 32 13 36 19 40.5 25.5 C 44 31 41 35.5 36.5 35.5 C 32.5 35.5 32 31.5 27 30.5 C 25.5 30.2 24.5 29.5 23.5 28.5 C 24 35 28 38 29 44 Z M 20 15.5 C 15.5 19.5 13.5 26 13.5 34 M 41 31.3 L 36.3 30.3",
     ojos:[[28.5,17.5],[37.6,25.8,1.1]]
   },
-  otros: {trazo:""}
+  otros: {
+    trazo:"M 24 21.9 C 28.5 21.9 30.5 25.4 33.5 28.4 C 38 32.9 36.5 39.9 30.5 39.9 C 28 39.9 26.8 38.4 24 38.4 C 21.2 38.4 20 39.9 17.5 39.9 C 11.5 39.9 10 32.9 14.5 28.4 C 17.5 25.4 19.5 21.9 24 21.9 Z M 12.7 20.6 C 13.6 23 13.1 25.5 11.4 26.2 C 9.7 26.8 7.5 25.4 6.5 23 C 5.6 20.6 6.1 18.1 7.8 17.4 C 9.5 16.8 11.7 18.2 12.7 20.6 Z M 21.9 12.9 C 22.3 15.7 21 18.2 19 18.5 C 17 18.7 15.1 16.7 14.7 13.9 C 14.3 11.1 15.6 8.6 17.6 8.3 C 19.6 8.1 21.5 10.1 21.9 12.9 Z M 33.3 13.9 C 32.9 16.7 31 18.7 29 18.5 C 27 18.2 25.7 15.7 26.1 12.9 C 26.5 10.1 28.4 8.1 30.4 8.3 C 32.4 8.6 33.7 11.1 33.3 13.9 Z M 41.5 23 C 40.5 25.4 38.3 26.8 36.6 26.2 C 34.9 25.5 34.4 23 35.3 20.6 C 36.3 18.2 38.5 16.8 40.2 17.4 C 41.9 18.1 42.4 20.6 41.5 23 Z",
+    ojos:[]
+  }
 };
 function pictogramaDeEspecie(esp) {
   if (["perro","gato","conejo","hamster","serpiente","pez"].includes(esp)) return esp;
@@ -274,13 +277,12 @@ function pictogramaDeEspecie(esp) {
 }
 function dibujarPictogramaCartel(doc,esp,cx,cy,tam,c) {
   const icono=PICTOGRAMAS_CARTEL[pictogramaDeEspecie(esp)];
-  if (!icono.trazo) { dibujarHuella(doc,cx,cy,tam*.74,c); return; }
   const escala=tam/48,x=cx-tam/2,y=cy-tam/2;
   doc.saveGraphicsState();
   color(doc,"linea",c); color(doc,"relleno",c);
   doc.setLineWidth(2.15*escala);doc.setLineCap("round");doc.setLineJoin("round");
   doc.path(trazoParaPDF(icono.trazo,{x:0,y:0},x,y,escala)).stroke();
-  for(const [ox,oy,r=1.8] of icono.ojos||[]) doc.circle(x+ox*escala,y+oy*escala,r*escala,"F");
+  for(const [ox,oy,r=1.8] of icono.ojos) doc.circle(x+ox*escala,y+oy*escala,r*escala,"F");
   doc.restoreGraphicsState();
 }
 
