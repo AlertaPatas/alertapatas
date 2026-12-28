@@ -130,7 +130,7 @@ begin
   if not found then return; end if;
   select coalesce(max(a.envio_lote)+1,0) into v_lote from public.alertas_comunidad a where a.mascota_id=m.id and a.perdida_desde=m.perdida_desde;
   return query
-  update public.alertas_comunidad a set por_email=true,envio_lote=v_lote+((e.n-1)/100)::int
+  update public.alertas_comunidad a set por_email=true,envio_intentos=1,envio_lote=v_lote+((e.n-1)/100)::int   -- el email empieza su propia cuenta
     from (select x.id,row_number() over(order by x.distancia_km,x.usuario_id) n from public.alertas_comunidad x
         join public.comunidad_miembros c on c.usuario_id=x.usuario_id and c.activo and c.por_email
       where x.mascota_id=m.id and x.perdida_desde=m.perdida_desde and x.id=any(p_ids) and not x.por_email and x.envio<>'fallida'
@@ -220,7 +220,7 @@ language sql stable security definer set search_path='' as $$
 -- Un lote de emails se coge entero o se deja para la siguiente vez: el proveedor lo reconoce por su número.
 drop function if exists public.reintentar_alerta_comunidad_v2();
 create function public.reintentar_alerta_comunidad_v2()
-returns table(tipo text,mascota_id uuid,id uuid,usuario_id uuid,por_email boolean,distancia_km real,lote integer,version bigint)
+returns table(tipo text,mascota_id uuid,id uuid,usuario_id uuid,por_email boolean,distancia_km real,lote integer,version bigint,intento smallint)
 language plpgsql security definer set search_path='' as $$
 #variable_conflict use_column
 begin
@@ -238,11 +238,11 @@ begin
     union all (select a.id from public.alertas_comunidad a where a.envio='pendiente' and not a.por_email and a.envio_siguiente<=now() order by a.envio_siguiente,a.id limit 400)
   )
   update public.alertas_comunidad a set envio_intentos=a.envio_intentos+1,envio_siguiente=now()+interval '3 minutes' from x where a.id=x.id
-    returning 'busqueda'::text,a.mascota_id,a.id,a.usuario_id,a.por_email,a.distancia_km,a.envio_lote,public.version_comunidad_v2(a.perdida_desde,'busqueda');
+    returning 'busqueda'::text,a.mascota_id,a.id,a.usuario_id,a.por_email,a.distancia_km,a.envio_lote,public.version_comunidad_v2(a.perdida_desde,'busqueda'),a.envio_intentos;
   return query
   with x as (select a.id from public.alertas_comunidad a where a.cierre='pendiente' and a.cierre_siguiente<=now() order by a.cierre_siguiente,a.id limit 400)
   update public.alertas_comunidad a set cierre_intentos=a.cierre_intentos+1,cierre_siguiente=now()+interval '3 minutes' from x where a.id=x.id
-    returning 'en_casa'::text,a.mascota_id,a.id,a.usuario_id,false,a.distancia_km,null::int,public.version_comunidad_v2(a.perdida_desde,'en_casa');
+    returning 'en_casa'::text,a.mascota_id,a.id,a.usuario_id,false,a.distancia_km,null::int,public.version_comunidad_v2(a.perdida_desde,'en_casa'),a.cierre_intentos;
 end $$;
 
 create or replace function public.revisar_envios_v2() returns void

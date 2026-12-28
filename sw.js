@@ -66,11 +66,16 @@ async function ensenar(datos) {
     silent: !!d.atrasada,
   });
 }
+function ponerEnCola(datos) { return turno = turno.catch(() => {}).then(() => ensenar(datos || {})); }
 self.addEventListener("push", (event) => {
   let datos = {};
   try { datos = event.data ? event.data.json() : {}; } catch { datos = { cuerpo: event.data && event.data.text() }; }
-  turno = turno.catch(() => {}).then(() => ensenar(datos || {}));
-  event.waitUntil(turno);
+  event.waitUntil(ponerEnCola(datos));
+});
+// Las que pide la web abierta en otra pestaña (js/avisos.js) pasan por el mismo sitio. Se contesta para que sepa que ya está.
+self.addEventListener("message", (event) => {
+  if (event.data?.tipo !== "notificacion") return;
+  event.waitUntil(ponerEnCola(event.data.datos).then(() => event.ports[0]?.postMessage(true)));
 });
 
 // Al tocar la notificación → abrimos la página que corresponda

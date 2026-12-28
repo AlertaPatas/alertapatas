@@ -36,7 +36,7 @@ if (VAPID_PUBLICA && VAPID_PRIVADA) {
 }
 
 type Tipo = "busqueda" | "en_casa";
-type Miembro = { id: string; usuario_id: string; por_email: boolean; distancia_km?: number | null; lote: number | null; version: number };
+type Miembro = { id: string; usuario_id: string; por_email: boolean; distancia_km?: number | null; lote: number | null; version: number; intento: number };
 
 // null = no tiene; undefined = no se ha podido consultar
 async function emailDeUsuario(id: string): Promise<string | null | undefined> {
@@ -103,8 +103,13 @@ async function enviarEmails(miembros: Miembro[], mascotaId: string, mascota: Mas
         // Enlace de baja estándar: Gmail y Outlook muestran «Cancelar suscripción» en vez de que la gente pulse «Es spam»
         headers: { "List-Unsubscribe": "<mailto:hola@alertapatas.es?subject=Baja%20Comunidad>, <https://alertapatas.es/mi-cuenta#bloque-comunidad>" } } });
     }
-    // Quien no va en este envío pasa antes a otro lote: con el mismo número, al repetirlo parecería ya enviado
-    if (sinSaber.length && correos.length && await separarLote(sinSaber, lote) === null) { correos.forEach((c) => resultados.set(c.id, "reintento")); continue; }
+    // Quien no va en este envío pasa antes a otro lote: con el mismo número, al repetirlo parecería ya enviado.
+    // Solo si el lote no ha salido nunca. Si se está repitiendo, pudo aceptarse con todos dentro y otro número lo enviaría dos veces:
+    // se espera a tener todas las direcciones. Al cuarto intento ya no se hace esperar a los demás.
+    if (sinSaber.length && correos.length) {
+      const intento = Math.max(...todos.map((v) => v.intento)), puedeHaberSalido = intento === 2 || intento === 3;
+      if (puedeHaberSalido || await separarLote(sinSaber, lote) === null) { correos.forEach((c) => resultados.set(c.id, "reintento")); continue; }
+    }
     const yaAceptado = await enviarLote(correos, lote, {
       mandar: mandarCorreos, separar: separarLote, clave: (n) => ["comunidad", mascotaId, todos[0].version, n].join("/"),
     }, resultados);
@@ -167,8 +172,11 @@ async function repartir(tipo: Tipo, mascotaId: string, mascota: Mascota, miembro
   // Si la notificación no ha llegado a ninguno de sus dispositivos, el email es la reserva
   if (tipo === "busqueda" && sinRecibir.length) {
     const { data, error } = await bd.rpc("reserva_comunidad_v2", { p_ids: sinRecibir.map((v) => v.id) });
-    if (error) console.error("No se pudieron preparar los emails de reserva:", error.message);
-    const reserva = ((data ?? []) as { id: string; lote: number }[]).map((x) => ({ ...sinRecibir.find((v) => v.id === x.id)!, por_email: true, lote: x.lote }));
+    if (error) {   // no se sabe si les toca un email: se repite. «fallida» es para quien no tiene ninguna vía
+      console.error("No se pudieron preparar los emails de reserva:", error.message);
+      sinRecibir.forEach((v) => resultados.set(v.id, "reintento"));
+    }
+    const reserva = ((data ?? []) as { id: string; lote: number }[]).map((x) => ({ ...sinRecibir.find((v) => v.id === x.id)!, por_email: true, lote: x.lote, intento: 1 }));
     (await enviarEmails(reserva, mascotaId, mascota)).forEach((r, id) => resultados.set(id, r));
   }
   await anotar(resultados, tipo);
@@ -267,6 +275,6 @@ Deno.serve(async (req) => {
   }
   if (!miembros || miembros.length === 0) return new Response("Nadie a quien avisar", { status: 200 });
 
-  const lista = (miembros as Partial<Miembro>[]).map((v) => ({ por_email: false, lote: null, ...v }) as Miembro);
+  const lista = (miembros as Partial<Miembro>[]).map((v) => ({ por_email: false, lote: null, intento: 1, ...v }) as Miembro);
   return new Response(await repartir(tipo, mascota_id!, datosDe(mascota as Fila, tipo), lista), { status: 200 });
 });

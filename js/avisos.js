@@ -562,15 +562,29 @@ function escucharAvisos() {
 }
 
 const DE_BUSQUEDA = ["perdida", "en_casa", "busqueda_quitada"];   // la última sustituye a las anteriores
+// Ha terminado, o ya hay otra más nueva de esa búsqueda: no se anuncia como algo que esté pasando
+function superada(leida) {
+  const a = avisos.find((x) => x.id === leida.id) || leida;
+  return !!a.terminado_en || DE_BUSQUEDA.includes(a.tipo) && avisos.some((x) => x.mascota_id === a.mascota_id
+    && DE_BUSQUEDA.includes(x.tipo) && new Date(x.creado_en) > new Date(a.creado_en));
+}
+// La enseña sw.js, que ordena por su versión estas y las que llegan del servidor: ninguna atrasada tapa a la última,
+// tampoco desde otra pestaña. false = no ha contestado (todavía es el sw.js anterior).
+function pedirNotificacion(trabajador, datos) {
+  return new Promise((ok) => {
+    const canal = new MessageChannel();
+    canal.port1.onmessage = () => { canal.port1.close(); ok(true); };
+    setTimeout(() => { canal.port1.close(); ok(false); }, 3000);
+    trabajador.postMessage({ tipo: "notificacion", datos }, [canal.port2]);
+  });
+}
 async function avisoNuevo(cambio) {
   if (avisosConocidos.has(cambio.new.id)) return;     // ya lo teníamos
   avisosConocidos.add(cambio.new.id);
   if (typeof cargarEncargos === "function") cargarEncargos();   // js/encargos.js
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
-  // Mientras se cargaba ha terminado, o ya hay otra más nueva de esa búsqueda: no se anuncia como algo que esté pasando
-  if (a.terminado_en || DE_BUSQUEDA.includes(a.tipo) && avisos.some((x) => x.mascota_id === a.mascota_id
-    && DE_BUSQUEDA.includes(x.tipo) && new Date(x.creado_en) > new Date(a.creado_en))) return;
+  if (superada(a)) return;   // ha cambiado mientras se cargaba
   const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Tienes una alerta nueva";
 
   // 1. Mensaje destacado arriba y la tarjeta del aviso parpadea
@@ -587,9 +601,13 @@ async function avisoNuevo(cambio) {
     document.title = "(" + avisosSinVer + ") " + tituloOriginal;
     if ("Notification" in window && Notification.permission === "granted") {
       const registro = await navigator.serviceWorker?.getRegistration();
-      const opciones = { body: a.mensaje || "Entra para ver los detalles", icon: "/iconos/icono-192.png?v=5",
-        // La misma etiqueta que la notificación del servidor (SQL 85): así nunca salen dos iguales
-        tag: DE_BUSQUEDA.includes(a.tipo) ? "busqueda-" + a.mascota_id : "aviso-" + a.id, data: { url: "/mi-cuenta.html" } };
+      if (superada(a)) return;   // ha podido cambiar en cada espera
+      // La misma etiqueta y el mismo orden que la notificación del servidor (SQL 85): así nunca salen dos iguales
+      const datos = { titulo: texto, cuerpo: a.mensaje || "Entra para ver los detalles", url: "/mi-cuenta.html",
+        etiqueta: DE_BUSQUEDA.includes(a.tipo) ? "busqueda-" + a.mascota_id : "aviso-" + a.id, version: Date.parse(a.creado_en) };
+      if (registro?.active && await pedirNotificacion(registro.active, datos)) return;
+      if (superada(a)) return;
+      const opciones = { body: datos.cuerpo, icon: "/iconos/icono-192.png?v=5", tag: datos.etiqueta, data: { url: datos.url } };
       if (registro) registro.showNotification(texto, opciones);
       else new Notification(texto, opciones);
     }

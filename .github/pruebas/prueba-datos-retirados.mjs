@@ -17,7 +17,7 @@ async function abrir(data={...real,mascotas:[LUA,MILO]}){
   for(const id of ['alerta-antigua','error-consulta','no-existe'])get(id).hidden=true;
   const c=vm.createContext({document:doc,URLSearchParams,location:{search:'?c=T'},navigator:nav,setInterval:f=>{ev.minuto=f},window:{scrollTo(){},addEventListener:(k,f)=>{ev[k]=f}},nombreDeEspecie:x=>x,Node:class{},confirm:()=>true,estadoPublico(){},
     mostrarErrorConsultaPublica(){get('contenido').hidden=true;get('no-existe').hidden=true;get('error-consulta').hidden=false},
-    cargarLibrerias(){},pdfCarta:async(x)=>{await r.generando?.();if(x.sigue&&!x.sigue())throw Error('ya no');r.pdf.push(x.texto)},
+    cargarLibrerias(){},pdfCarta:async(x)=>{await r.generando?.();if(x.sigue&&!await x.sigue())throw Error('ya no');r.pdf.push(x.texto)},
     bd:{auth:{getSession:async()=>({data:{session:null}})},rpc:async(nombre)=>{
       const dato=r.falla[nombre]?{error:{message:'503'}}:{data:structuredClone(nombre in r?r[nombre]:true)};
       if(r.retener[nombre]){const cola=r.retener[nombre];await new Promise(ok=>cola.push(ok))}
@@ -56,6 +56,13 @@ await caso('solo la carta: se retira, y sin conexión se conserva',async()=>{con
   p.r.falla={leer_cartas_v2:true};await p.vuelve();nada(p);assert.equal(p.get('error-consulta').hidden,false);p.r.falla={};await p.vuelve('online');assert.match(p.ver(),/CARTA-LUA/);p.r.leer_cartas_v2=[];await p.vuelve();nada(p);assert.equal(p.get('no-existe').hidden,false)});
 // El PDF
 await caso('se retira mientras se prepara el PDF',async()=>{const p=await abrir();let seguir;p.r.generando=()=>new Promise(r=>seguir=r);p.boton('MILO').events.click();await esperar();p.r.ver_alerta=soloLua;p.r.falla=lecturas;await p.vuelve();seguir();await esperar();assert.deepEqual(p.r.pdf,[])});
+const amedias=async()=>{const p=await abrir();let seguir;p.r.generando=()=>new Promise(r=>seguir=r);p.boton('MILO').events.click();await esperar();return {p,seguir:async()=>{seguir();await esperar()}}};
+await caso('se retira mientras se prepara y la página aún no lo sabe',async()=>{const {p,seguir}=await amedias();p.r.leer_cartas_v2=CARTAS.slice(0,1);await seguir();assert.deepEqual(p.r.pdf,[]);assert.ok(!p.ver().includes('CARTA-MILO'),'y desaparece de la pantalla');assert.match(p.ver(),/CARTA-LUA/)});
+await caso('cambia el texto mientras se prepara: no se guarda el antiguo',async()=>{const {p,seguir}=await amedias();p.r.leer_cartas_v2=[CARTAS[0],{...CARTAS[1],texto:'OTRA'}];await seguir();assert.deepEqual(p.r.pdf,[])});
+await caso('la última comprobación la adelanta otra lectura: se espera a saberlo',async()=>{const {p,seguir}=await amedias();const cola=[];p.r.retener={leer_cartas_v2:cola};await seguir();p.r.retener={};p.r.leer_cartas_v2=CARTAS.slice(0,1);
+  await p.vuelve();cola.forEach(f=>f());await esperar();assert.deepEqual(p.r.pdf,[])});
+await caso('se queda sin conexión mientras se prepara: se guarda la que estaba leyendo',async()=>{const {p,seguir}=await amedias();p.nav.onLine=false;p.r.falla=Object.fromEntries(todo.map(x=>[x,true]));await seguir();assert.deepEqual(p.r.pdf,['CARTA-MILO'])});
+await caso('solo la carta: se retira mientras se prepara',async()=>{const p=await abrir(null);let seguir;p.r.generando=()=>new Promise(r=>seguir=r);p.boton('LUA').events.click();await esperar();p.r.leer_cartas_v2=[];seguir();await esperar();assert.deepEqual(p.r.pdf,[])});
 await caso('se había retirado antes de pulsar',async()=>{const p=await abrir();p.r.leer_cartas_v2=CARTAS.slice(0,1);const b=p.boton('MILO');b.events.click();await esperar();assert.deepEqual(p.r.pdf,[]);assert.ok(!p.ver().includes('CARTA-MILO'))});
 await caso('el PDF de siempre, también sin conexión',async()=>{const p=await abrir();p.boton('LUA').events.click();await esperar();p.r.falla=lecturas;p.boton('MILO').events.click();await esperar();assert.deepEqual(p.r.pdf,['CARTA-LUA','CARTA-MILO'])});
 await caso('simulacro: ni carta ni recogida',async()=>{const p=await abrir({...real,es_prueba:true,mascotas:[LUA]});assert.ok(!p.ver().includes('CARTA')&&!p.ver().includes('LLAVE'))});

@@ -330,11 +330,13 @@ async function cargar(leida) {
 // Pasados tres días la alerta ya no se enseña, pero su carta sí. exigir: si no se puede comprobar, no se enseña.
 async function leerSoloCarta(exigir) {
   const turno = turnoAlerta, leida = await leerPrivado(privado.cartas);
-  if (turno !== turnoAlerta || leida === undefined || (!leida && !exigir)) return;
-  if (!leida) return retirarPrivado();   // no se puede decir que la alerta no exista
+  if (turno !== turnoAlerta) return undefined;
+  if (leida === undefined || (!leida && !exigir)) return leida;
+  if (!leida) return void retirarPrivado();   // no se puede decir que la alerta no exista
   const hay = privado.cartas.datos.length > 0;
   document.getElementById("alerta-antigua").hidden = !hay;
   document.getElementById("no-existe").hidden = hay;
+  return true;
 }
 
 // La carta de quien ha tenido la emergencia. El servidor solo la da a quien ha aceptado cuidar de esa mascota.
@@ -368,15 +370,21 @@ const cargarParaPdf = (archivo) => new Promise((ok, fallo) => {
   document.head.append(s);
 });
 async function guardarCartaPdf(boton, nota, clave) {
-  const carta = () => privado.cartas.datos.find(c => JSON.stringify(c) === clave);
+  // Si el servidor ya no la da, desaparece; sin conexión sigue siendo la que se está leyendo.
+  // Se pregunta al pulsar y otra vez con el PDF hecho. Si otra lectura se adelanta, su respuesta aún no ha llegado: se repite.
+  const cartaVigente = async () => {
+    for (let i = 0; i < 3; i++) {
+      const leida = await (alerta ? leerPrivado(privado.cartas) : leerSoloCarta(false));
+      if (leida !== undefined) return privado.cartas.datos.find(c => JSON.stringify(c) === clave);
+    }
+  };
   boton.disabled = true;
   try {
     if (typeof cargarLibrerias !== "function") await cargarParaPdf("pdfs.js");
     if (typeof pdfCarta !== "function") await cargarParaPdf("pdf-plan.js");
-    await (alerta ? leerPrivado(privado.cartas) : leerSoloCarta(false));   // si el servidor ya no la da, desaparece; sin conexión sigue siendo la que se está leyendo
-    const c = carta();
+    const c = await cartaVigente();
     if (!c) throw new Error("La carta ya no está disponible");
-    await pdfCarta({ mascota: { nombre: c.nombre, especie: c.especie, fotos: [] }, texto: c.texto, fecha: c.actualizada_en, firma: c.de, sigue: () => !!carta() });
+    await pdfCarta({ mascota: { nombre: c.nombre, especie: c.especie, fotos: [] }, texto: c.texto, fecha: c.actualizada_en, firma: c.de, sigue: cartaVigente });
   } catch { nota.setAttribute("role", "status"); nota.textContent = "No hemos podido generar el PDF. Inténtalo de nuevo."; }
   finally { boton.disabled = false; }
 }
