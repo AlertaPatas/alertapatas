@@ -153,7 +153,7 @@
             <p id="probar-plan-consejo" class="grupo__nota nota-visible" hidden></p>
             <button type="button" id="probar-plan-boton" class="boton boton--secundario">Probar tu plan</button>
             <div id="probar-plan-confirmar" class="probar-plan__confirmar" hidden>
-              <p>Avisaremos a tus contactos como en una emergencia de verdad: uno a uno y con tu tiempo de espera, pero todo marcado como prueba. Lo verás aquí en directo y lo terminas con «Terminar la prueba». Puedes hacer una cada 7 días y, si falla, repetirla antes.</p>
+              <p>Avisaremos a tus contactos como en una emergencia de verdad: uno a uno y con tu tiempo de espera, pero todo marcado como prueba. Lo verás aquí en directo y acabas con «Finalizar la prueba». Puedes hacer una cada 7 días y, si falla, repetirla antes.</p>
               <button type="button" id="probar-plan-empezar" class="boton">Empezar la prueba</button>
               <button type="button" id="probar-plan-cancelar" class="boton boton--secundario">Ahora no</button>
             </div>
@@ -667,7 +667,7 @@
         <p id="ver-ficha-dueno" class="texto-suave"></p>
         <!-- Solo si la mascota está en modo perdida -->
         <div id="ver-ficha-perdida" class="ficha-perdida" hidden>
-          <p class="ficha-perdida__titulo">En búsqueda: ayuda a encontrar a <span id="ver-ficha-nombre-busqueda"></span><br><small id="ver-ficha-desde"></small></p>
+          <p class="ficha-perdida__titulo">Ayuda a encontrar a <span id="ver-ficha-nombre-busqueda"></span><br><small id="ver-ficha-desde"></small></p>
           <p id="ver-ficha-mensaje" class="ficha-perdida__mensaje" hidden></p>
           <div class="botones">
             <a id="boton-llamar-dueno" class="boton boton--pequeno i i-telefono" hidden></a>
@@ -860,7 +860,7 @@
             <label class="placa-opcion">
               <input type="radio" name="placa" value="sin_placa">
               <span><strong>No lleva placa</strong>
-                <small>Si se pierde, activa el modo búsqueda: te damos un cartel para imprimir y avisamos a la Comunidad AlertaPatas de la zona.</small></span>
+                <small>Si se pierde, empieza la búsqueda: te damos un cartel para imprimir y avisamos a la Comunidad AlertaPatas de la zona.</small></span>
             </label>
             <div id="placa-sin-detalle" class="placa-detalle" hidden>
               <p class="grupo__nota nota-visible">Apunta su microchip, si tiene: veterinarios y protectoras lo leen al encontrarla.</p>
@@ -869,7 +869,7 @@
         </fieldset>
 
         <!-- Lo que ve quien escanea la placa (el QR del collar): el teléfono y una vista previa.
-             El modo búsqueda y su mensaje ya no van aquí: se activan con «Activar modo búsqueda» en la lista. -->
+             El modo búsqueda y su mensaje ya no van aquí: se ponen con «Se ha perdido» en la lista. -->
         <fieldset class="grupo" id="vista-placa">
           <legend>Qué ve quien escanea su placa</legend>
           <p id="nota-vista-placa" class="grupo__nota nota-visible">Su nombre, su especie y su foto de perfil, siempre. Lo demás lo eliges tú. No pongas nunca tu dirección en un dato que se vea.</p>
@@ -965,14 +965,14 @@
     <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/comunidad.js) ========== -->
     <dialog id="ventana-busqueda" class="ventana">
       <form id="form-busqueda" class="formulario" data-sin-aviso>
-        <h2 id="busqueda-titulo-activar">Activar modo búsqueda de <span class="busqueda-nombre"></span></h2>
+        <h2 id="busqueda-titulo-activar">Vamos a buscar a <span class="busqueda-nombre"></span></h2>
         <h2 id="busqueda-titulo-mover" hidden>Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
-        <p id="busqueda-intro" class="grupo__nota nota-visible">Quien escanee su placa verá que está en búsqueda, y tus contactos de confianza también.</p>
+        <p id="busqueda-intro" class="grupo__nota nota-visible">Quien escanee su placa verá que se está buscando, y tus contactos de confianza también.</p>
         <label class="opcion interruptor" id="busqueda-sin-lugar">
           <input type="checkbox" name="sin_lugar">
           <span>No sé por dónde se ha perdido</span>
         </label>
-        <p id="nota-sin-lugar" class="aviso aviso--nota" hidden>Activaremos la búsqueda sin zona, así que la Comunidad no recibirá aviso. Si puedes, marca aunque sea un sitio aproximado: es lo que más ayuda a encontrar a <span class="busqueda-nombre"></span>.</p>
+        <p id="nota-sin-lugar" class="aviso aviso--nota" hidden>Empezaremos la búsqueda sin zona, así que la Comunidad no recibirá aviso. Si puedes, marca aunque sea un sitio aproximado: es lo que más ayuda a encontrar a <span class="busqueda-nombre"></span>.</p>
         <div id="busqueda-donde">
           <p><strong>¿Dónde viste a <span class="busqueda-nombre"></span> por última vez?</strong>
             Toca el mapa o arrastra el punto hasta ese sitio.</p>
@@ -998,7 +998,7 @@
         </label>
         </details>
         <div class="botones ventana__pie">
-          <button type="submit" class="boton boton--alerta i i-sirena">Activar modo búsqueda</button>
+          <button type="submit" class="boton boton--alerta i i-sirena">Empezar la búsqueda</button>
           <button type="button" id="busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
         </div>
       </form>
@@ -1297,11 +1297,11 @@
 
     <dialog id="ventana-vuelta" class="ventana">
       <form method="dialog" class="formulario">
-        <h2><span id="vuelta-titulo">Desactivar modo búsqueda</span></h2>
+        <h2><span id="vuelta-titulo">Finalizar la búsqueda</span></h2>
         <p id="nota-vuelta" class="grupo__nota nota-visible">Avisaremos a sus contactos de confianza de que ya no hace falta buscar.</p>
         <div class="botones botones--columna">
           <button type="submit" value="volvio" class="boton boton--grande boton--verde i i-casa">Ya está en casa</button>
-          <button type="submit" value="otro" class="boton boton--secundario">Lo desactivo por otro motivo</button>
+          <button type="submit" value="otro" class="boton boton--secundario">Finalizar por otro motivo</button>
           <button type="submit" value="cancelar" class="enlace">Cancelar</button>
         </div>
       </form>

@@ -76,20 +76,20 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     asunto = "🚨 " + nombre + " se ha perdido";
     titulo = nombre + " se ha perdido";
     intro = paraPropietario
-      ? "Se ha activado el modo búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
+      ? "Ha empezado la búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
       : dueno + " está buscando a " + nombre + ". Te avisamos porque eres su contacto de confianza: si ves a " + nombre + " o sabes algo, avisa a su familia.";
   } else if (aviso.tipo === "en_casa") {
     asunto = nombre + " ya está en casa";
     titulo = "¡" + nombre + " ya está en casa!";
     intro = paraPropietario
-      ? "Se ha desactivado el modo búsqueda de " + nombre + " porque ya ha vuelto a casa. Sus contactos de confianza ya lo saben."
+      ? "Ha finalizado la búsqueda de " + nombre + " porque ya ha vuelto a casa. Sus contactos de confianza ya lo saben."
       : nombre + " ha vuelto a casa con " + dueno + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "busqueda_quitada") {
     asunto = "Ya no se busca a " + nombre;
     titulo = "Ya no se busca a " + nombre;
     intro = paraPropietario
-      ? "Se ha desactivado el modo búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
-      : dueno + " ha desactivado el modo búsqueda de " + nombre + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
+      ? "Ha finalizado la búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
+      : dueno + " ha finalizado la búsqueda de " + nombre + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "casa") {
     const cual = aviso.casa ? " («" + aviso.casa + "»)" : "";
     titulo = paraPropietario
@@ -133,8 +133,8 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     : emergenciaPropia ? WEB + "/mi-cuenta.html#alerta-activa" : WEB + "/mi-cuenta.html#bloque-avisos";
   const html = emailHtml({
     preencabezado: intro,
-    pegatina: urgente ? "Alerta urgente" : perdida ? "Modo búsqueda"
-      : aviso.tipo === "busqueda_quitada" ? "Modo búsqueda desactivado" : "Buenas noticias",
+    pegatina: urgente ? "Alerta urgente" : perdida ? "Se ha perdido"
+      : aviso.tipo === "busqueda_quitada" ? "Búsqueda finalizada" : "Buenas noticias",
     colorPegatina: urgente || perdida ? COLOR.alerta : finBusqueda && aviso.tipo !== "en_casa" ? COLOR.gris : COLOR.verde,
     titulo,
     intro,

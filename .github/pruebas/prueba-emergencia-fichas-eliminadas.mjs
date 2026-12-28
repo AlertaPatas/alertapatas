@@ -17,7 +17,7 @@ assert.equal(ctx.resumirCoberturaAviso(ctx.alertaActiva.cobertura).completa,fals
 assert.equal(get('boton-estoy-bien').textContent,'Estoy bien, yo me ocupo');
 assert.equal(get('alerta-activa-etiqueta').textContent,'Alerta activa');
 ctx.alertaActiva={creado_en:new Date().toISOString(),es_prueba:true,avisos_cadena:[]};ctx.pintarAlertaActiva();
-assert.equal(get('boton-estoy-bien').textContent,'Terminar la prueba');
+assert.equal(get('boton-estoy-bien').textContent,'Finalizar la prueba');
 assert.equal(get('alerta-activa-etiqueta').textContent,'Prueba en marcha');
 render([{nombre:'Toby',estado:'confirmada',cuidador:'Marta'}],1);
 assert.match(get('alerta-activa-titulo').textContent,/Todas las mascotas tienen ayuda aceptada/);

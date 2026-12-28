@@ -59,14 +59,14 @@ const TEXTO_AVISO = {
     ? "Alguien ha usado tu tarjeta de emergencia: estamos avisando a tus contactos de confianza"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
   perdida: (a) => (a.creado_por === usuarioId
-    ? "Has activado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
+    ? "Has empezado la búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : (a.mascotas ? a.mascotas.nombre : "Una mascota") + " se ha perdido" + deQuien(a)),
   // Fin del modo búsqueda (SQL 33)
   en_casa: (a) => (a.creado_por === usuarioId
     ? (a.mascotas ? a.mascotas.nombre : "Tu mascota") + " ya está en casa"
     : "¡" + (a.mascotas ? a.mascotas.nombre : "La mascota") + " ya está en casa!" + deQuien(a)),
   busqueda_quitada: (a) => (a.creado_por === usuarioId
-    ? "Has desactivado el modo búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
+    ? "Has finalizado la búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
     : "Ya no se busca a " + (a.mascotas ? a.mascotas.nombre : "la mascota") + deQuien(a)),
   casa: (a) => a.propietario_id === usuarioId
     ? (a.casa_nombre ? "Alguien ha avisado con el cartel de «" + a.casa_nombre + "»: puede pasar algo en esa casa"

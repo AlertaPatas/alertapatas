@@ -4,7 +4,7 @@
   Un simulacro de la tarjeta de emergencia (SQL 30, probar_plan): tus contactos reciben el aviso
   en cadena como en una emergencia de verdad, con tu tiempo de espera, pero marcado como prueba.
   Mientras dura, el recuadro de arriba (js/estoy-bien.js) la enseña en directo con
-  «Terminar la prueba». Al terminar, aquí sale el resultado: quién respondió y en cuánto tiempo.
+  «Finalizar la prueba». Al terminar, aquí sale el resultado: quién respondió y en cuánto tiempo.
   Comprueba así que:
     · tus contactos reciben los avisos
     · saben cómo responder

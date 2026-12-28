@@ -76,11 +76,11 @@ function pintarResumen(r) {
     ["Cuentas registradas", n(r.cuentas), n(r.cuentas_activas_30) + " han entrado en los últimos 30 días"],
     ["Cuentas provisionales", n(r.cuentas_provisionales), "Búsquedas sin cuenta registrada"],
     ["Mascotas", n(r.mascotas), especies || "Todavía ninguna"],
-    ["En búsqueda ahora", n(r.en_busqueda), "Mascotas con el modo búsqueda activado"],
+    ["En búsqueda ahora", n(r.en_busqueda), "Mascotas que se están buscando"],
     ["Han vuelto a casa", n(r.volvieron),
       terminadas ? "De " + n(terminadas) + " búsquedas respondidas" +
         (r.horas_mediana != null ? " · mitad en menos de " + n(r.horas_mediana) + " h" : "")
-      : "Se cuenta desde hoy, al desactivar el modo búsqueda"],
+      : "Se cuenta desde hoy, al finalizar la búsqueda"],
     ["Contactos de confianza", n(r.confianza_aceptadas), n(r.confianza_pendientes) + " invitaciones sin aceptar"],
     ["Tarjetas creadas", n(r.con_tarjeta), "Cuentas con tarjeta de emergencia"],
     ["Comunidad AlertaPatas", n(r.miembros), n(r.miembros_sin_mascota) + " miembros sin mascota"],
@@ -342,7 +342,7 @@ const ORDEN_GRUPOS = ["Prueba y kit", "Ficha completa", "Fichas de mascotas",
 const INTRO_GRUPOS = {
   "Prueba y kit": "APAGADO: hoy todas las cuentas tienen todo. Son los límites del plan básico, para cuando termine la prueba y no haya kit. " +
     "Los marcados «Sin programar» se guardan, pero aún no harían nada aunque se encienda. " +
-    "Nunca se limitan las emergencias, el modo búsqueda, el aviso de que alguien ha encontrado a tu mascota ni el número de mascotas.",
+    "Nunca se limitan las emergencias, la búsqueda de mascotas perdidas, el aviso de que alguien ha encontrado a tu mascota ni el número de mascotas.",
   "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Plan» cuente como hecho. " +
     "En la ficha sale arriba lo que falta. Nunca impide guardarla.",
   "Fichas de mascotas": "Límites de cada ficha.",

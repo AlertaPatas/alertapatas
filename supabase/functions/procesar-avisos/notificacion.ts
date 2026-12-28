@@ -36,7 +36,7 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     cuerpo = paraPropietario ? "Sus contactos de confianza ya lo saben." : "Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "busqueda_quitada") {
     titulo = "Ya no se busca a " + nombre;
-    cuerpo = dueno + " ha desactivado el modo búsqueda. Ya no hace falta que sigas buscando.";
+    cuerpo = dueno + " ha finalizado la búsqueda. Ya no hace falta que sigas buscando.";
   } else if (aviso.tipo === "traspaso_mascota") {
     titulo = "Ha cambiado la titularidad de " + nombre;
     cuerpo = "La ficha se conserva. Revisa sus contactos de confianza y la configuración de su placa.";

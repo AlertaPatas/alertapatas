@@ -529,7 +529,7 @@ async function cargarCuidadas() {
     const texto = crear("div");
     texto.append(crear("h3", "", m.nombre));
     texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su familia")));
-    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "Modo búsqueda"));
+    if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "En búsqueda"));
     const ver = crear("button", "boton boton--pequeno boton--secundario", "Ver ficha");
     ver.type = "button";
     ver.addEventListener("click", () => verFicha(m));

@@ -5,7 +5,7 @@
   1. El bloque "Comunidad AlertaPatas": quien quiera ser miembro marca sus zonas
      (casa, parque, monte…; hasta 5) con su distancia (1-20 km), cómo enterarse
      (email y/o móvil) y cuántas alertas al día como mucho.
-  2. La ventana "Activar modo búsqueda": el dueño marca dónde se vio por última vez
+  2. La ventana "Vamos a buscar a…": el dueño marca dónde se vio por última vez
      y decide si avisar a la comunidad de la zona (marcado por defecto). También
      sirve para cambiar ese sitio más tarde (moverBusqueda).
   3. "Buscar por aquí": mueve la búsqueda al sitio de un aviso (js/avisos.js).
@@ -516,7 +516,7 @@ function preguntarDondeSePerdio(m, moviendo = false) {
     document.getElementById("busqueda-mensaje").hidden = moviendo;
     document.getElementById("busqueda-mas").open = false;
     form.mensaje.value = "";
-    guardar.textContent = moviendo ? "Guardar el nuevo sitio" : "Activar modo búsqueda";
+    guardar.textContent = moviendo ? "Guardar el nuevo sitio" : "Empezar la búsqueda";
     guardar.disabled = false;
     cancelar.disabled = false;
     ubicar.disabled = true;

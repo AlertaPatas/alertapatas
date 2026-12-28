@@ -34,7 +34,7 @@ let retornoFicha = null;
 // Los campos de la ficha (tienen el mismo nombre en el formulario y en la base de datos)
 const CAMPOS_TEXTO = ["nombre", "especie", "sexo", "raza", "fecha_nacimiento", "senas", "alergias",
   "veterinario_nombre", "veterinario_telefono", "dieta", "cuidados", "medicacion", "telefono_en_placa", "microchip"];
-// (El modo búsqueda y su mensaje no están en la ficha: se activan con «Activar modo búsqueda» en la lista)
+// (El modo búsqueda y su mensaje no están en la ficha: se ponen con «Se ha perdido» en la lista)
 let codigoTarjeta = null;   // código del QR de tu tarjeta (se carga con tus datos)
 // Las casas con cartel. La primera (id null) está en la tabla «propietarios»; las demás, en «casas_v2» (SQL 81, js/casas.js).
 // mascotas: ids que viven en ella; null = aún no ha elegido (salen todas).
@@ -55,7 +55,7 @@ const VISIBILIDAD_POR_DEFECTO = {
 };
 const NIVELES_QUIEN = [
   { valor: "todos", texto: "Cualquiera", explica: "Lo ve cualquiera que escanee su placa." },
-  { valor: "busqueda", texto: "Cualquiera, si se pierde", explica: "Lo ve cualquiera que escanee su placa, pero solo con el modo búsqueda activado." },
+  { valor: "busqueda", texto: "Cualquiera, si se pierde", explica: "Lo ve cualquiera que escanee su placa, pero solo mientras se busca a tu mascota." },
   { valor: "confianza", texto: "Solo mis contactos", explica: "Solo lo veis tú, tu familia y tus contactos de confianza." },
 ];
 const TEXTO_QUIEN = Object.fromEntries(NIVELES_QUIEN.map((n) => [n.valor, n.texto]));
@@ -768,9 +768,9 @@ async function renovarPublicacionMapa(m, boton) {
 }
 
 // Lo del modo búsqueda en cada tarjeta, todo en un mismo sitio:
-//   en casa     → "En casa" + botón "Activar modo búsqueda / si se ha perdido"
-//   en búsqueda → recuadro "Estamos buscando a…" con Compartir, Cartel,
-//                 "Nuevo avistamiento" y "Desactivar modo búsqueda" (luego: ¿ya está en casa u otro motivo?)
+//   en casa     → "En casa" + botón "Se ha perdido"
+//   en búsqueda → recuadro "Buscando a…" con Compartir, Cartel,
+//                 "Nuevo avistamiento" y "Finalizar la búsqueda" (luego: ¿ya está en casa u otro motivo?)
 function barraModoBusqueda(m) {
   const barra = document.createElement("div");
   const boton = document.createElement("button");
@@ -779,7 +779,7 @@ function barraModoBusqueda(m) {
     barra.className = "modo-busqueda modo-busqueda--activo";
     const titulo = document.createElement("p");
     titulo.className = "modo-busqueda__titulo";
-    titulo.textContent = "Estamos buscando a " + m.nombre;
+    titulo.textContent = "Buscando a " + m.nombre;
     barra.append(titulo);
     if (m.perdida_desde) {
       const desde = document.createElement("p");
@@ -844,12 +844,12 @@ function barraModoBusqueda(m) {
     enlaces.className = "modo-busqueda__enlaces";
     enlaces.append(mover, mensaje);
     boton.className = "boton boton--pequeno boton--secundario i i-sirena";
-    boton.textContent = "Desactivar modo búsqueda";
+    boton.textContent = "Finalizar la búsqueda";
     barra.append(fila, enlaces, boton);
   } else {
     boton.className = "boton boton--pequeno boton--perdida i i-sirena";
     boton.textContent = "Se ha perdido";
-    boton.title = "Activa el modo búsqueda y avisa a sus contactos de confianza.";
+    boton.title = "Empieza la búsqueda y avisa a sus contactos de confianza.";
   }
   boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
   return m.modo_perdida ? barra : boton;
@@ -890,7 +890,7 @@ async function cambiarModoPerdida(m, etiqueta) {
         if (errorCierre) throw errorCierre;
       } catch {
         await cargarMascotas();
-        mostrarAviso(aviso, "Búsqueda desactivada, pero no hemos podido confirmar el registro del aviso de cierre. Recarga si la vista no se actualiza.", "error");
+        mostrarAviso(aviso, "Búsqueda finalizada, pero no hemos podido confirmar el registro del aviso de cierre. Recarga si la vista no se actualiza.", "error");
         return;
       }
     }
@@ -900,11 +900,11 @@ async function cambiarModoPerdida(m, etiqueta) {
     }
     const enRevision = solicitudes.get(m.id) === "pendiente";
     mostrarAviso(aviso, activar
-      ? "Modo búsqueda activado. Avisamos a los contactos de confianza que tenga asignados" +
+      ? "Búsqueda en marcha. Avisamos a los contactos de confianza que tenga asignados" +
         (cambios.avisar_comunidad && !enRevision ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
         (enRevision ? " " + COMUNIDAD_PENDIENTE : "") +
         (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
-      : volvio ? "¡Qué alegría! Búsqueda desactivada porque tu mascota ha vuelto a casa." : "Modo búsqueda desactivado.");
+      : volvio ? "¡Qué alegría! Tu mascota está en casa y hemos finalizado la búsqueda." : "Búsqueda finalizada.");
   } catch {
     mostrarAviso(aviso, actualizado ? "No hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda." : "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
   } finally {
@@ -935,7 +935,7 @@ async function cambiarMensajeBusqueda(m) {
 // Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"
 function preguntarSiHaVuelto(m) {
   const ventana = document.getElementById("ventana-vuelta");
-  document.getElementById("vuelta-titulo").textContent = "Desactivar modo búsqueda de " + m.nombre;
+  document.getElementById("vuelta-titulo").textContent = "Finalizar la búsqueda de " + m.nombre;
   ventana.returnValue = "cancelar";
   return new Promise((resolver) => {
     ventana.addEventListener("close", () => resolver(ventana.returnValue || "cancelar"), { once: true });
@@ -1314,7 +1314,7 @@ function pintarVistaPrevia() {
     crearEn(banda, "span", "", "Mi familia me está buscando.");
     const mensaje = fichaAbierta && fichaAbierta.modo_perdida && fichaAbierta.mensaje_perdida;
     crearEn(banda, "em", "", mensaje ? "«" + mensaje + "»"
-      : "(Aquí saldrá el mensaje que escribas al pulsar «Activar modo búsqueda»)");
+      : "(Aquí saldrá el mensaje que escribas al pulsar «Se ha perdido»)");
     crearEn(caja, "p", "vista-placa__zona", !fichaAbierta?.modo_perdida ? "(Aquí saldrá un mapa con la zona aproximada, si la marcas)"
       : fichaAbierta.zona_latitud != null ? "Se perdió por esta zona (mapa con la zona aproximada)" : "No se sabe por qué zona se ha perdido.");
   }
