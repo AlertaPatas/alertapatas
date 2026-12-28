@@ -1,7 +1,7 @@
--- 60 días y producto físico: apagado no cambia nada; encendido (solo aquí, con datos ficticios) nunca toca lo esencial (SQL 78)
+-- 60 días y producto físico: apagado no cambia nada; encendido (solo aquí, con datos ficticios) nunca toca lo esencial (SQL 78, 83 y 88)
 create function prueba.derecho(p_u uuid,p_t text,p_m uuid default null) returns text language sql security definer as $$ select public.derechos_v2(p_u,p_t,p_m)->>'estado' $$;
-create function prueba.dia(p_u uuid,p_dias int) returns void language sql security definer as $$ update public.prueba_cuenta_v2 set iniciada_en=now()-make_interval(days=>p_dias) where usuario_id=p_u $$;
-create function prueba.reloj(p_u uuid) returns text language sql security definer as $$ select iniciada_en::text from public.prueba_cuenta_v2 where usuario_id=p_u $$;
+create function prueba.dia(p_u uuid,p_dias int) returns void language sql security definer as $$ update public.propietarios set creado_en=now()-make_interval(days=>p_dias) where id=p_u $$;
+create function prueba.reloj(p_u uuid) returns text language sql security definer as $$ select public.inicio_prueba_v2(p_u)::text $$;
 create function prueba.objeto(p_t text) returns text language plpgsql security definer as $$ declare a uuid; s uuid:=gen_random_uuid(); begin
   perform public.avisar_objeto_encontrado(p_t,s,'tarjeta','La he visto','Plaza','600123123',null);
   select id into a from public.avisos where solicitud_objeto=s;
@@ -26,19 +26,24 @@ begin
   perform prueba.falla('ni se pregunta por otra cuenta',format('select public.derechos_v2(%L,%L)',ben,'tarjeta'),'permission denied');
   perform prueba.igual('la web solo sabe que está apagado',public.mis_derechos_v2()::text,'{"activo": false}');
   perform prueba.servidor();
-  perform prueba.igual('apagado no corre ningún reloj',prueba.reloj(ana),null);
+  perform prueba.igual('apagado no corre ningún reloj',public.derechos_v2(ana,'tarjeta')->>'termina_en',null);
   perform prueba.igual('apagado, sin límites',prueba.derecho(ana,'tarjeta'),'sin_limites');
   perform prueba.igual('ni recordatorios',(select count(*)::text from public.recordatorios_pendientes_v2()),'0');
   perform prueba.igual('objeto encontrado, email y móvil',prueba.objeto(t),'email,push');
   antes:=public.ver_placa(placa)::text;
 
   -- Encendido en esta base de prueba
-  update public.propietarios set creado_en=now()-interval '1 day' where id=vieja;
-  update public.comercial_v2 set activo=true,activo_desde=now()-interval '1 hour';
+  update public.propietarios set creado_en=now()-interval '2 years' where id=vieja;
+  update public.comercial_v2 set activo=true,activo_desde=now()-interval '18 months';
   perform prueba.igual('cuenta anterior: conserva todo',prueba.derecho(vieja,'tarjeta'),'anterior');
-  perform prueba.igual('nueva sin preparar nada: aún no corre',prueba.derecho(ana,'tarjeta'),'sin_empezar');
-  perform prueba.como(ana); update public.propietarios set tarjeta_preparada=null where id=ana; update public.propietarios set tarjeta_preparada=t where id=ana; perform prueba.servidor();
-  perform prueba.cierto('preparar la tarjeta lo empieza',prueba.reloj(ana) is not null);
+  perform prueba.igual('nueva sin preparar nada: ya corre, desde el alta',prueba.derecho(ana,'tarjeta')||(prueba.reloj(ana)=(select creado_en::text from public.propietarios where id=ana)),'pruebatrue');
+  perform prueba.igual('termina a los 60 días justos',public.derechos_v2(ana,'tarjeta')->>'termina_en',(select to_jsonb(creado_en+interval '60 days')#>>'{}' from public.propietarios where id=ana));
+  perform prueba.como(ana); perform prueba.falla('nadie cambia su fecha de alta',format('update public.propietarios set creado_en=now() where id=%L',ana),'permission denied');
+  perform prueba.falla('ni consulta la de otra cuenta',format('select public.inicio_prueba_v2(%L)',ben),'permission denied'); perform prueba.servidor();
+  insert into public.prueba_cuenta_v2(usuario_id,iniciada_en,condiciones_aceptadas_en) values(vieja,now()-interval '10 days',now()-interval '10 days');
+  perform prueba.igual('cuenta anterior ya avisada: cuenta desde el aviso',prueba.derecho(vieja,'tarjeta'),'prueba');
+  update public.prueba_cuenta_v2 set iniciada_en=now()-interval '61 days' where usuario_id=vieja; update public.comercial_v2 set hay_stock=true;
+  perform prueba.igual('y termina a los 60 del aviso',prueba.derecho(vieja,'tarjeta'),'basico'); update public.comercial_v2 set hay_stock=false; delete from public.prueba_cuenta_v2;
   perform prueba.dia(ana,59); f:=prueba.reloj(ana);
   perform prueba.igual('día 59',prueba.derecho(ana,'tarjeta'),'prueba');
   -- Nada lo reinicia
@@ -46,6 +51,7 @@ begin
   t:=(select codigo_tarjeta from public.propietarios where id=ana);
   update public.propietarios set tarjeta_preparada=t where id=ana; update public.mascotas set placa='impresa' where id=sol;
   perform prueba.servidor(); perform prueba.mascota(ana,'Nube'); update public.mascotas set placa='impresa' where nombre='Nube';
+  update auth.users set email_confirmed_at=now(),is_anonymous=false where id=ana;
   perform prueba.igual('otro QR, otro PDF u otra mascota no lo reinician',prueba.reloj(ana),f);
   perform prueba.igual('la mascota compartida sigue el reloj de su titular',prueba.derecho(ana,'placa',luna),'prueba');
   -- Emergencia que empieza el día 59 y cruza el 60
@@ -54,7 +60,7 @@ begin
   perform prueba.dia(ana,60);
   perform prueba.igual('sin nada a la venta, se prorroga',prueba.derecho(ana,'tarjeta'),'prorroga');
   update public.comercial_v2 set hay_stock=true;
-  perform prueba.igual('día 60, con producto a la venta: básico',prueba.derecho(ana,'tarjeta'),'basico');
+  perform prueba.igual('día 60, con producto a la venta: básico',prueba.derecho(ana,'tarjeta'),'basico'); perform prueba.dia(ana,61); perform prueba.igual('día 61: básico',prueba.derecho(ana,'tarjeta'),'basico'); perform prueba.dia(ana,60);
   update public.avisos set creado_en=now()-interval '2 days' where id=a;
   perform prueba.igual('la emergencia abierta conserva lo suyo',public.derechos_aviso_v2(a)->>'estado','prueba');
   -- Lo esencial es idéntico

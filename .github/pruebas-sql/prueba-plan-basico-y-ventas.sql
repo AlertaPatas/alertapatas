@@ -28,7 +28,7 @@ begin
   perform prueba.igual('apagado, la Comunidad llega a toda la zona',prueba.avisa(ana,10),'1');
   -- Encendido (solo aquí), Ana y Ben ya sin prueba
   update public.comercial_v2 set activo=true,hay_stock=true,activo_desde=now()-interval '1 year';
-  insert into public.prueba_cuenta_v2(usuario_id,iniciada_en) values(ana,now()-interval '100 days'),(ben,now()-interval '100 days') on conflict(usuario_id) do update set iniciada_en=excluded.iniciada_en;
+  update public.propietarios set creado_en=now()-interval '100 days' where propietarios.id in (ana,ben);
   perform prueba.igual('Ana, en básico',prueba.der(ana,'tarjeta'),'basico');
   perform prueba.igual('a 4,5 km, sí',prueba.avisa(ana,4.5),'1'); perform prueba.igual('a 5,5 km, no',prueba.avisa(ana,5.5),'0');
   update public.ajustes set valor=12 where clave='basico_comunidad_km'; perform prueba.igual('con 12 km en el panel, sí',prueba.avisa(ana,10),'1');
