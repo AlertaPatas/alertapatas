@@ -22,6 +22,13 @@
   ventana.querySelector("button").addEventListener("click", () => ventana.close());
   ventana.addEventListener("click", (e) => { if (e.target === ventana) ventana.close(); });
   ventana.addEventListener("close", () => video.pause());
+  // Al terminar, un segundo con la última imagen y se vuelve sola a la portada, en el mismo sitio
+  video.addEventListener("ended", () => setTimeout(() => {
+    if (!video.ended || !ventana.open) return;   // lo ha vuelto a poner o ya lo ha cerrado
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen();   // iPhone
+    ventana.close();
+  }, 1000));
   // Al salir de la pantalla completa en el móvil, se vuelve a la portada
   const alSalir = () => { if (enMovil() && !document.fullscreenElement && ventana.open) ventana.close(); };
   video.addEventListener("fullscreenchange", alSalir);
