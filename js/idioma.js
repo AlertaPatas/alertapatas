@@ -1017,6 +1017,7 @@
     "¿Prefieres llevarla en papel?": "Prefer to carry it on paper?",
     "Descarga la tarjeta y el llavero en PDF": "Download the card and keyring as a PDF",
     "Cerrar": "Close",
+    "Cerrar mensaje": "Close message",
     "Lleva tu tarjeta de emergencia en el móvil o en papel": "Carry your emergency card on your phone or on paper",
     "Poner mi tarjeta de emergencia en el móvil": "Put my emergency card on my phone",
     // Un cartel por casa (js/casas.js y js/activar.js)

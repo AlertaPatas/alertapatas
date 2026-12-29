@@ -103,26 +103,93 @@ async function plegarAlBorrar(el, { quitar = true } = {}) {
   animaciones.forEach((a) => a.cancel());
 }
 
+// ---------- La marca ✓ que se dibuja sola («checkmark draw») ----------
+// Solo para lo importante: un paso del plan, un producto activado, una invitación aceptada o una mascota en casa.
+const TRAZO_MARCA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.8l4.3 4.2L18.5 7.8"/></svg>';
+// Cambia el icono grande de una página por la marca
+function celebrar(icono) {
+  if (!icono) return;
+  icono.className = "marca-grande marca-dibuja";
+  icono.innerHTML = TRAZO_MARCA;
+}
+
 // Muestra un mensaje (verde si va bien, rojo si hay error) en una caja de la página
-function mostrarAviso(caja, texto, tipo = "ok") {
+function mostrarAviso(caja, texto, tipo = "ok", { marca = false } = {}) {
+  const flotantes = caja.closest(".aviso-flotante");
+  if (flotantes) return apilarAviso(flotantes, texto, tipo, marca);
   caja.textContent = texto;
   caja.className = "aviso aviso--" + tipo;
   caja.hidden = false;
-  // En Mi cuenta el mensaje flota abajo: los buenos se cierran solos a los 6 segundos,
-  // los de error se quedan hasta que la persona los toca (así le da tiempo a leerlos)
-  if (caja.closest(".aviso-flotante")) {
-    clearTimeout(caja.temporizador);
-    if (tipo !== "error") caja.temporizador = setTimeout(() => (caja.hidden = true), 6000);
-    caja.onclick = () => (caja.hidden = true);
-    // También se cierra al seguir usando la página: así nunca deja un botón tapado
-    if (caja.cerrarAlTocar) document.removeEventListener("pointerdown", caja.cerrarAlTocar);
-    caja.cerrarAlTocar = (e) => {
-      if (caja.contains(e.target)) return;
-      caja.hidden = true;
-      document.removeEventListener("pointerdown", caja.cerrarAlTocar);
-    };
-    document.addEventListener("pointerdown", caja.cerrarAlTocar);
+}
+
+// ---------- Mensajes de Mi cuenta: flotan abajo, uno encima de otro («toast stack») ----------
+// El nuevo entra por abajo y empuja a los demás; todos se leen enteros, tres como máximo.
+// Los verdes se cierran a los 6 segundos o al seguir usando la página (así no tapan un botón).
+// Los rojos se quedan hasta que se tocan, o hasta que la misma acción sale bien.
+const MAX_AVISOS = 3;
+let ultimoToque = "";
+document.addEventListener("click", (e) => {
+  const donde = e.target.closest?.("form, button, a, input, select, summary");
+  if (donde) ultimoToque = donde.id || donde.textContent.trim();
+}, true);
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest?.(".aviso-flotante .aviso")) cerrarAvisosBuenos();
+});
+const avisosFlotantes = (zona = document) => [...zona.querySelectorAll(".aviso-flotante .aviso:not([hidden]):not([data-cerrando])")];
+function cerrarAvisosBuenos() { avisosFlotantes().filter((a) => !a.classList.contains("aviso--error")).forEach(cerrarAviso); }
+
+// Hace un cambio en la pila y desliza cada mensaje de donde estaba a su sitio nuevo
+function moverAvisos(zona, cambio) {
+  const antes = [...zona.children].map((a) => [a, a.getBoundingClientRect().top]);
+  cambio();
+  if (sinMovimiento()) return;
+  antes.forEach(([a, top]) => {
+    const dy = a.isConnected && !a.hidden ? top - a.getBoundingClientRect().top : 0;
+    if (dy) a.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+  });
+}
+function apilarAviso(zona, texto, tipo, marca) {
+  const abiertos = avisosFlotantes(), error = tipo === "error";
+  // El mismo mensaje no se repite, y si lo que falló sale bien al reintentarlo, su error ya no pinta nada
+  const sobran = abiertos.filter((a) => a.dataset.texto === texto || (!error && ultimoToque && a.classList.contains("aviso--error") && a.dataset.origen === ultimoToque));
+  const quedan = abiertos.filter((a) => !sobran.includes(a));
+  while (quedan.length >= MAX_AVISOS) {   // si no caben, sale antes el verde más antiguo
+    const i = Math.max(0, quedan.findIndex((a) => !a.classList.contains("aviso--error")));
+    sobran.push(...quedan.splice(i, 1));
   }
+  const a = document.createElement("div"), mensaje = document.createElement("span");
+  a.className = "aviso aviso--" + tipo;
+  a.dataset.texto = texto;
+  a.dataset.origen = ultimoToque;
+  mensaje.textContent = texto;
+  if (marca) {
+    const dibujo = document.createElement("span");
+    dibujo.className = "marca-aviso marca-dibuja";
+    dibujo.innerHTML = TRAZO_MARCA;
+    a.append(dibujo);
+  }
+  a.append(mensaje);
+  if (error) {
+    const cerrar = document.createElement("button");
+    cerrar.type = "button";
+    cerrar.className = "aviso__cerrar";
+    cerrar.textContent = "×";
+    cerrar.setAttribute("aria-label", "Cerrar mensaje");
+    a.append(cerrar);
+  } else {
+    a.title = "Toca para cerrar";
+    setTimeout(() => cerrarAviso(a), 6000);
+  }
+  a.addEventListener("click", () => cerrarAviso(a));
+  moverAvisos(zona, () => { sobran.forEach((x) => x.remove()); zona.append(a); });
+}
+async function cerrarAviso(a) {
+  if (!a.isConnected || "cerrando" in a.dataset) return;
+  a.dataset.cerrando = "";
+  if (!sinMovimiento()) await Promise.race([
+    a.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.94)" }], { duration: 160, fill: "forwards" }).finished.catch(() => {}),
+    new Promise((listo) => setTimeout(listo, 300))]);
+  if (a.isConnected) moverAvisos(a.parentElement, () => a.remove());
 }
 
 // Marcar un punto en un mapa: con toda España a la vista, un toque puede caer a muchos kilómetros.

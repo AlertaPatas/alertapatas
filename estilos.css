@@ -872,6 +872,31 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 @media (min-width: 721px) { .aviso-flotante { bottom: 110px; } }
 @keyframes aviso-entra { from { transform: translateY(16px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .aviso-flotante .aviso { animation: none; } }
+.aviso-flotante { display: flex; flex-direction: column; gap: 8px; }
+.aviso-flotante .aviso:not([hidden]) { display: flex; align-items: center; gap: 12px; }
+.aviso-flotante .aviso > span:not([class]) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.aviso__cerrar { flex: none; width: 44px; height: 44px; margin: -12px -14px -12px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.aviso__cerrar:focus-visible { outline: 3px solid var(--foco); outline-offset: -4px; border-radius: 50%; corner-shape: round; }
+
+/* La marca que se dibuja sola («checkmark draw», js/conexion.js) */
+.marca-grande svg, .marca-aviso svg, .marca-plan svg, .paso-plan__marca svg { display: block; width: 68%; height: 68%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.marca-grande, .marca-aviso, .marca-plan { display: grid; place-items: center; flex: none; border-radius: 50%; corner-shape: round; background: #1d7f57; color: #fff; }
+.marca-grande { width: 72px; height: 72px; margin: 0 auto 14px; }
+.marca-aviso { width: 30px; height: 30px; margin: -3px 0; }
+.marca-plan { width: 30px; height: 30px; }
+.marca-plan[hidden] { display: none; }
+.estado-plan__cabeza { display: flex; align-items: center; gap: 10px; }
+.marca-dibuja { animation: marca-sale .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+.marca-dibuja path { stroke-dasharray: 1; animation: marca-traza .45s .22s cubic-bezier(.6, 0, .3, 1) both; }
+@keyframes marca-sale { from { transform: scale(.5); opacity: 0; } }
+@keyframes marca-traza { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .marca-dibuja, .marca-dibuja path { animation-delay: 0s; } }
+
+/* Cifras del panel que ruedan («number odometer», js/admin.js) */
+.odometro { display: inline-flex; }
+.odometro > span { white-space: pre; }
+.odometro__cifra { display: inline-block; height: 1.2em; overflow: hidden; }
+.odometro__cifra > span { display: block; line-height: 1.2; }
 
 /* Comunidad: pasos para añadir AlertaPatas a la pantalla de inicio del iPhone (se abren al tocar) */
 .pasos-iphone summary { cursor: pointer; color: var(--texto-accion); font-weight: 700; }

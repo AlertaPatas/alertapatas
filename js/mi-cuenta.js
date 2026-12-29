@@ -937,7 +937,7 @@ async function cambiarModoPerdida(m, etiqueta) {
         (cambios.avisar_comunidad && !enRevision ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
         (enRevision ? " " + COMUNIDAD_PENDIENTE : "") +
         (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
-      : volvio ? "¡Qué alegría! Tu mascota está en casa y hemos finalizado la búsqueda." : "Búsqueda finalizada.");
+      : volvio ? "¡Qué alegría! Tu mascota está en casa y hemos finalizado la búsqueda." : "Búsqueda finalizada.", "ok", { marca: volvio });
   } catch {
     mostrarAviso(aviso, actualizado ? "No hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda." : "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
   } finally {
@@ -1527,7 +1527,7 @@ async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
   document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => b.setAttribute("aria-selected", b.dataset.vista === "normal" ? "true" : "false"));
   pintarPlaca();
   pintarVistaPrevia();
-  aviso.hidden = true;
+  cerrarAvisosBuenos();   // js/conexion.js
   enfocarFicha(!seccion || seccion === "basico" ? formMascota.querySelector("h2") : document.querySelector("#ficha-seccion-" + seccion + " > summary"));
   return true;
 }

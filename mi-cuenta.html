@@ -68,9 +68,9 @@
 
       <h1 id="saludo"><span id="saludo-hola">Hola</span> <span id="saludo-nombre"></span></h1>
       <!-- Mensajes («Ficha guardada», «Alerta nueva»…): flotan encima de la barra de abajo,
-           así se ven estés donde estés de la página. Se cierran solos o al tocarlos. -->
-      <div class="aviso-flotante">
-        <p id="aviso" class="aviso" role="status" aria-live="polite" title="Toca para cerrar" hidden></p>
+           así se ven estés donde estés de la página. Se apilan, tres como máximo (js/conexion.js). -->
+      <div class="aviso-flotante" role="status" aria-live="polite" aria-atomic="false">
+        <p id="aviso" class="aviso" hidden></p>
       </div>
 
       <!-- Cuenta provisional (empezó con «He perdido a mi mascota», perdida.html): falta confirmar el email -->
@@ -129,7 +129,7 @@
             <strong>Tu plan de emergencia</strong><small id="estado-plan-resumen"></small>
           </button>
           <p class="estado-plan__etiqueta">Tu plan de emergencia</p>
-          <h2 id="estado-plan-titulo"></h2>
+          <div class="estado-plan__cabeza"><span id="estado-plan-marca" class="marca-plan" aria-hidden="true" hidden></span><h2 id="estado-plan-titulo"></h2></div>
           <p id="estado-plan-sub"></p>
           <p id="plan-cobertura-parcial" class="nota-cobertura" hidden>Tus mascotas tienen contactos asignados, pero no todos ellos pueden atenderlas a todas. Asigna al menos un contacto a cada mascota para completar el plan.</p>
           <!-- Los tres pasos: a la vista mientras falte alguno; con el plan listo, plegados. Los pinta js/plan.js -->

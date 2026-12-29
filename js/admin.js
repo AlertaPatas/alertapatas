@@ -64,6 +64,39 @@ bd.auth.onAuthStateChange((evento) => { if (evento === "SIGNED_OUT") location.re
 // ---------- 2. AHORA MISMO ----------
 const NOMBRES_ESPECIE = { perro: "perros", gato: "gatos", otro: "otras" };
 
+// Los números ruedan hasta su valor («number odometer») la primera vez que se ven. Al terminar queda el texto normal.
+let vigiaCifras = null;
+function dejarDeRodar() { vigiaCifras?.disconnect(); }
+function rodarAlVerse(valores) {
+  if (!("IntersectionObserver" in window) || sinMovimiento()) return;   // js/conexion.js
+  vigiaCifras = new IntersectionObserver((vistas, vigia) => vistas.forEach(({ target, isIntersecting }) => {
+    if (!isIntersecting) return;
+    vigia.unobserve(target);
+    rodarNumero(target);
+  }), { threshold: 0.6 });
+  valores.forEach((v) => { if (/[1-9]/.test(v.textContent)) vigiaCifras.observe(v); });
+}
+function rodarNumero(el) {
+  const texto = el.textContent, leer = document.createElement("span"), ruedas = document.createElement("span");
+  leer.className = "solo-lectores"; leer.textContent = texto;
+  ruedas.className = "odometro"; ruedas.setAttribute("aria-hidden", "true");
+  let orden = 0, ultima = null;
+  ruedas.append(...[...texto].map((letra) => {
+    const hueco = document.createElement("span");
+    if (!/\d/.test(letra)) { hueco.textContent = letra; return hueco; }
+    hueco.className = "odometro__cifra";
+    const tira = document.createElement("span");
+    tira.textContent = "01234567890123456789".slice(0, 11 + Number(letra)).split("").join("\n");
+    hueco.append(tira);
+    ultima = tira.animate([{ transform: "translateY(0)" }, { transform: `translateY(${-(10 + Number(letra)) * 1.2}em)` }],
+      { duration: 800 + 120 * orden++, easing: "cubic-bezier(.2,.7,.1,1)", fill: "forwards" });
+    return hueco;
+  }));
+  el.replaceChildren(leer, ruedas);
+  const terminar = () => { if (ruedas.isConnected) el.textContent = texto; };
+  ultima.finished.then(terminar, terminar);
+}
+
 function pintarResumen(r) {
   const n = (x) => (x == null ? "–" : Number(x).toLocaleString("es-ES"));
   const especies = Object.entries(r.por_especie || {})
@@ -90,6 +123,7 @@ function pintarResumen(r) {
     ["Avisos al móvil activados", n(r.movil_activado), "Cuentas con avisos al móvil"],
     ["Lista del kit", n(Object.values(r.lista_espera || {}).reduce((a, b) => a + b, 0)), espera || "Nadie apuntado todavía"],
   ];
+  dejarDeRodar();
   const caja = document.getElementById("cifras");
   caja.replaceChildren(...cifras.map(([titulo, valor, nota]) => {
     const t = document.createElement("div");
@@ -100,6 +134,7 @@ function pintarResumen(r) {
     t.append(h, v, p);
     return t;
   }));
+  rodarAlVerse(caja.querySelectorAll(".admin-cifra__valor"));
 
   document.getElementById("contando-desde").textContent = r.contando_desde
     ? "El contador funciona desde el " + new Date(r.contando_desde).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) +

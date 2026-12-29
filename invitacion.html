@@ -173,12 +173,14 @@
       ponTexto("titulo", si.length ? "¡Hecho! Gracias" : "Gracias por decirlo");
       ponTexto("texto", si.length ? "Ya eres contacto de confianza de " + listaDe(si) + ". Si pasa algo, te avisaremos."
         : "Se lo hemos contado a " + data.propietario + " para que elija a otra persona. Lo que ya cuidas no cambia.");
+      if (si.length) celebrar(document.querySelector(".icono-grande"));   // js/conexion.js
       document.getElementById("solicitudes-cuenta").hidden = !data.con_cuenta;
     }
 
     // Aceptada sin cuenta: ya no se enseña nada de la pregunta
     let invitacion = null;
     function yaEsContacto(nombre, propietario, email) {
+      celebrar(document.querySelector(".icono-grande"));   // js/conexion.js
       ["que-supone", "sin-cuenta", "con-cuenta", "decir-que-no"].forEach(id => document.getElementById(id).hidden = true);
       document.getElementById("titulo").textContent = nombre ? "Gracias, " + nombre : "¡Hecho! Gracias";
       document.getElementById("texto").textContent = "Ya eres contacto de confianza de " + propietario + ". Si pasa algo, te avisaremos en " + email + ".";
@@ -306,6 +308,7 @@
       catch { error = { message: "No podemos confirmar la aceptación. Recarga para comprobar su estado.", sinConfirmar: true }; }
       if (error) { boton.disabled = false; return mostrarAviso(aviso, error.sinConfirmar ? error.message : traducirError(error), "error"); }
       localStorage.removeItem("invitacion_pendiente");
+      celebrar(document.querySelector(".icono-grande"));   // js/conexion.js
       mostrarAviso(aviso, "¡Hecho! Ya eres contacto de confianza. Te llevamos a tu cuenta…");
       setTimeout(() => (location.href = "mi-cuenta.html"), 1500);
     });

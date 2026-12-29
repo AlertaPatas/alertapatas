@@ -208,13 +208,26 @@ function pasosDelPlan() {
   ];
 }
 // Cada paso: su estado, qué falta y un toque para ir a él
+// Un paso recién completado dibuja su marca (js/conexion.js). Si el plan está escondido, la dibuja al volver a él.
+let pasosHechos = null;          // qué estaba hecho la última vez; null: aún no se sabe
+const pasosPorDibujar = new Set();
 function pintarPasosPlan(pasos) {
+  pasos.forEach((p, i) => {
+    if (!p.hecho) pasosPorDibujar.delete(i);
+    else if (pasosHechos && !pasosHechos[i]) pasosPorDibujar.add(i);
+  });
+  pasosHechos = pasos.map((p) => !!p.hecho);
   document.getElementById("estado-plan-pasos").replaceChildren(...pasos.map((p, i) => {
     const li = document.createElement("li"), boton = document.createElement("button"), marca = document.createElement("span"),
       texto = document.createElement("span"), titulo = document.createElement("strong"), detalle = document.createElement("small"), leer = document.createElement("span"), flecha = document.createElement("span");
     boton.type = "button";
     boton.className = "paso-plan" + (p.hecho ? " paso-plan--hecho" : "");
-    marca.className = "paso-plan__marca"; marca.textContent = p.hecho ? "✓" : i + 1; marca.setAttribute("aria-hidden", "true");
+    marca.className = "paso-plan__marca"; marca.setAttribute("aria-hidden", "true");
+    if (p.hecho) marca.innerHTML = TRAZO_MARCA; else marca.textContent = i + 1;
+    if (pasosPorDibujar.has(i)) {
+      marca.classList.add("marca-dibuja");
+      marca.addEventListener("animationend", (e) => { if (e.target === marca) return; pasosPorDibujar.delete(i); marca.classList.remove("marca-dibuja"); });
+    }
     titulo.textContent = p.titulo; detalle.textContent = p.detalle;
     leer.className = "solo-lectores"; leer.textContent = p.hecho ? "Hecho" : "Pendiente";
     texto.className = "paso-plan__texto"; texto.append(titulo, detalle, leer);
@@ -328,6 +341,8 @@ function actualizarPlan() {
   planProbable = planListo || comprobarTarjeta;
   pintarComprobarTarjeta(comprobarTarjeta && !soloCuidador);
   ponerTextoPlan("estado-plan-titulo", planListo ? "Plan preparado" : hechos === 0 ? (planEmpezado() ? "Completa tu plan" : "Empieza tu plan") : hechos === 2 ? "Te queda un paso" : "Te quedan dos pasos");
+  pintarMarcaPlan(planListo, planConocido && !antesListo);
+  planConocido = true;
   const avisoCobertura = document.getElementById("plan-cobertura-parcial");
   avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
   ponerTextoPlan("estado-plan-sub", planListo ? "Tienes hecho lo esencial." : "");
@@ -349,6 +364,17 @@ function actualizarPlan() {
   if (typeof pintarProbarPlan === "function") pintarProbarPlan();
   // Recompensas de suscripción no activas hasta definir el modelo comercial.
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();
+}
+// Junto a «Plan preparado». Se dibuja solo cuando se acaba de completar
+let planConocido = false;
+function pintarMarcaPlan(listo, recien) {
+  const marca = document.getElementById("estado-plan-marca");
+  marca.hidden = !listo;
+  if (!listo) return marca.classList.remove("marca-dibuja");
+  if (!marca.innerHTML) marca.innerHTML = TRAZO_MARCA;   // js/conexion.js
+  if (!recien) return;
+  marca.classList.add("marca-dibuja");
+  marca.addEventListener("animationend", (e) => { if (e.target !== marca) marca.classList.remove("marca-dibuja"); });
 }
 // Algo hay ya hecho, aunque ningún paso esté completo para todas las mascotas
 const planEmpezado = () => mascotas.some((m) => tieneCuidadoBasico(m) || coberturaDeMascota(m).length) || tarjetaLista();

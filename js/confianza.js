@@ -546,7 +546,7 @@ async function terminarBusquedaContacto(m, boton) {
     await cargarCuidadas();
     if (error && cuidadas.find((x) => x.id === m.id)?.modo_perdida !== false) return mostrarAviso(aviso, traducirError(error), "error");
     if (data === "otra") return mostrarAviso(aviso, "Esta búsqueda ha cambiado desde otro dispositivo. Comprueba cómo está antes de finalizarla.", "error");
-    mostrarAviso(aviso, respuesta === "volvio" ? "¡Qué alegría! Hemos avisado a " + titularDe(m) + " de que " + m.nombre + " ya está a salvo." : "Búsqueda finalizada.");
+    mostrarAviso(aviso, respuesta === "volvio" ? "¡Qué alegría! Hemos avisado a " + titularDe(m) + " de que " + m.nombre + " ya está a salvo." : "Búsqueda finalizada.", "ok", { marca: respuesta === "volvio" });
   } catch {
     mostrarAviso(aviso, "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
   } finally { boton.disabled = false; }
@@ -965,7 +965,7 @@ async function verFicha(m) {
     fotos.append(caja);
   });
 
-  aviso.hidden = true;
+  cerrarAvisosBuenos();   // js/conexion.js
   mostrarSolo(document.getElementById("ver-ficha"),m.id);
   enfocarFicha(document.getElementById("ver-ficha-titulo"));
 }
