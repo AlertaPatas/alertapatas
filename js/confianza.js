@@ -175,6 +175,7 @@ async function cancelarPermiso(p, m, boton) {
   const { error } = await bd.rpc("cancelar_consentimiento_v2", { p_persona: p.id, p_mascota: m.id });
   boton.disabled = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
+  await plegarAlBorrar(boton.closest(".persona__permiso"));   // js/conexion.js
   await cargarPermisosContactos();
 }
 
@@ -293,6 +294,7 @@ function pintarPersonas() {
       const { error } = await bd.from("personas_confianza").delete().eq("id", p.id);
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       mostrarAviso(aviso, p.nombre + " ya no es contacto de confianza.");
+      await plegarAlBorrar(tarjeta);   // js/conexion.js
       cargarPersonas();
     });
     acciones.append(quitar);
@@ -651,6 +653,7 @@ async function cargarCuidadas() {
   lista.innerHTML = "";
   cuidadas.forEach((m) => {
     const tarjeta = crear("article", "mascota" + (m.modo_perdida ? " mascota--perdida" : ""));
+    tarjeta.dataset.cuidada = m.id;
     const icono = crear("div", "mascota__icono");
     const perfil = fotoDePerfil(m.fotos);
     const foto = perfil && fotos[perfil.ruta];
@@ -734,6 +737,9 @@ async function dejarDeCuidar(papel,m,nombre,compartida,boton) {
     const {data:restantes,error:lecturaError}=await consulta;
     if(lecturaError || !restantes || restantes.length) throw lecturaError||Error();
     mostrarAviso(aviso,"Hecho. Ya no cuidas de "+nombres+".");
+    // Se pliegan solo las que ya no te confía nadie
+    const siguen=misPapeles.filter(x=>x!==papel).flatMap(mascotasDe), dejadas=(m?[m.id]:mascotasDe(papel)).filter(id=>!siguen.includes(id));
+    await Promise.all([...document.querySelectorAll("#lista-cuidadas [data-cuidada]")].filter(el=>dejadas.includes(el.dataset.cuidada)).map(plegarAlBorrar));   // js/conexion.js
     await cargarCuidadas();
   } catch(error) {
     mostrarAviso(aviso,"No hemos podido confirmar la retirada. Recarga y comprueba tus autorizaciones antes de repetirla.","error");
@@ -984,6 +990,9 @@ function pintarOrden(foco){
   ordenBorrador.forEach((id,i)=>{
     const p=personas.find(x=>x.id===id);
     const li=crear("li","orden-contacto");
+    li.dataset.contacto=id;
+    const asa=crear("span","orden-contacto__asa");
+    asa.setAttribute("aria-hidden","true");   // sin arrastrar: los botones ↑ ↓
     const numero=crear("span","orden-contacto__numero",String(i+1));
     numero.setAttribute("aria-hidden","true");
     const info=crear("div","orden-contacto__info");
@@ -997,16 +1006,89 @@ function pintarOrden(foco){
       boton.setAttribute("aria-label",(paso<0?"Avisar antes a ":"Avisar después a ")+(p?.nombre||"contacto"));
       boton.addEventListener("click",()=>{
         if(guardandoOrden)return;
+        const antes=new Map([...lista.children].map(x=>[x.dataset.contacto,x.getBoundingClientRect().top]));
         ordenBorrador=moverPrioridad(ordenBorrador,i,i+paso);
         pintarOrden({id,paso});
+        deslizarOrden(lista,antes,id);
       });
       controles.append(boton);
       if(foco?.id===id && foco.paso===paso && !boton.disabled) queueMicrotask(()=>boton.focus());
     });
-    li.append(numero,info,controles);lista.append(li);
+    li.append(asa,numero,info,controles);lista.append(li);
+    li.addEventListener("pointerdown",e=>cogerContacto(e,li,i));
   });
   guardarOrden.disabled=guardandoOrden||JSON.stringify(ordenInicial)===JSON.stringify(ordenBorrador);
   cancelarOrden.disabled=guardandoOrden;
+}
+// Con ↑ ↓: cada contacto se desliza a su sitio nuevo y el elegido pasa por encima
+function deslizarOrden(lista,antes,elegido){
+  if(sinMovimiento())return;   // js/conexion.js
+  for(const li of lista.children){
+    const dy=antes.get(li.dataset.contacto)-li.getBoundingClientRect().top;
+    if(!dy)continue;
+    const encima=li.dataset.contacto===elegido;
+    li.animate([{transform:`translateY(${dy}px)`,zIndex:encima?2:0},{transform:"none",zIndex:encima?2:0}],{duration:260,easing:"cubic-bezier(.2,.8,.2,1)"});
+  }
+}
+// Arrastrar («drag lift»): el contacto se levanta, los demás le hacen sitio y al soltarlo se posa.
+// Con el ratón se coge de cualquier parte; con el dedo, del asa, para poder desplazar la página.
+let arrastrando=false;
+function cogerContacto(e,li,desde){
+  if(arrastrando||guardandoOrden||ordenBorrador.length<2||e.button!==0||!e.isPrimary||e.target.closest("button"))return;
+  if(e.pointerType!=="mouse"&&!e.target.closest(".orden-contacto__asa"))return;
+  e.preventDefault();
+  arrastrando=true;
+  const lista=li.parentElement, filas=[...lista.children];
+  const cajas=filas.map(f=>({top:f.offsetTop,alto:f.offsetHeight}));
+  const salto=cajas[desde].alto+(parseFloat(getComputedStyle(lista).rowGap)||0);
+  const minimo=cajas[0].top-cajas[desde].top, ultima=cajas.at(-1), maximo=ultima.top+ultima.alto-cajas[desde].alto-cajas[desde].top;
+  const inicio=e.clientY+scrollY;
+  let y=e.clientY, hasta=desde, reloj=0;
+  const colocar=()=>{
+    const dy=Math.max(minimo-12,Math.min(maximo+12,y+scrollY-inicio));
+    const arriba=cajas[desde].top+dy, abajo=arriba+cajas[desde].alto;   // cambia al pasar la mitad del vecino
+    hasta=desde;
+    cajas.forEach((c,j)=>{
+      if(j<desde&&arriba<c.top+c.alto/2)hasta=Math.min(hasta,j);
+      if(j>desde&&abajo>c.top+c.alto/2)hasta=j;
+    });
+    li.style.transform=`translateY(${dy}px)`;
+    filas.forEach((f,j)=>{
+      const mueve=j===desde?0:j>desde&&j<=hasta?-1:j<desde&&j>=hasta?1:0;
+      if(j!==desde)f.style.transform=mueve?`translateY(${mueve*salto}px)`:"";
+      f.querySelector(".orden-contacto__numero").textContent=String((j===desde?hasta:j+mueve)+1);
+    });
+  };
+  // Cerca del borde de la pantalla, la página se desplaza sola
+  const seguir=()=>{
+    const paso=y<90?-7:y>innerHeight-130?7:0;
+    if(paso){const antes=scrollY;scrollBy({top:paso,behavior:"instant"});if(scrollY!==antes)colocar();}
+    reloj=requestAnimationFrame(seguir);
+  };
+  const mover=ev=>{if(ev.pointerId===e.pointerId){y=ev.clientY;colocar();}};
+  const tecla=ev=>{if(ev.key==="Escape"){ev.preventDefault();soltar(false);}};
+  const alSoltar=ev=>{if(ev.pointerId===e.pointerId)soltar(ev.type==="pointerup");};
+  const soltar=vale=>{
+    cancelAnimationFrame(reloj);
+    li.removeEventListener("pointermove",mover);
+    ["pointerup","pointercancel","lostpointercapture"].forEach(t=>li.removeEventListener(t,alSoltar));
+    document.removeEventListener("keydown",tecla,true);
+    if(!vale){y=inicio-scrollY;colocar();}
+    // Se posa en su hueco y después se pinta la lista con el orden nuevo
+    const destino=cajas[hasta], bajo=hasta>desde?destino.top+destino.alto-cajas[desde].alto:destino.top;
+    li.classList.remove("orden-contacto--cogido");
+    li.classList.add("orden-contacto--posandose");
+    li.style.transform=`translateY(${bajo-cajas[desde].top}px)`;
+    if(ordenBorrador)ordenBorrador=moverPrioridad(ordenBorrador,desde,hasta);
+    setTimeout(()=>{arrastrando=false;lista.classList.remove("lista-orden-contactos--moviendo");if(ordenBorrador&&li.isConnected)pintarOrden();},sinMovimiento()?0:230);
+  };
+  li.setPointerCapture(e.pointerId);
+  lista.classList.add("lista-orden-contactos--moviendo");
+  li.classList.add("orden-contacto--cogido");
+  li.addEventListener("pointermove",mover);
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>li.addEventListener(t,alSoltar));
+  document.addEventListener("keydown",tecla,true);
+  reloj=requestAnimationFrame(seguir);
 }
 function cerrarOrden(){
   ordenInicial=ordenBorrador=null;editorOrden.hidden=true;estadoOrden.hidden=true;

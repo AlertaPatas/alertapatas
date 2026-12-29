@@ -294,6 +294,7 @@ function papeleraDeAviso(a) {
     try {
       const { error } = await bd.rpc("eliminar_alerta_v2", { p_aviso: a.id });
       if (error) throw error;
+      await plegarAlBorrar(boton.closest(".aviso-anterior, .aviso-item"));   // js/conexion.js
       await cargarAvisos();
       mostrarAviso(aviso, "Alerta eliminada.");
     } catch { mostrarAviso(aviso, "No hemos podido eliminar la alerta. Vuelve a intentarlo.", "error"); }

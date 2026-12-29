@@ -1011,7 +1011,7 @@ function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza
   quitar.type = "button";
   quitar.className = "enlace enlace--peligro";
   quitar.textContent = "Eliminar este dato";
-  quitar.addEventListener("click", () => { fila.remove(); linea.remove(); actualizarBotonExtra(); });
+  quitar.addEventListener("click", async () => { linea.remove(); await plegarAlBorrar(fila); actualizarBotonExtra(); });
 
   fila.append(cabecera, valor, quitar);
   listaExtra.append(fila);
@@ -1024,7 +1024,7 @@ function actualizarBotonExtra() {
 document.getElementById("boton-anadir-extra").addEventListener("click", () => anadirFilaExtra().focus());
 
 function leerExtras() {
-  return [...listaExtra.querySelectorAll(".extra")]
+  return [...listaExtra.querySelectorAll(".extra:not([data-borrando])")]
     .map((fila) => ({
       nombre: fila.querySelector(".extra__nombre").value.trim(),
       valor: fila.querySelector(".extra__valor").value.trim(),
@@ -1095,8 +1095,9 @@ async function borrarFoto(foto) {
   if (!(await confirmarBorrarFoto(foto, texto))) return;
   if (foto.ruta) fotosABorrar.push(foto.ruta);
   fotosFicha.splice(fotosFicha.indexOf(foto), 1);
-  pintarFotos({ animar: true });
   fichaCambiada();
+  await plegarAlBorrar([...formMascota.querySelectorAll(".fotos--ficha .foto")].find((caja) => caja.foto === foto));   // js/conexion.js
+  pintarFotos({ animar: true });
 }
 
 function confirmarBorrarFoto(foto, texto) {
@@ -1982,6 +1983,15 @@ function confirmarBajaMascota(m) {
     ventana.showModal();
   });
 }
+// La ficha se cierra (vuelve atrás en el historial) y su tarjeta se pliega en la lista
+async function plegarMascota(id) {
+  for (let i = 0; i < 20 && !formMascota.hidden; i++) await new Promise((listo) => setTimeout(listo, 50));
+  const tarjeta = [...document.querySelectorAll("[data-abrir-mascota]")].find((b) => b.dataset.abrirMascota === id)?.closest(".mascota");
+  if (!tarjeta) return;
+  const caja = tarjeta.getBoundingClientRect();
+  if (caja.top < 80 || caja.bottom > innerHeight - 90) tarjeta.scrollIntoView({ block: "center", behavior: "instant" });
+  await plegarAlBorrar(tarjeta);   // js/conexion.js
+}
 document.getElementById("boton-borrar-mascota").addEventListener("click", async e => {
   const m = mascotas.find(x => x.id === editandoId);
   if (!m || m.propietario_id !== usuarioId || borrandoMascota) return;
@@ -2003,6 +2013,7 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
     } catch { fotosPendientes = true; }
     cerrarFicha();
     mostrarAviso(aviso,fotosPendientes ? "Ficha eliminada. No hemos podido confirmar la eliminación de sus fotos." : "Ficha eliminada.",fotosPendientes ? "error" : undefined);
+    await plegarMascota(m.id);
     await cargarMascotas();
     cargarPersonas();
   } catch {

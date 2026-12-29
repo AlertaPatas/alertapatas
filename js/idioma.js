@@ -97,6 +97,21 @@
     });
   }
 
+  // Efecto «dark mode wipe»: el modo nuevo barre la pantalla en círculo desde el botón.
+  // Si el navegador no sabe hacerlo o se ha pedido menos movimiento, cambia al momento.
+  function barrerTema(boton, cambiar) {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return cambiar();
+    const caja = boton.getBoundingClientRect(), x = caja.left + caja.width / 2, y = caja.top + caja.height / 2;
+    const radio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const raiz = document.documentElement;
+    raiz.classList.add("cambiando-tema");
+    const paso = document.startViewTransition(cambiar);
+    paso.ready.then(() => raiz.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radio}px at ${x}px ${y}px)`] },
+      { duration: 550, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+    paso.finished.catch(() => {}).then(() => raiz.classList.remove("cambiando-tema"));
+  }
+
   function ponerBotonTema(caja) {
     const boton = document.createElement("button");
     boton.type = "button";
@@ -105,9 +120,11 @@
     boton.dataset.sinTraducir = "";
     boton.addEventListener("click", () => {
       const nuevo = temaActual() === "oscuro" ? "claro" : "oscuro";
-      document.documentElement.dataset.tema = nuevo;
       try { localStorage.setItem("alertapatas-tema", nuevo); } catch (e) {}
-      pintarBotonTema(boton);
+      barrerTema(boton, () => {
+        document.documentElement.dataset.tema = nuevo;
+        pintarBotonTema(boton);
+      });
     });
     // Si no ha elegido nada y cambia el modo del móvil, el icono se actualiza
     sistemaOscuro.addEventListener("change", () => pintarBotonTema(boton));
@@ -595,7 +612,7 @@
     "No tienes mascotas pendientes de ayuda en esta solicitud. La emergencia puede seguir abierta.": "You have no pets awaiting your help in this request. The emergency may still be open.",
     "Cambiar prioridad": "Change priority",
     "Orden de aviso": "Alert order",
-    "Elige a quién avisaremos primero. Los contactos pendientes o sin mascotas asignadas se omiten.": "Choose who we alert first. Pending contacts and contacts without assigned pets are skipped.",
+    "Arrastra cada contacto para elegir a quién avisaremos primero. Los contactos pendientes o sin mascotas asignadas se omiten.": "Drag each contact to choose who we alert first. Pending contacts and contacts without assigned pets are skipped.",
     "Guardar prioridad": "Save priority",
     "Aún no recibe avisos": "Not receiving alerts yet",
     "Prioridad guardada.": "Priority saved.",

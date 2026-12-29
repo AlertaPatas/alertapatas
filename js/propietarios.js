@@ -72,6 +72,7 @@ async function pintarPropietarios(mascota) {
         const {error} = await bd.rpc("quitar_copropietario_v2", {p_mascota: mascota.id, p_usuario: p.id});
         quitar.disabled = false;
         if (error) return mostrarAviso(aviso, traducirError(error), "error");
+        await plegarAlBorrar(li);   // js/conexion.js
         if (turno === aperturaFicha) await pintarPropietarios(mascota);
       });
       li.append(quitar);
@@ -127,6 +128,7 @@ async function pintarInvitacionesPropietario(mascota, turno = aperturaFicha) {
       anular.disabled = false;
       if (error) return mostrarAviso(aviso, traducirError(error), "error");
       document.getElementById("invitar-propietario-botones").hidden = true;
+      await plegarAlBorrar(fila);   // js/conexion.js
       if (turno === aperturaFicha) await pintarInvitacionesPropietario(mascota,turno);
     });
     fila.append(anular);
@@ -209,6 +211,7 @@ async function dejarMascota(mascota) {
   compartidasPromesa = null;
   cerrarFicha();   // js/mi-cuenta.js
   mostrarAviso(aviso, mascota.nombre + " ya no está en tu cuenta. Sigue en la de las demás personas.");
+  await plegarMascota(mascota.id);   // js/mi-cuenta.js
   cargarMascotas();
 }
 

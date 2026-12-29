@@ -2019,12 +2019,28 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 .editor-orden-contactos { margin-block: 16px; padding: 16px; background: var(--suave); color: var(--texto); border: 1px solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .editor-orden-contactos h3 { margin: 0 0 8px; }
 .lista-orden-contactos { display: grid; list-style: none; padding: 0; margin: 14px 0; gap: 8px; }
-.orden-contacto { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 8px; background: var(--superficie); padding: 10px; border: 1px solid var(--borde); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.orden-contacto { display: grid; grid-template-columns: 22px 30px minmax(0,1fr) auto; align-items: center; gap: 8px; background: var(--superficie); padding: 10px; border: 1px solid var(--borde); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .orden-contacto__numero { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--menu-activo); color: var(--menu-texto-activo); font-weight: 700; }
 .orden-contacto__info { min-width: 0; overflow-wrap: anywhere; }
 .orden-contacto__info small { display: block; color: var(--gris); }
 .orden-contacto__controles { display: flex; gap: 4px; }
 .orden-contacto__controles .boton { min-width: 44px; min-height: 44px; padding: 4px; }
+/* Arrastrar un contacto («drag lift», js/confianza.js): se levanta, los demás le hacen sitio y se posa */
+.orden-contacto { position: relative; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.orden-contacto__asa { align-self: stretch; margin: -10px -4px -10px -10px; padding-left: 10px; touch-action: none; display: grid; place-items: center; color: var(--gris); }
+.orden-contacto__asa::before { content: ""; width: 12px; height: 20px; background: radial-gradient(circle, currentColor 1.7px, transparent 2.2px) 0 0 / 6px 6.6px; }
+@media (max-width: 480px) {   /* las flechas, una sobre otra: el nombre cabe entero */
+  .orden-contacto__controles { flex-direction: column; }
+  .orden-contacto__controles .boton { min-height: 40px; }
+}
+.lista-orden-contactos--moviendo { cursor: grabbing; }
+.lista-orden-contactos--moviendo .orden-contacto { cursor: inherit; transition: transform .22s cubic-bezier(.2,.8,.2,1), scale .18s ease-out, box-shadow .18s ease-out, border-color .18s; }
+.lista-orden-contactos--moviendo .orden-contacto--cogido { z-index: 2; scale: 1.03; border-color: var(--principal); box-shadow: 0 14px 30px rgba(10, 18, 36, .28), 0 4px 10px rgba(10, 18, 36, .16); transition: scale .18s ease-out, box-shadow .18s ease-out, border-color .18s; }
+.lista-orden-contactos--moviendo .orden-contacto--posandose { z-index: 2; }
+
+/* Cambio claro/oscuro («dark mode wipe», js/idioma.js): sin fundido, solo el círculo que se abre */
+.cambiando-tema::view-transition-old(root), .cambiando-tema::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.cambiando-tema::view-transition { pointer-events: none; }
 .cobertura-estado[data-estado="reactivada"] { background:var(--nota-fondo); color:var(--nota-texto); padding:3px 8px; border-radius:calc(8px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 
 .cobertura-estado[data-estado="sin-ayuda"] { background:var(--error-fondo); color:var(--error-texto); padding:3px 8px; border-radius:calc(8px * var(--abrir-curva)); corner-shape: var(--curva-continua); }

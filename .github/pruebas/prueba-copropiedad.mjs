@@ -7,7 +7,7 @@ let confirmada=false, llamadas=0, cierres=0;
 const ctx=vm.createContext({
   confirm: mensaje=>{assert(mensaje.includes('Lua'));return confirmada;},
   bd:{rpc:async (nombre,args)=>{assert.equal(nombre,'dejar_mascota');assert.equal(args.p_mascota,'lua');llamadas++;return {error:null};}},
-  cerrarFicha:()=>cierres++,mostrarAviso(){},cargarMascotas(){},aviso:{},compartidasPromesa:null,traducirError:e=>e.message,
+  cerrarFicha:()=>cierres++,mostrarAviso(){},cargarMascotas(){},plegarMascota:async()=>{},aviso:{},compartidasPromesa:null,traducirError:e=>e.message,
 });
 vm.runInContext(js.slice(js.indexOf('async function dejarMascota')),ctx);
 ctx.mascota={id:'lua',nombre:'Lua'};

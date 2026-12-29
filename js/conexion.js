@@ -61,6 +61,40 @@ async function personasRelacionadas(ids) {
   return new Map((data || []).map((p) => [p.id, p]));
 }
 
+// ---------- Efecto al eliminar («delete collapse») ----------
+// Lo eliminado se desvanece y su hueco se cierra; lo de debajo sube. Al terminar, se quita de la página.
+// Se llama DESPUÉS de que la base de datos confirme, y antes de volver a pintar la lista.
+const sinMovimiento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function plegarAlBorrar(el) {
+  if (!el?.isConnected) return;
+  el.dataset.borrando = "";   // ya no cuenta, aunque se vea un momento más
+  if (!el.animate || !el.getClientRects().length || sinMovimiento()) return el.remove();
+  el.inert = true;
+  const suyo = getComputedStyle(el), lista = getComputedStyle(el.parentElement), animaciones = [];
+  const enRejilla = lista.display.includes("grid"), columnas = enRejilla ? lista.gridTemplateColumns.split(" ").length : 1;
+  const opciones = { duration: 320, easing: "cubic-bezier(.3, 0, .1, 1)", fill: "forwards" };
+  animaciones.push(el.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.94)" }], { ...opciones, duration: 200 }));
+  if (columnas === 1) {
+    el.style.overflow = "clip";
+    el.style.minHeight = "0";
+    animaciones.push(el.animate([
+      { height: el.offsetHeight + "px", marginTop: suyo.marginTop, marginBottom: suyo.marginBottom, paddingTop: suyo.paddingTop, paddingBottom: suyo.paddingBottom, borderTopWidth: suyo.borderTopWidth, borderBottomWidth: suyo.borderBottomWidth },
+      { height: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, borderTopWidth: 0, borderBottomWidth: 0 },
+    ], opciones));
+    // La separación entre elementos (gap) también se cierra: la recoge el vecino
+    const hueco = enRejilla || lista.display.includes("flex") ? parseFloat(lista.rowGap) || 0 : 0;
+    const vecino = el.nextElementSibling || el.previousElementSibling, lado = el.nextElementSibling ? "marginTop" : "marginBottom";
+    if (hueco && vecino) {
+      const margen = parseFloat(getComputedStyle(vecino)[lado]) || 0;
+      animaciones.push(vecino.animate([{ [lado]: margen + "px" }, { [lado]: margen - hueco + "px" }], opciones));
+    }
+  }
+  // Con la página en segundo plano las animaciones se paran: no se espera más de la cuenta
+  await Promise.race([Promise.allSettled(animaciones.map((a) => a.finished)), new Promise((listo) => setTimeout(listo, 600))]);
+  el.remove();
+  animaciones.forEach((a) => a.cancel());
+}
+
 // Muestra un mensaje (verde si va bien, rojo si hay error) en una caja de la página
 function mostrarAviso(caja, texto, tipo = "ok") {
   caja.textContent = texto;

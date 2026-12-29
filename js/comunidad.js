@@ -216,12 +216,15 @@ function pintarZonas() {
     quitar.type = "button";
     quitar.className = "enlace enlace--peligro";
     quitar.textContent = "Eliminar esta zona";
-    quitar.addEventListener("click", () => {
-      if (guardandoComunidad) return;
+    quitar.addEventListener("click", async () => {
+      if (guardandoComunidad || listaZonas.inert) return;
       marcarCambios(formComunidad);
       quitarDelMapa(zona);
       zonas.splice(i, 1);
       zonaElegida = Math.max(0, Math.min(zonaElegida, zonas.length - 1));
+      listaZonas.inert = true;   // las demás cambian de número: no se tocan hasta volver a pintarlas
+      await plegarAlBorrar(fila);   // js/conexion.js
+      listaZonas.inert = false;
       pintarZonas();
     });
 
