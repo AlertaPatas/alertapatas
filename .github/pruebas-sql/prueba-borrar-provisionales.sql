@@ -14,7 +14,7 @@ create function prueba.rastro(p uuid) returns text language plpgsql security def
     if n>0 then sale:=sale||t; end if;
   end loop; return array_to_string(sale,','); end $$;
 
-do $$ declare v6 uuid; v8 uuid; vsesion uuid; c89 uuid; c91 uuid; busca uuid; escaneo uuid; urgencia uuid; confirmada uuid; normal uuid; cuida uuid; comun uuid; lola uuid;
+do $$ declare v6 uuid; v8 uuid; vsesion uuid; c89 uuid; c91 uuid; busca uuid; olvidada uuid; vista uuid; escaneo uuid; urgencia uuid; confirmada uuid; normal uuid; cuida uuid; comun uuid; lola uuid;
   m uuid; mb uuid; p uuid; r text; begin
   v6:=prueba.usuario(null,null,false,true); perform prueba.envejecer(v6,6);
   v8:=prueba.usuario(null,null,false,true); perform prueba.envejecer(v8,8);
@@ -36,7 +36,10 @@ do $$ declare v6 uuid; v8 uuid; vsesion uuid; c89 uuid; c91 uuid; busca uuid; es
   perform public.planificar_pendientes_v2(50);
   update public.mascotas set modo_perdida=false where id=m;
   perform prueba.envejecer(c91,91);
-  busca:=prueba.usuario(null,null,false,true); mb:=prueba.mascota(busca,'Nala'); update public.mascotas set modo_perdida=true where id=mb; perform prueba.envejecer(busca,400);
+  busca:=prueba.usuario(null,null,false,true); mb:=prueba.mascota(busca,'Nala'); update public.mascotas set modo_perdida=true where id=mb; perform prueba.envejecer(busca,175);
+  olvidada:=prueba.usuario(null,null,false,true); mb:=prueba.mascota(olvidada,'Rex'); update public.mascotas set modo_perdida=true where id=mb; perform prueba.envejecer(olvidada,190);
+  vista:=prueba.usuario(null,null,false,true); mb:=prueba.mascota(vista,'Bimba'); update public.mascotas set modo_perdida=true where id=mb; perform prueba.envejecer(vista,400);
+  insert into public.avisos(propietario_id,mascota_id,tipo,creado_en) values(vista,mb,'escaneo',now()-interval '100 days');
   escaneo:=prueba.usuario(null,null,false,true); mb:=prueba.mascota(escaneo,'Toby'); perform prueba.envejecer(escaneo,200);
   insert into public.avisos(propietario_id,mascota_id,tipo,mensaje) values(escaneo,mb,'encontrada','La tengo');
   urgencia:=prueba.usuario(null,null,false,true); perform prueba.mascota(urgencia,'Coco'); insert into public.avisos(propietario_id,tipo) values(urgencia,'accidente'); perform prueba.envejecer(urgencia,200);
@@ -51,13 +54,15 @@ do $$ declare v6 uuid; v8 uuid; vsesion uuid; c89 uuid; c91 uuid; busca uuid; es
   perform prueba.falla('ni ve la lista','select * from public.provisionales_caducadas_v2()','permission denied');
   perform prueba.servidor();
   perform prueba.igual('programado una sola vez',(select count(*)::text from cron.job where jobname='borrar-provisionales'),'1');
-  perform prueba.igual('elimina solo tres',public.borrar_provisionales_caducadas_v2()::text,'3');
+  perform prueba.igual('elimina solo cuatro',public.borrar_provisionales_caducadas_v2()::text,'4');
   perform prueba.igual('vacía, 6 días: sigue',prueba.queda(v6),'sí');
   perform prueba.igual('vacía, 8 días: fuera',prueba.queda(v8),'no');
   perform prueba.igual('vacía, pero abierta hace 2 días: sigue',prueba.queda(vsesion),'sí');
   perform prueba.igual('con mascota, 89 días: sigue',prueba.queda(c89),'sí');
   perform prueba.igual('con mascota, 91 días: fuera',prueba.queda(c91),'no');
-  perform prueba.igual('en búsqueda: sigue siempre',prueba.queda(busca),'sí');
+  perform prueba.igual('en búsqueda, menos de 6 meses: sigue',prueba.queda(busca),'sí');
+  perform prueba.igual('en búsqueda, más de 6 meses: fuera',prueba.queda(olvidada),'no');
+  perform prueba.igual('en búsqueda, con un escaneo hace 100 días: sigue',prueba.queda(vista),'sí');
   perform prueba.igual('acaban de encontrarla: sigue',prueba.queda(escaneo),'sí');
   perform prueba.igual('emergencia abierta: sigue',prueba.queda(urgencia),'sí');
   perform prueba.igual('email confirmado: sigue',prueba.queda(confirmada),'sí');

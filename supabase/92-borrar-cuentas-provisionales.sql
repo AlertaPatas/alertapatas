@@ -1,6 +1,6 @@
 -- 92: las cuentas provisionales («He perdido a mi mascota», sin confirmar el email) que no se usan se eliminan solas.
 --   · Vacía (sin mascota, sin Comunidad y sin ser contacto de nadie): a los 7 días sin uso.
---   · Las demás: a los 90 días sin uso, y nunca mientras la búsqueda siga activa o haya una emergencia abierta.
+--   · Las demás: a los 90 días sin uso, o a los 6 meses si la búsqueda sigue activa. Nunca con una emergencia abierta.
 --   · «Uso» es abrir la web con esa cuenta, cambiar su ficha o recibir un aviso sobre su mascota.
 --   · Se van con ella su ficha, sus avisos, su teléfono y sus fotos (las fotos, por la limpieza de cada hora del SQL 67).
 --   · Una cuenta con el email confirmado no se toca nunca.
@@ -25,13 +25,13 @@ language sql stable security definer set search_path='' as $$
       not exists(select 1 from public.mascotas m where m.propietario_id=u.id)
         and not exists(select 1 from public.mascota_propietarios mp where mp.usuario_id=u.id)
         and not exists(select 1 from public.personas_confianza pc where pc.usuario_id=u.id)
-        and not exists(select 1 from public.comunidad_miembros c where c.usuario_id=u.id and c.activo) vacia
+        and not exists(select 1 from public.comunidad_miembros c where c.usuario_id=u.id and c.activo) vacia,
+      exists(select 1 from public.mascotas m where m.propietario_id=u.id and m.modo_perdida) buscando
     from auth.users u
     where u.is_anonymous and u.email_confirmed_at is null and (p_usuario is null or u.id=p_usuario)
-      and not exists(select 1 from public.mascotas m where m.propietario_id=u.id and m.modo_perdida)
       and not exists(select 1 from public.avisos a where a.propietario_id=u.id and a.tipo='accidente' and a.terminado_en is null)
       and not exists(select 1 from public.administradores a where a.usuario_id=u.id)
-  ) x where x.uso<now()-case when x.vacia then interval '7 days' else interval '90 days' end;
+  ) x where x.uso<now()-case when x.vacia then interval '7 days' when x.buscando then interval '6 months' else interval '90 days' end;
 $$;
 
 create or replace function public.borrar_provisionales_caducadas_v2(p_limite integer default 200) returns integer

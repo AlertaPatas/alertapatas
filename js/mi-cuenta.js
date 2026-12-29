@@ -238,7 +238,7 @@ function mostrarCuentaProvisional(usuario) {
 // Cuándo se elimina sola si no se confirma el email: los mismos plazos que el SQL 92 y privacidad.html
 function pintarPlazoProvisional() {
   document.getElementById("provisional-plazo").textContent = mascotas.length
-    ? "Si no lo confirmas, eliminaremos tu cuenta tras 90 días sin usarla. Nunca mientras la búsqueda siga activa."
+    ? "Si no lo confirmas, eliminaremos tu cuenta tras 90 días sin usarla, o tras 6 meses si la búsqueda sigue activa."
     : "Si no lo confirmas, eliminaremos tu cuenta tras 7 días sin usarla.";
 }
 
