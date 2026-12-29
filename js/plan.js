@@ -304,6 +304,7 @@ function actualizarPlan() {
   if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Pendiente de preparar");
   pintarComprobarTarjeta();
   document.getElementById("bloque-mascotas").hidden = false;
+  document.getElementById("buscar-otra").hidden = !correoSesionCuenta;   // la cuenta provisional solo admite una mascota
   if (!datosListos) {
     caja.classList.remove("estado-plan--plegado");
     document.getElementById("estado-plan-abrir").hidden = true;
@@ -324,7 +325,11 @@ function actualizarPlan() {
   lista.hidden = false;
   // Cuenta vacía: los pasos del plan ya dicen qué añadir; no repetirlo debajo
   const cuentaVacia = !mascotas.length && !soloCuidador;
-  document.getElementById("bloque-mascotas").hidden = cuentaVacia;
+  const propias = document.getElementById("bloque-mascotas"), buscarOtra = document.getElementById("buscar-otra");
+  propias.hidden = cuentaVacia;
+  // Con la cuenta vacía ese bloque no se ve, pero buscar una mascota sigue a mano
+  if (cuentaVacia === propias.contains(buscarOtra)) cuentaVacia ? propias.after(buscarOtra) : propias.append(buscarOtra);
+  ponerTextoPlan("buscar-otra-titulo", cuentaVacia ? "¿Se ha perdido una mascota?" : "¿Se ha perdido otra mascota?");
   if (cuentaVacia && !personas.length && !contactosPedidos) document.getElementById("bloque-confianza").hidden = true;
   const r = resumenProteccion(mascotas, personas, tarjetaComprobada());
   const pasos = pasosDelPlan();
