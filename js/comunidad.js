@@ -64,6 +64,23 @@ const formComunidad = document.getElementById("form-comunidad");
 const listaZonas = document.getElementById("lista-zonas");
 let mapaComunidad = null;
 
+// «Buscar dirección» (js/buscar-direccion.js), para la zona elegida. La zona no se mueve hasta confirmarlo:
+// mientras, un punto con «¿Aquí?» enseña lo encontrado.
+let puntoPorConfirmar = null;
+const buscadorComunidad = ponerBuscadorDireccion(document.getElementById("comunidad-mapa"), {
+  valeUnaZona: true,   // con el barrio basta
+  listo: () => !!(mapaComunidad && zonas[zonaElegida] && !guardandoComunidad),
+  alEncontrar(sitio, zoom) {
+    const zona = zonas[zonaElegida];
+    zona._revision = (zona._revision || 0) + 1;   // un GPS que llegue tarde ya no la mueve
+    mapaComunidad.setView(sitio, zoom);
+    puntoPorConfirmar?.remove();
+    puntoPorConfirmar = L.marker(sitio, { interactive: false, icon: iconoPin("¿Aquí?") }).addTo(mapaComunidad);
+  },
+  alConfirmar([lat, lng]) { moverZona(zonas[zonaElegida], { lat, lng }); encuadrar(); },
+  alLimpiar() { puntoPorConfirmar?.remove(); puntoPorConfirmar = null; },
+});
+
 let revisionComunidad = 0;
 async function cargarComunidad() {
   const revision = ++revisionComunidad;
@@ -93,6 +110,7 @@ async function cargarComunidad() {
   boton.disabled = false;
   miembro = m;
   zonas.forEach((zona) => quitarDelMapa(zona));
+  buscadorComunidad.vaciar();
   zonas = (z || []).map((zona) => ({ ...zona, _confirmada: true }));
   zonaElegida = 0;
   const activo = !!(m && m.activo);
@@ -163,6 +181,7 @@ function moverZona(zona, p) {
   marcarCambios(formComunidad);
   zona._confirmada = true;
   zona._revision = (zona._revision || 0) + 1;
+  buscadorComunidad.limpiar();
   zona.latitud = redondear(p.lat);
   zona.longitud = redondear(p.lng);
   if (nueva) pintarZonas();
@@ -222,6 +241,7 @@ function pintarZonas() {
       quitarDelMapa(zona);
       zonas.splice(i, 1);
       zonaElegida = Math.max(0, Math.min(zonaElegida, zonas.length - 1));
+      buscadorComunidad.limpiar();
       listaZonas.inert = true;   // las demás cambian de número: no se tocan hasta volver a pintarlas
       await plegarAlBorrar(fila);   // js/conexion.js
       listaZonas.inert = false;
@@ -240,6 +260,7 @@ function pintarZonas() {
 function elegirZona(i, repintar = true) {
   if (i < 0 || i === zonaElegida) return;
   zonaElegida = i;
+  buscadorComunidad.limpiar();   // lo encontrado era para la otra zona
   if (repintar) pintarZonas();
   else {
     [...listaZonas.children].forEach((f, j) => f.classList.toggle("zona--elegida", j === i));
@@ -277,6 +298,7 @@ function anadirZona() {
   zonas.push({ id: crypto.randomUUID(), nombre: NOMBRES_ZONA.find(n => !usados.includes(n)) || "",
     latitud: null, longitud: null, radio_km: Math.min(RADIO_DEFECTO_KM, RADIO_MAX_KM), _confirmada: false });
   zonaElegida = zonas.length - 1;
+  buscadorComunidad.vaciar();
   marcarCambios(formComunidad);
   pintarZonas();
 }
@@ -347,6 +369,7 @@ formComunidad.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (guardandoComunidad || !formComunidad.activo.checked || formComunidad.querySelector("button[type=submit]").disabled) return;
   if (zonas.length === 0) return mostrarAviso(aviso, "Añade al menos una zona.", "error");
+  if (buscadorComunidad.porConfirmar()) return mostrarAviso(aviso, "Falta confirmar la dirección que has buscado: pulsa «Sí, es aquí», toca el mapa o borra la dirección.", "error");
   const pendiente = zonas.findIndex(z => !z._confirmada);
   if (pendiente !== -1) {
     elegirZona(pendiente);
@@ -504,6 +527,7 @@ function confirmarPuntoBusqueda() {
   if (!sesionBusqueda?.mapaListo || !ventanaBusqueda.open) return;
   sesionBusqueda.puntoElegido = true;
   sesionBusqueda.revisionPunto++;
+  buscadorBusqueda.limpiar();
   estadoMapaBusqueda("Zona seleccionada. Puedes cambiarla antes de guardar.");
 }
 
@@ -513,9 +537,22 @@ function marcarPuntoBusqueda() {
   if (puntoPreciso(mapaBusqueda, puntoBusqueda.getLatLng())) return confirmarPuntoBusqueda();
   sesionBusqueda.puntoElegido = false;
   sesionBusqueda.revisionPunto++;
+  buscadorBusqueda.limpiar();
   estadoMapaBusqueda(ACERCANDO_MAPA);
   document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "nearest" });   // que no lo tape el pie
 }
+// «Buscar dirección» (js/buscar-direccion.js): lleva el punto a esa calle, pero hay que confirmarlo
+const buscadorBusqueda = ponerBuscadorDireccion(document.getElementById("busqueda-mapa"), {
+  listo: () => !!(sesionBusqueda?.mapaListo && !sesionBusqueda.guardando && ventanaBusqueda.open && !formBusqueda.sin_lugar.checked),
+  alEncontrar(sitio, zoom) {
+    sesionBusqueda.revisionPunto++;
+    sesionBusqueda.puntoElegido = false;
+    mapaBusqueda.setView(sitio, zoom);
+    puntoBusqueda.setLatLng(sitio);
+    estadoMapaBusqueda("");
+  },
+  alConfirmar: confirmarPuntoBusqueda,
+});
 
 function preguntarDondeSePerdio(m, moviendo = false, contacto = null) {
   if (sesionBusqueda || ventanaBusqueda.open) return Promise.resolve(null);
@@ -559,6 +596,7 @@ function preguntarDondeSePerdio(m, moviendo = false, contacto = null) {
     form.sin_lugar.checked = false;
     form.unirme.checked = false;
     mostrarSinLugar(false, moviendo);
+    buscadorBusqueda.vaciar();
     estadoMapaBusqueda("Cargando mapa…");
 
     // Registrar salida y submit ANTES de cargar el mapa: cancelar nunca depende de la red.

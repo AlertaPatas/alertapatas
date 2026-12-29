@@ -8,7 +8,7 @@ const elementos=new Map(), get=id=>{if(!elementos.has(id))elementos.set(id,{disa
 const ctx=vm.createContext({guardandoComunidad:false,comunidadCargada:true,miembro:null, zonas:[],zonaElegida:0,
   MAX_ZONAS:5,RADIO_DEFECTO_KM:5,RADIO_MAX_KM:20,NOMBRES_ZONA:['Casa','Parque'],
   crypto:{randomUUID:()=>String(++id)},document:{getElementById:get}, Number,formComunidad:{},
-  marcarCambios(){},pintarZonas(){paints++},redondear:n=>Math.round(n*1e5)/1e5,encuadrar(){},aviso:{},mostrarAviso(){},
+  buscadorComunidad:{limpiar(){},vaciar(){}},marcarCambios(){},pintarZonas(){paints++},redondear:n=>Math.round(n*1e5)/1e5,encuadrar(){},aviso:{},mostrarAviso(){},
   pedirUbicacion:()=>new Promise(r=>geo.push(r)),
   bd:{rpc:async(r,p)=>{assert.equal(r,'guardar_comunidad_v2');calls.push(JSON.parse(JSON.stringify(p)));return {error}}}});
 vm.runInContext(fragment('function moverZona(', 'function encuadrar('),ctx);

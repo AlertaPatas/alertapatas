@@ -148,6 +148,7 @@ function confirmarLugar() {
   if (buscando || form.sin_lugar.checked || !punto) return;
   revisionLugar++;
   punto.movido = true;
+  buscadorLugar.limpiar();
   document.getElementById("lugar-error").hidden = true;
   estadoLugar("Zona seleccionada. Puedes cambiarla antes de guardar.");
 }
@@ -156,8 +157,21 @@ function marcarLugar() {
   if (puntoPreciso(mapa, punto.getLatLng())) return confirmarLugar();
   revisionLugar++;
   punto.movido = false;
+  buscadorLugar.limpiar();
   estadoLugar(ACERCANDO_MAPA);
 }
+// «Buscar dirección» (js/buscar-direccion.js): lleva el punto a esa calle, pero hay que confirmarlo
+const buscadorLugar = ponerBuscadorDireccion(document.getElementById("perdida-mapa"), {
+  listo: () => !!(mapa && punto && !buscando && !form.sin_lugar.checked),
+  alEncontrar(sitio, zoom) {
+    revisionLugar++;
+    mapa.setView(sitio, zoom);
+    punto.setLatLng(sitio);
+    punto.movido = false;
+    estadoLugar("");
+  },
+  alConfirmar() { marcarCambios(form); confirmarLugar(); },   // marcarCambios: js/app.js
+});
 async function prepararMapa() {
   try {
     const css = document.createElement("link");

@@ -11,6 +11,7 @@ Object.assign(dialog,{open:false,showModal(){this.open=true},close(){this.open=f
 let loads=[], geo=[], marker, map, mapActions={}, markerActions={}, notices=[], rpcError=null, updated=0, closure=0, refreshOk=true, deferred=null, rpcData='finalizada', cierre;
 const L={marker(sitio){marker={p:{lat:sitio[0],lng:sitio[1]},setLatLng(x){this.p=Array.isArray(x)?{lat:x[0],lng:x[1]}:x},getLatLng(){return this.p},addTo(){return this},on(k,f){markerActions[k]=f}};return marker}};
 const ctx=vm.createContext({
+ ponerBuscadorDireccion:()=>({limpiar(){},vaciar(){}}),
  plegarAlBorrar:async()=>{},
  document:{getElementById:get,querySelectorAll:()=>[]},window:{L},L,zones:[],zonas:[],miembro:null,CENTRO_ESPANA:[40,-3],RADIO_DEFECTO_KM:5,RADIO_MAX_KM:20,
  cerrarInfo(){},mostrarSinLugar(){},cargarLeaflet:()=>new Promise((r,j)=>loads.push({r,j})),setTimeout:f=>f(),iconoPin(){},

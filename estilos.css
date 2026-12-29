@@ -2485,3 +2485,21 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 .modo-busqueda__quien .enlace { justify-self: start; min-height: 44px; text-align: left; }
 #lista-cuidadas .modo-busqueda { grid-column: 1 / -1; }
 .contacto-publico--dos > :not([hidden]) { grid-column: 1 / -1; }
+
+/* ========== «BUSCAR DIRECCIÓN» encima de los mapas (js/buscar-direccion.js) ========== */
+.buscar-direccion { display: grid; gap: 8px; min-width: 0; margin: 10px 0; }
+.buscar-direccion__fila { display: flex; gap: 8px; min-width: 0; }
+.buscar-direccion__fila input { flex: 1 1 0; width: 100%; min-width: 0; min-height: 44px; }
+.buscar-direccion__fila .boton { flex: none; width: 52px; min-height: 44px; padding: 0; justify-content: center; background: var(--superficie); border: 1px solid var(--borde-control); }
+.mapa-vecinos { scroll-margin-block: 90px 120px; }   /* que no lo tapen la cabecera ni los botones de abajo */
+.buscar-direccion > .boton { justify-self: start; min-height: 44px; }
+.buscar-direccion p { margin: 0; }
+.buscar-direccion__estado { font-weight: 600; }
+.buscar-direccion__fuente { font-size: 0.8rem; color: var(--gris); }
+.buscar-direccion__lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--linea); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); overflow: hidden; }
+.buscar-direccion__lista li + li { border-top: 1px solid var(--linea); }
+.buscar-direccion__lista button { display: grid; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: var(--superficie); color: var(--texto); font: inherit; text-align: left; align-content: center; cursor: pointer; overflow-wrap: anywhere; }
+.buscar-direccion__lista button:hover { background: var(--suave); }
+.buscar-direccion__lista button:focus-visible { outline: 3px solid var(--principal); outline-offset: -3px; }
+.buscar-direccion__lista small { color: var(--gris); }
+.buscar-direccion [hidden] { display: none; }

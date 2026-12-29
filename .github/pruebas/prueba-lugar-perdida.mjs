@@ -12,7 +12,7 @@ const L={
  divIcon(){},
  marker(sitio){marcador={p:{lat:sitio[0],lng:sitio[1]},setLatLng(x){this.p=Array.isArray(x)?{lat:x[0],lng:x[1]}:x},getLatLng(){return this.p},addTo(){return this},on(k,f){eventos[k]=f}};return marcador}
 };
-const ctx=vm.createContext({L,lugarBorrador:null,capaDelMapa:()=>L.tileLayer(),mapa:null,punto:null,CENTRO_ESPANA:[40,-3],form,document:{getElementById:get,createElement:()=>({}),head:{append(){}}},cargarScript:async()=>{if(fallo)throw Error('offline')},pedirUbicacion:()=>new Promise(r=>geo.push(r)),setTimeout:f=>f(),propio:t=>Error(t)});
+let direccion;const ctx=vm.createContext({marcarCambios(){},ponerBuscadorDireccion:(_l,o)=>{direccion=o;return{limpiar(){}}},L,lugarBorrador:null,capaDelMapa:()=>L.tileLayer(),mapa:null,punto:null,CENTRO_ESPANA:[40,-3],form,document:{getElementById:get,createElement:()=>({}),head:{append(){}}},cargarScript:async()=>{if(fallo)throw Error('offline')},pedirUbicacion:()=>new Promise(r=>geo.push(r)),setTimeout:f=>f(),propio:t=>Error(t)});
 const cx=readFileSync(new URL('../../js/conexion.js',import.meta.url),'utf8');vm.runInContext(cx.slice(cx.indexOf('const ZOOM_CALLES'),cx.indexOf('// Traduce al español')),ctx);
 vm.runInContext(s.slice(s.indexOf('// ---------- Mapa ----------'),s.indexOf('// ---------- Foto ----------')),ctx);
 await ctx.prepararMapa();
@@ -42,6 +42,13 @@ sin_lugar.checked=false;sin_lugar.change();
 assert.equal(ctx.lugarParaBusqueda().lat,45);
 const otra=ctx.ponerEnMiUbicacion();geo.shift()({latitud:44,longitud:6});await otra;
 assert.equal(ctx.lugarParaBusqueda().lat,44);
+// Buscar dirección: acerca el mapa, pero el sitio no vale hasta confirmarlo; un GPS tardío no lo pisa
+const gpsTardio=ctx.ponerEnMiUbicacion();
+direccion.alEncontrar([43,-2],17);assert.equal(mapa.zoom,17);
+assert.throws(()=>ctx.lugarParaBusqueda(),/Marca en el mapa/,'una dirección sin confirmar no se guarda');
+geo.shift()({latitud:10,longitud:20});await gpsTardio;assert.equal(marcador.p.lat,43);
+direccion.alConfirmar([43,-2]);assert.equal(ctx.lugarParaBusqueda().lat,43);
+sin_lugar.checked=true;assert.equal(direccion.listo(),false);sin_lugar.checked=false;
 fallo=true;await ctx.prepararMapa();
 assert.throws(()=>ctx.lugarParaBusqueda(),/Marca en el mapa/);
 sin_lugar.checked=true;assert.equal(ctx.lugarParaBusqueda(),null);
