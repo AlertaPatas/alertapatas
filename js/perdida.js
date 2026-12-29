@@ -141,6 +141,7 @@ function recuperarBorrador() {
   form.ensenar_telefono.checked = d.ensenar !== false;
   quiereComunidad = form.avisar_comunidad.checked = d.comunidad !== false;
   form.sin_lugar.checked = !!d.sinLugar;
+  eleccionLugar = d.sinLugar ? "no" : d.lugar ? "mapa" : "";
   alCambiarSinLugar();
   lugarBorrador = d.lugar;
   if (d.foto) {
@@ -158,6 +159,7 @@ window.addEventListener("click", (e) => {
 
 // ---------- Mapa ----------
 let revisionLugar = 0, buscando = false;
+let eleccionLugar = "";   // cuál de los tres botones: "aqui", "mapa", "no" o "" (aún nada)
 function estadoLugar(texto) {
   document.getElementById("perdida-estado-mapa").textContent = texto;
 }
@@ -220,7 +222,10 @@ async function prepararMapa() {
     }
   } catch {
     mapa = punto = null;
-    estadoLugar("No hemos podido cargar el mapa. Puedes continuar eligiendo «No sé por dónde se ha perdido».");
+    // Que se lea el mensaje, y que no parezca que el botón de la ubicación no hace nada
+    eleccionLugar ||= "mapa";
+    pintarEleccionLugar("perdida", eleccionLugar);
+    estadoLugar("No hemos podido cargar el mapa. Puedes continuar eligiendo «No lo sé».");
   }
 }
 
@@ -229,6 +234,7 @@ async function ponerEnMiUbicacion() {
   const revision = ++revisionLugar;
   const boton = document.getElementById("perdida-ubicacion");
   boton.disabled = true;
+  estadoLugar("Buscando dónde estás…");
   try {
     const u = await pedirUbicacion();
     if (revision !== revisionLugar || buscando || form.sin_lugar.checked) return;
@@ -243,19 +249,32 @@ async function ponerEnMiUbicacion() {
     if (revision === revisionLugar && !buscando) estadoLugar("No hemos podido saber dónde estás. Mueve el punto en el mapa.");
   } finally { boton.disabled = buscando || !mapa; }
 }
-document.getElementById("perdida-ubicacion").addEventListener("click", ponerEnMiUbicacion);
+function elegirLugar(cual) {
+  if (buscando) return;
+  eleccionLugar = cual;
+  form.sin_lugar.checked = cual === "no";
+  alCambiarSinLugar();
+  marcarCambios(form);   // js/app.js
+  if (cual === "no" || !mapa) return;
+  mapa.invalidateSize();   // estaba escondido: medir el hueco antes de moverlo
+  if (cual === "aqui") return ponerEnMiUbicacion();
+  if (!punto.movido) estadoLugar("");
+}
+document.getElementById("perdida-ubicacion").addEventListener("click", () => elegirLugar("aqui"));
+document.getElementById("perdida-en-mapa").addEventListener("click", () => elegirLugar("mapa"));
+document.getElementById("perdida-no-lo-se").addEventListener("click", () => elegirLugar("no"));
 
 // Lo que ha elegido la persona sobre avisar a la Comunidad. Se guarda aparte de la casilla:
 // sin lugar no se puede avisar, pero al volver a indicarlo se respeta su elección.
 let quiereComunidad = form.avisar_comunidad.checked;
 form.avisar_comunidad.addEventListener("change", () => { quiereComunidad = form.avisar_comunidad.checked; });
 
-// «No sé por dónde se ha perdido»: se esconde el mapa y no se puede avisar a la Comunidad
+// «No lo sé»: se esconde el mapa y no se puede avisar a la Comunidad
 function alCambiarSinLugar() {
   revisionLugar++;
   document.getElementById("lugar-error").hidden = true;
   const sinLugar = form.sin_lugar.checked;
-  document.getElementById("perdida-donde").hidden = sinLugar;
+  pintarEleccionLugar("perdida", sinLugar ? "no" : eleccionLugar);   // js/buscar-direccion.js
   form.avisar_comunidad.checked = !sinLugar && quiereComunidad;
   form.avisar_comunidad.disabled = sinLugar;
   document.getElementById("nota-comunidad").textContent = sinLugar
@@ -268,7 +287,9 @@ form.sin_lugar.addEventListener("change", alCambiarSinLugar);
 // Capturar la elección de ubicación antes de cualquier operación de red.
 function lugarParaBusqueda() {
   if (form.sin_lugar.checked) return null;
-  if (!mapa || !punto || !punto.movido) throw propio("Marca en el mapa dónde viste a tu mascota por última vez, o activa «No sé por dónde se ha perdido».", "lugar-error");
+  if (!mapa || !punto || !punto.movido) {
+    throw propio(eleccionLugar ? "Marca en el mapa dónde viste a tu mascota por última vez, o pulsa «No lo sé»." : FALTA_LUGAR, "lugar-error");
+  }
   const p = punto.getLatLng();
   return { lat: p.lat, lng: p.lng };
 }

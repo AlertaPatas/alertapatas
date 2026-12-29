@@ -558,7 +558,7 @@ function preguntarDondeSePerdio(m, moviendo = false, contacto = null) {
   if (sesionBusqueda || ventanaBusqueda.open) return Promise.resolve(null);
   return new Promise((resolver) => {
     const form = formBusqueda;
-    const sesion = { mapaListo: false, puntoElegido: false, guardando: false, revisionPunto: 0 };
+    const sesion = { eleccion: moviendo ? "mapa" : "", mapaListo: false, puntoElegido: false, guardando: false, revisionPunto: 0 };
     sesionBusqueda = sesion;
     const guardar = form.querySelector("button[type=submit]");
     const cancelar = document.getElementById("busqueda-cancelar");
@@ -568,7 +568,9 @@ function preguntarDondeSePerdio(m, moviendo = false, contacto = null) {
     document.getElementById("busqueda-titulo-mover").hidden = !moviendo;
     cerrarInfo("busqueda-intro");
     cerrarInfo("nota-avisar-comunidad");
-    document.getElementById("busqueda-sin-lugar").hidden = moviendo;
+    // Al cambiar de sitio, el mapa ya está abierto
+    document.getElementById("busqueda-en-mapa").hidden = document.getElementById("busqueda-no-lo-se").hidden = moviendo;
+    document.getElementById("busqueda-lugar-error").hidden = true;
     document.getElementById("busqueda-mensaje").hidden = moviendo;
     document.getElementById("busqueda-mas").open = false;
     form.mensaje.value = "";
@@ -617,10 +619,16 @@ function preguntarDondeSePerdio(m, moviendo = false, contacto = null) {
       e.preventDefault();
       if (sesion.guardando || sesionBusqueda !== sesion) return;
       const sinLugar = !moviendo && form.sin_lugar.checked;
+      if (!sinLugar && !sesion.eleccion) {
+        const error = document.getElementById("busqueda-lugar-error");
+        mostrarAviso(error, FALTA_LUGAR, "error");   // js/buscar-direccion.js
+        error.scrollIntoView({ block: "center" });
+        return;
+      }
       if (!sinLugar && (!sesion.mapaListo || !sesion.puntoElegido)) {
         estadoMapaBusqueda(sesion.mapaListo
           ? "Marca el lugar en el mapa o pulsa «Estoy ahí ahora» antes de guardar."
-          : "El mapa no está disponible todavía. " + (moviendo ? "Cancela y vuelve a intentarlo." : "Puedes elegir «No sé por dónde se ha perdido»."));
+          : "El mapa no está disponible todavía. " + (moviendo ? "Cancela y vuelve a intentarlo." : "Puedes elegir «No lo sé»."));
         // El botón está siempre a la vista: llevar hasta el mensaje a quien lo pulse sin haber bajado
         document.getElementById("busqueda-estado-mapa").scrollIntoView({ block: "center" });
         return;
@@ -683,16 +691,18 @@ function preguntarDondeSePerdio(m, moviendo = false, contacto = null) {
         setTimeout(() => { if (sesionBusqueda === sesion) mapaBusqueda.invalidateSize(); }, 50);
       } catch {
         if (sesionBusqueda !== sesion) return;
-        estadoMapaBusqueda(moviendo ? "No hemos podido cargar el mapa. Cancela y vuelve a intentarlo." : "No hemos podido cargar el mapa. Puedes continuar eligiendo «No sé por dónde se ha perdido».");
+        sesion.eleccion ||= "mapa";   // que se lea el mensaje
+        pintarEleccionLugar("busqueda", sesion.eleccion);
+        estadoMapaBusqueda(moviendo ? "No hemos podido cargar el mapa. Cancela y vuelve a intentarlo." : "No hemos podido cargar el mapa. Puedes continuar eligiendo «No lo sé».");
       }
     })();
   });
 }
 
-// «No sé por dónde se ha perdido»: se esconde el mapa, no se puede avisar a la Comunidad
+// «No lo sé»: se esconde el mapa, no se puede avisar a la Comunidad
 // (no sabemos a quién) y una nota lo explica y anima a marcar al menos un sitio aproximado.
 function mostrarSinLugar(sinLugar, moviendo = false) {
-  document.getElementById("busqueda-donde").hidden = sinLugar;
+  pintarEleccionLugar("busqueda", sinLugar ? "no" : sesionBusqueda?.eleccion || "");   // js/buscar-direccion.js
   document.getElementById("nota-sin-lugar").hidden = !sinLugar;
   formBusqueda.avisar_comunidad.closest("label").hidden = sinLugar;
   if (sinLugar) cerrarInfo("nota-avisar-comunidad");
@@ -704,10 +714,22 @@ function mostrarSinLugar(sinLugar, moviendo = false) {
     : puedeUnirse ? "Mensaje y Comunidad (opcional)" : "Añadir un mensaje (opcional)";
   if (!sinLugar && mapaBusqueda) setTimeout(() => mapaBusqueda.invalidateSize(), 50);
 }
-formBusqueda.sin_lugar.addEventListener("change", () => {
-  if (sesionBusqueda) sesionBusqueda.revisionPunto++;
-  mostrarSinLugar(formBusqueda.sin_lugar.checked);
-});
+function elegirLugarBusqueda(cual) {
+  const sesion = sesionBusqueda;
+  if (!sesion || sesion.guardando) return;
+  const moviendo = document.getElementById("busqueda-no-lo-se").hidden;
+  sesion.eleccion = cual;
+  sesion.revisionPunto++;
+  formBusqueda.sin_lugar.checked = cual === "no";
+  document.getElementById("busqueda-lugar-error").hidden = true;
+  mostrarSinLugar(cual === "no", moviendo);
+  if (cual === "no" || !sesion.mapaListo) return;
+  mapaBusqueda.invalidateSize();   // estaba escondido: medir el hueco antes de moverlo
+  if (cual === "aqui") return ponerEnMiUbicacion();
+  if (!sesion.puntoElegido) estadoMapaBusqueda("");
+}
+document.getElementById("busqueda-en-mapa").addEventListener("click", () => elegirLugarBusqueda("mapa"));
+document.getElementById("busqueda-no-lo-se").addEventListener("click", () => elegirLugarBusqueda("no"));
 
 async function ponerEnMiUbicacion() {
   const sesion = sesionBusqueda;
@@ -715,6 +737,7 @@ async function ponerEnMiUbicacion() {
   const revision = sesion.revisionPunto;
   const boton = document.getElementById("busqueda-ubicacion");
   boton.disabled = true;
+  estadoMapaBusqueda("Buscando dónde estás…");
   try {
     const u = await pedirUbicacion();
     if (sesionBusqueda !== sesion || sesion.guardando || formBusqueda.sin_lugar.checked || sesion.revisionPunto !== revision) return;
@@ -732,7 +755,7 @@ async function ponerEnMiUbicacion() {
     if (sesionBusqueda === sesion && !sesion.guardando) boton.disabled = false;
   }
 }
-document.getElementById("busqueda-ubicacion").addEventListener("click", () => ponerEnMiUbicacion());
+document.getElementById("busqueda-ubicacion").addEventListener("click", () => elegirLugarBusqueda("aqui"));
 
 // Cambia el sitio donde se vio por última vez (al momento: se avisa a los miembros de la nueva zona)
 async function moverBusqueda(m) {

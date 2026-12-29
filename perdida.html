@@ -76,16 +76,18 @@
 
           <fieldset class="grupo" id="grupo-lugar">
             <legend>¿Dónde viste a tu mascota por última vez?</legend>
-            <div id="perdida-donde">
-              <button type="button" id="perdida-ubicacion" class="boton boton--secundario i i-ubicacion" disabled>Estoy ahí ahora</button>
-              <p class="grupo__nota">O busca la dirección, o toca el mapa en el lugar aproximado.</p>
+            <div class="lugar-botones">
+              <button type="button" id="perdida-ubicacion" class="boton boton--secundario i i-ubicacion" aria-pressed="false" disabled>Estoy ahí ahora</button>
+              <button type="button" id="perdida-en-mapa" class="boton boton--secundario i i-mapa" aria-pressed="false">Elegir en el mapa</button>
+              <button type="button" id="perdida-no-lo-se" class="boton boton--secundario" aria-pressed="false">No lo sé</button>
+            </div>
+            <input type="checkbox" name="sin_lugar" hidden>
+            <!-- El mapa solo se abre al elegir uno de los dos primeros botones -->
+            <div id="perdida-donde" hidden>
+              <p class="grupo__nota">Busca la dirección o toca el mapa en el lugar aproximado.</p>
               <div id="perdida-mapa" class="mapa-vecinos"></div>
               <p id="perdida-estado-mapa" class="grupo__nota" role="status" aria-live="polite">Cargando mapa…</p>
             </div>
-            <label class="opcion interruptor">
-              <input type="checkbox" name="sin_lugar">
-              <span>No sé por dónde se ha perdido</span>
-            </label>
             <p id="lugar-error" class="aviso aviso--error" role="alert" hidden></p>
           </fieldset>
 

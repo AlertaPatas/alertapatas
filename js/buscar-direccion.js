@@ -37,6 +37,15 @@ async function pedirCartoCiudad(ruta, datos) {
   Devuelve { limpiar(), vaciar(), porConfirmar() }.
 */
 let buscadoresCreados = 0;
+// «¿Dónde viste a…?»: tres botones (perdida.html y «Se ha perdido» de Mi cuenta). eleccion: "aqui", "mapa", "no" o "" (aún nada).
+// El mapa solo se ve con los dos primeros: compartir la ubicación es opcional.
+const FALTA_LUGAR = "Elige dónde viste a tu mascota por última vez, o pulsa «No lo sé».";
+function pintarEleccionLugar(prefijo, eleccion) {
+  for (const [id, valor] of [["ubicacion", "aqui"], ["en-mapa", "mapa"], ["no-lo-se", "no"]])
+    document.getElementById(prefijo + "-" + id).setAttribute("aria-pressed", String(eleccion === valor));
+  document.getElementById(prefijo + "-donde").hidden = !eleccion || eleccion === "no";
+}
+
 function ponerBuscadorDireccion(lienzo, { listo, alEncontrar, alConfirmar, alLimpiar, valeUnaZona = false }) {
   const id = "buscar-direccion-" + ++buscadoresCreados;
   const nuevo = (etiqueta, clase, texto) => {

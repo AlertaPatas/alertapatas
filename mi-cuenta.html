@@ -969,8 +969,8 @@
     <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/comunidad.js) ========== -->
     <dialog id="ventana-busqueda" class="ventana">
       <form id="form-busqueda" class="formulario" data-sin-aviso>
-        <h2 id="busqueda-titulo-activar">Vamos a buscar a <span class="busqueda-nombre"></span></h2>
-        <h2 id="busqueda-titulo-mover" hidden>Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
+        <h2 id="busqueda-titulo-activar" tabindex="-1" autofocus>Vamos a buscar a <span class="busqueda-nombre"></span></h2>
+        <h2 id="busqueda-titulo-mover" tabindex="-1" autofocus hidden>Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
         <p id="busqueda-intro" class="grupo__nota nota-visible">Quien escanee su placa verá que se está buscando, y tus contactos de confianza también.</p>
         <!-- Solo si la pierde un contacto que la cuidaba (js/confianza.js, SQL 91) -->
         <fieldset id="busqueda-contacto" class="busqueda-contacto" hidden>
@@ -986,15 +986,17 @@
             <span id="busqueda-titular-atiende"></span>
           </label>
         </fieldset>
-        <label class="opcion interruptor" id="busqueda-sin-lugar">
-          <input type="checkbox" name="sin_lugar">
-          <span>No sé por dónde se ha perdido</span>
-        </label>
+        <p><strong>¿Dónde viste a <span class="busqueda-nombre"></span> por última vez?</strong></p>
+        <div class="lugar-botones">
+          <button type="button" id="busqueda-ubicacion" class="boton boton--secundario i i-ubicacion" aria-pressed="false" disabled>Estoy ahí ahora</button>
+          <button type="button" id="busqueda-en-mapa" class="boton boton--secundario i i-mapa" aria-pressed="false">Elegir en el mapa</button>
+          <button type="button" id="busqueda-no-lo-se" class="boton boton--secundario" aria-pressed="false">No lo sé</button>
+        </div>
+        <input type="checkbox" name="sin_lugar" hidden>
+        <p id="busqueda-lugar-error" class="aviso aviso--error" role="alert" hidden></p>
         <p id="nota-sin-lugar" class="aviso aviso--nota" hidden>Empezaremos la búsqueda sin zona, así que la Comunidad no recibirá aviso. Si puedes, marca aunque sea un sitio aproximado: es lo que más ayuda a encontrar a <span class="busqueda-nombre"></span>.</p>
         <div id="busqueda-donde">
-          <p><strong>¿Dónde viste a <span class="busqueda-nombre"></span> por última vez?</strong>
-            Busca la dirección, toca el mapa o arrastra el punto hasta ese sitio.</p>
-          <button type="button" id="busqueda-ubicacion" class="boton boton--secundario i i-ubicacion">Estoy ahí ahora</button>
+          <p class="grupo__nota nota-visible">Busca la dirección o toca el mapa en el lugar aproximado.</p>
           <div id="busqueda-mapa" class="mapa-vecinos"></div>
           <p id="busqueda-estado-mapa" class="grupo__nota" role="status" aria-live="polite"></p>
         </div>
