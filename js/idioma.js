@@ -1549,7 +1549,7 @@
     "Tu tarjeta o llavero de emergencia avisa por ti": "Your emergency card or keyring raises the alert for you",
     "Quien te ayuda escanea el código con su móvil y pulsa para avisar.": "Whoever helps you scans the code with their phone and taps to alert.",
     "Mira cómo funciona": "See how it works",
-    "55 s": "55 s · in Spanish",
+    "1 min · sin sonido": "1 min · silent, in Spanish",
     "Vídeo: cómo funciona AlertaPatas": "Video: how AlertaPatas works",
     "Vídeo sin sonido. Álvaro se encuentra mal mientras viaja con su perra Cody. Escanean su llavero, su primer contacto no puede ayudar y el segundo recoge a Cody y la cuida.": "Silent video. Álvaro feels unwell while travelling with his dog Cody. Someone scans his keyring, his first contact can't help and the second one picks Cody up and looks after her.",
     "Avisamos a tus contactos de confianza. Si uno no puede, al siguiente.": "We alert your trusted contacts. If one can't help, we try the next.",
