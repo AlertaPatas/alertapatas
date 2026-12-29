@@ -576,6 +576,7 @@ async function resolverSolicitud(s, accion, pregunta, fila) {
   try {
     const { data, error } = await bd.rpc("admin_resolver_solicitud_comunidad_v2", { p_id: s.id, p_accion: accion });
     if (error) throw error;
+    await plegarAlBorrar(fila);   // js/conexion.js
     await cargarSolicitudes();
     if (data !== true) estado.textContent = s.nombre + " ya no está pendiente: la búsqueda terminó o alguien la revisó antes.";
     if (accion === "retirar") cargarDenuncias();
@@ -617,6 +618,8 @@ async function cargarDenuncias() {
           try {
             const {data,error} = await bd.rpc("admin_moderar_busqueda_v2",{p_mascota:d.id,p_accion:accion,p_desde:d.perdida_desde});
             if (error) throw error;
+            // Sale de la lista si no le quedan denuncias por ver ni sigue con la difusión retirada
+            if (data === true && (accion === "restaurar" ? !d.pendientes : accion === "descartar" && !d.bloqueada)) await plegarAlBorrar(fila);   // js/conexion.js
             await cargarDenuncias();
             if (data !== true) estado.textContent = "No se ha cambiado nada: esa búsqueda ya no está como la veías. La lista está actualizada.";
           } catch(e) { estado.textContent = traducirError(e); }

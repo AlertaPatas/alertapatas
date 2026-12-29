@@ -447,7 +447,7 @@ document.getElementById("invitar-comunidad-si").addEventListener("click", () => 
 });
 document.getElementById("invitar-comunidad-no").addEventListener("click", () => {
   try { localStorage.setItem(claveNoUnirme(), String(Date.now())); } catch (e) { /* sin guardar, no pasa nada */ }
-  invitarComunidad.hidden = true;
+  plegarAlBorrar(invitarComunidad, { quitar: false });   // js/conexion.js
   mostrarAviso(aviso, "De acuerdo. Si un día quieres unirte, ve a Ajustes, en la barra de abajo, y enciende «Quiero ser miembro».");
 });
 

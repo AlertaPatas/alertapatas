@@ -479,6 +479,7 @@ async function cargarSolicitudesConfianza() {
           const { error } = await bd.rpc("responder_solicitud_confianza_v2", { p_id: s.id, p_generacion: s.generacion, p_respuesta: respuesta });
           if (error) throw error;
           mostrarAviso(aviso, respuesta === "acepto" ? "Gracias. Ya eres contacto de confianza de " + s.mascota + "." : "Respuesta guardada.");
+          await plegarAlBorrar(caja);   // js/conexion.js
         } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }
         await Promise.allSettled([cargarSolicitudesConfianza(), respuesta === "acepto" && cargarCuidadas()]);
         todos.forEach(b => b.disabled = false);

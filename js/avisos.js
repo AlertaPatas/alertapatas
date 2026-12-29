@@ -269,6 +269,8 @@ function botonResuelta(a, resuelta) {
     try {
       const { error } = await guardarEstadoPersonal(a, { leido: true, oculto: resuelta });
       if (error) throw error;
+      // Sale de su lista y aparece en la otra. En la ficha de una mascota que cuidas (js/confianza.js) no se mueve
+      if (boton.closest("#apartado-alertas")) await plegarAlBorrar(boton.closest(".aviso-anterior") || boton.closest(".aviso-item"));
       await cargarAvisos();
       mostrarAviso(aviso, resuelta ? "Guardada en «Anteriores»." : "Está otra vez en «Pendientes».");
     } catch { mostrarAviso(aviso, "No hemos podido guardar el cambio. Vuelve a intentarlo.", "error"); }
@@ -294,7 +296,7 @@ function papeleraDeAviso(a) {
     try {
       const { error } = await bd.rpc("eliminar_alerta_v2", { p_aviso: a.id });
       if (error) throw error;
-      await plegarAlBorrar(boton.closest(".aviso-anterior, .aviso-item"));   // js/conexion.js
+      await plegarAlBorrar(boton.closest(".aviso-anterior") || boton.closest(".aviso-item"));   // js/conexion.js
       await cargarAvisos();
       mostrarAviso(aviso, "Alerta eliminada.");
     } catch { mostrarAviso(aviso, "No hemos podido eliminar la alerta. Vuelve a intentarlo.", "error"); }

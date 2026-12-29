@@ -65,10 +65,18 @@ async function personasRelacionadas(ids) {
 // Lo eliminado se desvanece y su hueco se cierra; lo de debajo sube. Al terminar, se quita de la página.
 // Se llama DESPUÉS de que la base de datos confirme, y antes de volver a pintar la lista.
 const sinMovimiento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-async function plegarAlBorrar(el) {
+// Con { quitar: false } solo se esconde: para recuadros fijos de la página, que pueden volver a salir.
+async function plegarAlBorrar(el, { quitar = true } = {}) {
   if (!el?.isConnected) return;
   el.dataset.borrando = "";   // ya no cuenta, aunque se vea un momento más
-  if (!el.animate || !el.getClientRects().length || sinMovimiento()) return el.remove();
+  const terminar = () => {
+    if (quitar) return el.remove();
+    el.hidden = true;
+    el.inert = false;
+    el.style.overflow = el.style.minHeight = "";
+    delete el.dataset.borrando;
+  };
+  if (!el.animate || !el.getClientRects().length || sinMovimiento()) return terminar();
   el.inert = true;
   const suyo = getComputedStyle(el), lista = getComputedStyle(el.parentElement), animaciones = [];
   const enRejilla = lista.display.includes("grid"), columnas = enRejilla ? lista.gridTemplateColumns.split(" ").length : 1;
@@ -91,7 +99,7 @@ async function plegarAlBorrar(el) {
   }
   // Con la página en segundo plano las animaciones se paran: no se espera más de la cuenta
   await Promise.race([Promise.allSettled(animaciones.map((a) => a.finished)), new Promise((listo) => setTimeout(listo, 600))]);
-  el.remove();
+  terminar();
   animaciones.forEach((a) => a.cancel());
 }
 

@@ -531,6 +531,7 @@ function pintarProductosVinculados() {
   productosFisicos.forEach(p => {
     const fila = document.createElement("article");
     fila.className = "kit-mascota";
+    fila.dataset.producto = p.codigo;
     const nombre = document.createElement("strong");
     nombre.textContent = nombreProducto(p);
     const info = document.createElement("p");
@@ -599,9 +600,10 @@ document.getElementById("revocar-producto-confirmar").addEventListener("click", 
     ++turnoCargarMascotas;
     productosFisicos = productosFisicos.map(p => p.codigo === codigo ? {...p,revocado_en:instante} : p);
     placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id,p.codigo]));
-    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
     dialogoRetirar.close();
     mostrarAviso(aviso, "Producto retirado. Los demás QR no han cambiado.");
+    await plegarAlBorrar([...document.querySelectorAll("#kit-productos-activos [data-producto]")].find(f => f.dataset.producto === codigo));   // js/conexion.js
+    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
   } catch {
     mostrarAviso(mensaje,"No hemos podido confirmar la retirada. Reintenta o recarga para comprobar su estado.","error");
   } finally { retiradaEnCurso = confirmar.disabled = cancelar.disabled = false; }
@@ -922,6 +924,9 @@ async function cambiarModoPerdida(m, etiqueta) {
       return mostrarAviso(aviso, "Esta búsqueda ha cambiado desde otro dispositivo. Comprueba cómo está antes de finalizarla.", "error");
     }
 
+    // Al terminar la búsqueda, su tarjeta sale de «Mascotas en búsqueda» antes de volver a la lista de siempre
+    if (!activar) await plegarAlBorrar([...document.querySelectorAll("#lista-mascotas-busqueda [data-abrir-mascota]")]
+      .find((b) => b.dataset.abrirMascota === m.id)?.closest(".mascota"));   // js/conexion.js
     if (!(await cargarMascotas())) {
       mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
       return;

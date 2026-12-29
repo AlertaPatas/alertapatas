@@ -240,7 +240,7 @@ async function cargarNovedades() {
       b.addEventListener("click", async () => {
         const todos = [...acciones.children];
         todos.forEach((x) => (x.disabled = true));
-        try { await hacer(); } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }
+        try { await hacer(); await plegarAlBorrar(c); /* js/conexion.js */ } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }
         await cargarNovedades();
         todos.forEach((x) => (x.disabled = false));
       });
