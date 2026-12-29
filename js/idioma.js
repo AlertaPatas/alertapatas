@@ -108,7 +108,7 @@
     const paso = document.startViewTransition(cambiar);
     paso.ready.then(() => raiz.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radio}px at ${x}px ${y}px)`] },
-      { duration: 550, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+      { duration: 400, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
     paso.finished.catch(() => {}).then(() => raiz.classList.remove("cambiando-tema"));
   }
 
