@@ -1509,7 +1509,7 @@
     "¡Genial! El plan hace que se enteren al momento aunque tú no puedas avisar, y que tengan a mano su comida, sus medicinas y su veterinario. Así nadie tiene que adivinar nada.": "Great! The plan makes sure they find out straight away even if you can't tell them, and that they have their food, medicines and vet at hand. That way nobody has to guess.",
     "Crear tu plan es gratis y sin datos de pago: ficha de cuidados, contactos de confianza y los diseños para imprimir. Lo básico seguirá siendo gratis.": "Creating your plan is free, with no payment details: care profile, trusted contacts and the printable designs. The basics will always be free.",
     "¿Quién ve mis datos?": "Who sees my details?",
-    "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. Su ficha solo la ve completa quien tú autorices. Tus datos se guardan en la Unión Europea y los eliminas cuando quieras.": "Whoever scans your emergency card only sees a button to alert your contacts, never your address. Only the people you authorise see the full profile. Your data is stored in the European Union and you can delete it whenever you like.",
+    "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. Su ficha solo la ve completa quien tú autorices. Tu cuenta y tus fichas se guardan en la Unión Europea y las eliminas cuando quieras.": "Whoever scans your emergency card only sees a button to alert your contacts, never your address. Only the people you authorise see the full profile. Your account and profiles are stored in the European Union and you can delete them whenever you like.",
     "No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador del móvil, con conexión a internet.": "No. Not you, not your contacts, not whoever helps you. It works in the phone's browser, with an internet connection.",
     "Antes de empezar": "Before you start",
     "El plan de emergencia para tu mascota. Si te pasa algo, tu tarjeta o tu llavero de emergencia avisan a tus contactos de confianza y les enseñan lo que necesita. Además, una placa para su collar por si se pierde y otra para tu puerta por si hay una emergencia en casa. Todo desde tu cuenta, sin apps.": "The emergency plan for your pet. If something happens to you, your emergency card or keyring alerts your trusted contacts and shows them what your pet needs. Plus a tag for their collar in case they get lost and one for your door in case there's an emergency at home. All from your account, no apps.",
@@ -1611,7 +1611,7 @@
     "apúntate a la lista": "join the list",
     "y te avisamos cuando salga.": "and we'll let you know when it's out.",
     "El microchip solo se lee con un lector especial. La placa se lee con la cámara del móvil. Se complementan. Y ninguno de los dos avisa a nadie si te pasa algo a ti: para eso está tu plan.": "A microchip can only be read with a special scanner. The tag can be read with a phone camera. They work well together. And neither of them alerts anyone if something happens to you: that's what your plan is for.",
-    "Se guardan en servidores de la Unión Europea y solo se usan para proteger a tus mascotas. No los vendemos. Puedes eliminar tu cuenta cuando quieras.": "It's stored on servers in the European Union and only used to protect your pets. We don't sell it. You can delete your account whenever you like.",
+    "Tu cuenta y tus fichas se guardan en la Unión Europea. Los emails que te enviamos se guardan 30 días en Estados Unidos. No vendemos tus datos y puedes eliminar tu cuenta cuando quieras.": "Your account and profiles are stored in the European Union. The emails we send you are kept for 30 days in the United States. We don't sell your data and you can delete your account whenever you like.",
     "Por qué tener un plan": "Why have a plan",
     "Tu privacidad": "Your privacy",
     "¿En qué orden se avisa a mis contactos?": "In what order are my contacts alerted?",
@@ -1675,7 +1675,6 @@
     "¿Quién ve cada dato?": "Who sees each detail?",
     "¿Cómo me llegan las alertas?": "How do I get alerts?",
     "¿Mis datos están seguros?": "Is my data safe?",
-    "Se guardan en servidores de la Unión Europea (Frankfurt) y solo se usan para proteger a tus mascotas. Puedes eliminar tu cuenta, con todo lo que tiene, cuando quieras desde «Mi cuenta».": "It's stored on servers in the European Union (Frankfurt) and only used to protect your pets. You can delete your account, with everything in it, whenever you like from “My account”.",
 
     // Página de inicio
     "Entrar": "Log in",
