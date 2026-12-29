@@ -211,6 +211,9 @@ async function empezar() {
   elegirPestana(pestanaDeLaDireccion(), { subir: false, historial: "reemplazar" });
   const perdida = buscar && mascotas.find((m) => m.id === buscar && !m.modo_perdida);
   if (perdida) cambiarModoPerdida(perdida, document.createElement("button"));
+  // La cuida como contacto de confianza: la misma búsqueda que su botón «Se ha perdido» (js/confianza.js)
+  const confiada = buscar && !perdida && cuidadas.find((m) => m.id === buscar && !m.modo_perdida && misPapeles.some((p) => mascotasDe(p).includes(m.id)));
+  if (confiada) empezarBusquedaContacto(confiada, document.createElement("button"));
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof vigilarEncargos === "function") vigilarEncargos();   // «Te estás encargando de…» (js/encargos.js)
   if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)

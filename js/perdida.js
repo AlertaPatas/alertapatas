@@ -49,26 +49,43 @@ form.especie.value = "perro";
   prepararMapa();
 })();
 
-// Cuenta normal: si es una de sus mascotas, se sigue en Mi cuenta. Si es otra, el mismo formulario sin email.
+// Mascotas de otra familia que cuida como contacto de confianza (las que tienen «Se ha perdido» en Mi cuenta)
+async function mascotasConfiadas(usuarioId) {
+  const papeles = await bd.from("personas_confianza").select("confianza_mascotas(mascota_id)").eq("usuario_id", usuarioId).eq("estado", "aceptada");
+  if (papeles.error) throw papeles.error;
+  const ids = [...new Set(papeles.data.flatMap((p) => (p.confianza_mascotas || []).map((c) => c.mascota_id)))];
+  if (!ids.length) return [];
+  const { data, error } = await bd.from("mascotas").select("id, nombre, modo_perdida, propietario_id").in("id", ids).order("nombre");
+  if (error) throw error;
+  const familias = await personasRelacionadas(data.map((m) => m.propietario_id)).catch(() => new Map());   // js/conexion.js
+  return data.map((m) => ({ ...m, de: familias.get(m.propietario_id)?.nombre || "su familia" }));
+}
+
+// Cuenta normal: si es una de sus mascotas, o una que le han confiado, se sigue en Mi cuenta con la ficha que ya existe.
+// Si es otra, el mismo formulario sin email.
 async function empezarConCuenta(usuario) {
   conCuenta = usuario;
-  el("pedir-intro").textContent = "Crea su ficha de búsqueda y compártela. Quedará guardada en tu cuenta.";
+  el("pedir-intro").textContent = "Muy rápido: su nombre y la zona. Su ficha quedará guardada en tu cuenta.";
   for (const id of ["pedir-entrar", "campo-email", "opcion-privacidad", "hecho-confirmar"]) el(id).hidden = true;
   form.email.disabled = form.acepta_privacidad.disabled = true;
   recuperarBorrador();
-  const [mias, perfil] = await Promise.all([
+  const [mias, perfil, confiadas] = await Promise.all([
     bd.from("mascota_propietarios").select("mascota_id").eq("usuario_id", usuario.id).then(({ data }) => {   // las compartidas
       const ids = (data || []).map((x) => x.mascota_id);
       return bd.from("mascotas").select("id, nombre, modo_perdida")
         .or("propietario_id.eq." + usuario.id + (ids.length ? ",id.in.(" + ids.join(",") + ")" : "")).order("creado_en");
     }),
     bd.from("propietarios").select("telefono").eq("id", usuario.id).maybeSingle(),
-  ]).catch((error) => [{ error }, {}]);
+    mascotasConfiadas(usuario.id).catch(() => null),
+  ]).catch((error) => [{ error }, {}, null]);
   if (!form.telefono.value && perfil.data?.telefono) form.telefono.value = perfil.data.telefono;
   pintarOpcionTelefono();
   if (mias.error) mostrarAviso(aviso, "No hemos podido comprobar si ya tienes una mascota. Recarga antes de continuar.", "error");
-  if (!mias.data?.length) return prepararMapa();
-  for (const m of mias.data) {
+  else if (!confiadas) mostrarAviso(aviso, "No hemos podido comprobar las mascotas que te han confiado. Si buscas a una de ellas, empieza desde tu cuenta.", "error");
+  const propias = mias.data || [];
+  const lista = [...propias, ...(confiadas || []).filter((c) => !propias.some((m) => m.id === c.id))];
+  if (!lista.length) return prepararMapa();
+  for (const m of lista) {
     const enlace = document.createElement("a");
     enlace.className = "boton boton--secundario";
     enlace.href = m.modo_perdida ? "mi-cuenta.html" : "mi-cuenta.html?buscar=" + encodeURIComponent(m.id);
@@ -76,9 +93,9 @@ async function empezarConCuenta(usuario) {
     nombre.textContent = m.nombre;
     nombre.translate = false;
     enlace.append(nombre);
-    if (m.modo_perdida) {
+    if (m.modo_perdida || m.de) {
       const nota = document.createElement("small");
-      nota.textContent = "Búsqueda en marcha";
+      nota.textContent = m.modo_perdida ? "Búsqueda en marcha" : "De " + m.de;
       enlace.append(nota);
     }
     enlace.addEventListener("click", () => { cambiosGuardados(form); olvidarBorrador(); });

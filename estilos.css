@@ -1474,8 +1474,8 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 .perdida__foto img { width: 96px; height: 96px; object-fit: cover; border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .perdida .boton--alerta.boton--grande { width: 100%; }
 .aviso-perdida { background: var(--alerta); color: var(--sobre-alerta, #fff); }
-.aviso-perdida a { display: block; padding: 12px 0; text-align: center; font-weight: 600; color: inherit; text-decoration: none; }
-.aviso-perdida a span { text-decoration: underline; text-underline-offset: 3px; }
+.aviso-perdida a { display: block; text-wrap: balance; padding: 12px 0; text-align: center; font-weight: 600; color: inherit; text-decoration: none; }
+.aviso-perdida a span { display: inline-block; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Mapa «Se buscan ahora» de la portada (js/mapa-perdidas.js) ---------- */
 .se-buscan { padding: 56px 0; }
