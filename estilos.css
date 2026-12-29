@@ -1446,6 +1446,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 .perdida-elegir .boton::after { content: "›"; color: var(--gris); font-size: 1.5rem; line-height: 1; }
 .perdida-elegir strong { margin-right: auto; }
 .perdida-elegir small { color: var(--gris); font-weight: 400; }
+#elegir-otra { width: 100%; min-height: 60px; margin-top: 20px; }
 .perdida-paso .formulario { padding: clamp(16px, 4vw, 28px); }
 .perdida-paso .formulario .opcion { align-items: flex-start; }
 .perdida-paso .formulario .opcion input { margin: 3px 0 0; }
