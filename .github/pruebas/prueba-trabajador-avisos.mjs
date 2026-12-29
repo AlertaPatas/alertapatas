@@ -27,6 +27,15 @@ assert.match(prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_res
 const familia=prepararMensaje({...base,alcance:"copropietario",token:null});
 assert.doesNotMatch(JSON.stringify(familia),/600111222|Se ha caído|Calle Mayor|alerta\.html|Ana/);
 assert.ok(prepararConfirmacion({id:"c",email:"qa@example.invalid",token:"b".repeat(64),propietario:"Ana",contacto:"Luis"}).html.includes("/invitacion.html?confirmar="+"b".repeat(64)));
+// SQL 93: quien aceptó sin cuenta puede dejar de ser contacto desde sus emails, y nadie más recibe ese enlace
+const codigo="c".repeat(32),dejar="https://alertapatas.es/invitacion.html?codigo="+codigo;
+for(const tipo_evento of ["paso","sin_respuesta","aportacion","me_encargo","estoy_bien"]){
+  const m=prepararMensaje({...base,tipo_evento,baja:codigo});
+  assert.ok(m.html.includes(dejar+"&amp;dejar=1")&&m.texto.includes(dejar+"&dejar=1"),tipo_evento);
+}
+for(const m of [real,prepararMensaje({...base,baja:"x\"><script>"}),prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_respuesta",token:null,baja:codigo})]) assert.doesNotMatch(m.html+m.texto,/dejar=1/);
+const pide={id:"s",clase:"solicitud_confianza",email:"qa@example.invalid",codigo:"d".repeat(64),mascota:null,invita:"Ana",mascotas:["Lua"]};
+assert.ok(prepararCorreoCuenta({...pide,baja:codigo}).html.includes(dejar));assert.doesNotMatch(prepararCorreoCuenta(pide).html,/dejar=1/);
 // SQL 91: la busca el contacto que la cuidaba. A él, que contacte ya; a la familia, copia sin depender de ella.
 { const busca={nombre:"Marta",telefono:"612345678",soy_yo:false,cerrada:false},de=(alcance,tipo,b={})=>prepararMensaje({...base,alcance,tipo_evento:"nuevo",token:null,mascota:"Lua",codigo_placa:"ABC",busca:{...busca,...b},
     aviso:{...aviso,tipo,mensaje:null,lugar:null,telefono:tipo==="encontrada"?"655444333":null}});

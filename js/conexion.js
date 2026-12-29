@@ -244,6 +244,7 @@ function traducirError(error) {
   if (m.includes("INVITACION_EMAIL_DISTINTO")) return "Esta invitación corresponde a otro correo. Entra con ese correo o pide una nueva invitación.";
   if (m.includes("EMAIL_NO_CONFIRMADO")) return "Confirma primero tu correo para unir la invitación a tu cuenta.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe, ha caducado o ya se ha usado.";
+  if (m.includes("CONTACTO_CON_CUENTA")) return "Ahora tienes cuenta: puedes dejar de ser su contacto desde ella, en «Mascotas».";
   if (m.includes("INVITACION_PROPIA")) return "Esa invitación es para otra persona, no para ti.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_OBJETOS")) return "Ya se han registrado varios objetos en la última hora. Inténtalo más tarde.";

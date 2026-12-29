@@ -4,7 +4,7 @@ import { prepararCorreo, type Aviso, type Busca } from "./correo.ts";
 import { alertaContacto, cierre, informacionNueva, lista } from "./correo-cadena.ts";
 import { prepararCorreoConfianza } from "./correo-confianza.ts";
 import { prepararNotificacion } from "./notificacion.ts";
-import { COLOR, WEB, emailHtml, limpio } from "./plantilla.ts";
+import { COLOR, WEB, emailHtml, enlace, limpio } from "./plantilla.ts";
 
 export type Contexto = {
   entrega: string; canal: "email" | "push"; alcance: "propietario" | "copropietario" | "contacto";
@@ -15,6 +15,7 @@ export type Contexto = {
   sin_alternativa?: string[] | null; repregunta?: boolean; repreguntados?: string[] | null;
   mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
   aviso: Aviso & { id: string; es_prueba: boolean; resuelto_por: string | null };
+  baja?: string | null;   // contacto sin cuenta: el código de su enlace para dejar de serlo (SQL 93)
   busca?: Busca | null;   // quién lleva la búsqueda, si la empezó un contacto (SQL 91)
   // SQL 85: las notificaciones del mismo grupo se reemplazan, y una versión anterior nunca tapa a otra posterior (sw.js)
   grupo: string; version: number; segundos: number;
@@ -111,7 +112,18 @@ function paraContacto(c: Contexto): Mensaje | null {
   return null;
 }
 
+// Quien aceptó solo con su email deja de ser contacto desde cualquiera de sus emails. El enlace pide confirmarlo (SQL 93).
+function conBaja<T extends { html: string; texto: string }>(m: T, codigo: string | null | undefined): T {
+  if (!codigo || !/^[a-z0-9-]{16,64}$/i.test(codigo)) return m;
+  const url = WEB + "/invitacion.html?codigo=" + codigo + "&dejar=1";
+  return { ...m, html: m.html.replace("<!--baja-->", () => "<br>" + enlace(url.replace("&", "&amp;"), "Dejar de ser su contacto")),
+    texto: m.texto + "\n\nDejar de ser su contacto: " + url };
+}
+
 export function prepararMensaje(c: Contexto): Mensaje {
+  return conBaja(mensajeDe(c), c.alcance === "contacto" ? c.baja : null);
+}
+function mensajeDe(c: Contexto): Mensaje {
   const deMascota = ["encontrada", "escaneo", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"].includes(c.aviso.tipo);
   if (c.alcance === "copropietario" && !deMascota) return paraFamilia(c);
   const propio = c.alcance === "contacto" ? paraContacto(c) : paraPropietario(c);
@@ -166,9 +178,9 @@ export function notificacionSolicitud(c: CorreoCuenta): Notificacion {
 // Compartir una mascota (SQL 74): la invitación a un correo y el aviso a quien pierde el acceso.
 export type CorreoCuenta = { id: string; clase: "invitacion_propietario" | "acceso_retirado" | "contacto_retirado" | "solicitud_confianza"; email: string | null;
   codigo: string | null; mascota: string | null; invita: string | null;
-  mascotas?: string[] | null; moviles?: NonNullable<Contexto["movil"]>[] | null };   // solo en una solicitud
+  baja?: string | null; mascotas?: string[] | null; moviles?: NonNullable<Contexto["movil"]>[] | null };   // solo en una solicitud
 export function prepararCorreoCuenta(c: CorreoCuenta) {
-  if (c.clase === "solicitud_confianza") return solicitudConfianza(c);
+  if (c.clase === "solicitud_confianza") return conBaja(solicitudConfianza(c), c.baja);
   const mascota = c.mascota || "una mascota";
   const cuenta = { texto: "Ir a mi cuenta", url: WEB + "/mi-cuenta.html" };
   const [asunto, intro, boton, nota] = c.clase === "invitacion_propietario"
