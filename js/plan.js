@@ -168,7 +168,7 @@ function prepararTarjetaPlan() {
 function tieneCuidadoBasico(m) {
   return [m.dieta, m.medicacion, m.cuidados].some(v => typeof v === "string" && v.trim());
 }
-// «Lua, Milo y 2 más»: para que una lista larga no ocupe media pantalla
+// «Cody, Milo y 2 más»: para que una lista larga no ocupe media pantalla
 function nombresCortos(nombres) { return listaConY(nombres.length > 3 ? [...nombres.slice(0, 2), (nombres.length - 2) + " más"] : nombres); }
 const conPuntos = (nombres, tope = 3) => (nombres.length > tope ? [...nombres.slice(0, tope - 1), (nombres.length - tope + 1) + " más"] : nombres).join(" · ");
 // Quien ha dicho que no puede (SQL 84) no cuenta como pendiente: hay que elegir a otra persona

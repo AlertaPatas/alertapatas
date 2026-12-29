@@ -775,7 +775,7 @@ function casillaConfianzaFicha(p, marcada, inicial = marcada) {
   return etiqueta;
 }
 
-// «Contactos de confianza de Lua»: el título sigue al nombre que se va escribiendo
+// «Contactos de confianza de Cody»: el título sigue al nombre que se va escribiendo
 function ponerTituloConfianzaFicha() {
   const nombre = document.getElementById("form-mascota").nombre.value.trim();
   document.getElementById("ficha-confianza-titulo").textContent = "Contactos de confianza de " + (nombre || "tu mascota");
