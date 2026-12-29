@@ -117,7 +117,7 @@
             <span class="foto-portada__icono"><img src="/iconos/icono-192.png?v=5" alt="" width="36" height="36"></span>
             <span>
               <span class="foto-portada__app">AlertaPatas · ahora</span>
-              <strong>Alex necesita tu ayuda con Cody</strong>
+              <strong>Álvaro necesita tu ayuda con Cody</strong>
               <span class="foto-portada__texto">Cody está sola en casa. Toca para ver qué necesita.</span>
             </span>
           </div>
@@ -131,20 +131,20 @@
         <h2>Tres imprevistos, un solo plan</h2>
         <div class="problemas__rejilla">
           <article class="problema problema--principal">
-            <div class="situacion__imagen situacion__imagen--naranja" aria-hidden="true"><span class="pieza pieza--tarjeta" data-sin-traducir><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span>
-              <!-- Lo que ve el contacto en su móvil (alerta.html) -->
-              <span class="pantalla-alerta">
-                <span class="pantalla-alerta__cabecera"><small>Alerta urgente</small><strong>Alex necesita tu ayuda</strong></span>
-                <span class="pantalla-alerta__pregunta">¿Puedes cuidar de Cody?</span>
-                <span class="pantalla-alerta__boton">Yo cuido de Cody</span>
-                <span class="pantalla-alerta__boton pantalla-alerta__boton--no">No puedo</span>
-              </span></div>
+            <a class="ver-video" id="ver-video" href="/video/cuando-tu-no-puedes.mp4" aria-describedby="video-resumen">
+              <picture>
+                <source type="image/webp" srcset="img/fotos/entrega-de-cody-700.webp 700w, img/fotos/entrega-de-cody-1280.webp 1280w" sizes="(min-width: 760px) 680px, 92vw">
+                <img src="img/fotos/entrega-de-cody-1280.jpg" width="1280" height="720" loading="lazy" alt="">
+              </picture>
+              <span class="ver-video__boton"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span>Mira cómo funciona</span> <small>55 s</small></span>
+            </a>
+            <p id="video-resumen" hidden>Vídeo sin sonido. Álvaro se encuentra mal mientras viaja con su perra Cody. Escanean su llavero, su primer contacto no puede ayudar y el segundo recoge a Cody y la cuida.</p>
             <div class="problema__texto">
               <h3>Te pasa algo a ti</h3>
-              <p class="problema__que">Tienes un accidente. Tu mascota te espera en casa y nadie lo sabe.</p>
-              <p class="problema__solucion">Tu tarjeta de emergencia avisa por ti</p>
+              <p class="problema__que">Tienes un accidente. Tu mascota necesita ayuda y nadie lo sabe.</p>
+              <p class="problema__solucion">Tu tarjeta o llavero de emergencia avisa por ti</p>
               <ul class="problema__puntos">
-                <li class="i i-movil"><span>Quien te ayuda la escanea con su móvil y pulsa para avisar.</span></li>
+                <li class="i i-movil"><span>Quien te ayuda escanea el código con su móvil y pulsa para avisar.</span></li>
                 <li class="i i-personas"><span>Avisamos a tus contactos de confianza. Si uno no puede, al siguiente.</span></li>
                 <li class="i i-documento"><span>Ven qué come, qué medicinas toma y quién es su veterinario.</span></li>
               </ul>
@@ -313,6 +313,11 @@
     </div>
   </footer>
 
+  <dialog class="ventana-video" id="ventana-video" aria-label="Vídeo: cómo funciona AlertaPatas">
+    <button type="button" aria-label="Cerrar">✕</button>
+    <video controls muted preload="none"></video>
+  </dialog>
+
   <script>
     // Si alguien llega aquí desde un enlace de email de Supabase (confirmar cuenta,
     // nueva contraseña…), le pasamos a "Cuenta" (mi-cuenta.html), que sabe leer ese enlace.
@@ -333,5 +338,6 @@
   <script src="/js/config.js?v=2.11"></script>
   <script src="/js/lista-espera.js"></script>
   <script src="/js/mapa-perdidas.js"></script>
+  <script src="/js/video.js"></script>
 </body>
 </html>
