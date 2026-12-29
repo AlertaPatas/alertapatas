@@ -1261,6 +1261,8 @@
     "Pide ayuda sin crearla": "Get help without one",
     "Confirma tu email para no perder tu cuenta.": "Confirm your email so you don't lose your account.",
     "Te hemos enviado un enlace. Mientras no lo confirmes, solo puedes entrar desde este aparato.": "We've sent you a link. Until you confirm it, you can only sign in from this device.",
+    "Si no lo confirmas, eliminaremos tu cuenta tras 90 días sin usarla. Nunca mientras la búsqueda siga activa.": "If you don't confirm it, we'll delete your account after 90 days without use. Never while the search is active.",
+    "Si no lo confirmas, eliminaremos tu cuenta tras 7 días sin usarla.": "If you don't confirm it, we'll delete your account after 7 days without use.",
     "Enviar el enlace otra vez": "Send the link again",
     "Enviado. Mira tu correo (y la carpeta de spam).": "Sent. Check your inbox (and spam folder).",
     "Revisa el móvil: parece que le falta algún número.": "Check the mobile number: it seems to be missing a digit.",

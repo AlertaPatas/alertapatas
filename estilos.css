@@ -372,6 +372,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .aviso--ok { background: var(--ok-fondo); color: var(--ok-texto); }
 .aviso--error { background: var(--error-fondo); color: var(--error-texto); }
 .aviso--nota { background: var(--nota-fondo); color: var(--nota-texto); }
+.provisional p { margin: 0; }
 
 /* Botón que parece un enlace */
 .enlace {

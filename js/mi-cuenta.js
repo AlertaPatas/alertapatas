@@ -235,6 +235,13 @@ function mostrarCuentaProvisional(usuario) {
   });
 }
 
+// Cuándo se elimina sola si no se confirma el email: los mismos plazos que el SQL 92 y privacidad.html
+function pintarPlazoProvisional() {
+  document.getElementById("provisional-plazo").textContent = mascotas.length
+    ? "Si no lo confirmas, eliminaremos tu cuenta tras 90 días sin usarla. Nunca mientras la búsqueda siga activa."
+    : "Si no lo confirmas, eliminaremos tu cuenta tras 7 días sin usarla.";
+}
+
 // ---------- 2. TUS DATOS ----------
 const estadoPerfil = document.getElementById("estado-perfil");
 const reintentarPerfil = document.getElementById("reintentar-perfil");
@@ -353,6 +360,7 @@ async function cargarMascotas() {
   planDatos.mascotas = true;
   document.getElementById("mascotas-error-carga").hidden = true;
   mascotas = data || [];
+  pintarPlazoProvisional();
   estadoVinculos = !errorPlacas;
   revocacionDisponible = !columnaAusente && !errorPlacas;
   productosFisicos = (placas || []).filter(p => p.activado_en && (p.tipo === "placa"

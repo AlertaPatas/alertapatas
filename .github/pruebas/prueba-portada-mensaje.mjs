@@ -15,7 +15,9 @@ assert.deepEqual(seo,vistas);
 // Ninguna promesa sin decidir o sin demostrar en lo que ve la gente
 for(const f of readdirSync(raiz).filter(f=>/\.html$/.test(f)&&f!=='admin.html')){
   const texto=plano(lee(f).replace(/<!--.*?-->/gs,'').replace(/<script.*?<\/script>/gs,''));
-  for(const no of [/suscripci[oó]n con más/i,/\b(60|90) días/,/preventa/i,/muy pronto/i,/en 5 minutos/i,/cualquier móvil\. Y ninguno/i,/\d+(,\d+)? ?€(?<!\b0 €)/]) assert.doesNotMatch(texto,no,f+' '+no);
+  // Los días de la prueba no se prometen. El plazo de las cuentas sin confirmar sí se dice (prueba-cuenta-provisional.mjs)
+  const sinPlazo=texto.replace(/tras 90 días sin usarla|pasa 90 días sin usarse/g,'');
+  for(const no of [/suscripci[oó]n con más/i,/\b(60|90) días/,/preventa/i,/muy pronto/i,/en 5 minutos/i,/cualquier móvil\. Y ninguno/i,/\d+(,\d+)? ?€(?<!\b0 €)/]) assert.doesNotMatch(sinPlazo,no,f+' '+no);
 }
 assert.doesNotMatch(lee('js/idioma.js')+lee('js/invitar.js'),/gratis de suscripción|habrá una suscripción/);
 // La lista del kit: un solo formulario, visible, el de siempre

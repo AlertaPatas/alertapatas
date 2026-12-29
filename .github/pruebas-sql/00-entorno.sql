@@ -8,6 +8,7 @@ alter default privileges in schema public grant all on sequences to anon,authent
 alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;
 create schema auth; grant usage on schema auth to anon,authenticated,service_role;
 create table auth.users(id uuid primary key default gen_random_uuid(),email text,email_confirmed_at timestamptz,new_email text,email_change text,is_anonymous boolean not null default false,raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}',created_at timestamptz default now(),updated_at timestamptz default now(),last_sign_in_at timestamptz,deleted_at timestamptz,banned_until timestamptz);
+create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,created_at timestamptz,updated_at timestamptz,refreshed_at timestamp);
 grant all on auth.users to supabase_auth_admin;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
