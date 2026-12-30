@@ -1545,6 +1545,8 @@
     "Quien te ayuda escanea tu tarjeta y avisamos a tus contactos de confianza para que puedan cuidarla. Y si se pierde o hay una emergencia en casa, también tienes un plan.": "Whoever helps you scans your card and we alert your trusted contacts so they can look after them. And if they get lost or there's an emergency at home, you have a plan for that too.",
     "Crear plan de emergencia": "Create emergency plan",
     "Gratis · Sin datos de pago · Sin instalar nada": "Free · No payment details · Nothing to install",
+    "Gratis · Sin datos de pago": "Free · No payment details",
+    "Sin instalar nada": "Nothing to install",
     "Tres imprevistos, un solo plan": "Three what-ifs, one plan",
     "Sales como cualquier otro día y acabas en el hospital. Tu mascota está sola en casa y nadie lo sabe.": "You go out like any other day and end up in hospital. Your pet is home alone and nobody knows.",
     "Tu tarjeta o llavero de emergencia avisa por ti": "Your emergency card or keyring raises the alert for you",
