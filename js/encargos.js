@@ -53,7 +53,7 @@ async function despedirEncargo(e, revision) {
   let cerrado;
   try { cerrado = await bd.from("avisos").select("id, terminado_en").eq("id", e.id).maybeSingle(); } catch { return; }
   if (revision !== revisionEncargos || !cerrado.data?.terminado_en) return;
-  mostrarAviso(aviso, e.prueba ? "La prueba de " + e.persona + " ha terminado. Gracias por participar."
+  mostrarAviso(aviso, e.prueba ? "El simulacro de " + e.persona + " ha terminado. Gracias por participar."
     : "La emergencia de " + e.persona + " ha terminado. Poneos de acuerdo para que sus mascotas vuelvan a casa.");
 }
 
@@ -69,12 +69,12 @@ function tarjetaDeEncargo(e) {
   const pendiente = e.estado === "pendiente";
   const caja = crear("section", "encargo" + (e.prueba ? " encargo--prueba" : pendiente ? " encargo--pendiente" : ""));
   const nombres = e.mascotas ? listaNombres(e.mascotas) : "";   // js/confianza.js
-  caja.append(crear("p", "alerta-cabecera__etiqueta", e.prueba ? "Prueba · No ha pasado nada" : pendiente ? "Alerta urgente" : "Cuidado temporal"));
-  caja.append(crear("h2", "", pendiente ? (e.prueba ? e.persona + " está probando su plan de emergencia" : e.persona + " necesita tu ayuda")
+  caja.append(crear("p", "alerta-cabecera__etiqueta", e.prueba ? "Simulacro · No ha pasado nada" : pendiente ? "Alerta urgente" : "Cuidado temporal"));
+  caja.append(crear("h2", "", pendiente ? (e.prueba ? e.persona + " está haciendo un simulacro de emergencia" : e.persona + " necesita tu ayuda")
     : !e.mascotas ? "Te estás encargando de mascotas de " + e.persona
-    : (e.prueba ? "En esta prueba te encargas de " : "Te estás encargando de ") + nombres));
+    : (e.prueba ? "En este simulacro te encargas de " : "Te estás encargando de ") + nombres));
   caja.append(crear("p", "", pendiente ? "¿Puedes encargarte de " + nombres + "? Responde para que sepamos si hay que avisar a otra persona."
-    : e.prueba ? "Así verías las mascotas de " + e.persona + " en una emergencia real. Este apartado desaparecerá cuando termine la prueba."
+    : e.prueba ? "Así verías las mascotas de " + e.persona + " en una emergencia real. Este apartado desaparecerá cuando termine el simulacro."
     : "No es una mascota tuya: es de " + e.persona + ". Este apartado desaparecerá cuando diga que está bien."));
   if (!pendiente && !e.prueba && (!e.mascotas || e.mascotas.length > 1))
     caja.lastChild.textContent = "No son mascotas tuyas: son de " + e.persona + ". Este apartado desaparecerá cuando diga que está bien.";

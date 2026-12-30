@@ -167,15 +167,15 @@ function pintarAlertaActiva() {
   pintarCoberturaAviso(alertaActiva.cobertura);
   const resumen = resumirCoberturaAviso(alertaActiva.cobertura);
   const encargado = pasos.find((p) => p.respuesta === "me_encargo");
-  document.getElementById("alerta-activa-etiqueta").textContent = prueba ? "Prueba en marcha" : "Alerta activa";
+  document.getElementById("alerta-activa-etiqueta").textContent = prueba ? "Simulacro en marcha" : "Alerta activa";
   document.getElementById("alerta-otras-abiertas").hidden = !alertaActiva.otrosAbiertos;
   document.getElementById("alerta-otras-abiertas").textContent = "Hay otros avisos abiertos. Al cerrar este, podrás revisar el siguiente.";
   document.getElementById("alerta-ventana-vencida").hidden = !ventanaAyudaVencida(alertaActiva);
   document.getElementById("alerta-activa-cuando").textContent = prueba
-    ? "Has empezado la prueba " + haceCuanto(alertaActiva.creado_en) + ". Tus contactos la reciben como una emergencia, marcada como prueba."
+    ? "Has empezado el simulacro " + haceCuanto(alertaActiva.creado_en) + ". Tus contactos lo reciben como una emergencia, marcado como simulacro."
     : "Alguien ha avisado de que te ha pasado algo, " + haceCuanto(alertaActiva.creado_en) + ".";
   document.getElementById("alerta-activa-titulo").textContent = prueba
-    ? (resumen ? resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : resumen.revision ? "Se ha perdido una confirmación" : "Ayuda pendiente para tus mascotas" : encargado ? "Prueba: " + encargado.nombre + " ha respondido" : "Probando tu plan")
+    ? (resumen ? resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : resumen.revision ? "Se ha perdido una confirmación" : "Ayuda pendiente para tus mascotas" : encargado ? "Simulacro: " + encargado.nombre + " ha respondido" : "Simulacro en marcha")
     : resumen ? (resumen.completa ? "Todas las mascotas tienen ayuda aceptada" : alertaActiva.cobertura.agotada&&!resumen.revision&&!esperandoRepregunta(alertaActiva) ? "Quedan mascotas sin ayuda disponible" : "Buscando ayuda para tus mascotas") : encargado ? "Hay respuestas registradas"
     : "Se ha usado tu tarjeta de emergencia";
   if (resumen?.total === 0) {
@@ -183,9 +183,9 @@ function pintarAlertaActiva() {
   } else if (ventanaAyudaVencida(alertaActiva) && !resumen?.completa) {
     document.getElementById("alerta-activa-titulo").textContent = "Aviso abierto · Búsqueda automática finalizada";
   }
-  document.getElementById("boton-estoy-bien").textContent = prueba ? "Finalizar la prueba" : "Estoy bien, yo me ocupo";
+  document.getElementById("boton-estoy-bien").textContent = prueba ? "Finalizar el simulacro" : "Estoy bien, yo me ocupo";
   document.getElementById("alerta-activa-nota").textContent = prueba
-    ? "Finaliza la prueba cuando quieras. Avisaremos a tus contactos de que ha terminado."
+    ? "Finaliza el simulacro cuando quieras. Avisaremos a tus contactos de que ha terminado."
     : encargado
     ? "Cuando estés bien, pulsa el botón: cerraremos la alerta y avisaremos a los contactos correspondientes."
     : "Si ha sido un error o ya estás bien, pulsa el botón. Avisaremos a quien haya recibido la alerta de que ya no hace falta que haga nada.";
@@ -202,7 +202,7 @@ function pintarAlertaActiva() {
     li.textContent = lineaDeContacto(p, encargado, prueba);
     li.classList.toggle("alerta-activa__encargado", p.respuesta === "me_encargo");
     const botones = hacenFalta && !p.respuesta && ultimo.get(p.persona_id) === p && botonesContactar(p.persona_id, prueba   // js/confianza.js
-      ? "Estoy probando mi plan de emergencia en AlertaPatas y falta tu respuesta. ¿Te ha llegado el aviso? Es solo una prueba."
+      ? "Estoy haciendo un simulacro de emergencia en AlertaPatas y falta tu respuesta. ¿Te ha llegado el aviso? No ha pasado nada."
       : "Te hemos enviado un aviso urgente de AlertaPatas. ¿Puedes abrirlo y decir si puedes encargarte de mis mascotas?");
     if (botones) li.append(botones);
     lista.append(li);
@@ -243,7 +243,7 @@ document.getElementById("boton-estoy-bien").addEventListener("click", async (e) 
   boton.disabled = false;
   if (typeof cargarAvisos === "function") await cargarAvisos();
   if (eraPrueba) {
-    mostrarAviso(aviso, "Prueba terminada. Avisamos a tus contactos. Abajo tienes el resultado.");
+    mostrarAviso(aviso, "Simulacro terminado. Avisamos a tus contactos. Abajo tienes el resultado.");
     if (typeof cargarPruebas === "function") await cargarPruebas();   // js/probar-plan.js
     if (!alertaActiva) document.getElementById("probar-plan").scrollIntoView({ behavior: "smooth", block: "center" });
     return;

@@ -62,9 +62,9 @@ const TEXTO_AVISO = {
   objeto_encontrado: () => "Han encontrado un objeto tuyo",
   encontrada: (a) => "Han visto o encontrado a " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
   escaneo: (a) => "Han escaneado la placa de " + (a.mascotas ? a.mascotas.nombre : "tu mascota") + deQuien(a),
-  accidente: (a) => a.terminado_en && !a.es_prueba ? "Aviso de emergencia cerrado" : a.es_prueba   // «Probar tu plan» (SQL 30)
-    ? (a.propietario_id === usuarioId ? "Has probado tu plan de emergencia"
-      : "Prueba: " + (a.propietarios ? a.propietarios.nombre : "Alguien") + " ha probado su plan de emergencia. No ha pasado nada")
+  accidente: (a) => a.terminado_en && !a.es_prueba ? "Aviso de emergencia cerrado" : a.es_prueba   // «Hacer un simulacro» (SQL 30)
+    ? (a.propietario_id === usuarioId ? "Has hecho un simulacro de emergencia"
+      : (a.propietarios ? a.propietarios.nombre : "Alguien") + " ha hecho un simulacro de emergencia. No ha pasado nada")
     : a.propietario_id === usuarioId
     ? "Alguien ha usado tu tarjeta de emergencia: estamos avisando a tus contactos de confianza"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
@@ -364,10 +364,10 @@ function tarjetaDeAviso(a, enFila = false) {
     tarjeta.append(cabecera);
   }
   if (enFila && anterior) tarjeta.append(papeleraDeAviso(a));
-  if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
+  if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Simulacro abierto" : "Emergencia abierta"));
   tarjeta.append(crear("p", "aviso-item__fecha", cuandoFue(a.creado_en)));   // js/conexion.js
 
-  if (a.mensaje && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "aviso-item__mensaje",
+  if (a.mensaje && !a.es_prueba && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "aviso-item__mensaje",
     a.tipo === "traspaso_mascota" ? a.mensaje : "«" + a.mensaje + "»"));
   if (a.lugar && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "i i-ubicacion", a.lugar));
 
@@ -672,7 +672,7 @@ async function avisoNuevo(cambio) {
       const registro = await navigator.serviceWorker?.getRegistration();
       if (superada(a)) return;   // ha podido cambiar en cada espera
       // La misma etiqueta y el mismo orden que la notificación del servidor (SQL 85): así nunca salen dos iguales
-      const datos = { titulo: texto, cuerpo: a.mensaje || "Entra para ver los detalles", url: "/mi-cuenta.html",
+      const datos = { titulo: texto, cuerpo: (!a.es_prueba && a.mensaje) || "Entra para ver los detalles", url: "/mi-cuenta.html",
         etiqueta: DE_BUSQUEDA.includes(a.tipo) ? "busqueda-" + a.mascota_id : "aviso-" + a.id, version: Date.parse(a.creado_en) };
       if (registro?.active && await pedirNotificacion(registro.active, datos)) return;
       if (superada(a)) return;

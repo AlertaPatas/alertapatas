@@ -304,10 +304,10 @@ function traducirError(error) {
   if (m.includes("YA_HAS_RESPONDIDO")) return "Ya habías respondido a esta alerta.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA") || m.includes("CARTEL_NO_VALIDO") || m.includes("CODIGO_NO_VALIDO")) return "Este código no existe o ya no está activo.";
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
-  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Finalízala antes de empezar otra.";
-  if (m.includes("PRUEBA_RECIENTE")) return "Ya has probado tu plan esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
-  if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido la prueba dos veces esta semana. Podrás volver a probar dentro de unos días, para no cansar a tus contactos.";
-  if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
+  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o un simulacro en marcha. Finalízalo antes de empezar otra.";
+  if (m.includes("PRUEBA_RECIENTE")) return "Ya has hecho un simulacro esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
+  if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido el simulacro dos veces esta semana. Podrás hacer otro dentro de unos días, para no cansar a tus contactos.";
+  if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para hacer un simulacro necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
   if (/CUENTA_PROVISIONAL(?!_)/.test(m)) return "Confirma tu email (te lo hemos enviado) para poder hacerlo.";
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";
   if (m.includes("Anonymous sign-ins are disabled")) return "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y empieza la búsqueda desde allí.";

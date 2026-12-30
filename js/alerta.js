@@ -184,19 +184,19 @@ function pintarCuidados() {
   });
 }
 
-// «Probar tu plan» (SQL 30): la misma página, pero que se vea a la primera que no ha pasado nada
+// «Hacer un simulacro» (SQL 30): la misma página, pero que se vea a la primera que no ha pasado nada
 function pintarPrueba() {
   const dueno = alerta.propietario || "Esta persona";
   const terminada = !!alerta.terminado_en;
   const resuelta = !!alerta.resuelto_en;
   document.querySelector(".alerta-cabecera").classList.add("alerta-cabecera--prueba");
   document.querySelector(".emergencia").hidden = true;
-  document.getElementById("alerta-etiqueta").textContent = "Prueba · No ha pasado nada";
-  document.getElementById("alerta-titulo").textContent = terminada ? "Prueba terminada"
-    : alerta.respuesta === "me_encargo" ? (nombresAceptadas() ? "En esta prueba te encargas de " + nombresAceptadas() : "Gracias, " + alerta.contacto)
-    : dueno + " está probando su plan de emergencia";
+  document.getElementById("alerta-etiqueta").textContent = "Simulacro · No ha pasado nada";
+  document.getElementById("alerta-titulo").textContent = terminada ? "Simulacro terminado"
+    : alerta.respuesta === "me_encargo" ? (nombresAceptadas() ? "En este simulacro te encargas de " + nombresAceptadas() : "Gracias, " + alerta.contacto)
+    : dueno + " está haciendo un simulacro de emergencia";
   document.getElementById("alerta-intro").textContent = terminada ? "El simulacro ha terminado. No hace falta que hagas nada."
-    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Así lo verías en una emergencia real, hasta que " + dueno + " termine la prueba. Si tienes cuenta, también aparece en «Plan».")
+    : alerta.respuesta === "me_encargo" ? (alerta.renunciadas?.length ? "Tu cambio se ha registrado. Consulta las mascotas de las que sigues encargándote." : "Así lo verías en una emergencia real, hasta que " + dueno + " termine el simulacro. Si tienes cuenta, también aparece en «Plan».")
     : resuelta ? "No hace falta que hagas nada. ¡Gracias por estar ahí!"
     : textoRepregunta() ? textoRepregunta() + " Esto es un simulacro: no ha pasado nada."
     : "Esto es un simulacro. Responde como lo harías en una emergencia real.";
@@ -224,7 +224,7 @@ function pintarSinAccion(){
   document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--prueba",prueba);
   document.querySelector(".alerta-cabecera").classList.toggle("alerta-cabecera--resuelta",!prueba);
   document.querySelector(".emergencia").hidden=prueba;
-  document.getElementById("alerta-etiqueta").textContent=prueba?"Prueba · No ha pasado nada":"Sin acciones pendientes";
+  document.getElementById("alerta-etiqueta").textContent=prueba?"Simulacro · No ha pasado nada":"Sin acciones pendientes";
   document.getElementById("alerta-titulo").textContent=alerta.solicitud_sustituida?"Solicitud sustituida":"No necesitas hacer nada ahora";
   document.getElementById("alerta-intro").textContent=atendidas.length
     ? atendidas.join(", ")+(atendidas.length===1?" ya tiene ayuda aceptada.":" ya tienen ayuda aceptada.")+" No tienes tareas pendientes en esta alerta."
