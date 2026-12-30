@@ -1044,6 +1044,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 
 /* Cierre */
 .cierre { text-align: center; }
+.cierre__motivo { margin: 0 0 22px; font-size: 1.1rem; text-wrap: balance; }
 .cierre__boton { margin: 0; }
 .cierre__cuenta { color: var(--gris); margin: 18px 0 0; }
 
