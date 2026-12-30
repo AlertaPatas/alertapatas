@@ -686,7 +686,7 @@
 
       <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
         Seis apartados plegados; cada uno dice lo que ya tiene (js/resumen-cuenta.js).
-        QUIÉN ve cada dato se elige en un solo sitio, «Qué ven los demás»:
+        QUIÉN ve cada dato se elige en un solo sitio, «Al escanear su placa»:
           Cualquiera                → cualquiera que escanee la placa
           Cualquiera, si se pierde  → cualquiera, solo con el modo búsqueda activado
           Nunca             → solo propietarios y contactos de confianza (valor "confianza") -->
@@ -835,7 +835,7 @@
 
         </details>
         <details class="ficha-seccion" id="ficha-seccion-identificacion">
-          <summary><strong>Qué ven los demás</strong><small id="ficha-estado-identificacion">Teléfono y quién ve cada dato</small></summary>
+          <summary><strong>Al escanear su placa</strong><small id="ficha-estado-identificacion">Qué se ve y quién lo ve</small></summary>
 
         <!-- La placa como objeto (cuál lleva, descargarla, quitársela) está en Kit: aquí solo se dice cuál es (js/mi-cuenta.js, pintarPlaca) -->
         <div class="ficha-placa">
@@ -846,7 +846,7 @@
         <!-- Lo que ve quien escanea la placa (el QR del collar): el teléfono y una vista previa.
              El modo búsqueda y su mensaje ya no van aquí: se ponen con «Se ha perdido» en la lista. -->
         <fieldset class="grupo" id="vista-placa">
-          <legend>Qué ve quien escanea su placa</legend>
+          <legend class="solo-lectores">Qué se ve al escanear su placa</legend>
           <p id="nota-vista-placa" class="grupo__nota nota-visible">Su nombre, su especie y su foto de perfil, siempre. Lo demás lo eliges tú. No pongas nunca tu dirección en un dato que se vea.</p>
           <div class="campo">
             <div class="etiqueta-con-info"><label for="f-telefono_en_placa">¿Quién ve tu teléfono?</label></div>

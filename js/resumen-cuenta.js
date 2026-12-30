@@ -97,9 +97,11 @@ function pintarResumenFicha() {
   const marcados = [...document.querySelectorAll("#ficha-confianza-lista input:checked")]
     .map((i) => i.closest("label").textContent.trim().replace(/ \(pendiente.*\)$/, ", pendiente").replace(/ \(ha dicho.*\)$/, ", no puede"));
   if (planDatos.contactos) ponerResumen("ficha-estado-cuidadores", marcados.length ? conPuntos(marcados) : nueva ? "Quién puede ayudar" : "Nadie todavía", !nueva && !marcados.some((n) => !n.endsWith(", no puede")));
-  // Quién ve su teléfono, que es lo que más importa al encontrarla
-  const telefono = formMascota.telefono_en_placa.value;
-  ponerResumen("ficha-estado-identificacion", telefono === "siempre" ? "Tu teléfono, siempre visible" : telefono === "nunca" ? "Tu teléfono, solo tus contactos" : "Tu teléfono, si se pierde");
+  // Qué se ve al escanear su placa, sin tener que abrir el apartado
+  const cuando = formMascota.telefono_en_placa.value, conFoto = perfilDeLaFicha();
+  const conTelefono = (!fichaAbierta || fichaAbierta.propietario_id === usuarioId) && formPerfil.telefono.value.trim();
+  ponerResumen("ficha-estado-identificacion", conTelefono && cuando === "siempre" ? (conFoto ? "Se ve su nombre, su foto y tu teléfono." : "Se ve su nombre y tu teléfono.")
+    : (conFoto ? "Se ve su nombre y su foto." : "Se ve su nombre.") + (!conTelefono ? "" : cuando === "nunca" ? " Tu teléfono, no." : " Tu teléfono, solo si se pierde."));
   pintarResumenCarta();
   const personas = Number(document.getElementById("ficha-propietarios").dataset.personas);   // js/propietarios.js
   ponerResumen("ficha-estado-familia", !personas ? "Con tu pareja o tu familia" : personas > 1 ? "La compartís " + personas + " personas" : "Solo la tienes tú");
