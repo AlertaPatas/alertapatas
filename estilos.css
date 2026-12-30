@@ -1127,8 +1127,6 @@ section[id] { scroll-margin-top: 76px; }
 .estado-plan .probar-plan h3 { color: #fff; }
 .nota-visible { margin-top: 4px; }
 .kit-detalles > summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
-/* Ficha en Mis mascotas: el contacto pesa más que la especie */
-#lista-mascotas .mascota h3 + p { font-size: .82rem; }
 .mascota__cobertura { font-size: 1rem; font-weight: 500; line-height: 1.4; color: var(--gris); overflow-wrap: anywhere; }
 .mascota__cobertura[data-estado="pendiente"] { color: var(--texto-accion); }
 .mascota__cobertura .enlace { font: inherit; font-weight: 700; color: inherit; padding: 12px 6px; margin: -12px -6px; }

@@ -422,13 +422,11 @@ async function pintarMascotas() {
     const texto = document.createElement("div");
     const nombre = document.createElement("h3");
     nombre.textContent = m.nombre;
-    const detalle = document.createElement("p");
-    detalle.textContent = [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · ");
     const cobertura = document.createElement("p");
     cobertura.className = "mascota__cobertura";
     cobertura.dataset.planMascota = m.id;
     cobertura.textContent = "Comprobando contacto de confianza…";
-    texto.append(nombre, detalle, cobertura);
+    texto.append(nombre, cobertura);   // sin tipo ni raza: es tu mascota, y están en «Ver ficha»
 
     const editar = document.createElement("button");
     editar.className = "boton boton--pequeno boton--secundario";
