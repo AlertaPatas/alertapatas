@@ -22,6 +22,7 @@
 
 /* ========== PALETA DE COLORES: MODO CLARO ========== */
 :root {
+  --cifra: #d95b00; /* el 0 € de la portada: naranja que se lee sobre claro */
   color-scheme: light;
   --fondo: #f3f4f6;          /* gris neutro muy claro: fondo general */
   --superficie: #ffffff;     /* tarjetas y casillas */
@@ -79,6 +80,7 @@
    Con el botón en "oscuro" (data-tema="oscuro") se usa siempre. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
+    --cifra: #ff9a4d;
     color-scheme: dark;
     --fondo: #101725;
     --superficie: #202c40;
@@ -112,6 +114,7 @@
   :root:not([data-tema="claro"]) .pie { border-top: var(--grosor) solid var(--linea); }
 }
 :root[data-tema="oscuro"] {
+  --cifra: #ff9a4d;
   color-scheme: dark;
     --fondo: #101725;
     --superficie: #202c40;
@@ -2548,7 +2551,7 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
   .oferta__precio { text-align: center; }
   .oferta__precio h2 { margin: 0; }
   .oferta__precio p { margin: 0 0 20px; color: var(--gris); }
-  .oferta__precio .oferta__cifra { margin: 14px 0 8px; color: var(--texto); font-size: 6rem; font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+  .oferta__precio .oferta__cifra { margin: 10px 0 6px; color: var(--cifra); font-size: 4.5rem; font-weight: 800; line-height: 1; letter-spacing: -.04em; word-spacing: -.14em; }
   .inicio .oferta__lista { gap: 0; }
   .inicio .oferta__lista li { padding: 15px 0 15px 36px; color: var(--gris); border-top: 1px solid var(--linea); }
   .inicio .oferta__lista li:first-child { border-top: 0; }
@@ -2587,7 +2590,7 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
   .foto-portada { max-width: none; }
   .foto-portada__noti { left: 50%; right: auto; bottom: 28px; width: 420px; transform: translateX(-50%); }
   .oferta__precio h2 { margin: 0; }
-  .oferta__precio .oferta__cifra { font-size: 9rem; }
+  .oferta__precio .oferta__cifra { font-size: 6.5rem; }
   .oferta__caja, .inicio .kit-espera__dentro { max-width: 720px; margin-inline: auto; }
   .oferta__caja { gap: 36px; }
   .inicio .dudas .contenedor { width: min(720px, 90%); }
