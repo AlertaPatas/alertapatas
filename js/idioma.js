@@ -1788,6 +1788,8 @@
     "que reciben el aviso y pueden ayudarte a buscar.": "who get the alert and can help you search.",
     "Si te pasa algo a ti,": "If something happens to you,",
     "una tarjeta de emergencia para que no se quede sola.": "an emergency card so your pet isn't left alone.",
+    "Y un cartel para la puerta de casa,": "And a sign for your front door,",
+    "para que los bomberos sepan que hay mascotas dentro en caso de emergencia.": "so firefighters know there are pets inside in an emergency.",
     "¿Se ha perdido y aún la buscas?": "Lost and still searching?",
     "Si quieres, el cartel lleva un código QR: un vecino lo escanea y te avisa, sin ver tu nombre ni tu teléfono.": "If you like, the sign carries a QR code: a neighbour scans it and alerts you, without seeing your name or phone number.",
     "Apunta en tu plan quién tiene llaves y dónde está el transportín. Lo tendrá a mano quien acepte cuidar de tu mascota en una emergencia.": "Note in your plan who has keys and where the carrier is. Whoever agrees to look after your pet in an emergency will have it to hand.",
