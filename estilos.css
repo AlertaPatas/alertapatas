@@ -345,7 +345,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .guia__arriba { text-align: center; margin: 0 0 32px; }
 .guia__plan { margin-top: 48px; padding: 32px 26px; text-align: center; background: #14213d; color: #f1f4fb; border: 1px solid var(--linea); border-radius: calc(28px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .pagina-simple .guia__plan h2 { margin: 0 0 20px; text-align: center; font-size: 1.6rem; color: inherit; }
-.guia__motivo { max-width: 27em; margin: -8px auto 22px; font-size: 1.1rem; color: #f1f4fb; text-wrap: balance; }
+.guia__motivo { max-width: 27em; margin: -8px auto 24px; font-size: 1.1rem; line-height: 1.8; color: #f1f4fb; }
 .guia .guia__plan .oferta__lista { padding: 0; margin: 0 auto 26px; max-width: 27em; text-align: left; }
 .guia .guia__plan .oferta__lista li { margin: 0; }
 .guia__plan .garantias { text-wrap: balance; color: #c6cfe0; margin: 12px 0 0; }
@@ -1019,10 +1019,16 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 @media (max-width: 599px) { .portada .foto-portada img { aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; } }
 
 /* Cierre */
-.cierre { text-align: center; }
-.cierre__motivo { margin: 0 0 22px; font-size: 1.1rem; text-wrap: balance; }
+/* Mismos colores que «Todo esto, gratis» (.oferta) */
+.cierre { text-align: center; background: var(--superficie); }
+.cierre__caja { padding: 40px 20px; background: #14213d; color: #f1f4fb; border-radius: calc(28px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+@media (min-width: 800px) { .cierre__caja { padding: 56px; } }
+.cierre__motivo { margin: 0 0 28px; font-size: 1.1rem; line-height: 1.8; color: #f1f4fb; }
+/* Raya bajo una frase dentro de los recuadros azul noche: el mismo gesto que el titular de la portada */
+.raya { font-weight: 700; color: #f1f4fb; text-decoration: underline; text-decoration-color: #ff9a4d; text-decoration-thickness: 3px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
 .cierre__boton { margin: 0; }
-.cierre__cuenta { color: var(--gris); margin: 18px 0 0; }
+.cierre__cuenta { color: #c6cfe0; margin: 18px 0 0; }
+.cierre__cuenta a { color: inherit; }
 
 @media (max-width: 480px) {
   .portada { padding: 44px 0 52px; }
