@@ -1117,7 +1117,8 @@ section[id] { scroll-margin-top: 76px; }
 }
 .estado-plan h2 { margin: 6px 0 4px; color: #fff; font-size: clamp(1.35rem, 5vw, 1.65rem); line-height: 1.2; }
 .estado-plan p { margin: 0 0 12px; }
-.estado-plan__etiqueta { font-size: .82rem; font-weight: 600; color: #e0e7f2; }
+#estado-plan .estado-plan__cabeza h2 { margin: 0; }
+#estado-plan-sub { margin-top: 4px; font-size: 1rem; line-height: 1.45; color: #e0e7f2; }
 .estado-plan .boton { width: 100%; min-height: 44px; }
 .estado-plan .boton--secundario { color: #fff; border-color: #61728f; background: transparent; }
 .estado-plan .grupo__nota, .estado-plan__lista summary { color: #dde6f3; }
@@ -2048,7 +2049,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 .persona__abrir::after { content: "›"; flex: none; color: var(--gris); font-size: 1.55rem; font-weight: 400; line-height: 1; }
 .persona__abrir[aria-expanded="true"]::after { transform: rotate(90deg); }
 .persona__estado { display: block; margin-top: 2px; font-size: .88rem; font-weight: 400; color: var(--gris); }
-.persona__estado[data-tono="espera"] { color: var(--nota-texto); font-weight: 600; }
+.persona__estado[data-tono="espera"] { color: var(--texto-accion); font-weight: 600; }
 .persona__estado[data-tono="mal"] { color: var(--error-texto); font-weight: 600; }
 .persona h3 .persona__orden { flex: none; width: 30px; min-width: 30px; height: 30px; margin: 0; font-size: .9rem; font-weight: 700; }
 .persona h3 .persona__orden[hidden], .persona__asa[hidden], .persona__mover[hidden], .persona__mover [hidden] { display: none; }

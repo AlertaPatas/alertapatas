@@ -348,13 +348,13 @@ function actualizarPlan() {
   const comprobarTarjeta = !!siguiente?.tarjeta && tarjetaLista();
   planProbable = planListo || comprobarTarjeta;
   pintarComprobarTarjeta(comprobarTarjeta && !soloCuidador);
-  ponerTextoPlan("estado-plan-titulo", planListo ? "Plan preparado" : hechos === 0 ? (planEmpezado() ? "Completa tu plan" : "Empieza tu plan") : hechos === 2 ? "Te queda un paso" : "Te quedan dos pasos");
+  ponerTextoPlan("estado-plan-titulo", "Tu plan de emergencia");   // cómo va, debajo
   pintarMarcaPlan(planListo, planConocido && !antesListo);
   planConocido = true;
   const avisoCobertura = document.getElementById("plan-cobertura-parcial");
   avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
-  ponerTextoPlan("estado-plan-sub", planListo ? "Tienes hecho lo esencial." : "");
-  sub.hidden = !planListo;
+  ponerTextoPlan("estado-plan-sub", planListo ? "Preparado." : hechos === 0 ? (planEmpezado() ? "Te quedan tres pasos" : "Empieza con estos tres pasos") : hechos === 2 ? "Te queda un paso" : "Te quedan dos pasos");
+  sub.hidden = false;
   boton.hidden = planProbable || !!soloCuidador;
   if (siguiente) { boton.textContent = siguiente.boton; boton.onclick = siguiente.accion; }
   pintarPasosPlan(pasos);
@@ -373,7 +373,7 @@ function actualizarPlan() {
   // Recompensas de suscripción no activas hasta definir el modelo comercial.
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();
 }
-// Junto a «Plan preparado». Se dibuja solo cuando se acaba de completar
+// Con el plan preparado. Se dibuja solo cuando se acaba de completar
 let planConocido = false;
 function pintarMarcaPlan(listo, recien) {
   const marca = document.getElementById("estado-plan-marca");

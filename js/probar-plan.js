@@ -56,13 +56,13 @@ function resultadoDeContacto(p) {
   return p.nombre + ": no respondió";
 }
 
-// Preparado no es lo mismo que probado: se dice junto a «Plan preparado»
+// Preparado no es lo mismo que probado: se dicen las dos cosas
 function pintarPlanProbado() {
   if (!planListo) return;   // js/plan.js
   const completa = !!ultimaPrueba?.terminado_en && !!resumirCoberturaAviso(ultimaPrueba.cobertura)?.completa;   // js/estoy-bien.js
   document.getElementById("estado-plan-sub").textContent = completa
-    ? "Probado con tus contactos el " + new Date(ultimaPrueba.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + "."
-    : ultimaPrueba?.terminado_en ? "La última prueba necesita un repaso." : "Falta probarlo con tus contactos.";
+    ? "Preparado y probado con tus contactos el " + new Date(ultimaPrueba.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + "."
+    : ultimaPrueba?.terminado_en ? "Preparado. La última prueba necesita un repaso." : "Preparado. Falta probarlo con tus contactos.";
 }
 
 function pintarProbarPlan() {
