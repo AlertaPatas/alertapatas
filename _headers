@@ -18,6 +18,14 @@
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: strict-origin
 
+# Las fichas que se abren con un QR tampoco salen en buscadores
+/p/*
+  X-Robots-Tag: noindex, nofollow
+/t/*
+  X-Robots-Tag: noindex, nofollow
+/c/*
+  X-Robots-Tag: noindex, nofollow
+
 # La copia de ensayo no debe salir en buscadores
 https://v2.alertapatas.es/*
   X-Robots-Tag: noindex, nofollow

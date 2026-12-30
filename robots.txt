@@ -1,20 +1,11 @@
 # robots.txt: le dice a Google y a otros buscadores qué páginas pueden mirar.
-# Las páginas privadas (cuenta, panel, invitaciones) y las de cada placa, tarjeta
-# o cartel (/p/, /t/ y /c/, con datos de cada mascota) no deben salir en buscadores.
+# OJO: bloquear aquí una página NO la quita de Google. Para eso está la orden «noindex», que Google
+# solo ve si puede abrir la página. Por eso las fichas (/p/, /t/ y /c/), las alertas y las
+# invitaciones no están en esta lista: llevan «noindex» dentro y en _headers.
 User-agent: *
 Disallow: /mi-cuenta
 Disallow: /admin
-Disallow: /invitacion
-Disallow: /propietario
-Disallow: /alerta.html
-Disallow: /activar
 Disallow: /nueva-contrasena
 Disallow: /gracias
-Disallow: /p/
-Disallow: /t/
-Disallow: /c/
-Disallow: /placa
-Disallow: /tarjeta
-Disallow: /cartel
 
 Sitemap: https://alertapatas.es/sitemap.xml

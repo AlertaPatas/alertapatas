@@ -325,6 +325,21 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .pagina-simple h1 { font-size: clamp(2rem, 5vw, 3rem); }
 .pagina-simple h2 { text-align: left; font-size: 1.4rem; margin-top: 1.5em; }
 .centrado { text-align: center; }
+/* ========== GUÍAS (guias.html y las tres guías) ========== */
+.guia h1, .guia h2 { text-wrap: balance; }
+.guia__entrada { font-size: 1.2rem; }
+.guia ul, .guia ol { padding-left: 1.3em; }
+.guia li { margin-bottom: 0.5em; }
+.guia p a:not(.boton) { color: var(--texto-accion); }
+.guia__pieza { display: grid; place-items: center; margin: 32px 0; }
+.guia__dato { padding: 14px 18px; background: var(--suave); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.guia__fuentes { margin-top: 40px; font-size: 0.9rem; }
+.guias { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; }
+.guias a { display: grid; gap: 4px; padding: 20px; background: var(--superficie); color: var(--texto); text-decoration: none; border: var(--grosor) solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.guias a:hover strong { text-decoration: underline; }
+.guias strong { font-size: 1.15rem; }
+.guias span { color: var(--gris); }
+
 /* ========== PREGUNTAS FRECUENTES (preguntas.html) ========== */
 /* Cada pregunta es una "pegatina" que se abre al pulsarla */
 .preguntas { display: grid; gap: 14px; }
