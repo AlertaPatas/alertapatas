@@ -1474,8 +1474,17 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 .perdida__foto img { width: 96px; height: 96px; object-fit: cover; border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .perdida .boton--alerta.boton--grande { width: 100%; }
 .aviso-perdida { background: var(--alerta); color: var(--sobre-alerta, #fff); }
-.aviso-perdida a { display: block; text-wrap: balance; padding: 12px 0; text-align: center; font-weight: 600; color: inherit; text-decoration: none; }
-.aviso-perdida a span { display: inline-block; text-decoration: underline; text-underline-offset: 3px; }
+.aviso-perdida a { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; line-height: 1.35; color: inherit; text-decoration: none; }
+.aviso-perdida a::before { flex: none; margin: 0; font-size: 1.5rem; }
+.aviso-perdida a::after { content: "›"; flex: none; font-size: 1.6rem; line-height: 1; }
+.aviso-perdida a > span { flex: 1; min-width: 0; }
+.aviso-perdida :is(strong, small) { display: block; }
+.aviso-perdida strong { font-size: 1.05rem; }
+.aviso-perdida small { font-size: .9rem; }
+@media (min-width: 700px) {
+  .aviso-perdida a { justify-content: center; min-height: 52px; }
+  .aviso-perdida a > span { flex: none; display: flex; align-items: baseline; gap: 10px; }
+}
 
 /* ---------- Mapa «Se buscan ahora» de la portada (js/mapa-perdidas.js) ---------- */
 .se-buscan { padding: 56px 0; }

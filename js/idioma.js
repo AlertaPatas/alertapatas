@@ -1273,7 +1273,6 @@
     "Confirma tu email.": "Confirm your email.",
     "Te hemos enviado un enlace a": "We've sent a link to",
     ". Así no pierdes tu cuenta y podrás entrar desde cualquier móvil u ordenador. Mientras tanto, solo puedes entrar desde este aparato.": ". That way you won't lose your account and can sign in from any phone or computer. Until then, you can only sign in from this device.",
-    "¿Se ha perdido una mascota ahora mismo?": "Has a pet just gone missing?",
     "Pide ayuda sin crear cuenta": "Get help without creating an account",
     "¿Se ha perdido tu mascota y no tienes cuenta?": "Has your pet gone missing and you don't have an account?",
     "Pide ayuda sin crearla": "Get help without one",
