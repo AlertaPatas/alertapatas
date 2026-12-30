@@ -344,7 +344,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .guia__dato { padding: 14px 18px; background: var(--suave); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 /* «Con AlertaPatas»: cómo ayuda el plan en ese punto */
 .guia .guia__ayuda { margin: 18px 0 0; padding: 14px 18px; background: var(--nota-fondo); color: var(--texto); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
-.guia__ayuda strong { display: block; color: var(--texto-accion); font-size: 0.9rem; }
+.guia__ayuda strong { display: block; margin-bottom: 4px; color: var(--texto-accion); font-size: 1.15rem; line-height: 1.3; }
 .guia__ayuda a { font-weight: 700; }
 .guia__arriba { text-align: center; margin: 0 0 32px; }
 .guia__plan { margin-top: 48px; padding: 32px 26px; text-align: center; background: #14161c; color: #f1f4fb; border: 1px solid var(--linea); border-radius: calc(28px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
@@ -2612,8 +2612,7 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 @media screen and (min-width: 800px) {
   .pagina-texto h2 { font-size: 1.75rem; }   /* guías, preguntas, ayuda y privacidad: que no se pierda bajo el título */
 }
-/* Barra de abajo de Mi cuenta en el móvil: como la cabecera */
+/* Barra de abajo de Mi cuenta en el móvil: blanca a propósito (se distingue mejor el apartado activo), con línea y sin sombra */
 @media screen and (max-width: 720px) {
-  #panel .barra-pestanas { background: color-mix(in srgb, var(--fondo) 93%, transparent); box-shadow: none;
-    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+  #panel .barra-pestanas { box-shadow: none; }
 }
