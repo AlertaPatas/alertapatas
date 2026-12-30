@@ -335,8 +335,22 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .guia ul, .guia ol { padding-left: 1.3em; }
 .guia li { margin-bottom: 0.5em; }
 .guia p a:not(.boton) { color: var(--texto-accion); }
-.guia__pieza { display: grid; place-items: center; margin: 32px 0; }
+.guia__pieza { --fondo-imagen: var(--fondo); display: grid; place-items: center; margin: 32px 0; isolation: isolate; }
+.guia__pieza :is(.pieza--tarjeta, .pieza--llavero) { box-shadow: 0 0 0 1px var(--linea), 0 6px 18px rgba(20, 33, 61, 0.18); }   /* en oscuro, que no se confundan con el fondo */
+.guia__pieza--dos { display: flex; justify-content: center; align-items: center; gap: 20px; }
+@media (max-width: 480px) { .guia__pieza--dos { gap: 14px; font-size: 0.78rem; } }
 .guia__dato { padding: 14px 18px; background: var(--suave); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+/* «Con AlertaPatas»: cómo ayuda el plan en ese punto */
+.guia .guia__ayuda { margin: 18px 0 0; padding: 14px 18px; background: var(--nota-fondo); color: var(--texto); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.guia__ayuda strong { display: block; color: var(--texto-accion); font-size: 0.9rem; }
+.guia__ayuda a { font-weight: 700; }
+.guia__arriba { text-align: center; margin: 0 0 32px; }
+.guia__plan { margin-top: 48px; padding: 32px 26px; text-align: center; background: #14213d; color: #f1f4fb; border: 1px solid var(--linea); border-radius: calc(28px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.pagina-simple .guia__plan h2 { margin: 0 0 20px; text-align: center; font-size: 1.6rem; color: inherit; }
+.guia .guia__plan .oferta__lista { padding: 0; margin: 0 auto 26px; max-width: 27em; text-align: left; }
+.guia .guia__plan .oferta__lista li { margin: 0; }
+.guia__plan .garantias { text-wrap: balance; color: #c6cfe0; margin: 12px 0 0; }
+.guia__plan .garantias + .garantias { margin-top: 2px; }
 .guia__fuentes { margin-top: 40px; font-size: 0.9rem; }
 .guias { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; }
 .guias a { display: grid; gap: 4px; padding: 20px; background: var(--superficie); color: var(--texto); text-decoration: none; border: var(--grosor) solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
