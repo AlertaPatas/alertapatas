@@ -2266,7 +2266,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 
   /* Tres imprevistos: el primero, a todo el ancho y con lo que ve el contacto */
   .problemas__rejilla { grid-template-columns: minmax(0, 1fr); }
-  .ver-video { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; }
+  .ver-video { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; }
   .ver-video img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
   .ver-video__boton { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 7px 14px 7px 10px;
     border-radius: 999px; background: var(--principal); color: #14213d; font-size: .9rem; font-weight: 700; line-height: 1.3; box-shadow: 0 4px 16px rgba(20, 33, 61, .35); }
