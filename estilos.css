@@ -972,30 +972,8 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   .portada__dentro { grid-template-columns: 1.4fr 1fr; }
 }
 
-/* Piezas del kit dibujadas como los PDF de verdad (js/pdfs.js). Todo va en em: el tamaño se cambia con font-size. */
-.pieza { display: flex; flex-direction: column; position: relative; flex: none; color: #fff; background: #14213d; text-align: left; corner-shape: var(--curva-continua); box-shadow: 0 6px 18px rgba(20, 33, 61, 0.18); }
-.pieza svg { display: block; }
-.pieza__frase { font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; margin-top: auto; }
-.pieza__frase b { display: block; font-weight: 800; color: #ff7a1a; }
-.pieza--tarjeta { width: 17.1em; height: 10.8em; border-radius: calc(1.3em * var(--abrir-curva)); padding: 1.4em 1.5em; }
-.pieza--tarjeta .pieza__logo { width: 7.8em; }
-.pieza--tarjeta .pieza__frase { font-size: 1.35em; }
-.pieza--llavero { width: 7.6em; height: 13.3em; border-radius: calc(1.3em * var(--abrir-curva)); padding: 2.6em 0.8em 1em; align-items: center; text-align: center; }
-.pieza--llavero::before, .pieza--placa::before { content: ""; position: absolute; top: 0.8em; left: 50%; width: 1em; height: 1em; margin-left: -0.5em; border-radius: 50%; corner-shape: round; background: var(--fondo-imagen, #fff); }
-.pieza--llavero .pieza__simbolo { width: 4.6em; }
-.pieza--llavero .pieza__frase { font-size: 0.8em; margin-inline: -0.6em; }
-.pieza--placa { --logo-simbolo: #14213d; width: 11em; height: 11em; margin-top: 2em; border-radius: calc(2.4em * var(--abrir-curva)); background: #ff7a1a; color: #14213d; align-items: center; justify-content: center; gap: 0.7em; }
-.pieza--placa::after { content: ""; position: absolute; z-index: -1; top: -2em; left: 50%; width: 3.8em; height: 4em; margin-left: -1.9em; border-radius: calc(1.9em * var(--abrir-curva)); background: #ff7a1a; }
-.pieza--placa::before { top: -1.2em; width: 1.4em; height: 1.4em; margin-left: -0.7em; }
-.pieza--placa .pieza__simbolo { width: 7.2em; }
-.pieza__web { font-weight: 800; font-size: 1.05em; letter-spacing: -0.02em; }
-.pieza--cartel { display: block; width: auto; height: 14em; border-radius: calc(1.1em * var(--abrir-curva)); corner-shape: var(--curva-continua); box-shadow: 0 6px 18px rgba(20, 33, 61, 0.18); }
-
 /* Los tres imprevistos: cada tarjeta lleva arriba la pieza de verdad */
-.situacion__imagen { isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 1.4em; height: 212px; font-size: 11.5px; background: var(--fondo-imagen); }
-.situacion__imagen--naranja { --fondo-imagen: #ffe9d8; }
-.situacion__imagen--azul { --fondo-imagen: #e3eafa; }
-.situacion__imagen--roja { --fondo-imagen: #fbe3e2; }
+.situacion__foto { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
 .situacion__enlace { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--texto-accion); text-decoration: none; }
 .situacion__enlace:hover { text-decoration: underline; }
 
@@ -1364,15 +1342,6 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 /* Cabecera: línea fina */
 .cabecera { border-bottom: 1px solid var(--linea) !important; }
 
-/* Modo oscuro: detrás de cada pieza, un tono oscuro */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) .situacion__imagen--naranja { --fondo-imagen: #4a3323; }
-  :root:not([data-tema="claro"]) .situacion__imagen--azul { --fondo-imagen: #2b3b59; }
-  :root:not([data-tema="claro"]) .situacion__imagen--roja { --fondo-imagen: #4a2529; }
-}
-:root[data-tema="oscuro"] .situacion__imagen--naranja { --fondo-imagen: #4a3323; }
-:root[data-tema="oscuro"] .situacion__imagen--azul { --fondo-imagen: #2b3b59; }
-:root[data-tema="oscuro"] .situacion__imagen--roja { --fondo-imagen: #4a2529; }
 
 /* ---------- Fotos reales de la portada ---------- */
 .foto-portada { position: relative; margin: 0; width: 100%; max-width: 420px; justify-self: center; }
@@ -2297,8 +2266,8 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 
   /* Tres imprevistos: el primero, a todo el ancho y con lo que ve el contacto */
   .problemas__rejilla { grid-template-columns: minmax(0, 1fr); }
-  .ver-video { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; }
-  .ver-video img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 52% 50%; }
+  .ver-video { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; }
+  .ver-video img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
   .ver-video__boton { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 7px 14px 7px 10px;
     border-radius: 999px; background: var(--principal); color: #14213d; font-size: .9rem; font-weight: 700; line-height: 1.3; box-shadow: 0 4px 16px rgba(20, 33, 61, .35); }
   .ver-video__boton svg { width: 18px; height: 18px; }
