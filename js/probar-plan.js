@@ -152,6 +152,8 @@ function pintarProbarPlan() {
       : new Date(new Date(ultimaPrueba.creado_en).getTime() + DIAS_ENTRE_PRUEBAS * 86400000);
     boton.hidden = true;   // sin botón apagado ni invitación a probar: solo la fecha
     document.getElementById("probar-plan-titulo").textContent = "Resultado de tu simulacro";
+    // Falló, pero ya no quedan repeticiones: se dice por qué hay que esperar
+    if (motivos.length) estado.textContent = "Has llegado al máximo de simulacros de esta semana, para no saturar a tus contactos.";
     estado.textContent += " Podrás repetirlo el " + proxima.toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + ".";
   } else if (dias >= DIAS_RECORDAR_PRUEBA) {
     estado.textContent += " Toca hacer otro.";
