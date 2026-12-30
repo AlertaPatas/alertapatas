@@ -318,6 +318,10 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .pie { background: #14213d; color: #ffffff; padding: 48px 0; text-align: center; border-top: var(--grosor) solid var(--borde); }
 .pie a { color: var(--amarillo); }
 .pie .logo { color: #ffffff; margin-bottom: 0.5em; }
+.pie__redes { display: flex; justify-content: center; gap: 10px; margin: 14px 0 6px; }
+.pie .pie__redes a { display: grid; place-items: center; width: 48px; height: 48px; color: #ffffff; }
+.pie .pie__redes a:hover { color: var(--amarillo); }
+.pie__redes svg { width: 30px; height: 30px; }
 .pie__pequeno { font-size: 0.85rem; color: #c0c9da; }
 
 /* ========== PÁGINAS SENCILLAS (gracias y privacidad) ========== */

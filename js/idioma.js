@@ -48,7 +48,7 @@
     ponerBotonTema(alFinal || caja);
   }
 
-  // El idioma va al final de la página: en el pie, junto a Instagram, o al
+  // El idioma va al final de la página: en el pie, debajo de los enlaces, o al
   // terminar el contenido en las páginas sin pie. Enseña el idioma AL QUE cambia,
   // escrito en ese idioma, para que lo entienda quien lo necesita.
   function ponerBotonIdioma() {
@@ -1718,6 +1718,9 @@
     "Según": "According to",
     // Lista de guías y guía del incendio (guias.html e incendio-en-casa-con-mascotas.html)
     "Guías": "Guides",
+    "AlertaPatas en Instagram": "AlertaPatas on Instagram",
+    "AlertaPatas en TikTok": "AlertaPatas on TikTok",
+    "AlertaPatas en Facebook": "AlertaPatas on Facebook",
     "Guías para proteger a tu mascota": "Guides to protect your pet",
     "Qué hacer en cada imprevisto, en pocos minutos de lectura.": "What to do in each situation, in a few minutes' reading.",
     "La tarjeta para que sepan que tu mascota está sola en casa.": "The card that tells people your pet is home alone.",
