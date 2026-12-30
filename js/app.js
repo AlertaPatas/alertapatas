@@ -355,26 +355,43 @@ window.addEventListener("beforeunload", (e) => {
 // Si vuelve a esta página con el botón «atrás», volvemos a vigilar
 window.addEventListener("pageshow", (e) => { if (e.persisted) saliendoSinGuardar = false; });
 
-/* Preguntas (portada, Preguntas y Ayuda): se abren y se cierran deslizándose, sin saltos.
-   El mismo tiempo y la misma curva que plegarAlBorrar (js/conexion.js). Si se pulsa a mitad, da la vuelta desde donde está. */
-document.addEventListener("click", (e) => {
-  const titulo = e.target.closest?.(".pregunta > summary");
-  if (!titulo || e.defaultPrevented) return;
-  const caja = titulo.parentElement, texto = [...caja.children].filter((x) => x !== titulo);
-  if (!caja.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;   // el navegador lo abre de golpe
-  e.preventDefault();
-  const abrir = !caja.open || "cerrando" in caja.dataset;
-  const desde = caja.offsetHeight, visto = caja.open && texto[0] ? getComputedStyle(texto[0]).opacity : 0;
+/* Todo lo que se despliega (preguntas, secciones, contactos…) se abre y se cierra deslizándose, sin saltos.
+   El mismo tiempo y la misma curva que plegarAlBorrar (js/conexion.js). Si se pulsa a mitad, da la vuelta desde donde está.
+   caja: lo que crece · titulo: lo que queda siempre a la vista · poner(si): enseña o esconde el contenido. */
+function deslizarPlegable(caja, titulo, abierta, poner) {
+  const abrir = !abierta || "cerrando" in caja.dataset;
+  if (!caja.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return poner(abrir);
+  const contenido = () => [...caja.children].filter((x) => x !== titulo);
+  const desde = caja.offsetHeight, visto = abierta && contenido()[0] ? getComputedStyle(contenido()[0]).opacity : 0;
   caja.enMarcha?.forEach((a) => a.cancel());
-  if (abrir) { delete caja.dataset.cerrando; caja.open = true; } else caja.dataset.cerrando = "";
-  const hasta = abrir ? caja.offsetHeight : titulo.offsetHeight + caja.offsetHeight - caja.clientHeight;
+  // data-cerrando: la caja ya tiene los márgenes de cerrada, aunque el contenido se vea un momento más (estilos.css)
+  if (abrir) { delete caja.dataset.cerrando; poner(true); } else caja.dataset.cerrando = "";
+  const suyo = getComputedStyle(caja);
+  const hasta = abrir ? caja.offsetHeight : titulo.offsetHeight + caja.offsetHeight - caja.clientHeight + parseFloat(suyo.paddingTop) + parseFloat(suyo.paddingBottom);
   const opciones = { duration: 320, easing: "cubic-bezier(.3, 0, .1, 1)", fill: "forwards" };
   caja.style.overflow = "hidden";
   const altura = caja.animate([{ height: desde + "px" }, { height: hasta + "px" }], opciones);
-  const marcha = caja.enMarcha = [altura, ...texto.map((x) => x.animate([{ opacity: visto }, { opacity: abrir ? 1 : 0 }], { ...opciones, duration: abrir ? 320 : 200 }))];
+  const marcha = caja.enMarcha = [altura, ...contenido().map((x) => x.animate([{ opacity: visto }, { opacity: abrir ? getComputedStyle(x).opacity : 0 }], { ...opciones, duration: abrir ? 320 : 200 }))];
   altura.onfinish = () => {
-    if (!abrir) { caja.open = false; delete caja.dataset.cerrando; }
+    if (!abrir) { poner(false); delete caja.dataset.cerrando; }
     caja.style.overflow = "";
     marcha.forEach((a) => a.cancel());
   };
+}
+// Lo de dentro ha cambiado con la caja abierta (p. ej. al llegar una consulta): crece desde donde estaba
+function ajustarPlegable(caja, desde) {
+  if (!caja.animate || !caja.open || "cerrando" in caja.dataset || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const [anterior, ...resto] = caja.style.overflow ? caja.enMarcha : [];   // si aún se está abriendo, sigue desde ahí
+  anterior?.cancel();
+  caja.style.overflow = "hidden";
+  const altura = caja.animate([{ height: desde + "px" }, { height: caja.offsetHeight + "px" }], { duration: 320, easing: "cubic-bezier(.3, 0, .1, 1)" });
+  const marcha = caja.enMarcha = [altura, ...resto];
+  altura.onfinish = () => { caja.style.overflow = ""; marcha.forEach((a) => a.cancel()); };
+}
+document.addEventListener("click", (e) => {
+  const titulo = e.target.closest?.("details > summary");
+  if (!titulo || e.defaultPrevented || e.target.closest("a, button, input, select, label")) return;
+  e.preventDefault();
+  const caja = titulo.parentElement;
+  deslizarPlegable(caja, titulo, caja.open, (si) => { if (si) caja.alAbrir?.(); caja.open = si; });   // alAbrir: lo que se crea al abrir (js/avisos.js)
 });

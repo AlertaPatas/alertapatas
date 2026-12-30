@@ -158,9 +158,10 @@ function pintarProbarPlan() {
     boton.className = "boton";
   }
   // Si salió bien, basta una línea; el resultado queda plegado. Si no, todo a la vista
-  const bien = !motivos.length && consejo.hidden && dias < DIAS_RECORDAR_PRUEBA;
+  const salioBien = !motivos.length && consejo.hidden, bien = salioBien && dias < DIAS_RECORDAR_PRUEBA;
   caja.classList.toggle("probar-plan--bien", bien);
-  if (detalle.dataset.aviso !== ultimaPrueba.id + bien) { detalle.dataset.aviso = ultimaPrueba.id + bien; detalle.open = !bien; }
+  // Uno antiguo que salió bien también va plegado: lo que toca es hacer otro
+  if (detalle.dataset.aviso !== ultimaPrueba.id + salioBien) { detalle.dataset.aviso = ultimaPrueba.id + salioBien; detalle.open = !salioBien; }
   if (bien) {
     boton.textContent = "Hacer otro simulacro";
     estado.textContent = estado.textContent.replace(/^.*? (?=Podrás)|^.*$/, "");   // cuándo fue ya lo dice la línea de arriba

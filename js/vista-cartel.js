@@ -62,7 +62,7 @@ async function confirmarCuidadosCartel() {
   }
   return !cuentaBloqueada&&cuenta===usuarioId;
 }
-let revisionVistaCartel=0;
+let revisionVistaCartel=0, altoVistaCartel=0;   // altoVistaCartel: lo que medía al llegar la respuesta
 function pintarEnlacesCuidadosCartel() {
   const editor=document.getElementById("vista-cartel-editar");
   editor.replaceChildren();
@@ -90,6 +90,7 @@ async function actualizarVistaCartel() {
   estado.textContent="Comprobando lo que muestra el QR…";
   try {
     const {data,error}=await bd.rpc("ver_cartel",{p_codigo:codigo});
+    altoVistaCartel=vista.offsetHeight;
     if (turno!==revisionVistaCartel||cuenta!==usuarioId||codigo!==casaActual.codigo||cuentaBloqueada||!vista.open) return;
     if (error||!data||!["avisar","cuidados"].includes(data.mostrar)||!Array.isArray(data.mascotas)) throw error||Error();
     if (data.mostrar==="avisar") {
@@ -107,5 +108,12 @@ async function actualizarVistaCartel() {
     if (turno===revisionVistaCartel) estado.textContent="No hemos podido comprobar la vista pública. Vuelve a intentarlo.";
   }
 }
-document.getElementById("vista-cartel").addEventListener("toggle",actualizarVistaCartel);
+// Al abrirla y al llegar la respuesta, crece desde la altura que tenía (js/app.js)
+document.getElementById("vista-cartel").addEventListener("toggle",async (e)=>{
+  const vista=e.currentTarget, antes=vista.offsetHeight, listo=actualizarVistaCartel();
+  altoVistaCartel=0;
+  ajustarPlegable(vista,antes);
+  await listo;
+  if (altoVistaCartel) ajustarPlegable(vista,altoVistaCartel);
+});
 document.getElementById("vista-cartel-actualizar").addEventListener("click",actualizarVistaCartel);

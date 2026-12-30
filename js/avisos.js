@@ -255,7 +255,8 @@ function filaDeAviso(a, nueva = false) {
     crear("span", "aviso-anterior__fecha", fecha.toLocaleDateString("es-ES",
       { day: "numeric", month: "short", ...(esteAnio ? {} : { year: "numeric" }) })));
   fila.append(resumen);
-  fila.addEventListener("toggle", () => { if (fila.open && fila.children.length === 1) fila.append(tarjetaDeAviso(a, true)); });
+  fila.alAbrir = () => { if (fila.children.length === 1) fila.append(tarjetaDeAviso(a, true)); };   // antes de deslizarse (js/app.js)
+  fila.addEventListener("toggle", () => { if (fila.open) fila.alAbrir(); });
   return fila;
 }
 

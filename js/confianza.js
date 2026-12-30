@@ -277,7 +277,12 @@ function pintarPersonas() {
     abrir.setAttribute("aria-controls", detalle.id);
     const poner = (abierto) => { detalle.hidden = !abierto; abrir.setAttribute("aria-expanded", String(abierto)); };
     poner(contactosAbiertos.get(p.id) ?? p.estado === "pendiente");   // una invitación sin aceptar queda a la vista
-    abrir.addEventListener("click", () => { contactosAbiertos.set(p.id, detalle.hidden); poner(detalle.hidden); });
+    abrir.addEventListener("click", () => {
+      const si = abrir.getAttribute("aria-expanded") !== "true";
+      contactosAbiertos.set(p.id, si);
+      abrir.setAttribute("aria-expanded", String(si));   // la flecha gira ya
+      deslizarPlegable(tarjeta, fila, !detalle.hidden, poner);   // js/app.js
+    });
     tarjeta.append(fila, detalle);
     const datos = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
     if (datos) detalle.append(crear("p", "", datos));
