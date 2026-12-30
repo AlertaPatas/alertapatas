@@ -2368,10 +2368,10 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 }
 @media screen and (min-width: 760px) {
   .problemas__rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .problema--principal { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; }
+  .problema--principal { grid-column: 1 / -1; display: grid; grid-template-columns: calc(50% - 12px) 1fr; }   /* la foto, igual de ancha que la de debajo (hueco de 24 px) */
   .ver-video { height: 100%; aspect-ratio: auto; }
-  .ver-video__boton { left: 18px; bottom: 18px; padding: 11px 20px 11px 14px; font-size: 1rem; }
-  .problema--principal .problema__texto { padding: 36px 36px 32px; justify-content: center; }
+  .ver-video__boton { left: 14px; bottom: 14px; }   /* sin tapar el llavero */
+  .problema--principal .problema__texto { padding: 36px 36px 32px 48px; justify-content: center; }
   .problema--principal h3 { font-size: 2rem; }
 }
 @media screen and (max-width: 359px) {   /* móviles muy estrechos: la duración, debajo */
