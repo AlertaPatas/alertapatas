@@ -89,7 +89,7 @@
     </div>
   </header>
 
-  <main>
+  <main class="inicio">
 
     <!-- Para quien acaba de perder a su mascota: ayuda al momento, sin cuenta (perdida.html) -->
     <div class="aviso-perdida">
@@ -110,8 +110,10 @@
         <!-- Foto real + la alerta que te llega al móvil -->
         <figure class="foto-portada">
           <picture>
-            <source type="image/webp" srcset="img/fotos/perro-y-su-familia-480.webp 480w, img/fotos/perro-y-su-familia-800.webp 800w, img/fotos/perro-y-su-familia-1200.webp 1200w" sizes="(min-width: 900px) 420px, 90vw">
-            <img src="img/fotos/perro-y-su-familia-800.jpg" srcset="img/fotos/perro-y-su-familia-480.jpg 480w, img/fotos/perro-y-su-familia-800.jpg 800w, img/fotos/perro-y-su-familia-1200.jpg 1200w" sizes="(min-width: 900px) 420px, 90vw" width="800" height="1000" fetchpriority="high" alt="Una mujer da un beso a su golden retriever en un camino del bosque">
+            <source media="(min-width: 800px)" type="image/webp" srcset="img/fotos/perro-y-su-familia-ancha-1200.webp" width="1200" height="640">
+            <source media="(min-width: 800px)" srcset="img/fotos/perro-y-su-familia-ancha-1200.jpg" width="1200" height="640">
+            <source type="image/webp" srcset="img/fotos/perro-y-su-familia-480.webp 480w, img/fotos/perro-y-su-familia-800.webp 800w, img/fotos/perro-y-su-familia-1200.webp 1200w" sizes="(min-width: 600px) 420px, 90vw">
+            <img src="img/fotos/perro-y-su-familia-800.jpg" srcset="img/fotos/perro-y-su-familia-480.jpg 480w, img/fotos/perro-y-su-familia-800.jpg 800w, img/fotos/perro-y-su-familia-1200.jpg 1200w" sizes="(min-width: 600px) 420px, 90vw" width="800" height="1000" fetchpriority="high" alt="Una mujer da un beso a su golden retriever en un camino del bosque">
           </picture>
           <div class="foto-portada__noti" aria-hidden="true">
             <span class="foto-portada__icono"><img src="/iconos/icono-192.png?v=5" alt="" width="36" height="36"></span>
@@ -259,10 +261,13 @@
     <section class="cierre" id="empieza">
       <div class="contenedor">
         <div class="cierre__caja">
+          <picture>
+            <source type="image/webp" srcset="/img/fotos/choca-esa-pata-600.webp 600w, /img/fotos/choca-esa-pata-1000.webp 1000w, /img/fotos/choca-esa-pata-1400.webp 1400w" sizes="(min-width: 1220px) 1100px, 90vw">
+            <img src="/img/fotos/choca-esa-pata-1000.jpg" width="1000" height="750" loading="lazy" alt="La pata de un gato apoyada en la mano de una persona">
+          </picture>
           <h2>Ojalá no te haga falta nunca</h2>
           <p class="cierre__motivo">Pero si llega ese día,<br> <strong class="raya">te alegrarás de haberlo hecho&nbsp;hoy.</strong></p>
           <p class="cierre__boton"><a href="entrar.html#registro" class="boton">Crear plan de emergencia</a></p>
-          <p class="cierre__cuenta">¿Ya tienes cuenta? <a href="entrar.html">Entra aquí</a>.</p>
         </div>
       </div>
     </section>

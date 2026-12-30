@@ -1725,7 +1725,8 @@
     ". Sobre mascotas:": ". About pets:",
     "(en inglés).": "(in English).",
     // Guías: «Con AlertaPatas» y la oferta del final
-    "Quiero mi tarjeta gratis": "Get my free card",
+    "Quiero mi tarjeta y llavero": "Get my card and keyring",
+    "La pata de un gato apoyada en la mano de una persona": "A cat's paw resting on a person's hand",
     "Tu mascota no puede pedir ayuda. Si tú tampoco puedes hablar, nadie sabrá que te está esperando. Una tarjeta en la cartera o un llavero en las llaves lo dicen por ti.": "Your pet can't ask for help. If you can't speak either, nobody will know they're waiting for you. A card in your wallet or a keyring on your keys says it for you.",
     "Puede pasar un día cualquiera": "It can happen on any ordinary day",
     "Sales como cualquier otro día y acabas en el hospital. Tu mascota está sola en casa y nadie lo sabe. Tu móvil está bloqueado y quien te atiende no tiene cómo enterarse.": "You go out like any other day and end up in hospital. Your pet is home alone and nobody knows. Your phone is locked and the people treating you have no way of finding out.",
