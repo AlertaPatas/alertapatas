@@ -27,3 +27,21 @@ assert.equal(await ctx.sitioDeDireccion({id:'9',type:'callejero',address:'X',lat
 assert.match(leer('privacidad.html'),/<strong>Buscar dirección:<\/strong>[^]*?CartoCiudad/);
 for(const p of ['perdida.html','mi-cuenta.html'])assert.match(leer(p),/js\/buscar-direccion\.js/);
 console.log('Buscar dirección: portales exactos, pueblos sin repetir, nombres legibles, sitio no válido y privacidad.');
+// Zona del cartel de búsqueda: sale del punto ya marcado y se recuerda; no se vuelve a pedir
+{
+  const memoria=new Map(),llamadas=[];let respuesta={address:'FERNAN NUÑEZ',tip_via:'PASEO',muni:'Madrid',portalNumber:20,lat:40.4157,lng:-3.6793};
+  const c=vm.createContext({URLSearchParams,AbortController,setTimeout,clearTimeout,localStorage:{getItem:k=>memoria.get(k)??null,setItem:(k,v)=>memoria.set(k,v)},
+    fetch:async u=>{llamadas.push(new URL(u));if(!respuesta)throw Error('sin red');return{ok:true,json:async()=>respuesta}}});
+  vm.runInContext(leer('js/buscar-direccion.js'),c);
+  const m={id:'m1',perdida_desde:'2026-12-30',busqueda_latitud:40.41571,busqueda_longitud:-3.67931},campo={};
+  let z=c.prepararZonaCartel(m,campo);await z.lista;z.guardar();
+  assert.equal(campo.value,'Paseo Fernan Nuñez, Madrid','la calle, sin número');assert.equal(llamadas[0].searchParams.get('lat'),'40.4157');
+  z=c.prepararZonaCartel(m,campo);await z.lista;assert.equal(campo.value,'Paseo Fernan Nuñez, Madrid');assert.equal(llamadas.length,1,'la segunda vez ya se sabe');
+  campo.value='Parque del Retiro';campo.oninput();z.guardar();
+  c.prepararZonaCartel(m,campo);assert.equal(campo.value,'Parque del Retiro','manda lo que escribió la persona');
+  z=c.prepararZonaCartel({...m,busqueda_latitud:40.45},campo);await z.lista;assert.equal(campo.value,'Madrid','otro sitio se mira de nuevo; lejos de un portal, solo el municipio');
+  z=c.prepararZonaCartel({id:'m2',zona_latitud:40.4157,zona_longitud:-3.6793},campo);await z.lista;assert.equal(campo.value,'Madrid','de la zona aproximada no se saca una calle');
+  z=c.prepararZonaCartel({...m,id:'m3'},campo);campo.value='Mi barrio';campo.oninput();await z.lista;assert.equal(campo.value,'Mi barrio','una respuesta tardía no pisa lo escrito');
+  const n=llamadas.length;z=c.prepararZonaCartel({id:'m4'},campo);await z.lista;assert.equal(campo.value,'');assert.equal(llamadas.length,n,'sin sitio no se pregunta');
+  respuesta=null;z=c.prepararZonaCartel({...m,id:'m5'},campo);await z.lista;z.guardar();assert.equal(campo.value,'');assert.equal(memoria.has('alertapatas-cartel-m5'),false,'si falla, se reintenta otro día');
+}

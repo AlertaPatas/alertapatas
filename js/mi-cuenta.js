@@ -738,12 +738,11 @@ async function compartirPerdida(m, deOtraPersona = false) {
 
 // Prepara los datos del cartel de búsqueda: su foto de perfil (si no tiene, sale una huella) y el teléfono público
 // Pregunta la zona que saldrá en el cartel y dice si llevará el teléfono. Devuelve null si se cancela.
-const zonasCartel = new Map();   // para no tener que escribirla otra vez al repetir la descarga
 async function elegirZonaCartel(m, telefono) {
   const ventana = document.getElementById("ventana-cartel-busqueda");
   const campo = document.getElementById("cartel-zona");
   document.getElementById("ventana-cartel-nombre").textContent = m.nombre;
-  campo.value = zonasCartel.get(m.id) || "";
+  const zona = prepararZonaCartel(m, campo);   // js/buscar-direccion.js: la del mapa, o la que se dejó escrita
   document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
     : m.llevoBusqueda ? "Saldrá sin teléfono, porque has elegido no mostrar el tuyo."
     : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
@@ -755,7 +754,8 @@ async function elegirZonaCartel(m, telefono) {
     ventana.showModal();
   });
   if (!descargar) return null;
-  zonasCartel.set(m.id, campo.value.trim());
+  await zona.lista;
+  zona.guardar();
   return campo.value.trim();
 }
 async function descargarCartelBusqueda(m, boton) {

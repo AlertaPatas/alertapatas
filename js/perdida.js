@@ -556,6 +556,7 @@ function mostrarCuentaExistente(emailRegistrado) {
 }
 
 // ---------- Pantalla final ----------
+let zonaCartel = null;
 function mostrarHecho(m, email, telefono = null, pendiente = false) {
   olvidarBorrador();
   mascotaLista = m;
@@ -568,6 +569,7 @@ function mostrarHecho(m, email, telefono = null, pendiente = false) {
     (pendiente ? " " + COMUNIDAD_PENDIENTE
       : m.avisar_comunidad ? " Si hay miembros de la Comunidad cerca, les avisaremos." : "");
   window.scrollTo(0, 0);
+  zonaCartel = prepararZonaCartel(m, document.getElementById("cartel-zona"));   // js/buscar-direccion.js
   if (telefono !== null) return;
   // Vuelve a la página más tarde: el móvil lo leemos de su perfil para el cartel
   bd.from("propietarios").select("telefono").maybeSingle().then(({ data }) => {
@@ -608,6 +610,8 @@ document.getElementById("boton-cartel").addEventListener("click", async (e) => {
     }
     let telefono = m._telefono ?? form.telefono.value.trim();
     if (m.telefono_en_placa === "nunca") telefono = null;
+    await zonaCartel.lista;
+    zonaCartel.guardar();
     await pdfCartelBusqueda({ mascota: m, telefono: telefono || null, foto: enlace,
       lugar: document.getElementById("cartel-zona").value.trim() });   // js/pdfs.js
   } catch(error) {
