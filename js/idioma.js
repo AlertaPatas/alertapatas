@@ -1755,6 +1755,9 @@
     ". Sobre mascotas:": ". About pets:",
     "(en inglés).": "(in English).",
     // Guías: «Con AlertaPatas» y la oferta del final
+    "Tarjeta de emergencia dentro de una cartera y llavero de emergencia junto a unas llaves": "Emergency card inside a wallet and emergency keyring next to some keys",
+    "Placa para mascota enganchada a un collar": "Pet tag attached to a collar",
+    "Cartel de emergencia colocado en la puerta de una casa: indica dos perros y un gato, y lleva el 112": "Emergency sign on a front door: it shows two dogs and one cat, and the 112 number",
     "Con AlertaPatas": "With AlertaPatas",
     "Puedes eliminar tu cuenta cuando quieras.": "You can delete your account whenever you like.",
     "Con una tarjeta en la cartera, quien te atienda sabrá que alguien te espera en casa aunque tú no puedas hablar. Y con un plan detrás, tu gente se entera y sabe qué hacer.": "With a card in your wallet, whoever helps you will know someone is waiting for you at home, even if you can't speak. And with a plan behind it, your people find out and know what to do.",
