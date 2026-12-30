@@ -510,7 +510,7 @@ function pintarVinculosKit() {
     : "";
   // Sin ninguno no se dice nada: solo se habla de lo que hay o de lo que no se ha podido comprobar
   for (const [id, tipo] of [["kit-tarjeta-fisica", "tarjeta"], ["kit-cartel-fisico", "cartel"]]) document.getElementById(id).textContent = texto(tipo);
-  const activos = productosFisicos.filter(p => !p.revocado_en).length;
+  const activos = productosFisicos.filter(p => p.tipo !== "placa" && !p.revocado_en).length;   // las placas, en su apartado
   document.getElementById("kit-fisico-titulo").textContent = activos ? "Mis productos del kit" : "Activar un producto del kit";
   document.getElementById("kit-fisico-estado").textContent = activos ? activos + " en tu cuenta" : "Si ya tienes alguno";
   pintarProductosVinculados();
@@ -529,7 +529,7 @@ function pintarProductosVinculados() {
   estado.textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado."
     : !revocacionDisponible ? "La retirada de productos aún no está disponible."
     : "";
-  productosFisicos.forEach(p => {
+  productosFisicos.filter(p => p.tipo !== "placa" || p.revocado_en).forEach(p => {
     const fila = document.createElement("article");
     fila.className = "kit-mascota";
     fila.dataset.producto = p.codigo;
@@ -537,22 +537,13 @@ function pintarProductosVinculados() {
     nombre.textContent = nombreProducto(p);
     const info = document.createElement("p");
     info.className = "grupo__nota";
-    info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : p.liberado_en ? " · Sin vincular" : " · Activo");
+    info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : " · Activo");
     fila.append(nombre, info);
     if (p.tipo === "cartel" && !p.revocado_en && (casas.length > 1 || cartelesSinCasa.has(p.codigo))) {   // js/casas.js
       if (cartelesSinCasa.has(p.codigo)) info.textContent += " · Avisa, pero falta decir en qué casa está";
       fila.append(selectorCasa(p));
     }
-    if (p.liberado_en && !p.revocado_en) {
-      const vincular = document.createElement("a");
-      vincular.className = "boton boton--secundario";
-      vincular.href = "/activar.html?c=" + encodeURIComponent(p.codigo);
-      vincular.textContent = "Vincular a una mascota";
-      fila.append(vincular);
-    }
-    // Una placa solo la retira la persona titular o quien la activó (SQL 67)
-    const titular = mascotas.find(m => m.id === p.mascota_id)?.propietario_id;
-    if (!p.revocado_en && revocacionDisponible && (p.usuario_id === usuarioId || titular === usuarioId)) {
+    if (!p.revocado_en && revocacionDisponible && p.usuario_id === usuarioId) {
       const boton = document.createElement("button");
       boton.type = "button";
       boton.className = "boton boton--secundario";
@@ -570,6 +561,8 @@ function abrirRetirada(codigo) {
   const p = productosFisicos.find(x => x.codigo === codigo && !x.revocado_en);
   if (!p) return;
   productoARetirar = p.codigo;
+  document.getElementById("revocar-producto-titulo").textContent = p.tipo === "placa" ? "Eliminar placa" : "Retirar producto";
+  document.getElementById("revocar-producto-confirmar").textContent = p.tipo === "placa" ? "Eliminar para siempre" : "Retirar definitivamente";
   document.getElementById("revocar-producto-nombre").textContent = nombreProducto(p) + " · " + p.codigo;
   document.getElementById("revocar-producto-aviso").hidden = true;
   document.getElementById("revocar-producto-confirmar").disabled = false;
@@ -611,8 +604,8 @@ document.getElementById("revocar-producto-confirmar").addEventListener("click", 
 });
 // Una fila por mascota, diferenciando un QR descargable de una medalla física vinculada.
 const llevaPlaca = m => placasActivadas.has(m.id) || m.placa === "impresa";
-const estadoDePlaca = m => placasActivadas.has(m.id) ? "Lleva su placa del kit" : m.placa === "impresa" ? "Lleva la placa que le has hecho"
-  : m.placa === "kit" ? "Falta activar su placa del kit" : "Sin placa";
+const estadoDePlaca = m => placasActivadas.has(m.id) ? "Lleva su placa del kit" : m.placa === "impresa" ? "Lleva su placa impresa"
+  : m.placa === "kit" ? "Falta activar su placa del kit" : m.placa === "sin_placa" ? "No va a llevar placa" : "Aún no tiene placa";
 async function descargarKit(boton, generar) {
   if (boton.disabled) return false;
   const mensaje = document.getElementById("aviso-kit");
@@ -646,8 +639,16 @@ async function elegirOpcionesPlaca(m) {
   });
   return descargar ? { telefono: casilla.checked && telefono ? telefono : null } : null;
 }
+const crearBoton = (clase, texto, alPulsar) => {
+  const boton = document.createElement("button");
+  boton.type = "button"; boton.className = clase; boton.textContent = texto;
+  boton.addEventListener("click", alPulsar);
+  return boton;
+};
+// Todo lo de la placa como objeto está aquí; en la ficha solo se elige qué se ve al escanearla
 function pintarBotonesPlacas() {
   const caja = document.getElementById("botones-placas");
+  pintarPlacasEnEspera();
   caja.replaceChildren();
   mascotas.forEach(m => {
     const fila = document.createElement("article");
@@ -661,50 +662,133 @@ function pintarBotonesPlacas() {
     estado.textContent = !estadoVinculos ? "No hemos podido comprobar su placa física"
       : estadoDePlaca(m);
     cabecera.append(nombre, estado);
-    const acciones = document.createElement("div");
-    acciones.className = "kit-acciones";
-    const placa = document.createElement("button");
-    placa.type = "button";
-    placa.className = "boton i i-documento" + (llevaPlaca(m) ? " boton--secundario" : "");
-    placa.textContent = "Descargar placa (PDF)";
-    placa.addEventListener("click", async () => {
-      const opciones = await elegirOpcionesPlaca(m);
-      if (opciones) descargarKit(placa, () => pdfPlaca(m, opciones.telefono));
-    });
-    const detalle = document.createElement("button");
-    detalle.type = "button";
-    detalle.className = "enlace";
-    detalle.textContent = "Qué se ve al escanearla";
-    detalle.addEventListener("click", () => abrirFicha(m, "identificacion"));
+    fila.append(cabecera);
+    const descargar = async (e) => {
+      const boton = e.currentTarget, opciones = await elegirOpcionesPlaca(m);
+      // Descargarla es ponérsela: no hay que marcar nada aparte
+      if (opciones && await descargarKit(boton, () => pdfPlaca(m, opciones.telefono)) && !llevaPlaca(m)) guardarPlaca(m, "impresa");
+    };
     const enlaces = document.createElement("div");
     enlaces.className = "kit-enlaces";
-    acciones.append(placa);
-    enlaces.append(detalle);
-    // La placa del kit lleva su propio código: si se pierde, se retira esa y no el QR para imprimir
-    const delKit = productosFisicos.find(p => p.tipo === "placa" && p.mascota_id === m.id && !p.revocado_en);
-    if (delKit && revocacionDisponible && (delKit.usuario_id === usuarioId || m.propietario_id === usuarioId)) {
-      const perdida = document.createElement("button");
-      perdida.type = "button";
-      perdida.className = "enlace";
-      perdida.textContent = "Ha perdido su placa";
-      perdida.addEventListener("click", () => abrirRetirada(delKit.codigo));
-      enlaces.append(perdida);
+    enlaces.append(crearBoton("enlace", "Elegir qué se ve al escanearla", () => abrirFicha(m, "identificacion")));
+    const anular = m.codigo_placa && m.propietario_id === usuarioId;
+    const delKit = productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id === m.id && !p.revocado_en);
+    // La placa del kit solo tiene dos estados: la lleva alguien o está en espera. Perderla también es quitarla:
+    // si aparece, se vuelve a poner. Eliminarla para siempre solo se puede desde «en espera».
+    delKit.forEach(p => {
+      const suyos = delKit.length > 1 ? document.createElement("div") : enlaces;
+      if (suyos !== enlaces) { suyos.className = "kit-enlaces"; const n = document.createElement("span"); n.className = "grupo__nota kit-codigo"; n.textContent = "Código: " + p.codigo; suyos.append(n); fila.append(suyos); }
+      else estado.textContent += " · " + p.codigo;
+      if (!revocacionDisponible || (p.usuario_id !== usuarioId && m.propietario_id !== usuarioId)) return;
+      suyos.append(crearBoton("enlace", "Quitar esta placa", () => abrirQuitarPlaca(p, m)));
+    });
+    if (!delKit.length) {
+      if (m.placa === "sin_placa") {
+        enlaces.replaceChildren(crearBoton("enlace", "Sí llevará placa", () => guardarPlaca(m, null)));
+        fila.append(enlaces);
+      } else {
+        const acciones = document.createElement("div"), impresa = m.placa === "impresa";
+        acciones.className = "kit-acciones";
+        acciones.append(crearBoton("boton i i-documento" + (impresa ? " boton--secundario" : ""), impresa ? "Descargarla otra vez" : "Descargar placa (PDF)", descargar));
+        if (impresa) {
+          if (anular) enlaces.append(crearBoton("enlace", "Ha perdido su placa", () => abrirRotacionQr("placa", m)));
+          enlaces.append(crearBoton("enlace", "Ya no la lleva", () => guardarPlaca(m, null)));
+        } else enlaces.append(crearBoton("enlace", "No va a llevar placa", () => guardarPlaca(m, "sin_placa")));
+        fila.append(acciones, enlaces);
+      }
+    } else {
+      // Con la del kit puesta, la de papel es algo secundario
+      const mas = document.createElement("details"), titulo = document.createElement("summary"), dentro = document.createElement("div");
+      mas.className = "kit-ayuda"; titulo.textContent = "También en papel"; dentro.className = "kit-enlaces";
+      dentro.append(crearBoton("enlace", "Descargar placa (PDF)", descargar));
+      if (anular) dentro.append(crearBoton("enlace", "Anular este QR y crear otro", () => abrirRotacionQr("placa", m)));
+      mas.append(titulo, dentro);
+      fila.append(enlaces, mas);
     }
-    if (m.codigo_placa && m.propietario_id === usuarioId) {
-      const sustituir = document.createElement("button");
-      sustituir.type = "button";
-      sustituir.className = "enlace";
-      sustituir.textContent = !delKit && m.placa === "impresa" ? "Ha perdido su placa" : "Anular este QR y crear otro";
-      sustituir.addEventListener("click", () => abrirRotacionQr("placa", m));
-      enlaces.append(sustituir);
-    }
-    fila.append(cabecera, acciones, enlaces);
     caja.append(fila);
   });
-  const sinPlaca = mascotas.filter(m => !llevaPlaca(m)).map(m => m.nombre);
+  const sinPlaca = mascotas.filter(m => !llevaPlaca(m) && m.placa !== "sin_placa").map(m => m.nombre);
   document.getElementById("kit-placas-estado").textContent = !estadoVinculos || !mascotas.length ? "Un QR para cada mascota"
-    : sinPlaca.length ? "Sin placa: " + sinPlaca.join(" · ") : "Todas llevan placa";
+    : sinPlaca.length ? "Sin placa: " + sinPlaca.join(" · ") : mascotas.every(llevaPlaca) ? "Todas llevan placa" : "Todo listo";
 }
+// La del kit se sabe sola (codigos_fisicos). Lo demás, en la columna placa (SQL 34): "impresa", "sin_placa" o nada todavía
+async function guardarPlaca(m, placa) {
+  const caja = document.getElementById("botones-placas");
+  caja.inert = true;
+  try {
+    const { data, error } = await bd.rpc("guardar_cambios_mascota_v2", { p_id: m.id, p_base: { placa: m.placa ?? null }, p_cambios: { placa } });
+    if (error || !data?.ok) throw error || Error();
+    m.placa = placa;
+  } catch {
+    mostrarAviso(aviso, "No hemos podido guardar qué placa lleva " + m.nombre + ". Recarga la página e inténtalo de nuevo.", "error");
+  } finally { caja.inert = false; }
+  pintarBotonesPlacas(); actualizarPlan();
+}
+// Placas del kit que no lleva nadie: siguen en la cuenta, listas para otra mascota (SQL 55 y 94)
+function pintarPlacasEnEspera() {
+  const caja = document.getElementById("placas-en-espera");
+  caja.replaceChildren(...productosFisicos.filter(p => p.tipo === "placa" && p.liberado_en && !p.revocado_en).map(p => {
+    const fila = document.createElement("article"), cabecera = document.createElement("div"), nombre = document.createElement("strong"), nota = document.createElement("p");
+    fila.className = "kit-mascota kit-mascota--espera"; fila.dataset.producto = p.codigo;
+    cabecera.className = "kit-mascota__cabecera";
+    nombre.textContent = "Placa del kit en espera"; nota.className = "grupo__nota"; nota.textContent = "No la lleva ninguna mascota · " + p.codigo;
+    cabecera.append(nombre, nota);
+    const acciones = document.createElement("div"), poner = document.createElement("a");
+    acciones.className = "kit-acciones";
+    poner.className = "boton"; poner.href = "/activar.html?c=" + encodeURIComponent(p.codigo); poner.textContent = "Ponérsela a una mascota";
+    acciones.append(poner);
+    fila.append(cabecera, acciones);
+    if (revocacionDisponible) {
+      const enlaces = document.createElement("div");
+      enlaces.className = "kit-enlaces";
+      enlaces.append(crearBoton("enlace", "Eliminar placa", () => abrirRetirada(p.codigo)));
+      fila.append(enlaces);
+    }
+    return fila;
+  }));
+}
+let placaAQuitar = null, quitandoPlaca = false;
+const dialogoQuitar = document.getElementById("ventana-quitar-placa");
+function abrirQuitarPlaca(p, m) {
+  if (quitandoPlaca || dialogoQuitar.open) return;
+  placaAQuitar = { codigo: p.codigo, mascota: m };
+  document.getElementById("quitar-placa-titulo").textContent = "Quitar la placa de " + m.nombre;
+  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, en espera, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Hazlo también si se ha perdido.";
+  const buscando = document.getElementById("quitar-placa-busqueda");
+  buscando.hidden = !m.modo_perdida;
+  buscando.textContent = "Estás buscando a " + m.nombre + ". Si lleva esta placa y alguien la escanea, no podrá avisarte.";
+  document.getElementById("quitar-placa-aviso").hidden = true;
+  dialogoQuitar.showModal();
+  document.getElementById("quitar-placa-cancelar").focus();
+}
+dialogoQuitar.addEventListener("cancel", e => { if (quitandoPlaca) e.preventDefault(); });
+dialogoQuitar.addEventListener("close", () => { placaAQuitar = null; });
+document.getElementById("quitar-placa-confirmar").addEventListener("click", async () => {
+  if (quitandoPlaca || !placaAQuitar) return;
+  const { codigo, mascota: m } = placaAQuitar;
+  const botones = ["quitar-placa-confirmar", "quitar-placa-cancelar"].map(id => document.getElementById(id));
+  quitandoPlaca = true; botones.forEach(b => b.disabled = true);
+  try {
+    let instante = null;
+    try {
+      const { data, error } = await bd.rpc("quitar_placa_v2", { p_codigo: codigo });
+      if (!error && typeof data === "string" && Number.isFinite(Date.parse(data))) instante = data;
+    } catch {}
+    if (!instante) {   // quizá solo se perdió la respuesta
+      const { data, error } = await bd.from("codigos_fisicos").select("liberado_en, revocado_en").eq("codigo", codigo).maybeSingle();
+      if (error || !data?.liberado_en || data.revocado_en) throw Error();
+      instante = data.liberado_en;
+    }
+    quitandoPlaca = false;
+    dialogoQuitar.close();
+    mostrarAviso(aviso, m.nombre + " ya no lleva esa placa. Está en espera, lista para otra mascota.");
+    ++turnoCargarMascotas;
+    await cargarMascotas();
+    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
+  } catch {
+    mostrarAviso(document.getElementById("quitar-placa-aviso"), "No hemos podido quitarla. Inténtalo de nuevo o recarga la página.", "error");
+  } finally { quitandoPlaca = false; botones.forEach(b => b.disabled = false); }
+});
 function abrirActivacionKit() {
   const campo = document.getElementById("codigo-producto-kit");
   const mensaje = document.getElementById("aviso-codigo-kit");
@@ -1331,7 +1415,7 @@ function revisarFichaCompleta() {
   if (formMascota.hidden || typeof datosPedidos !== "function") return;
   const m = Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, formMascota[c] ? formMascota[c].value.trim() : ""]));
   m.id = editandoId;
-  m.placa = placaElegida();
+  m.placa = fichaAbierta?.placa ?? null;   // se elige en Kit
   const perfil = perfilDeLaFicha();
   m.fotos = perfil ? [perfil] : [];
   const falta = faltaEnFicha(m);
@@ -1430,41 +1514,14 @@ document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => 
   pintarVistaPrevia();
 }));
 
-// ---------- «SU PLACA» (SQL 34) ----------
-// Del kit (se activa escaneando su QR), hecha por ti (PDF) o «No lleva placa»
-function placaElegida() {
-  const marcada = formMascota.querySelector('input[name="placa"]:checked');
-  return marcada ? marcada.value : null;
-}
-
+// ---------- «SU PLACA» ----------
+// La placa se gestiona en Kit («Placas para mis mascotas»). La ficha solo dice cuál lleva.
 function pintarPlaca() {
-  const eleccion = placaElegida();
-  const nombre = formMascota.nombre.value.trim() || "tu mascota";
-  formMascota.querySelectorAll(".placa-nombre").forEach((e) => (e.textContent = nombre));
-  const kit = document.getElementById("placa-kit-estado");
-  const codigo = editandoId ? placasActivadas.get(editandoId) : null;
-  kit.hidden = eleccion !== "kit";
-  kit.innerHTML = "";
-  const linea = document.createElement("p");
-  linea.className = codigo ? "placa-activada i i-ok" : "grupo__nota";
-  linea.textContent = !estadoVinculos && editandoId ? "No hemos podido comprobar si la placa está vinculada." : codigo ? "Placa activada (código " + codigo + ")"
-    : "Aún no está activada. " + (editandoId ? "Escanea" : "Guarda la ficha y después escanea") + " el QR de su placa y elige a " + nombre + ".";
-  kit.append(linea);
-  document.getElementById("placa-impresa-detalle").hidden = eleccion !== "impresa";
-  document.getElementById("boton-placa-pdf").disabled = !fichaAbierta;
-  document.getElementById("placa-pdf-nota").hidden = !!fichaAbierta;
-  document.getElementById("placa-sin-detalle").hidden = eleccion !== "sin_placa";
+  document.getElementById("ficha-placa-estado").textContent = !fichaAbierta ? "Cuando guardes su ficha, podrás prepararle una placa en Kit."
+    : !estadoVinculos ? "No hemos podido comprobar su placa." : estadoDePlaca(fichaAbierta) + ".";
+  document.getElementById("ficha-placa-kit").hidden = !fichaAbierta;
 }
-formMascota.addEventListener("change", (e) => { if (e.target.name === "placa" || e.target.name === "nombre") pintarPlaca(); });
-document.getElementById("boton-placa-pdf").addEventListener("click", async e => {
-  if (!fichaAbierta || e.currentTarget.disabled) return;
-  const boton = e.currentTarget, m = fichaAbierta;
-  const opciones = await elegirOpcionesPlaca(m);
-  if (!opciones) return;
-  boton.disabled = true;
-  try { await pdfPlaca(m, opciones.telefono); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
-  finally { boton.disabled = false; }
-});   // js/pdfs.js
+document.getElementById("ficha-placa-kit").addEventListener("click", () => { elegirPestana("kit", { subir: false }); irABloquePlan("kit-placas"); });   // js/plan.js
 
 // ---------- 6. ABRIR / CERRAR LA FICHA ----------
 // Una mascota nueva empieza por lo básico; una que ya existe, con los apartados plegados y su resumen
@@ -1485,7 +1542,6 @@ async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
   CAMPOS_TEXTO.forEach((campo) => (formMascota[campo].value = mascota ? mascota[campo] || "" : ""));
   const hoy = new Date();
   formMascota.fecha_nacimiento.max = hoy.getFullYear() + "-" + String(hoy.getMonth()+1).padStart(2,"0") + "-" + String(hoy.getDate()).padStart(2,"0");
-  formMascota.querySelectorAll('input[name="placa"]').forEach((r) => (r.checked = !!mascota && r.value === mascota.placa));
   // «Otros datos e imágenes» se abre solo si ya hay algo dentro; si no, queda plegado
   document.getElementById("mas-detalles").open = !!mascota && ((mascota.campos_extra || []).length > 0 || (mascota.fotos || []).some((f) => !f.perfil));
   if (!mascota) formMascota.especie.value = "perro";
@@ -1659,7 +1715,7 @@ async function recuperarRutaCuenta(evento) {
 function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
   ++aperturaFicha;
   retornoFicha = null;
-  document.body.classList.remove("con-ficha");
+  document.body.classList.remove("con-ficha", "viendo-ficha");
   editandoId = null;
   nombre = PESTANAS_ANTIGUAS[nombre] || nombre;
   if (!PESTANAS.includes(nombre)) nombre = "plan";
@@ -1724,6 +1780,7 @@ function mostrarSolo(parte, mascotaVer = null) {
   if (esFicha && !retornoFicha) retornoFicha = { top: window.scrollY, foco: document.activeElement };
   if (esFicha) guardarRutaCuenta(pestanaActual,parte === formMascota ? {tipo:"editar",id:editandoId} : {tipo:"ver",id:mascotaVer});
   document.body.classList.toggle("con-ficha", esFicha);
+  document.body.classList.toggle("viendo-ficha", parte.id === "ver-ficha");   // solo lectura: la barra de apartados sigue ahí
   PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = true));
   formMascota.hidden = true;
   document.getElementById("ver-ficha").hidden = true;
@@ -1806,7 +1863,6 @@ function datosFichaFormulario() {
   ficha.visibilidad = {};
   formMascota.querySelectorAll("button.quien[data-campo]").forEach(b => ficha.visibilidad[b.dataset.campo] = b.dataset.valor);
   ficha.campos_extra = leerExtras();
-  ficha.placa = placaElegida();
   ficha.fotos = [...fotosFicha.filter(f => f.perfil), ...fotosFicha.filter(f => !f.perfil)].map(serializarFotoFicha);
   return ficha;
 }

@@ -1564,17 +1564,9 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 #ventana-vuelta .botones--columna .boton { width: 100%; justify-content: center; }
 
 /* «Su placa» en la ficha: tres opciones con explicación (SQL 34) */
-.placa-opciones { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
-.formulario .placa-opcion { display: flex; align-items: flex-start; gap: 12px; font-weight: 400; padding: 12px 14px;
-  border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--superficie); border: 1.5px solid var(--linea); cursor: pointer; }
-.formulario .placa-opcion > input[type="radio"] { width: 20px; height: 20px; min-height: 0; padding: 0; margin: 2px 0 0; border: 0; box-shadow: none; flex: none; accent-color: var(--principal); }
-.formulario .placa-opcion > span { flex: 1; min-width: 0; }
-.placa-opcion strong { display: block; }
-.placa-opcion small { display: block; color: var(--gris); font-size: 0.92rem; line-height: 1.4; margin-top: 2px; }
-.placa-opcion:has(input:checked) { border-color: var(--principal); }
-.placa-detalle { margin: -2px 0 4px 46px; }
-.placa-detalle .grupo__nota { margin: 0; }
-.placa-activada { font-weight: 600; margin: 0; }
+.ficha-placa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-bottom: 8px; }
+.ficha-placa p { margin: 0; }
+.ficha-placa .enlace { min-height: 44px; }
 
 .banda-copia { background: #ffe4c7; color: #14213d; padding: 8px 12px; text-align: center; font-size: 0.75rem; font-weight: 600; }
 
@@ -2622,3 +2614,17 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 @media screen and (max-width: 720px) {
   #panel .barra-pestanas { box-shadow: none; }
 }
+
+/* Ficha de una mascota: Cancelar y Guardar, siempre a la vista en el sitio de la barra de apartados */
+#panel #form-mascota > .ficha-acciones { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin: 4px calc(50% - 50vw) 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--menu-fondo); border-top: 1px solid var(--linea); }
+.ficha-acciones .boton { width: 100%; min-height: 48px; margin: 0; padding-inline: 10px; }
+#form-mascota > #boton-borrar-mascota { justify-self: center; min-height: 44px; }
+@media (min-width: 721px) { #panel #form-mascota > .ficha-acciones { margin-inline: 0; } }
+@media screen { body.con-ficha:not(.viendo-ficha) :is(.pagina-con-pestanas, #form-mascota) { padding-bottom: 0; } }
+@media screen and (max-width: 999px) { body.viendo-ficha #barra-pestanas { display: grid; } body.viendo-ficha .pagina-con-pestanas { padding-bottom: calc(110px + env(safe-area-inset-bottom)); } }
+
+/* Kit: placas */
+#kit-detalles .kit-mascota--espera { border-color: var(--texto-accion); }
+#placas-en-espera:not(:empty) { margin-bottom: 10px; }
+#placas-en-espera:empty { display: none; }
+.kit-codigo { flex: 1 0 100%; margin: 0; }

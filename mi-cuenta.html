@@ -278,7 +278,9 @@
             <details class="ficha-seccion kit-seccion" id="kit-placas">
               <summary><h2 class="i i-huella">Placas para mis mascotas</h2><small id="kit-placas-estado">Un QR para cada mascota</small></summary>
               <div class="kit-producto">
+              <div id="placas-en-espera" class="kit-mascotas"></div>
               <div id="botones-placas" class="kit-mascotas"></div>
+              <p class="grupo__nota nota-visible">¿Tienes una placa del kit sin activar? Escanea su QR con la cámara del móvil.</p>
               </div>
             </details>
 
@@ -684,7 +686,7 @@
 
       <!-- ========== 2. FICHA DE MASCOTA (añadir o editar) ==========
         Seis apartados plegados; cada uno dice lo que ya tiene (js/resumen-cuenta.js).
-        QUIÉN ve cada dato se elige en un solo sitio, «Su placa y lo que ven los demás»:
+        QUIÉN ve cada dato se elige en un solo sitio, «Qué ven los demás»:
           Cualquiera                → cualquiera que escanee la placa
           Cualquiera, si se pierde  → cualquiera, solo con el modo búsqueda activado
           Nunca             → solo propietarios y contactos de confianza (valor "confianza") -->
@@ -833,38 +835,13 @@
 
         </details>
         <details class="ficha-seccion" id="ficha-seccion-identificacion">
-          <summary><strong>Su placa y lo que ven los demás</strong><small id="ficha-estado-identificacion">Placa, teléfono y quién ve cada dato</small></summary>
+          <summary><strong>Qué ven los demás</strong><small id="ficha-estado-identificacion">Teléfono y quién ve cada dato</small></summary>
 
-        <!-- Su placa: del kit (se activa escaneando su QR), impresa o «No lleva placa» (SQL 34, js/mi-cuenta.js) -->
-        <fieldset class="grupo" id="ficha-placa">
-          <legend id="leyenda-placa">Su placa</legend>
-          <p class="grupo__nota nota-visible">Con el QR de su placa, quien la encuentre puede avisarte al momento. Si no puede llevarla, también la protegemos.</p>
-          <div class="placa-opciones" role="radiogroup" aria-labelledby="leyenda-placa">
-            <label class="placa-opcion">
-              <input type="radio" name="placa" value="kit">
-              <span><strong>Lleva una placa del kit AlertaPatas</strong>
-                <small>La placa del kit, con su QR ya grabado. Se activa escaneándolo con la cámara del móvil.</small></span>
-            </label>
-            <div id="placa-kit-estado" class="placa-detalle" hidden></div>
-            <label class="placa-opcion">
-              <input type="radio" name="placa" value="impresa">
-              <span><strong>Le hago yo la placa</strong>
-                <small>Descarga el diseño con su QR e imprímelo o llévalo a grabar.</small></span>
-            </label>
-            <div id="placa-impresa-detalle" class="placa-detalle" hidden>
-              <button type="button" id="boton-placa-pdf" class="boton boton--pequeno boton--secundario i i-documento">Descargar su placa (PDF)</button>
-              <p id="placa-pdf-nota" class="grupo__nota" hidden>Podrás descargarla en cuanto guardes la ficha.</p>
-            </div>
-            <label class="placa-opcion">
-              <input type="radio" name="placa" value="sin_placa">
-              <span><strong>No lleva placa</strong>
-                <small>Si se pierde, empieza la búsqueda: te damos un cartel para imprimir y avisamos a la Comunidad AlertaPatas de la zona.</small></span>
-            </label>
-            <div id="placa-sin-detalle" class="placa-detalle" hidden>
-              <p class="grupo__nota nota-visible">Apunta su microchip, si tiene: veterinarios y protectoras lo leen al encontrarla.</p>
-            </div>
-          </div>
-        </fieldset>
+        <!-- La placa como objeto (cuál lleva, descargarla, quitársela) está en Kit: aquí solo se dice cuál es (js/mi-cuenta.js, pintarPlaca) -->
+        <div class="ficha-placa">
+          <p id="ficha-placa-estado" role="status"></p>
+          <button type="button" id="ficha-placa-kit" class="enlace" data-descarta="form-mascota" hidden>Gestionar en Kit</button>
+        </div>
 
         <!-- Lo que ve quien escanea la placa (el QR del collar): el teléfono y una vista previa.
              El modo búsqueda y su mensaje ya no van aquí: se ponen con «Se ha perdido» en la lista. -->
@@ -905,10 +882,10 @@
           <ul class="quien-lista" id="quien-extras"></ul>
           <ul class="quien-lista" id="quien-fotos"></ul>
           <details class="vista-cartel">
-            <summary>Ver cómo queda</summary>
+            <summary>Ver qué sale al escanearla</summary>
           <div class="vista-placa__pestanas" role="tablist">
-            <button type="button" role="tab" data-vista="normal" aria-selected="true">Siempre</button>
-            <button type="button" role="tab" data-vista="busqueda" aria-selected="false">Si se pierde</button>
+            <button type="button" role="tab" data-vista="normal" aria-selected="true">Un día normal</button>
+            <button type="button" role="tab" data-vista="busqueda" aria-selected="false">Si se ha perdido</button>
           </div>
           <!-- js/mi-cuenta.js pinta aquí la vista previa -->
           <div id="vista-placa-movil" class="vista-placa" aria-live="polite"></div>
@@ -949,10 +926,11 @@
           <button type="button" id="boton-dejar-mascota" class="enlace enlace--peligro" hidden>Quitarla de mi cuenta</button>
         </fieldset>
         </details>
-        <div class="botones">
-          <button type="submit" class="boton">Guardar ficha</button>
+        <button type="button" id="boton-borrar-mascota" data-sin-cambios class="enlace enlace--peligro" hidden>Eliminar ficha</button>
+        <!-- Siempre a la vista abajo, en el sitio de la barra de apartados -->
+        <div class="ficha-acciones">
           <button type="button" id="boton-cancelar" data-descarta="form-mascota" class="boton boton--secundario">Cancelar</button>
-          <button type="button" id="boton-borrar-mascota" data-sin-cambios class="enlace enlace--peligro" hidden>Eliminar ficha</button>
+          <button type="submit" class="boton">Guardar ficha</button>
         </div>
       </form>
 
@@ -1165,6 +1143,18 @@
         <p id="rotar-qr-aviso" class="aviso" role="status" hidden></p>
         <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Anular y crear otro</button>
         <button id="rotar-qr-cancelar" type="submit" class="boton boton--secundario" autofocus>Cancelar</button>
+      </form>
+    </dialog>
+
+    <!-- Quitar una placa del kit sin anularla (SQL 94, js/mi-cuenta.js) -->
+    <dialog id="ventana-quitar-placa" class="ventana" aria-labelledby="quitar-placa-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="quitar-placa-titulo">Quitar su placa</h2>
+        <p id="quitar-placa-explicacion"></p>
+        <p id="quitar-placa-busqueda" class="aviso aviso--error" hidden></p>
+        <p id="quitar-placa-aviso" class="aviso" role="status" hidden></p>
+        <button id="quitar-placa-confirmar" type="button" class="boton">Quitar placa</button>
+        <button id="quitar-placa-cancelar" type="submit" class="boton boton--secundario">Cancelar</button>
       </form>
     </dialog>
 
