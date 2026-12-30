@@ -1556,7 +1556,7 @@
 
     // Portada: tres imprevistos, qué incluye y dudas
     "Ficha de cuidados": "Care profile",
-    "Quien te ayuda escanea tu tarjeta, pulsa un botón y avisamos a tus contactos de confianza. También te ayuda si tu mascota se pierde o si hay una emergencia en casa.": "Whoever helps you scans your card, taps a button and we alert your trusted contacts. It also helps if your pet gets lost or there's an emergency at home.",
+    "Quien te ayuda escanea tu tarjeta y avisamos a tus contactos de confianza para que puedan cuidarla. Y si se pierde o hay una emergencia en casa, también tienes un plan.": "Whoever helps you scans your card and we alert your trusted contacts so they can look after them. And if they get lost or there's an emergency at home, you have a plan for that too.",
     "Crear plan de emergencia": "Create emergency plan",
     "Gratis · Sin datos de pago · Sin instalar nada": "Free · No payment details · Nothing to install",
     "Tres imprevistos, un solo plan": "Three what-ifs, one plan",
