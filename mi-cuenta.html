@@ -183,9 +183,11 @@
 
         <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
         <section class="bloque" id="bloque-cuidadas" hidden>
-          <h2>Mascotas que te han confiado</h2>
-          <p id="nota-cuidadas" class="grupo__nota nota-visible">Eres su contacto de confianza. Si dejas de serlo, avisaremos a quien te invitó.</p>
-          <div id="lista-cuidadas" class="mascotas"></div>
+          <details id="cuidadas-detalles" class="cuidadores-detalles">
+            <summary><strong>Mascotas que te han confiado</strong><small id="resumen-cuidadas" class="texto-suave" data-sin-traducir></small></summary>
+            <p id="nota-cuidadas" class="grupo__nota nota-visible">Eres su contacto de confianza. Si dejas de serlo, avisaremos a quien te invitó.</p>
+            <div id="lista-cuidadas"></div>
+          </details>
         </section>
 
         <!-- ========== 1b. TUS PERSONAS DE CONFIANZA ========== -->
@@ -207,17 +209,7 @@
               <option value="60">1 hora</option>
             </select>
           </div>
-          <button type="button" class="boton boton--secundario boton--pequeno" id="abrir-orden-contactos" hidden>Cambiar prioridad</button>
-          <section id="editor-orden-contactos" class="editor-orden-contactos" hidden aria-labelledby="titulo-orden-contactos">
-            <h3 id="titulo-orden-contactos" tabindex="-1">Orden de aviso</h3>
-            <p class="grupo__nota">Arrastra cada contacto para elegir a quién avisaremos primero. Los contactos pendientes o sin mascotas asignadas se omiten.</p>
-            <ol id="lista-orden-contactos" class="lista-orden-contactos"></ol>
-            <p id="estado-orden-contactos" role="status" aria-live="polite" hidden></p>
-            <div class="botones">
-              <button type="button" id="guardar-orden-contactos" class="boton">Guardar prioridad</button>
-              <button type="button" id="cancelar-orden-contactos" class="boton boton--secundario">Cancelar</button>
-            </div>
-          </section>
+          <p id="nota-orden-contactos" class="grupo__nota nota-visible" hidden>Para cambiar el orden, mantén pulsado un contacto y arrástralo.</p>
           <div id="contactos-error-carga" class="carga-incompleta" hidden>
             <p role="status">No hemos podido cargar tus contactos. Vuelve a intentarlo.</p>
             <button type="button" class="boton boton--secundario boton--pequeno" id="contactos-reintentar">Reintentar</button>
@@ -686,6 +678,7 @@
           <h3>Alertas de esta mascota</h3>
           <div id="ver-ficha-lista-avisos" class="avisos"></div>
         </div>
+        <div id="ver-ficha-dejar" class="contactos-delegados" hidden></div>
         <div class="botones">
         </div>
       </section>

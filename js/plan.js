@@ -263,6 +263,9 @@ function presentarMascotasConfiadas(primero) {
   const confiadas = document.getElementById("bloque-cuidadas");
   const anterior = primero ? confiadas : propias;
   const siguiente = primero ? propias : confiadas;
+  // Si solo tiene mascotas confiadas, la primera vez salen abiertas
+  const detalles = document.getElementById("cuidadas-detalles");
+  if (primero && detalles && !detalles.dataset.vista) { detalles.dataset.vista = "si"; detalles.open = true; }
   if (anterior.nextElementSibling !== siguiente) {
     const foco = document.activeElement;
     anterior.parentNode.insertBefore(anterior, siguiente);

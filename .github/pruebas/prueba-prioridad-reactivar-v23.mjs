@@ -5,8 +5,8 @@ const archivo=n=>readFileSync(new URL("../../js/"+n,import.meta.url),"utf8");
 const s=archivo("confianza.js");
 let resultado, llamadas=[];
 const ctx=vm.createContext({bd:{rpc:async(n,a)=>{llamadas.push({n,a});return resultado;}}});
-vm.runInContext(s.slice(s.indexOf("function moverPrioridad("),s.indexOf("function pintarOrden("))+
-s.slice(s.indexOf("async function guardarPrioridadConfirmada("),s.indexOf('guardarOrden.addEventListener("click"')),ctx);
+vm.runInContext(s.slice(s.indexOf("function moverPrioridad("),s.indexOf("const tarjetasContactos"))+
+s.slice(s.indexOf("async function guardarPrioridadConfirmada("),s.indexOf("let esperaGuardada")),ctx);
 const original=["luis","marta","pedro"];
 assert.equal(JSON.stringify(ctx.moverPrioridad(original,1,0)),JSON.stringify(["marta","luis","pedro"]));
 assert.deepEqual(original,["luis","marta","pedro"]);

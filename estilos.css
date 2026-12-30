@@ -572,13 +572,11 @@ span.etiqueta-perdida { cursor: default; }
 /* Tarjetas de personas de confianza */
 .personas { display: grid; gap: 14px; margin: 16px 0; }
 .persona { background: var(--superficie); padding: 18px 22px; border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); border: var(--grosor) solid var(--borde); box-shadow: var(--sombra); }
-.persona__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .persona h3 { margin: 0; }
 .persona p { margin: 0; color: var(--gris); font-size: 0.95rem; word-break: break-word; }
 .persona__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 .persona__mascotas { margin-top: 12px; }
 .persona__mascotas > p { margin: 0 0 6px; font-weight: bold; color: var(--texto); }
-#lista-cuidadas > .enlace { justify-self: start; }
 .estado { flex-shrink: 0; font-size: 0.85rem; font-weight: 700; padding: 3px 12px; border-radius: calc(999px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--amarillo); color: var(--sobre-color); border: 2px solid var(--borde); }
 .estado--ok { background: var(--verde); }
 .boton--whatsapp { background: #25d366; color: #14213d; }
@@ -1186,8 +1184,7 @@ body.con-asistente .barra-pestanas, body.con-asistente #saludo { display: none; 
 
 /* ===== Aviso en cadena: número de orden y flechas de cada contacto (js/confianza.js) ===== */
 .persona h3 .persona__orden { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin-right: 8px; border-radius: 50%; corner-shape: round; background: var(--texto); color: var(--fondo); font-size: 0.8em; vertical-align: 0.1em; }
-.persona__mover { display: inline-flex; gap: 6px; }
-.persona__mover .boton { min-width: 44px; }
+.persona__mover { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ===== Alerta activa y «Estoy bien» en «Tu plan» (js/estoy-bien.js) ===== */
 .alerta-activa { margin: 12px 0 20px; padding: 20px; border-radius: calc(18px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--alerta); color: var(--sobre-alerta); }
@@ -1730,7 +1727,6 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   #panel .mascota h3 { font-size: 1.15rem; overflow-wrap: anywhere; }
   #panel .mascota__icono { width: 60px; height: 60px; }
   #panel .mascota__botones { grid-template-columns: minmax(0, 1fr); }
-  #panel .persona__cabecera { flex-wrap: wrap; }
   #panel .persona__acciones { gap: 8px; }
   #panel .persona__acciones .boton { font-size: .9rem; }
   #panel #form-mascota { background: transparent; box-shadow: none; border: 0; padding: 0; }
@@ -1763,7 +1759,6 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   #panel .bloque__titulo .boton { font-size: .88rem; padding-inline: 12px; }
   #panel #form-mascota .grupo { padding: 12px; }
   #panel :is(#lista-mascotas, #lista-mascotas-busqueda) .mascota__botones { grid-column: 1/-1; }
-  #panel .persona { padding: 16px; }
   #panel .persona__acciones .boton { flex: 1 1 auto; }   /* cada botón ocupa lo que mide su texto; si no cabe, baja de línea */
   #panel #kit-detalles .bloque { padding: 16px; }
 }
@@ -2037,34 +2032,47 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 :is(.persona__mascotas,#persona-mascotas-lista) .opcion input { flex-shrink: 0; margin: 0; }
 @media (max-width: 560px) {
   .persona__invitacion .boton { flex: 1 1 128px; }
-  .persona__acciones .persona__mover .boton { flex: 0 0 44px !important; }
 }
 
 .contactos-delegados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .contactos-delegados .enlace { min-height: 44px; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .contactos-delegados .grupo__nota { flex-basis: 100%; }
 
-.editor-orden-contactos { margin-block: 16px; padding: 16px; background: var(--suave); color: var(--texto); border: 1px solid var(--borde); border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
-.editor-orden-contactos h3 { margin: 0 0 8px; }
-.lista-orden-contactos { display: grid; list-style: none; padding: 0; margin: 14px 0; gap: 8px; }
-.orden-contacto { display: grid; grid-template-columns: 22px 30px minmax(0,1fr) auto; align-items: center; gap: 8px; background: var(--superficie); padding: 10px; border: 1px solid var(--borde); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
-.orden-contacto__numero { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--menu-activo); color: var(--menu-texto-activo); font-weight: 700; }
-.orden-contacto__info { min-width: 0; overflow-wrap: anywhere; }
-.orden-contacto__info small { display: block; color: var(--gris); }
-.orden-contacto__controles { display: flex; gap: 4px; }
-.orden-contacto__controles .boton { min-width: 44px; min-height: 44px; padding: 4px; }
-/* Arrastrar un contacto («drag lift», js/confianza.js): se levanta, los demás le hacen sitio y se posa */
-.orden-contacto { position: relative; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.orden-contacto__asa { align-self: stretch; margin: -10px -4px -10px -10px; padding-left: 10px; touch-action: none; display: grid; place-items: center; color: var(--gris); }
-.orden-contacto__asa::before { content: ""; width: 12px; height: 20px; background: radial-gradient(circle, currentColor 1.7px, transparent 2.2px) 0 0 / 6px 6.6px; }
-@media (max-width: 480px) {   /* las flechas, una sobre otra: el nombre cabe entero */
-  .orden-contacto__controles { flex-direction: column; }
-  .orden-contacto__controles .boton { min-height: 40px; }
-}
-.lista-orden-contactos--moviendo { cursor: grabbing; }
-.lista-orden-contactos--moviendo .orden-contacto { cursor: inherit; transition: transform .22s cubic-bezier(.2,.8,.2,1), scale .18s ease-out, box-shadow .18s ease-out, border-color .18s; }
-.lista-orden-contactos--moviendo .orden-contacto--cogido { z-index: 2; scale: 1.03; border-color: var(--principal); box-shadow: 0 14px 30px rgba(10, 18, 36, .28), 0 4px 10px rgba(10, 18, 36, .16); transition: scale .18s ease-out, box-shadow .18s ease-out, border-color .18s; }
-.lista-orden-contactos--moviendo .orden-contacto--posandose { z-index: 2; }
+/* Contactos de confianza: una fila corta que se abre al tocarla y se arrastra para ordenar (js/confianza.js) */
+#lista-personas .persona { position: relative; padding: 0; min-width: 0; }
+.persona__fila { display: flex; align-items: stretch; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+#panel .persona__fila h3 { flex: 1; min-width: 0; margin: 0; }
+.persona__abrir { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; border: 0; background: none; color: var(--texto); font: inherit; line-height: 1.35; text-align: left; cursor: pointer; border-radius: calc(var(--radio) * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.persona__abrir > span:not(.persona__orden) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.persona__abrir strong { font-size: 1.1rem; }
+.persona__abrir::after { content: "›"; flex: none; color: var(--gris); font-size: 1.55rem; font-weight: 400; line-height: 1; }
+.persona__abrir[aria-expanded="true"]::after { transform: rotate(90deg); }
+.persona__estado { display: block; margin-top: 2px; font-size: .88rem; font-weight: 400; color: var(--gris); }
+.persona__estado[data-tono="espera"] { color: var(--nota-texto); font-weight: 600; }
+.persona__estado[data-tono="mal"] { color: var(--error-texto); font-weight: 600; }
+.persona h3 .persona__orden { flex: none; width: 30px; min-width: 30px; height: 30px; margin: 0; font-size: .9rem; font-weight: 700; }
+.persona h3 .persona__orden[hidden], .persona__asa[hidden], .persona__mover[hidden], .persona__mover [hidden] { display: none; }
+.persona__asa { flex: none; display: grid; place-items: center; width: 42px; touch-action: none; cursor: grab; color: var(--gris); }
+.persona__asa::before { content: ""; width: 12px; height: 20px; background: radial-gradient(circle, currentColor 1.7px, transparent 2.2px) 0 0 / 6px 6.6px; }
+.persona__asa:not([hidden]) + h3 .persona__abrir { padding-left: 2px; }
+.persona__detalle { padding: 0 16px 16px; }
+.persona__detalle > :first-child { margin-top: 0; }
+.persona__mover { margin-top: 14px; }
+.persona__mover .boton { min-height: 44px; }
+.personas--moviendo, .personas--moviendo .persona__abrir, .personas--moviendo .persona__asa { cursor: grabbing; }
+.personas--moviendo .persona__detalle { display: none; }
+.personas--moviendo .persona { transition: transform .22s cubic-bezier(.2,.8,.2,1), scale .18s ease-out, box-shadow .18s ease-out, border-color .18s; }
+.personas--moviendo .persona--cogida { z-index: 2; scale: 1.03; border-color: var(--principal); box-shadow: 0 14px 30px rgba(10, 18, 36, .28), 0 4px 10px rgba(10, 18, 36, .16); transition: scale .18s ease-out, box-shadow .18s ease-out, border-color .18s; }
+.personas--moviendo .persona--posandose { z-index: 2; }
+.aviso__accion { flex: none; min-height: 40px; padding: 4px 8px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Mascotas que te han confiado: un apartado por persona */
+.confiadas { margin-top: 18px; }
+.confiadas + .confiadas { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--borde); }
+.confiadas > h3 { margin: 0; font-size: 1.05rem; }
+.confiadas > .mascotas { margin-top: 10px; gap: 12px; }
+.confiadas > .grupo__nota { margin-top: 10px; }
+.confiadas > .enlace { margin-top: 10px; min-height: 44px; text-align: left; overflow-wrap: anywhere; }
 
 /* Cambio claro/oscuro («dark mode wipe», js/idioma.js): sin fundido, solo el círculo que se abre */
 .cambiando-tema::view-transition-old(root), .cambiando-tema::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -2336,7 +2344,6 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   .mascotas-aceptar > legend + * { clear: both; }
   .publica #cuidados { padding: 0 0 24px; }
   .publica .alerta-datos .boton { margin: 6px 0 2px; }
-  #abrir-orden-contactos { margin-top: 12px; }
   #form-mascota > .botones { align-items: stretch; }
   #asistente :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 
@@ -2447,6 +2454,10 @@ summary > small.resumen--falta { color: var(--texto-accion); font-weight: 600; }
 .ficha-ve .enlace { justify-self: start; min-height: 40px; }
 #ficha-seccion-familia:has(#ficha-propietarios[hidden]) { display: none; }
 #lista-cuidadas .contactos-delegados { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; width: 100%; }
+#panel #lista-cuidadas .contactos-delegados { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; justify-self: stretch; }
+#panel #lista-cuidadas .contactos-delegados > p { grid-column: 1 / -1; }
+#panel #lista-cuidadas .contactos-delegados > .boton { width: 100%; min-height: 44px; padding: 8px 6px; font-size: .9rem; white-space: nowrap; justify-content: center; }
+#panel #lista-cuidadas .contactos-delegados > .boton--secundario { order: -1; }
 #lista-cuidadas .contactos-delegados > p { flex: 1 0 100%; margin: 0; }
 .quien-lista:empty { display: none; }
 #form-mascota legend.solo-lectores { width: 1px; min-width: 0; padding: 0; margin: 0; font-size: 0; }

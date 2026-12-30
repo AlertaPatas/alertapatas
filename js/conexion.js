@@ -114,9 +114,9 @@ function celebrar(icono) {
 }
 
 // Muestra un mensaje (verde si va bien, rojo si hay error) en una caja de la página
-function mostrarAviso(caja, texto, tipo = "ok", { marca = false } = {}) {
+function mostrarAviso(caja, texto, tipo = "ok", { marca = false, accion = null } = {}) {
   const flotantes = caja.closest(".aviso-flotante");
-  if (flotantes) return apilarAviso(flotantes, texto, tipo, marca);
+  if (flotantes) return apilarAviso(flotantes, texto, tipo, marca, accion);   // accion: { texto, hacer }, p. ej. «Deshacer»
   caja.textContent = texto;
   caja.className = "aviso aviso--" + tipo;
   caja.hidden = false;
@@ -148,7 +148,7 @@ function moverAvisos(zona, cambio) {
     if (dy) a.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
   });
 }
-function apilarAviso(zona, texto, tipo, marca) {
+function apilarAviso(zona, texto, tipo, marca, accion) {
   const abiertos = avisosFlotantes(), error = tipo === "error";
   // El mismo mensaje no se repite, y si lo que falló sale bien al reintentarlo, su error ya no pinta nada
   const sobran = abiertos.filter((a) => a.dataset.texto === texto || (!error && ultimoToque && a.classList.contains("aviso--error") && a.dataset.origen === ultimoToque));
@@ -169,6 +169,14 @@ function apilarAviso(zona, texto, tipo, marca) {
     a.append(dibujo);
   }
   a.append(mensaje);
+  if (accion) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "aviso__accion";
+    boton.textContent = accion.texto;
+    boton.addEventListener("click", accion.hacer);
+    a.append(boton);
+  }
   if (error) {
     const cerrar = document.createElement("button");
     cerrar.type = "button";
