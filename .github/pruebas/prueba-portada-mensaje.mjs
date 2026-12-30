@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 const raiz=new URL('../../',import.meta.url), lee=f=>readFileSync(new URL(f,raiz),'utf8');
-const plano=t=>t.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+const plano=t=>t.replace(/<[^>]+>/g,'').replace(/&nbsp;|\s/g,' ').replace(/ +/g,' ').trim();
 const portada=lee('index.html');
 assert.equal(plano(portada.match(/<h1>(.*?)<\/h1>/s)[1].replace('<br>',' ')),'Si te pasa algo, tu mascota no se queda sola');
 assert.ok(portada.includes('Crear plan de emergencia')&&portada.includes('perdida.html'));

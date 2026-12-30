@@ -1768,7 +1768,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 /* Firma de marca en cabecera: el SVG completo se escala, nunca se recorta ni se estira.
    Los controles conservan su área táctil y el logo ocupa el espacio sobrante. */
 @media screen and (max-width: 480px) {
-  .cabecera { padding-block: 9px; }
+  .cabecera { padding-block: 11px; }
   .cabecera .contenedor { width: calc(100% - 24px); }
   .cabecera__dentro { gap: 8px; }
   .cabecera .logo { flex: 0 1 184px; align-items: center; min-height: 44px; }
@@ -2533,8 +2533,10 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
    línea a línea (listas, tarjetas, preguntas). El único bloque oscuro es el cierre.
    ===================================================================== */
 @media screen {
-  .cabecera { background: color-mix(in srgb, var(--fondo) 93%, transparent); border-bottom: 0 !important;
-    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+  /* Color liso, sin desenfoque: el iPhone toma de aquí el color de la franja de la hora */
+  .cabecera { background: var(--fondo); border-bottom: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Solo existe después de cambiar de modo (js/idioma.js). Mismo color que la cabecera: no se ve */
+  .franja-hora { position: fixed; top: 0; left: 0; z-index: 11; width: 100%; height: 11px; background: var(--fondo); pointer-events: none; }
   .pie { background: var(--fondo); color: var(--gris); border-top: 1px solid var(--linea) !important; }
   .pie .logo, .pie a, .pie .pie__redes a, .pie .boton-idioma { color: var(--texto); }
   .pie .pie__redes a:hover { color: var(--texto-accion); }

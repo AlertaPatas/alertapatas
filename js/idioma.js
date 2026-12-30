@@ -99,8 +99,21 @@
 
   // Efecto «dark mode wipe»: el modo nuevo barre la pantalla en círculo desde el botón.
   // Si el navegador no sabe hacerlo o se ha pedido menos movimiento, cambia al momento.
+  // El iPhone (iOS 26 y siguientes) no lee theme-color: pinta la franja de la hora con el color de lo que hay
+  // pegado al borde de arriba, y se queda con el anterior al cambiar de modo. Con una tira nueva lo vuelve a leer.
+  function refrescarFranja() {
+    document.querySelector(".franja-hora")?.remove();
+    const tira = document.createElement("div");
+    tira.className = "franja-hora";
+    tira.setAttribute("aria-hidden", "true");
+    document.body.append(tira);
+  }
+
   function barrerTema(boton, cambiar) {
-    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return cambiar();
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cambiar();
+      return refrescarFranja();
+    }
     const caja = boton.getBoundingClientRect(), x = caja.left + caja.width / 2, y = caja.top + caja.height / 2;
     const radio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     const raiz = document.documentElement;
@@ -109,7 +122,7 @@
     paso.ready.then(() => raiz.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radio}px at ${x}px ${y}px)`] },
       { duration: 400, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
-    paso.finished.catch(() => {}).then(() => raiz.classList.remove("cambiando-tema"));
+    paso.finished.catch(() => {}).then(() => { raiz.classList.remove("cambiando-tema"); refrescarFranja(); });
   }
 
   function ponerBotonTema(caja) {
@@ -127,7 +140,7 @@
       });
     });
     // Si no ha elegido nada y cambia el modo del móvil, el icono se actualiza
-    sistemaOscuro.addEventListener("change", () => pintarBotonTema(boton));
+    sistemaOscuro.addEventListener("change", () => { pintarBotonTema(boton); refrescarFranja(); });
     pintarBotonTema(boton);
     caja.prepend(boton);
   }
