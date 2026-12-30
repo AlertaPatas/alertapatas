@@ -480,7 +480,7 @@ async function pdfPlaca(m, telefono = null) {
 
 // ======================================================
 // 3. TARJETA Y LLAVERO DEL PROPIETARIO (en el mismo PDF)
-//    Tarjeta de 85,6 × 54 mm para la cartera y dos llaveros de 40 × 70 mm. Llevan el QR de /t/CODIGO.
+//    Tarjeta de 85,6 × 54 mm para la cartera y un llavero de 40 × 70 mm. Llevan el QR de /t/CODIGO.
 //    No llevan el nombre ni ningún dato: el nombre solo sale en el título de la hoja.
 // ======================================================
 async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
@@ -496,14 +496,13 @@ async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   doc.text([
     "1. Imprime al 100 % (sin \"ajustar a la página\").",
     "2. Recorta las dos caras juntas, dobla por la línea naranja y pégalas.",
-    "3. Plastifícalos y haz el agujero de los llaveros.",
+    "3. Plastifícalos y haz el agujero del llavero.",
   ], 105, 33, { align: "center", lineHeightFactor: 1.55 });
 
   subtitulo(doc, "Tarjeta para la cartera", 60);
   dibujarTarjeta(doc, codigoTarjeta, 105 - 85.6, 68);
-  subtitulo(doc, "Dos llaveros: para las llaves y la mochila", 146);
-  dibujarLlavero(doc, codigoTarjeta, 18, 154);
-  dibujarLlavero(doc, codigoTarjeta, 112, 154);
+  subtitulo(doc, "Llavero para las llaves", 146);
+  dibujarLlavero(doc, codigoTarjeta, 105 - 40, 154);
   doc.save("tarjeta-y-llavero-alertapatas.pdf");
 }
 

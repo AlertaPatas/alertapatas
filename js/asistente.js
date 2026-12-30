@@ -5,7 +5,7 @@
   Una pregunta por pantalla, con «Paso X de 3», un botón grande y siempre «Atrás» y «Ahora no»:
     1. ¿Cómo se llama tu mascota?  → crea su ficha con nombre y especie, y luego pregunta su comida y su medicación
     2. ¿Quién podría ayudarla?     → crea el contacto de confianza y enseña los botones para invitarle
-    3. Tu tarjeta de emergencia     → la guarda en el móvil o descarga el PDF de la tarjeta y los llaveros
+    3. Tu tarjeta de emergencia     → la guarda en el móvil o descarga el PDF de la tarjeta y el llavero
   Al final dice la verdad: hasta que el contacto no acepte, nadie recibiría el aviso.
   Después (o con «Ahora no») se vuelve a «Tu plan», que dice lo que falta.
 */

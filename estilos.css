@@ -332,7 +332,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .centrado { text-align: center; }
 /* ========== GUÍAS (guias.html y las tres guías) ========== */
 .guia h1, .guia h2 { text-wrap: balance; }
-.guia__entrada { font-size: 1.2rem; }
+.guia__entrada { text-wrap: pretty; font-size: 1.2rem; }
 .guia ul, .guia ol { padding-left: 1.3em; }
 .guia li { margin-bottom: 0.5em; }
 .guia p a:not(.boton) { color: var(--texto-accion); }
