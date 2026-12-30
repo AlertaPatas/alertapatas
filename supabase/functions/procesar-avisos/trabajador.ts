@@ -1,6 +1,6 @@
 // trabajador.ts: vacía la cola de avisos. No conoce Supabase ni los proveedores: se le pasan
 // las operaciones, y así se puede probar sin red.
-import { prepararConfirmacion, prepararCorreoCuenta, prepararMensaje, type Confirmacion, type Contexto, type CorreoCuenta, type Notificacion } from "./mensajes.ts";
+import { notificacionSolicitud, prepararConfirmacion, prepararCorreoCuenta, prepararMensaje, type Confirmacion, type Contexto, type CorreoCuenta, type Notificacion } from "./mensajes.ts";
 
 export type Reserva = { id: string; lease_id: string; canal: "email" | "push" };
 // proveedor: el número que da el servicio al correo. Con él se sabe después si ese envío ha sido rechazado (SQL 85).
@@ -91,11 +91,17 @@ export async function vaciarCola(op: Operaciones) {
           enCurso.push(procesarReserva(r, op).then((e) => { resumen[e]++; }));
           await op.esperar(ENTRE_EMAILS);
         }
+        // Una solicitud va también al móvil. Se intenta una vez: si falla, queda el email y la ve al entrar.
+        for (const c of correosCuenta) for (const movil of c.moviles ?? []) {
+          enCurso.push(op.enviarPush(movil, notificacionSolicitud(c), { tema: "solicitud/" + c.id, segundos: 86400 }).then(() => {}, () => {}));
+        }
+        // Sin una dirección que funcione, la notificación es todo lo que se puede enviar
+        for (const c of correosCuenta.filter((x) => !x.email)) enCurso.push(op.finalizarCorreoCuenta(c.id, "aceptada").catch(() => {}));
         for (const [c, m, clave, finalizar] of [
           ...confirmaciones.map((c) => [c, prepararConfirmacion(c), "ap/confirmar/", op.finalizarConfirmacion] as const),
-          ...correosCuenta.map((c) => [c, prepararCorreoCuenta(c), "ap/cuenta/", op.finalizarCorreoCuenta] as const),
+          ...correosCuenta.filter((c) => c.email).map((c) => [c, prepararCorreoCuenta(c), "ap/cuenta/", op.finalizarCorreoCuenta] as const),
         ]) {
-          enCurso.push(op.enviarEmail({ para: c.email, ...m, clave: clave + c.id })
+          enCurso.push(op.enviarEmail({ para: c.email!, ...m, clave: clave + c.id })
             .then(async (x) => {
               if (x.estado === "aceptada" || x.estado === "fallida") await finalizar(c.id, x.estado);
               if (x.estado === "aceptada") resumen.confirmaciones++;

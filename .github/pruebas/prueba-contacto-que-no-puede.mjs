@@ -17,10 +17,10 @@ assert.equal(textos({nombre:'Nora',estado:'aceptada'}),'');
 
 // En el plan no cuenta como pendiente: la mascota no tiene a nadie
 const plan=src('plan.js');
-c=vm.createContext({personas:[{nombre:'Nora',estado:'pendiente',rechazada_en:'x'},{nombre:'Eva',estado:'pendiente'}],mascotasDe:()=>['lua']});
+c=vm.createContext({permisosContactos:[{persona_id:'luis',mascota_id:'lua',estado:'pendiente'},{persona_id:'marta',mascota_id:'lua',estado:'aceptada'}],personas:[{id:'luis',nombre:'Luis',estado:'aceptada'},{id:'marta',nombre:'Marta',estado:'aceptada'},{nombre:'Nora',estado:'pendiente',rechazada_en:'x'},{nombre:'Eva',estado:'pendiente'}],mascotasDe:()=>['lua']});
 vm.runInContext(trozo(plan,'const conPuntos','\n')+'\n'+trozo(plan,'const contactosPendientesDe','// Lleva a elegir')+trozo(plan,'function resumenContactos','function actualizarPlan'),c);
-assert.equal(vm.runInContext("contactosPendientesDe({id:'lua'}).map(p=>p.nombre).join()",c),'Eva');
-assert.equal(vm.runInContext('resumenContactos(personas,true)',c),'Nora, no puede · Eva, pendiente');
+assert.equal(vm.runInContext("contactosPendientesDe({id:'lua'}).map(p=>p.nombre).join()",c),'Luis,Eva','también quien ya es contacto y no ha respondido por esta mascota (SQL 89)');
+assert.equal(vm.runInContext('resumenContactos(personas,true)',c),'Luis · Marta · Nora, no puede · Eva, pendiente');
 
 // La alerta se cierra sola si después acepta
 const alerta={mascota_id:'lua',creado_en:'2026-12-27T10:00:00Z'};

@@ -67,7 +67,7 @@ begin
   perform prueba.como(ana);
   perform prueba.igual('se queda pendiente',public.pedir_consentimiento_v2(p,sol)->>'estado','pendiente');
   perform prueba.igual('pedirlo dos veces no duplica',public.pedir_consentimiento_v2(p,sol)->>'estado','pendiente');
-  perform prueba.falla('Ana no puede aceptar por Ben',format('select public.responder_solicitud_confianza_v2((select id from public.confianza_consentimientos_v2 where mascota_id=%L),1,''acepto'')',sol),'SOLICITUD_YA_NO_VALE');
+  perform prueba.falla('Ana no puede aceptar por Ben',format('select public.responder_solicitud_confianza_v2((select id from public.confianza_consentimientos_v2 where mascota_id=%L and persona_id=%L),1,''acepto'')',sol,p),'SOLICITUD_YA_NO_VALE');
   perform prueba.falla('ni pedirlo para una mascota ajena',format('select public.pedir_consentimiento_v2(%L,%L)',p,a),'NO_ES_TU_MASCOTA');
   perform prueba.como(ben);
   perform prueba.igual('pendiente no enseña la ficha',(select count(*)::text from public.mascotas where id=sol),'0');
@@ -85,7 +85,7 @@ begin
   perform prueba.igual('acepta la nueva',public.responder_solicitud_confianza_v2(s.id,s.generacion,'acepto'),'aceptada');
   perform prueba.igual('y repetirlo da lo mismo',public.responder_solicitud_confianza_v2(s.id,s.generacion,'acepto'),'aceptada');
   perform prueba.igual('ahora sí ve a Sol',(select count(*)::text from public.mascotas where id=sol),'1');
-  perform prueba.como(cid); perform prueba.falla('su sí a Ana no es un sí a Cid',format('insert into public.confianza_mascotas(persona_id,mascota_id) values(%L,%L); select public.falta_consentimiento_v2(null,null)',q,luna),'row-level security');
+  perform prueba.como(cid); perform prueba.falla('su sí a Ana no es un sí a Cid',format('insert into public.confianza_mascotas(persona_id,mascota_id) values(%L,%L); select public.falta_consentimiento_v2(null,null)',q,luna),'CONTACTO_DEBE_ACEPTAR');
 
   -- 6. No quiere más solicitudes
   perform prueba.como(ben); perform public.dejar_de_cuidar(p,sol);

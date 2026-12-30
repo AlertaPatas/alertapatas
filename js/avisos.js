@@ -17,23 +17,33 @@ const ICONO_AVISO = { encontrada: "ubicacion", escaneo: "ojo", accidente: "ambul
   en_casa: "casa", busqueda_quitada: "sirena", objeto_encontrado: "llave", traspaso_mascota: "personas" };
 const esEmergenciaAbierta = (a) => a.tipo === "accidente" && !a.terminado_en;
 
-// ---------- Pendientes y anteriores ----------
-// Una alerta es «anterior» si la persona pulsa «Ya está resuelta» (avisos_personales.oculto)
-// o si se cierra sola. «Leída» y «resuelta» son cosas distintas: han encontrado a tu
-// mascota sigue pendiente aunque ya lo hayas leído.
+// ---------- Pendientes, nuevas y anteriores ----------
+// · Pendientes: piden hacer algo. Siguen ahí aunque ya las hayas visto.
+// · Nuevas: solo informan. Al verlas en pantalla quedan leídas y en la siguiente visita pasan a «Anteriores».
+// · Anteriores: la persona ha pulsado «Ya está resuelta» (avisos_personales.oculto) o se han cerrado solas.
+// Lo que se ve por primera vez en esta visita no cambia de sitio hasta la siguiente.
+const vistasAhora = new Set();
+const yaVista = (a) => a.leido && !vistasAhora.has(a.id);
 const DIAS_PENDIENTE = 7;
 const SOLO_INFORMAN = ["escaneo", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"];   // basta con leerlas
+const DE_BUSQUEDA = ["perdida", "en_casa", "busqueda_quitada"];   // la última sustituye a las anteriores
+// La mascota perdida de otra persona sigue a la vista mientras la busca. Las tuyas ya salen en «Mascotas en búsqueda».
+const ajenaEnBusqueda = (a) => a.tipo === "perdida" && !!a.mascotas?.modo_perdida && a.creado_por !== usuarioId && !mascotas.some((m) => m.id === a.mascota_id);
+const soloInforma = (a) => SOLO_INFORMAN.includes(a.tipo) && !ajenaEnBusqueda(a);
 const despuesDe = (fecha, a) => new Date(fecha) > new Date(a.creado_en);
 function seCierraSola(a) {
   if (esEmergenciaAbierta(a)) return false;
   if (a.tipo === "accidente") return true;   // ya se ha dicho «Estoy bien» o ha terminado la prueba
-  if (SOLO_INFORMAN.includes(a.tipo)) return a.leido;
+  if (DE_BUSQUEDA.includes(a.tipo) && a.creado_por === usuarioId) return true;   // lo has hecho tú: no es una novedad
+  if (a.tipo === "perdida" && avisos.some((b) => b.mascota_id === a.mascota_id && DE_BUSQUEDA.includes(b.tipo) && despuesDe(b.creado_en, a))) return true;
+  if (ajenaEnBusqueda(a)) return false;
+  if (SOLO_INFORMAN.includes(a.tipo)) return yaVista(a);
   if (a.tipo === "confianza_baja") return haElegidoOtraPersona(a);
   if (a.tipo === "encontrada") {
     if (avisos.some((b) => b.mascota_id === a.mascota_id && ["en_casa", "busqueda_quitada"].includes(b.tipo) && despuesDe(b.creado_en, a))) return true;
     if (a.mascotas?.modo_perdida) return false;   // todavía la estáis buscando
   }
-  return a.leido && Date.now() - new Date(a.creado_en) > DIAS_PENDIENTE * 86400000;
+  return yaVista(a) && Date.now() - new Date(a.creado_en) > DIAS_PENDIENTE * 86400000;
 }
 // Después de la alerta se ha asignado un contacto a cada mascota que se quedó sin él.
 // Si eran varias, la alerta no lleva mascota y sus nombres van en «lugar» (SQL 67).
@@ -149,25 +159,72 @@ function pintarAvisos() {
   const el = (id) => document.getElementById(id);
   const abiertas = avisos.filter(esEmergenciaAbierta);
   const anteriores = avisos.filter(esAnterior);
-  const pendientes = avisos.filter((a) => !esEmergenciaAbierta(a) && !esAnterior(a));
+  const quedan = avisos.filter((a) => !esEmergenciaAbierta(a) && !esAnterior(a));
+  const pendientes = quedan.filter((a) => !soloInforma(a)), nuevas = quedan.filter(soloInforma);
 
   el("sin-avisos").hidden = avisos.length > 0;
   el("avisos-abiertos").hidden = !abiertas.length;
   el("lista-avisos-abiertos").replaceChildren(...abiertas.map((a) => tarjetaDeAviso(a)));
 
-  el("avisos-pendientes-titulo").hidden = !pendientes.length && (!anteriores.length || abiertas.length > 0);
-  el("sin-pendientes").hidden = pendientes.length > 0 || abiertas.length > 0 || !anteriores.length;
+  el("avisos-pendientes-titulo").hidden = !pendientes.length && (!anteriores.length || abiertas.length > 0 || nuevas.length > 0);
+  el("sin-pendientes").hidden = quedan.length > 0 || abiertas.length > 0 || !anteriores.length;
   el("lista-avisos").replaceChildren(...pendientes.map((a) => tarjetaDeAviso(a)));
 
+  el("avisos-nuevas-titulo").hidden = el("lista-nuevas").hidden = !nuevas.length;
+  el("lista-nuevas").replaceChildren(...nuevas.map((a) => filaDeAviso(a, true)));
+
   el("avisos-anteriores-titulo").hidden = el("lista-anteriores").hidden = !anteriores.length;
-  el("lista-anteriores").replaceChildren(...anteriores.slice(0, anterioresVisibles).map(filaAnterior));
+  el("lista-anteriores").replaceChildren(...anteriores.slice(0, anterioresVisibles).map((a) => filaDeAviso(a)));
   el("avisos-mas").hidden = anteriores.length <= anterioresVisibles && !hayMasAvisos;
   pintarBusquedasEnAlertas();
 
   // Número rojo en «Alertas» de la barra de abajo (js/mi-cuenta.js).
   // Si se llega desde el enlace de un email, la página se abre directamente en «Alertas».
   actualizarContadorAlertas();
+  vigilarVistas();
 }
+
+// ---------- Leídas al verlas ----------
+// Una alerta queda leída cuando lleva un segundo en pantalla. Las emergencias abiertas, no: esas hay que tocarlas.
+const AL_VERLA = 1000;
+let vigilanteVistas = null;
+function vigilarVistas() {
+  vigilanteVistas?.disconnect();
+  if (!("IntersectionObserver" in window)) return;
+  const relojes = new Map();
+  const vigilante = vigilanteVistas = new IntersectionObserver((entradas) => entradas.forEach(({ target, isIntersecting }) => {
+    clearTimeout(relojes.get(target));
+    if (isIntersecting) relojes.set(target, setTimeout(() => {
+      if (vigilante !== vigilanteVistas || document.visibilityState !== "visible") return;
+      vigilante.unobserve(target);
+      marcarVistas([target.dataset.avisoId]);
+    }, AL_VERLA));
+  }), { rootMargin: "0px 0px -90px 0px" });   // lo que tapa la barra de abajo no cuenta
+  // Se vigila la línea del título, que cabe siempre en la pantalla
+  document.querySelectorAll("#lista-avisos .aviso-item, #lista-nuevas .aviso-anterior, #lista-anteriores .aviso-anterior").forEach((el) => {
+    const a = avisos.find((x) => x.id === el.dataset.avisoId);
+    if (!a || a.leido) return;
+    const titulo = el.querySelector("summary, .aviso-item__cabecera") || el;
+    titulo.dataset.avisoId = a.id;
+    vigilante.observe(titulo);
+  });
+}
+async function marcarVistas(ids) {
+  const lista = avisos.filter((a) => ids.includes(a.id) && !a.leido && !a.guardandoLeido && !esEmergenciaAbierta(a));
+  if (!lista.length) return;
+  lista.forEach((a) => { a.guardandoLeido = true; vistasAhora.add(a.id); });
+  try {
+    const { error } = await bd.from("avisos_personales").upsert(
+      lista.map((a) => ({ aviso_id: a.id, usuario_id: usuarioId, leido: true })), { onConflict: "aviso_id,usuario_id" });
+    if (error) throw error;
+    // La lista ha podido recargarse mientras se guardaba
+    avisos.forEach((a) => { if (ids.includes(a.id)) a.leido = true; });
+    actualizarContadorAlertas();
+  } catch { /* sigue sin leer: se vuelve a intentar la próxima vez que se vea */ }
+  finally { lista.forEach((a) => { a.guardandoLeido = false; }); }
+}
+// Se llama al entrar en «Alertas», al salir (js/mi-cuenta.js) y al volver a la app
+function nuevaVisitaAlertas() { vistasAhora.clear(); repintarAvisos(); }
 
 function pintarBusquedasEnAlertas() {
   const panel = document.getElementById("avisos-busquedas");
@@ -188,9 +245,9 @@ function pintarBusquedasEnAlertas() {
 
 const tituloDeAviso = (a) => TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Alerta";
 
-// Una alerta anterior: una línea que se abre al tocarla para ver los detalles
-function filaAnterior(a) {
-  const fila = crear("details", "aviso-anterior");
+// Una alerta nueva o anterior: una línea que se abre al tocarla para ver los detalles
+function filaDeAviso(a, nueva = false) {
+  const fila = crear("details", "aviso-anterior" + (nueva ? " aviso-anterior--nueva" : ""));
   fila.dataset.avisoId = a.id;
   const resumen = crear("summary", "i i-" + (ICONO_AVISO[a.tipo] || "campana"));
   const fecha = new Date(a.creado_en), esteAnio = fecha.getFullYear() === new Date().getFullYear();
@@ -212,6 +269,8 @@ function botonResuelta(a, resuelta) {
     try {
       const { error } = await guardarEstadoPersonal(a, { leido: true, oculto: resuelta });
       if (error) throw error;
+      // Sale de su lista y aparece en la otra. En la ficha de una mascota que cuidas (js/confianza.js) no se mueve
+      if (boton.closest("#apartado-alertas")) await plegarAlBorrar(boton.closest(".aviso-anterior") || boton.closest(".aviso-item"));
       await cargarAvisos();
       mostrarAviso(aviso, resuelta ? "Guardada en «Anteriores»." : "Está otra vez en «Pendientes».");
     } catch { mostrarAviso(aviso, "No hemos podido guardar el cambio. Vuelve a intentarlo.", "error"); }
@@ -237,6 +296,7 @@ function papeleraDeAviso(a) {
     try {
       const { error } = await bd.rpc("eliminar_alerta_v2", { p_aviso: a.id });
       if (error) throw error;
+      await plegarAlBorrar(boton.closest(".aviso-anterior") || boton.closest(".aviso-item"));   // js/conexion.js
       await cargarAvisos();
       mostrarAviso(aviso, "Alerta eliminada.");
     } catch { mostrarAviso(aviso, "No hemos podido eliminar la alerta. Vuelve a intentarlo.", "error"); }
@@ -280,9 +340,9 @@ selectorMeses.addEventListener("change", async () => {
 });
 
 // La tarjeta de una alerta: en «Pendientes», en la ficha de una mascota que cuidas (js/confianza.js)
-// o dentro de una línea de «Anteriores» (enFila: el título ya se ve en la línea)
+// o dentro de una línea de «Nuevas» o «Anteriores» (enFila: el título ya se ve en la línea)
 function tarjetaDeAviso(a, enFila = false) {
-  const anterior = esAnterior(a), sinLeer = !a.leido && !anterior;
+  const anterior = esAnterior(a), sinLeer = !yaVista(a) && !anterior;
   const tarjeta = crear("article", "aviso-item" + (sinLeer ? " aviso-item--nuevo" : "") +
     (esEmergenciaAbierta(a) && !a.es_prueba ? " aviso-item--urgente" : ""));
   tarjeta.dataset.avisoId = a.id;
@@ -290,10 +350,12 @@ function tarjetaDeAviso(a, enFila = false) {
   if (!enFila) {
     const cabecera = crear("div", "aviso-item__cabecera");
     if (sinLeer) {
-      const punto = crear("button", "aviso-item__punto");
-      punto.type = "button";
-      punto.title = "Marcar como leída";
-      punto.setAttribute("aria-label", "Sin leer. Marcar como leída");
+      const punto = crear(esEmergenciaAbierta(a) ? "button" : "span", "aviso-item__punto");
+      if (esEmergenciaAbierta(a)) {
+        punto.type = "button";
+        punto.title = "Marcar como leída";
+        punto.setAttribute("aria-label", "Sin leer. Marcar como leída");
+      }
       cabecera.append(punto);
       // Al tocar la alerta (o cualquier botón suyo) deja de estar sin leer
       tarjeta.addEventListener("click", () => marcarLeido(a, tarjeta));
@@ -301,7 +363,7 @@ function tarjetaDeAviso(a, enFila = false) {
     cabecera.append(crear("h3", "i i-" + (ICONO_AVISO[a.tipo] || "campana"), tituloDeAviso(a)));
     tarjeta.append(cabecera);
   }
-  if (enFila) tarjeta.append(papeleraDeAviso(a));
+  if (enFila && anterior) tarjeta.append(papeleraDeAviso(a));
   if (esEmergenciaAbierta(a)) tarjeta.append(crear("p","aviso-item__estado", a.es_prueba ? "Prueba abierta" : "Emergencia abierta"));
   tarjeta.append(crear("p", "aviso-item__fecha", cuandoFue(a.creado_en)));   // js/conexion.js
 
@@ -313,6 +375,8 @@ function tarjetaDeAviso(a, enFila = false) {
     tarjeta.append(crear("p", "objeto-aviso-nota", "Objeto perdido · No se ha activado el plan de emergencia."));
   }
   if (["encontrada","objeto_encontrado"].includes(a.tipo) && (a.telefono || a.email_contacto)) tarjeta.append(crear("p","grupo__nota","Comprueba la información antes de quedar. Nunca pagues por adelantado para recuperar tu mascota o un objeto."));
+  const deContacto = a.tipo === "perdida" && !anterior && busquedasContacto.get(a.mascota_id);   // js/confianza.js (SQL 91)
+  if (deContacto && !deContacto.soy_yo) tarjeta.append(crear("p", "", deContacto.nombre + " cuidaba de " + (a.mascotas?.nombre || "la mascota") + " y lleva la búsqueda."));
   if (a.tipo === "escaneo" && !anterior) tarjeta.append(crear("p", "grupo__nota", "Puede ser alguien que acaba de encontrar a tu mascota, o solo curiosidad. Si te deja un mensaje, lo verás aquí."));
   const acciones = crear("div", "persona__acciones");
   // Algo pasa en casa: lo primero es poder pedir ayuda
@@ -391,7 +455,7 @@ function tarjetaDeAviso(a, enFila = false) {
   else if (anterior && a.oculto && !seCierraSola(a)) acciones.append(botonResuelta(a, false));
   if (acciones.children.length) tarjeta.append(acciones);
   if (cajaMapa) tarjeta.append(cajaMapa);
-  if (a.propietario_id===usuarioId) {
+  if (a.propietario_id===usuarioId && a.tipo!=="escaneo") {   // el escaneo no pide ayuda a nadie
     const entregas=crear("div","");
     tarjeta.append(entregas);
     insertarResumenEntregas(entregas,a.id,{soloProblemas:true});   // en Alertas, solo si algo ha fallado
@@ -458,7 +522,9 @@ async function fotoDeLaMascota(mascota) {
 
 // La lista incluye también las fichas que compartimos, no las que nos han confiado.
 function mascotaPropiaParaBuscar(a) {
-  return typeof mascotas !== "undefined" ? mascotas.find(m => m.id === a.mascota_id && m.modo_perdida) || null : null;
+  // También la que cuidas y estás buscando tú (SQL 91)
+  const deContacto = typeof cuidadas !== "undefined" && cuidadas.find(m => m.id === a.mascota_id && m.llevoBusqueda);
+  return deContacto || (typeof mascotas !== "undefined" ? mascotas.find(m => m.id === a.mascota_id && m.modo_perdida) || null : null);
 }
 async function mostrarMapa(caja, a) {
   if (caja.dataset.listo) return;          // el mapa ya está hecho
@@ -548,6 +614,7 @@ function escucharAvisos() {
     if (document.visibilityState !== "visible") return;
     avisosSinVer = 0;
     document.title = tituloOriginal;
+    nuevaVisitaAlertas();
     if (!canalAvisos || canalAvisos.state !== "joined") conectarCanal();
     await cargarAvisos();
     const nuevos = avisos.filter((a) => !avisosConocidos.has(a.id));
@@ -561,7 +628,6 @@ function escucharAvisos() {
   prepararInterruptorNotificaciones();
 }
 
-const DE_BUSQUEDA = ["perdida", "en_casa", "busqueda_quitada"];   // la última sustituye a las anteriores
 // Ha terminado, o ya hay otra más nueva de esa búsqueda: no se anuncia como algo que esté pasando
 function superada(leida) {
   const a = avisos.find((x) => x.id === leida.id) || leida;
@@ -584,12 +650,15 @@ async function avisoNuevo(cambio) {
   if (typeof cargarEncargos === "function") cargarEncargos();   // js/encargos.js
   await cargarAvisos();                               // trae el aviso con el nombre de la mascota
   const a = avisos.find((x) => x.id === cambio.new.id) || cambio.new;
+  // La búsqueda ha empezado o terminado desde otra cuenta: las tarjetas de «Plan» también cambian
+  if (typeof cargarCuidadas === "function" && DE_BUSQUEDA.includes(a.tipo) && a.creado_por !== usuarioId)
+    Promise.allSettled([cargarMascotas(), cargarCuidadas()]).then(repintarAvisos);
   if (superada(a)) return;   // ha cambiado mientras se cargaba
   const texto = TEXTO_AVISO[a.tipo] ? TEXTO_AVISO[a.tipo](a) : "Tienes una alerta nueva";
 
   // 1. Mensaje destacado arriba y la tarjeta del aviso parpadea
   mostrarAviso(aviso, "Alerta nueva: " + texto);   // "aviso" está en mi-cuenta.js
-  const tarjeta = [...document.querySelectorAll("#lista-avisos .aviso-item, #lista-avisos-abiertos .aviso-item")].find(el=>el.dataset.avisoId===a.id);
+  const tarjeta = [...document.querySelectorAll("#lista-avisos .aviso-item, #lista-avisos-abiertos .aviso-item, #lista-nuevas .aviso-anterior")].find(el=>el.dataset.avisoId===a.id);
   if (tarjeta) tarjeta.classList.add("aviso-item--recien");
 
   // 2. Un "ding"

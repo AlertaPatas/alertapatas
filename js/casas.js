@@ -151,6 +151,8 @@ document.getElementById("eliminar-casa").addEventListener("click", async e => {
     const { error } = await bd.rpc("eliminar_casa_v2", { p_id: casa.id });
     if (error) throw error;
     casas = casas.filter(c => c !== casa);
+    casaActual = casas[0];
+    await plegarAlBorrar([...document.querySelectorAll("#lista-casas input")].find(i => i.value === casa.id)?.closest("label"));   // js/conexion.js
     elegirCasa(null);
     mostrarAviso(aviso, "Casa eliminada. Retira los carteles que hubiera en ella.");
   } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }

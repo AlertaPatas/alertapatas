@@ -5,14 +5,14 @@ const src=n=>readFileSync(new URL('../../js/'+n,import.meta.url),'utf8');
 const fragment=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 function entorno(){
  const nodes=new Map();
- function el(){return {hidden:false,disabled:false,children:[],events:{},open:false,focus(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},addEventListener(k,f){this.events[k]=f},showModal(){this.open=true},close(){this.open=false;this.events.close?.()}}}
+ function el(){return {dataset:{},hidden:false,disabled:false,children:[],events:{},open:false,focus(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},addEventListener(k,f){this.events[k]=f},showModal(){this.open=true},close(){this.open=false;this.events.close?.()}}}
  const get=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
- return {get,doc:{getElementById:get,createElement:el}};
+ return {get,doc:{getElementById:get,createElement:el,querySelectorAll:()=>[]}};
 }
 {
  const {get,doc}=entorno();let writes=0,resolve,verified=null,errors=[];
  const fecha='2026-12-22T12:00:00Z';
- const c=vm.createContext({document:doc,usuarioId:'u',mascotas:[{id:'m',nombre:'Lua',propietario_id:'u'}],productosFisicos:[{codigo:'A',tipo:'placa',mascota_id:'m',usuario_id:'otra'},{codigo:'B',tipo:'placa',mascota_id:'m',usuario_id:'u'},{codigo:'C',tipo:'tarjeta',usuario_id:'u'}],estadoVinculos:true,revocacionDisponible:false,turnoCargarMascotas:0,placasActivadas:new Map(),pintarVinculosKit(){c.pintarProductosVinculados()},pintarBotonesPlacas(){},actualizarPlan(){},aviso:{},mostrarAviso:(_a,m,t)=>errors.push([m,t]),bd:{rpc:()=>{writes++;return new Promise(r=>resolve=r)},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:verified})})})})}});
+ const c=vm.createContext({plegarAlBorrar:async()=>{},document:doc,usuarioId:'u',mascotas:[{id:'m',nombre:'Lua',propietario_id:'u'}],productosFisicos:[{codigo:'A',tipo:'placa',mascota_id:'m',usuario_id:'otra'},{codigo:'B',tipo:'placa',mascota_id:'m',usuario_id:'u'},{codigo:'C',tipo:'tarjeta',usuario_id:'u'}],estadoVinculos:true,revocacionDisponible:false,turnoCargarMascotas:0,placasActivadas:new Map(),pintarVinculosKit(){c.pintarProductosVinculados()},pintarBotonesPlacas(){},actualizarPlan(){},aviso:{},mostrarAviso:(_a,m,t)=>errors.push([m,t]),bd:{rpc:()=>{writes++;return new Promise(r=>resolve=r)},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:verified})})})})}});
  vm.runInContext(fragment(src('mi-cuenta.js'),'function nombreProducto','// Una fila por mascota'),c);
  c.pintarProductosVinculados();c.abrirRetirada('A');assert.equal(get('ventana-revocar-producto').open,false);
  c.revocacionDisponible=true;c.abrirRetirada('A');assert.equal(writes,0);get('ventana-revocar-producto').close();await get('revocar-producto-confirmar').events.click();assert.equal(writes,0);

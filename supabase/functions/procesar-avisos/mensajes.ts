@@ -1,10 +1,10 @@
 // mensajes.ts: elige el email y la notificación de cada entrega. No envía nada.
 // Los textos de siempre están en correo.ts, correo-cadena.ts, correo-confianza.ts y notificacion.ts.
-import { prepararCorreo, type Aviso } from "./correo.ts";
+import { prepararCorreo, type Aviso, type Busca } from "./correo.ts";
 import { alertaContacto, cierre, informacionNueva, lista } from "./correo-cadena.ts";
 import { prepararCorreoConfianza } from "./correo-confianza.ts";
 import { prepararNotificacion } from "./notificacion.ts";
-import { COLOR, WEB, emailHtml } from "./plantilla.ts";
+import { COLOR, WEB, emailHtml, enlace, limpio } from "./plantilla.ts";
 
 export type Contexto = {
   entrega: string; canal: "email" | "push"; alcance: "propietario" | "copropietario" | "contacto";
@@ -15,6 +15,8 @@ export type Contexto = {
   sin_alternativa?: string[] | null; repregunta?: boolean; repreguntados?: string[] | null;
   mascota: string | null; codigo_placa: string | null; mascotas: string[] | null;
   aviso: Aviso & { id: string; es_prueba: boolean; resuelto_por: string | null };
+  baja?: string | null;   // contacto sin cuenta: el código de su enlace para dejar de serlo (SQL 93)
+  busca?: Busca | null;   // quién lleva la búsqueda, si la empezó un contacto (SQL 91)
   // SQL 85: las notificaciones del mismo grupo se reemplazan, y una versión anterior nunca tapa a otra posterior (sw.js)
   grupo: string; version: number; segundos: number;
 };
@@ -110,12 +112,23 @@ function paraContacto(c: Contexto): Mensaje | null {
   return null;
 }
 
+// Quien aceptó solo con su email deja de ser contacto desde cualquiera de sus emails. El enlace pide confirmarlo (SQL 93).
+function conBaja<T extends { html: string; texto: string }>(m: T, codigo: string | null | undefined): T {
+  if (!codigo || !/^[a-z0-9-]{16,64}$/i.test(codigo)) return m;
+  const url = WEB + "/invitacion.html?codigo=" + codigo + "&dejar=1";
+  return { ...m, html: m.html.replace("<!--baja-->", () => "<br>" + enlace(url.replace("&", "&amp;"), "Dejar de ser su contacto")),
+    texto: m.texto + "\n\nDejar de ser su contacto: " + url };
+}
+
 export function prepararMensaje(c: Contexto): Mensaje {
-  const deMascota = ["encontrada", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"].includes(c.aviso.tipo);
+  return conBaja(mensajeDe(c), c.alcance === "contacto" ? c.baja : null);
+}
+function mensajeDe(c: Contexto): Mensaje {
+  const deMascota = ["encontrada", "escaneo", "perdida", "en_casa", "busqueda_quitada", "traspaso_mascota"].includes(c.aviso.tipo);
   if (c.alcance === "copropietario" && !deMascota) return paraFamilia(c);
   const propio = c.alcance === "contacto" ? paraContacto(c) : paraPropietario(c);
   if (propio) return propio;
-  const datos = { aviso: c.aviso, mascota: c.mascota, propietario: c.propietario, paraPropietario: c.alcance !== "contacto", codigoPlaca: c.codigo_placa };
+  const datos = { aviso: c.aviso, mascota: c.mascota, propietario: c.propietario, paraPropietario: c.alcance !== "contacto", codigoPlaca: c.codigo_placa, busca: c.busca };
   // Si una persona deja varias mascotas a la vez, sus nombres llegan juntos (SQL 67)
   const mascota = c.mascota ?? (c.aviso.tipo === "confianza_baja" && c.aviso.lugar ? lista(c.aviso.lugar.split(", ")) : null);
   const correo = c.aviso.tipo === "confianza_baja" ? prepararCorreoConfianza(c.aviso.mensaje, mascota) : prepararCorreo(datos);
@@ -141,10 +154,33 @@ export function prepararConfirmacion(c: Confirmacion) {
   };
 }
 
+// Un contacto que ya había aceptado tiene que decir si también puede cuidar de una mascota nueva (SQL 89)
+function solicitudConfianza(c: CorreoCuenta) {
+  const quien = c.invita || "Alguien", nombres = c.mascotas ?? [], cuales = nombres.length ? lista(nombres) : "otra mascota";
+  const titulo = quien + " te pide que cuides de " + cuales;
+  const intro = "Ya eres contacto de confianza de " + quien + " y ahora quiere contar contigo también para " + cuales +
+    ". Dinos si podrías cuidar de " + cuales + " si algún día le pasa algo a " + quien + ".";
+  const nota = "Hasta que aceptes, no contaremos contigo para " + cuales + ". Lo que ya cuidas no cambia.";
+  const url = WEB + "/invitacion.html?solicitud=" + c.codigo;
+  return {
+    asunto: titulo.slice(0, 200),
+    html: emailHtml({ preencabezado: intro, pegatina: "Contactos de confianza", colorPegatina: COLOR.lila, titulo, intro, boton: { texto: "Responder", url },
+      nota: limpio(nota) + " El enlace vale 30 días.", pie: "Recibes este email porque aceptaste ser contacto de confianza en AlertaPatas." }),
+    texto: [titulo, "", intro, "", "Responder: " + url, "", nota + " El enlace vale 30 días."].join("\n"),
+  };
+}
+export function notificacionSolicitud(c: CorreoCuenta): Notificacion {
+  const quien = c.invita || "Alguien", nombres = c.mascotas ?? [];
+  return { titulo: quien + " te pide que cuides de " + (nombres.length ? lista(nombres) : "otra mascota"), cuerpo: "Dile si puede contar contigo.",
+    url: "/mi-cuenta.html", etiqueta: "solicitud-" + c.id };
+}
+
 // Compartir una mascota (SQL 74): la invitación a un correo y el aviso a quien pierde el acceso.
-export type CorreoCuenta = { id: string; clase: "invitacion_propietario" | "acceso_retirado" | "contacto_retirado"; email: string;
-  codigo: string | null; mascota: string | null; invita: string | null };
+export type CorreoCuenta = { id: string; clase: "invitacion_propietario" | "acceso_retirado" | "contacto_retirado" | "solicitud_confianza"; email: string | null;
+  codigo: string | null; mascota: string | null; invita: string | null;
+  baja?: string | null; mascotas?: string[] | null; moviles?: NonNullable<Contexto["movil"]>[] | null };   // solo en una solicitud
 export function prepararCorreoCuenta(c: CorreoCuenta) {
+  if (c.clase === "solicitud_confianza") return conBaja(solicitudConfianza(c), c.baja);
   const mascota = c.mascota || "una mascota";
   const cuenta = { texto: "Ir a mi cuenta", url: WEB + "/mi-cuenta.html" };
   const [asunto, intro, boton, nota] = c.clase === "invitacion_propietario"

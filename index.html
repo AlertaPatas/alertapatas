@@ -36,7 +36,7 @@
         "url": "https://alertapatas.es/",
         "logo": "https://alertapatas.es/iconos/icono-512.png",
         "email": "hola@alertapatas.es",
-        "sameAs": ["https://www.instagram.com/alertapatas"]
+        "sameAs": ["https://www.instagram.com/alertapatas/", "https://www.tiktok.com/@alertapatas", "https://www.facebook.com/people/AlertaPatas/61597915335739/"]
       },
       {
         "@type": "FAQPage",
@@ -50,7 +50,7 @@
           { "@type": "Question", "name": "¿Y si nadie responde?",
             "acceptedAnswer": { "@type": "Answer", "text": "Avisamos a tus contactos en el orden que elijas y, si nadie se encarga, pasamos al siguiente. Por eso conviene tener más de uno. Haz un simulacro para comprobar que responden." } },
           { "@type": "Question", "name": "¿Quién ve mis datos?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. Su ficha solo la ve completa quien tú autorices. Tus datos se guardan en la Unión Europea y los eliminas cuando quieras." } },
+            "acceptedAnswer": { "@type": "Answer", "text": "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. Su ficha solo la ve completa quien tú autorices. Tu cuenta y tus fichas se guardan en la Unión Europea y las eliminas cuando quieras." } },
           { "@type": "Question", "name": "¿Hay que instalar una app?",
             "acceptedAnswer": { "@type": "Answer", "text": "No. Ni tú, ni tus contactos, ni quien te ayude. Funciona en el navegador del móvil, con conexión a internet." } },
           { "@type": "Question", "name": "¿Quién está detrás?",
@@ -64,7 +64,7 @@
   <!-- Conecta esta página con su archivo de diseño -->
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.10">
+  <link rel="stylesheet" href="estilos.css?v=2.11">
   <!-- Icono de la pestaña del navegador (el símbolo de AlertaPatas) -->
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
@@ -93,7 +93,7 @@
 
     <!-- Para quien acaba de perder a su mascota: ayuda al momento, sin cuenta (perdida.html) -->
     <div class="aviso-perdida">
-      <div class="contenedor"><a href="perdida.html">¿Se ha perdido tu mascota ahora mismo? <span>Pide ayuda sin crear cuenta</span></a></div>
+      <div class="contenedor"><a href="perdida.html">¿Se ha perdido una mascota ahora mismo? <span>Pide ayuda sin crear cuenta</span></a></div>
     </div>
 
     <!-- ========== 2. PORTADA: qué es, en 5 segundos ========== -->
@@ -102,7 +102,7 @@
         <div class="portada__textos">
           <h1>Si te pasa algo, tu mascota <span class="subrayado">no se queda sola</span></h1>
           <p class="portada__texto">
-            Quien te ayuda escanea tu tarjeta, pulsa un botón y avisamos a tus contactos de confianza. También te ayuda si tu mascota se pierde o si hay una emergencia en casa.
+            Quien te ayuda escanea tu tarjeta y avisamos a tus contactos de confianza para que puedan cuidarla. Y si se pierde o hay una emergencia en casa, también tienes un plan.
           </p>
           <a href="entrar.html#registro" class="boton">Crear plan de emergencia</a>
           <p class="garantias">Gratis · Sin datos de pago · Sin instalar nada</p>
@@ -125,26 +125,23 @@
       </div>
     </section>
 
-    <!-- ========== 3. LOS TRES PROBLEMAS, cada uno con su solución ========== -->
+    <!-- ========== 3. LOS TRES IMPREVISTOS, cada uno con su solución ========== -->
     <section class="problemas" id="servicios">
       <div class="contenedor">
-        <h2>Tres problemas, un solo plan</h2>
+        <h2>Tres imprevistos, un solo plan</h2>
         <div class="problemas__rejilla">
           <article class="problema problema--principal">
-            <div class="situacion__imagen situacion__imagen--naranja" aria-hidden="true"><span class="pieza pieza--tarjeta" data-sin-traducir><svg class="pieza__logo" viewBox="18 15 1164 178"><use href="/img/logo.svg#logo"/></svg><span class="pieza__frase"><b>Si me pasa algo,</b> mis mascotas necesitan ayuda.</span></span>
-              <!-- Lo que ve el contacto en su móvil (alerta.html) -->
-              <span class="pantalla-alerta">
-                <span class="pantalla-alerta__cabecera"><small>Alerta urgente</small><strong>Alex necesita tu ayuda</strong></span>
-                <span class="pantalla-alerta__pregunta">¿Puedes cuidar de Lua?</span>
-                <span class="pantalla-alerta__boton">Yo cuido de Lua</span>
-                <span class="pantalla-alerta__boton pantalla-alerta__boton--no">No puedo</span>
-              </span></div>
+            <a class="ver-video" id="ver-video" href="/video/cuando-tu-no-puedes.mp4" aria-describedby="video-resumen">
+              <img src="/img/guia-cartera.webp" srcset="/img/guia-cartera-750.webp 750w, /img/guia-cartera.webp 1200w" sizes="(min-width: 760px) 680px, 92vw" width="1200" height="800" loading="lazy" alt="Tarjeta de emergencia dentro de una cartera y llavero de emergencia con unas llaves, sobre una mesa">
+              <span class="ver-video__boton"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span>Mira cómo funciona</span> <small>1 min · sin sonido</small></span>
+            </a>
+            <p id="video-resumen" hidden>Vídeo sin sonido. Álvaro se encuentra mal mientras viaja con su perra Cody. Escanean su llavero, su primer contacto no puede ayudar y el segundo recoge a Cody y la cuida.</p>
             <div class="problema__texto">
               <h3>Te pasa algo a ti</h3>
-              <p class="problema__que">Tienes un accidente. Tu mascota te espera en casa y nadie lo sabe.</p>
-              <p class="problema__solucion">Tu tarjeta de emergencia avisa por ti</p>
+              <p class="problema__que">Sales como cualquier otro día y acabas en el hospital. Tu mascota está sola en casa y nadie lo sabe.</p>
+              <p class="problema__solucion">Tu tarjeta o llavero de emergencia avisa por ti</p>
               <ul class="problema__puntos">
-                <li class="i i-movil"><span>Quien te ayuda la escanea con su móvil y pulsa para avisar.</span></li>
+                <li class="i i-movil"><span>Quien te ayuda escanea el código con su móvil y pulsa para avisar.</span></li>
                 <li class="i i-personas"><span>Avisamos a tus contactos de confianza. Si uno no puede, al siguiente.</span></li>
                 <li class="i i-documento"><span>Ven qué come, qué medicinas toma y quién es su veterinario.</span></li>
               </ul>
@@ -152,7 +149,7 @@
             </div>
           </article>
           <article class="problema">
-            <div class="situacion__imagen situacion__imagen--azul" aria-hidden="true" data-sin-traducir><span class="pieza pieza--placa"><svg class="pieza__simbolo" viewBox="18 15 262 178"><use href="/img/logo.svg#logo-simbolo"/></svg><span class="pieza__web">AlertaPatas.es</span></span></div>
+            <img class="situacion__foto" src="/img/guia-collar-750.webp" srcset="/img/guia-collar-750.webp 750w, /img/guia-collar.webp 1200w" sizes="(min-width: 760px) 520px, 92vw" width="1200" height="800" loading="lazy" alt="Placa naranja de AlertaPatas en el collar de cuero de Cody">
             <div class="problema__texto">
               <h3>Se pierde</h3>
               <p class="problema__que">Alguien la encuentra, pero no sabe a quién llamar.</p>
@@ -167,7 +164,7 @@
             </div>
           </article>
           <article class="problema">
-            <div class="situacion__imagen situacion__imagen--roja" aria-hidden="true" data-sin-traducir><img class="pieza--cartel" src="/img/cartel-emergencia-ejemplo.svg?v=2" width="595" height="839" loading="lazy" alt=""></div>
+            <img class="situacion__foto" src="/img/guia-puerta-750.webp" srcset="/img/guia-puerta-750.webp 750w, /img/guia-puerta.webp 1200w" sizes="(min-width: 760px) 520px, 92vw" width="1200" height="800" loading="lazy" alt="Cartel de emergencia colocado en la puerta de una casa: indica dos perros y un gato, y lleva el 112">
             <div class="problema__texto">
               <h3>Hay una emergencia en casa</h3>
               <p class="problema__que">Hay un incendio o una fuga de gas y nadie sabe que podría haber mascotas dentro.</p>
@@ -197,7 +194,7 @@
           <ul class="oferta__lista">
             <li><strong>Ficha de cuidados</strong> de cada mascota. Tú decides quién ve cada dato.</li>
             <li><strong>Avisos a tus contactos de confianza</strong> por email y, si lo activan, en el móvil.</li>
-            <li><strong>Kit para imprimir:</strong> tarjeta, llaveros, placa para cada mascota y cartel para casa.</li>
+            <li><strong>Kit para imprimir:</strong> tarjeta, llavero, placa para cada mascota y cartel para casa.</li>
             <li><strong>Búsqueda</strong> con la Comunidad AlertaPatas de tu zona.</li>
             <li><strong>Simulacro</strong> para comprobar que tus contactos responden.</li>
           </ul>
@@ -244,7 +241,7 @@
         </details>
         <details class="pregunta">
           <summary>¿Quién ve mis datos?</summary>
-          <p>Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. Su ficha solo la ve completa quien tú autorices. Tus datos se guardan en la Unión Europea y los eliminas cuando quieras.</p>
+          <p>Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. Su ficha solo la ve completa quien tú autorices. Tu cuenta y tus fichas se guardan en la Unión Europea y las eliminas cuando quieras.</p>
         </details>
         <details class="pregunta">
           <summary>¿Hay que instalar una app?</summary>
@@ -258,7 +255,17 @@
       </div>
     </section>
 
-    <!-- ========== 6. EL KIT YA HECHO: en desarrollo, solo lista de espera (sin precio ni fechas) ========== -->
+    <!-- ========== 6. CIERRE ========== -->
+    <section class="cierre" id="empieza">
+      <div class="contenedor contenedor--estrecho">
+        <h2>Ojalá no te haga falta nunca</h2>
+        <p class="cierre__motivo">Pero si llega ese día, te alegrarás de haberlo hecho hoy.</p>
+        <p class="cierre__boton"><a href="entrar.html#registro" class="boton">Crear plan de emergencia</a></p>
+        <p class="cierre__cuenta">¿Ya tienes cuenta? <a href="entrar.html">Entra aquí</a>.</p>
+      </div>
+    </section>
+
+    <!-- ========== 7. EL KIT YA HECHO: en desarrollo, solo lista de espera (sin precio ni fechas) ========== -->
     <section class="kit-espera" id="lista-espera">
       <div class="contenedor kit-espera__dentro">
         <div class="kit-espera__texto">
@@ -288,30 +295,31 @@
       </div>
     </section>
 
-    <!-- ========== 7. CIERRE ========== -->
-    <section class="cierre" id="empieza">
-      <div class="contenedor contenedor--estrecho">
-        <h2>Empieza hoy con su ficha</h2>
-        <p class="cierre__boton"><a href="entrar.html#registro" class="boton">Crear plan de emergencia</a></p>
-        <p class="cierre__cuenta">¿Ya tienes cuenta? <a href="entrar.html">Entra aquí</a>.</p>
-      </div>
-    </section>
-
   </main>
 
   <!-- ========== 8. PIE DE PÁGINA ========== -->
   <footer class="pie">
     <div class="contenedor pie__dentro">
       <p class="logo" role="img" aria-label="AlertaPatas"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></p>
+      <p class="pie__redes">
+        <a hidden href="https://www.instagram.com/alertapatas/" target="_blank" rel="noopener" aria-label="AlertaPatas en Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/img/redes.svg#instagram"/></svg></a>
+        <a hidden href="https://www.tiktok.com/@alertapatas" target="_blank" rel="noopener" aria-label="AlertaPatas en TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/img/redes.svg#tiktok"/></svg></a>
+        <a hidden href="https://www.facebook.com/people/AlertaPatas/61597915335739/" target="_blank" rel="noopener" aria-label="AlertaPatas en Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/img/redes.svg#facebook"/></svg></a>
+      </p>
       <p>
-        <a href="https://www.instagram.com/alertapatas" target="_blank" rel="noopener">Instagram</a> ·
         <a href="mailto:hola@alertapatas.es">hola@alertapatas.es</a> ·
         <a href="preguntas.html">Preguntas frecuentes</a> ·
+        <a href="/guias.html">Guías</a> ·
         <a href="privacidad.html">Privacidad</a>
       </p>
       <p class="pie__pequeno">© 2026 AlertaPatas</p>
     </div>
   </footer>
+
+  <dialog class="ventana-video" id="ventana-video" aria-label="Vídeo: cómo funciona AlertaPatas">
+    <button type="button" aria-label="Cerrar">✕</button>
+    <video controls muted preload="none"></video>
+  </dialog>
 
   <script>
     // Si alguien llega aquí desde un enlace de email de Supabase (confirmar cuenta,
@@ -320,7 +328,7 @@
         new URLSearchParams(location.search).has("code")) {
       location.replace("mi-cuenta.html" + location.search + location.hash);
     }
-    // Si ya ha entrado antes, el botón dice "Cuenta" en vez de "Entrar"
+    // Si ya ha entrado antes, "Entrar" pasa a ser el icono de Mi cuenta (lo pone js/idioma.js)
     if (localStorage.getItem("sb-upioadobazfwtvhiyegp-auth-token")) {
       const enlace = document.getElementById("enlace-cuenta");
       enlace.textContent = "Cuenta";
@@ -328,10 +336,11 @@
       document.getElementById("enlace-crear").hidden = true;   // ya tiene cuenta
     }
   </script>
-  <script src="/js/idioma.js?v=2.10"></script>
-  <script src="/js/app.js?v=2.10"></script>
-  <script src="/js/config.js?v=2.10"></script>
+  <script src="/js/idioma.js?v=2.11"></script>
+  <script src="/js/app.js?v=2.11"></script>
+  <script src="/js/config.js?v=2.11"></script>
   <script src="/js/lista-espera.js"></script>
   <script src="/js/mapa-perdidas.js"></script>
+  <script src="/js/video.js"></script>
 </body>
 </html>

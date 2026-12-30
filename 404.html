@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!--
+  404.html: lo que se ve al abrir una dirección que no existe.
+  Con este archivo, Cloudflare contesta «no existe» (404). Sin él enseñaba la portada, y Google se confundía.
+  OJO: los enlaces empiezan por "/" porque puede salir en cualquier dirección.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Página no encontrada · AlertaPatas</title>
+  <meta name="robots" content="noindex">
+  <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
+  <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+  <link rel="stylesheet" href="/estilos.css?v=2.11">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
+  <!-- App instalable: icono, colores y archivo de instalación -->
+  <link rel="manifest" href="/manifest.webmanifest?v=6">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlertaPatas">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__dentro">
+      <a href="/" class="logo" aria-label="AlertaPatas, inicio"><svg class="logo__dibujo" viewBox="18 15 1164 178" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+    </div>
+  </header>
+
+    <main class="pagina-simple">
+    <div class="contenedor contenedor--estrecho centrado">
+      <p class="icono-grande i i-solo i-ayuda" aria-hidden="true"></p>
+      <h1>No encontramos esta página</h1>
+      <p class="texto-suave">Puede que la dirección esté mal escrita o que la página ya no exista. Si has escaneado un código, prueba a escanearlo otra vez.</p>
+      <p><a href="/" class="boton">Ir a la portada</a></p>
+      <p><a href="/perdida.html">¿Se ha perdido una mascota?</a> · <a href="/preguntas.html">Preguntas frecuentes</a></p>
+    </div>
+  </main>
+
+  <script src="/js/idioma.js?v=2.11"></script>
+  <script src="/js/app.js?v=2.11"></script>
+</body>
+</html>

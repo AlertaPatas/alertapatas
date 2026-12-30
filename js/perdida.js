@@ -49,26 +49,43 @@ form.especie.value = "perro";
   prepararMapa();
 })();
 
-// Cuenta normal: si es una de sus mascotas, se sigue en Mi cuenta. Si es otra, el mismo formulario sin email.
+// Mascotas de otra familia que cuida como contacto de confianza (las que tienen «Se ha perdido» en Mi cuenta)
+async function mascotasConfiadas(usuarioId) {
+  const papeles = await bd.from("personas_confianza").select("confianza_mascotas(mascota_id)").eq("usuario_id", usuarioId).eq("estado", "aceptada");
+  if (papeles.error) throw papeles.error;
+  const ids = [...new Set(papeles.data.flatMap((p) => (p.confianza_mascotas || []).map((c) => c.mascota_id)))];
+  if (!ids.length) return [];
+  const { data, error } = await bd.from("mascotas").select("id, nombre, modo_perdida, propietario_id").in("id", ids).order("nombre");
+  if (error) throw error;
+  const familias = await personasRelacionadas(data.map((m) => m.propietario_id)).catch(() => new Map());   // js/conexion.js
+  return data.map((m) => ({ ...m, de: familias.get(m.propietario_id)?.nombre || "su familia" }));
+}
+
+// Cuenta normal: si es una de sus mascotas, o una que le han confiado, se sigue en Mi cuenta con la ficha que ya existe.
+// Si es otra, el mismo formulario sin email.
 async function empezarConCuenta(usuario) {
   conCuenta = usuario;
-  el("pedir-intro").textContent = "Crea su ficha de búsqueda y compártela. Quedará guardada en tu cuenta.";
+  el("pedir-intro").textContent = "Muy rápido: su nombre y la zona. Su ficha quedará guardada en tu cuenta.";
   for (const id of ["pedir-entrar", "campo-email", "opcion-privacidad", "hecho-confirmar"]) el(id).hidden = true;
   form.email.disabled = form.acepta_privacidad.disabled = true;
   recuperarBorrador();
-  const [mias, perfil] = await Promise.all([
+  const [mias, perfil, confiadas] = await Promise.all([
     bd.from("mascota_propietarios").select("mascota_id").eq("usuario_id", usuario.id).then(({ data }) => {   // las compartidas
       const ids = (data || []).map((x) => x.mascota_id);
       return bd.from("mascotas").select("id, nombre, modo_perdida")
         .or("propietario_id.eq." + usuario.id + (ids.length ? ",id.in.(" + ids.join(",") + ")" : "")).order("creado_en");
     }),
     bd.from("propietarios").select("telefono").eq("id", usuario.id).maybeSingle(),
-  ]).catch((error) => [{ error }, {}]);
+    mascotasConfiadas(usuario.id).catch(() => null),
+  ]).catch((error) => [{ error }, {}, null]);
   if (!form.telefono.value && perfil.data?.telefono) form.telefono.value = perfil.data.telefono;
   pintarOpcionTelefono();
   if (mias.error) mostrarAviso(aviso, "No hemos podido comprobar si ya tienes una mascota. Recarga antes de continuar.", "error");
-  if (!mias.data?.length) return prepararMapa();
-  for (const m of mias.data) {
+  else if (!confiadas) mostrarAviso(aviso, "No hemos podido comprobar las mascotas que te han confiado. Si buscas a una de ellas, empieza desde tu cuenta.", "error");
+  const propias = mias.data || [];
+  const lista = [...propias, ...(confiadas || []).filter((c) => !propias.some((m) => m.id === c.id))];
+  if (!lista.length) return prepararMapa();
+  for (const m of lista) {
     const enlace = document.createElement("a");
     enlace.className = "boton boton--secundario";
     enlace.href = m.modo_perdida ? "mi-cuenta.html" : "mi-cuenta.html?buscar=" + encodeURIComponent(m.id);
@@ -76,9 +93,9 @@ async function empezarConCuenta(usuario) {
     nombre.textContent = m.nombre;
     nombre.translate = false;
     enlace.append(nombre);
-    if (m.modo_perdida) {
+    if (m.modo_perdida || m.de) {
       const nota = document.createElement("small");
-      nota.textContent = "Búsqueda en marcha";
+      nota.textContent = m.modo_perdida ? "Búsqueda en marcha" : "De " + m.de;
       enlace.append(nota);
     }
     enlace.addEventListener("click", () => { cambiosGuardados(form); olvidarBorrador(); });
@@ -124,6 +141,7 @@ function recuperarBorrador() {
   form.ensenar_telefono.checked = d.ensenar !== false;
   quiereComunidad = form.avisar_comunidad.checked = d.comunidad !== false;
   form.sin_lugar.checked = !!d.sinLugar;
+  eleccionLugar = d.sinLugar ? "no" : d.lugar ? "mapa" : "";
   alCambiarSinLugar();
   lugarBorrador = d.lugar;
   if (d.foto) {
@@ -141,6 +159,7 @@ window.addEventListener("click", (e) => {
 
 // ---------- Mapa ----------
 let revisionLugar = 0, buscando = false;
+let eleccionLugar = "";   // cuál de los tres botones: "aqui", "mapa", "no" o "" (aún nada)
 function estadoLugar(texto) {
   document.getElementById("perdida-estado-mapa").textContent = texto;
 }
@@ -148,6 +167,7 @@ function confirmarLugar() {
   if (buscando || form.sin_lugar.checked || !punto) return;
   revisionLugar++;
   punto.movido = true;
+  buscadorLugar.limpiar();
   document.getElementById("lugar-error").hidden = true;
   estadoLugar("Zona seleccionada. Puedes cambiarla antes de guardar.");
 }
@@ -156,8 +176,21 @@ function marcarLugar() {
   if (puntoPreciso(mapa, punto.getLatLng())) return confirmarLugar();
   revisionLugar++;
   punto.movido = false;
+  buscadorLugar.limpiar();
   estadoLugar(ACERCANDO_MAPA);
 }
+// «Buscar dirección» (js/buscar-direccion.js): lleva el punto a esa calle, pero hay que confirmarlo
+const buscadorLugar = ponerBuscadorDireccion(document.getElementById("perdida-mapa"), {
+  listo: () => !!(mapa && punto && !buscando && !form.sin_lugar.checked),
+  alEncontrar(sitio, zoom) {
+    revisionLugar++;
+    mapa.setView(sitio, zoom);
+    punto.setLatLng(sitio);
+    punto.movido = false;
+    estadoLugar("");
+  },
+  alConfirmar() { marcarCambios(form); confirmarLugar(); },   // marcarCambios: js/app.js
+});
 async function prepararMapa() {
   try {
     const css = document.createElement("link");
@@ -189,7 +222,10 @@ async function prepararMapa() {
     }
   } catch {
     mapa = punto = null;
-    estadoLugar("No hemos podido cargar el mapa. Puedes continuar eligiendo «No sé por dónde se ha perdido».");
+    // Que se lea el mensaje, y que no parezca que el botón de la ubicación no hace nada
+    eleccionLugar ||= "mapa";
+    pintarEleccionLugar("perdida", eleccionLugar);
+    estadoLugar("No hemos podido cargar el mapa. Puedes continuar eligiendo «No lo sé».");
   }
 }
 
@@ -198,6 +234,7 @@ async function ponerEnMiUbicacion() {
   const revision = ++revisionLugar;
   const boton = document.getElementById("perdida-ubicacion");
   boton.disabled = true;
+  estadoLugar("Buscando dónde estás…");
   try {
     const u = await pedirUbicacion();
     if (revision !== revisionLugar || buscando || form.sin_lugar.checked) return;
@@ -212,19 +249,32 @@ async function ponerEnMiUbicacion() {
     if (revision === revisionLugar && !buscando) estadoLugar("No hemos podido saber dónde estás. Mueve el punto en el mapa.");
   } finally { boton.disabled = buscando || !mapa; }
 }
-document.getElementById("perdida-ubicacion").addEventListener("click", ponerEnMiUbicacion);
+function elegirLugar(cual) {
+  if (buscando) return;
+  eleccionLugar = cual;
+  form.sin_lugar.checked = cual === "no";
+  alCambiarSinLugar();
+  marcarCambios(form);   // js/app.js
+  if (cual === "no" || !mapa) return;
+  mapa.invalidateSize();   // estaba escondido: medir el hueco antes de moverlo
+  if (cual === "aqui") return ponerEnMiUbicacion();
+  if (!punto.movido) estadoLugar("");
+}
+document.getElementById("perdida-ubicacion").addEventListener("click", () => elegirLugar("aqui"));
+document.getElementById("perdida-en-mapa").addEventListener("click", () => elegirLugar("mapa"));
+document.getElementById("perdida-no-lo-se").addEventListener("click", () => elegirLugar("no"));
 
 // Lo que ha elegido la persona sobre avisar a la Comunidad. Se guarda aparte de la casilla:
 // sin lugar no se puede avisar, pero al volver a indicarlo se respeta su elección.
 let quiereComunidad = form.avisar_comunidad.checked;
 form.avisar_comunidad.addEventListener("change", () => { quiereComunidad = form.avisar_comunidad.checked; });
 
-// «No sé por dónde se ha perdido»: se esconde el mapa y no se puede avisar a la Comunidad
+// «No lo sé»: se esconde el mapa y no se puede avisar a la Comunidad
 function alCambiarSinLugar() {
   revisionLugar++;
   document.getElementById("lugar-error").hidden = true;
   const sinLugar = form.sin_lugar.checked;
-  document.getElementById("perdida-donde").hidden = sinLugar;
+  pintarEleccionLugar("perdida", sinLugar ? "no" : eleccionLugar);   // js/buscar-direccion.js
   form.avisar_comunidad.checked = !sinLugar && quiereComunidad;
   form.avisar_comunidad.disabled = sinLugar;
   document.getElementById("nota-comunidad").textContent = sinLugar
@@ -237,7 +287,9 @@ form.sin_lugar.addEventListener("change", alCambiarSinLugar);
 // Capturar la elección de ubicación antes de cualquier operación de red.
 function lugarParaBusqueda() {
   if (form.sin_lugar.checked) return null;
-  if (!mapa || !punto || !punto.movido) throw propio("Marca en el mapa dónde viste a tu mascota por última vez, o activa «No sé por dónde se ha perdido».", "lugar-error");
+  if (!mapa || !punto || !punto.movido) {
+    throw propio(eleccionLugar ? "Marca en el mapa dónde viste a tu mascota por última vez, o pulsa «No lo sé»." : FALTA_LUGAR, "lugar-error");
+  }
   const p = punto.getLatLng();
   return { lat: p.lat, lng: p.lng };
 }

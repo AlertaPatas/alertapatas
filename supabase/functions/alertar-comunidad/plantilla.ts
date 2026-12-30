@@ -114,7 +114,7 @@ export function emailHtml(e: Email): string {
           ${nota}
         </td></tr>
         <tr><td class="suave" style="padding:26px 8px 0; ${LETRA} font-size:13px; line-height:1.55; color:${COLOR.gris}; text-align:center;">
-          ${e.pie}<br><br>
+          ${e.pie}<!--baja--><br><br>
           <strong class="fuerte" style="color:${COLOR.texto};">AlertaPatas</strong> · Si te pasa algo, tu mascota no se queda sola<br>
           <a href="${WEB}" class="enlace" style="color:${COLOR.texto}; text-decoration:underline; font-weight:700;">alertapatas.es</a>
         </td></tr>

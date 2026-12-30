@@ -12,7 +12,7 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.10">
+  <link rel="stylesheet" href="estilos.css?v=2.11">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
@@ -68,15 +68,16 @@
 
       <h1 id="saludo"><span id="saludo-hola">Hola</span> <span id="saludo-nombre"></span></h1>
       <!-- Mensajes («Ficha guardada», «Alerta nueva»…): flotan encima de la barra de abajo,
-           así se ven estés donde estés de la página. Se cierran solos o al tocarlos. -->
-      <div class="aviso-flotante">
-        <p id="aviso" class="aviso" role="status" aria-live="polite" title="Toca para cerrar" hidden></p>
+           así se ven estés donde estés de la página. Se apilan, tres como máximo (js/conexion.js). -->
+      <div class="aviso-flotante" role="status" aria-live="polite" aria-atomic="false">
+        <p id="aviso" class="aviso" hidden></p>
       </div>
 
       <!-- Cuenta provisional (empezó con «He perdido a mi mascota», perdida.html): falta confirmar el email -->
       <form id="cuenta-provisional" class="aviso aviso--nota formulario provisional" data-sin-aviso hidden>
         <p><strong>Confirma tu email para no perder tu cuenta.</strong>
           Te hemos enviado un enlace. Mientras no lo confirmes, solo puedes entrar desde este aparato.</p>
+        <p id="provisional-plazo"></p>
         <label>Tu email <input type="email" name="email" required maxlength="120" autocomplete="email"></label>
         <button type="submit" class="boton boton--secundario boton--pequeno">Enviar el enlace otra vez</button>
       </form>
@@ -128,7 +129,7 @@
             <strong>Tu plan de emergencia</strong><small id="estado-plan-resumen"></small>
           </button>
           <p class="estado-plan__etiqueta">Tu plan de emergencia</p>
-          <h2 id="estado-plan-titulo"></h2>
+          <div class="estado-plan__cabeza"><span id="estado-plan-marca" class="marca-plan" aria-hidden="true" hidden></span><h2 id="estado-plan-titulo"></h2></div>
           <p id="estado-plan-sub"></p>
           <p id="plan-cobertura-parcial" class="nota-cobertura" hidden>Tus mascotas tienen contactos asignados, pero no todos ellos pueden atenderlas a todas. Asigna al menos un contacto a cada mascota para completar el plan.</p>
           <!-- Los tres pasos: a la vista mientras falte alguno; con el plan listo, plegados. Los pinta js/plan.js -->
@@ -176,6 +177,8 @@
           <p id="todas-en-busqueda" class="texto-suave" hidden>Todas tus mascotas están en búsqueda.</p>
           <!-- Aquí js/mi-cuenta.js pinta una tarjeta por cada mascota -->
           <div id="lista-mascotas" class="mascotas"></div>
+          <!-- Una mascota que no está en la cuenta: el camino rápido es perdida.html (js/plan.js) -->
+          <a id="buscar-otra" class="buscar-otra i i-sirena" href="perdida.html" hidden><strong id="buscar-otra-titulo">¿Se ha perdido otra mascota?</strong><small>Búscala aunque no esté en tu cuenta</small></a>
         </section>
 
         <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
@@ -207,7 +210,7 @@
           <button type="button" class="boton boton--secundario boton--pequeno" id="abrir-orden-contactos" hidden>Cambiar prioridad</button>
           <section id="editor-orden-contactos" class="editor-orden-contactos" hidden aria-labelledby="titulo-orden-contactos">
             <h3 id="titulo-orden-contactos" tabindex="-1">Orden de aviso</h3>
-            <p class="grupo__nota">Elige a quién avisaremos primero. Los contactos pendientes o sin mascotas asignadas se omiten.</p>
+            <p class="grupo__nota">Arrastra cada contacto para elegir a quién avisaremos primero. Los contactos pendientes o sin mascotas asignadas se omiten.</p>
             <ol id="lista-orden-contactos" class="lista-orden-contactos"></ol>
             <p id="estado-orden-contactos" role="status" aria-live="polite" hidden></p>
             <div class="botones">
@@ -405,10 +408,12 @@
             <div id="lista-avisos-abiertos" class="avisos"></div>
             <p id="avisos-limite-abiertas" class="grupo__nota" hidden>Hay muchas emergencias abiertas. Se muestran las 100 más recientes.</p>
           </section>
-          <!-- Pendientes: lo que queda por ver o por hacer. Anteriores: lo ya resuelto, en una línea (js/avisos.js) -->
+          <!-- Pendientes: lo que pide hacer algo. Nuevas: lo que solo informa. Anteriores: lo ya visto o resuelto (js/avisos.js) -->
           <h2 id="avisos-pendientes-titulo" hidden>Pendientes</h2>
           <p id="sin-pendientes" class="texto-suave" hidden>No tienes nada pendiente.</p>
           <div id="lista-avisos" class="avisos"></div>
+          <h2 id="avisos-nuevas-titulo" hidden>Nuevas</h2>
+          <div id="lista-nuevas" class="avisos-anteriores" hidden></div>
           <!-- Barra para recibir las alertas como notificación en este móvil, aunque AlertaPatas esté cerrada
                (js/avisos.js). Si el móvil puede, sale el botón; en iPhone sin añadir a la pantalla de inicio,
                los 3 pasos. Si la cuenta ya tiene un dispositivo Apple, antes pregunta si es este.
@@ -514,7 +519,7 @@
             <div id="comunidad-opciones" hidden>
               <h3>Tus zonas</h3>
               <p id="nota-zonas" class="grupo__nota nota-visible">Por ejemplo: casa, el parque donde paseas o el monte del finde (hasta 5).
-                Toca una zona de la lista y después toca el mapa o arrastra su punto. Con el barrio basta, no hace falta tu portal.</p>
+                Toca una zona de la lista y después busca su dirección, toca el mapa o arrastra su punto. Con el barrio basta, no hace falta tu portal.</p>
               <div id="comunidad-mapa" class="mapa-vecinos" aria-label="Mapa para elegir tus zonas"></div>
               <p id="comunidad-estado-mapa" class="grupo__nota" role="status">Elige un lugar para cada zona antes de guardar.</p>
               <div id="lista-zonas" class="zonas"></div>
@@ -645,7 +650,7 @@
           <div class="botones botones--columna">
             <button type="button" class="boton" id="asistente-movil">Guardarla en este móvil</button>
             <button type="button" class="boton boton--secundario" id="asistente-tarjeta">Descargar para imprimir</button>
-            <p class="grupo__nota nota-visible">El PDF trae la tarjeta y dos llaveros.</p>
+            <p class="grupo__nota nota-visible">El PDF trae la tarjeta y el llavero.</p>
             <button type="button" class="enlace" id="asistente-terminar">Lo haré luego</button>
           </div>
         </div>
@@ -816,7 +821,7 @@
           <summary><strong>Contactos de confianza</strong><small id="ficha-estado-cuidadores">Quién puede ayudar</small></summary>
         <fieldset class="grupo" id="ficha-confianza">
           <legend id="ficha-confianza-titulo">Contactos de confianza de tu mascota</legend>
-          <p id="nota-ficha-confianza" class="grupo__nota nota-visible">Cuando acepten la invitación, verán su ficha y recibirán los avisos.</p>
+          <p id="nota-ficha-confianza" class="grupo__nota nota-visible">Cada contacto tiene que aceptar. Cuando acepte, verá su ficha y recibirá los avisos.</p>
           <div id="ficha-confianza-lista" class="opciones-fila"></div>
           <p id="ficha-confianza-error" class="grupo__nota" role="status" hidden>No hemos podido cargar tus contactos. Puedes guardar los demás datos sin modificar las autorizaciones; vuelve a abrir la ficha cuando recuperes la conexión.</p>
           <p id="ficha-confianza-vacia" class="grupo__nota" hidden>Aún no tienes contactos de confianza. Añade el primero aquí mismo.</p>
@@ -966,18 +971,34 @@
     <!-- ========== VENTANA: ¿DÓNDE SE HA PERDIDO? (js/comunidad.js) ========== -->
     <dialog id="ventana-busqueda" class="ventana">
       <form id="form-busqueda" class="formulario" data-sin-aviso>
-        <h2 id="busqueda-titulo-activar">Vamos a buscar a <span class="busqueda-nombre"></span></h2>
-        <h2 id="busqueda-titulo-mover" hidden>Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
+        <h2 id="busqueda-titulo-activar" tabindex="-1" autofocus>Vamos a buscar a <span class="busqueda-nombre"></span></h2>
+        <h2 id="busqueda-titulo-mover" tabindex="-1" autofocus hidden>Nuevo avistamiento de <span class="busqueda-nombre"></span></h2>
         <p id="busqueda-intro" class="grupo__nota nota-visible">Quien escanee su placa verá que se está buscando, y tus contactos de confianza también.</p>
-        <label class="opcion interruptor" id="busqueda-sin-lugar">
-          <input type="checkbox" name="sin_lugar">
-          <span>No sé por dónde se ha perdido</span>
-        </label>
+        <!-- Solo si la pierde un contacto que la cuidaba (js/confianza.js, SQL 91) -->
+        <fieldset id="busqueda-contacto" class="busqueda-contacto" hidden>
+          <legend>¿A quién llamará quien encuentre a <span class="busqueda-nombre"></span>?</legend>
+          <p><strong>Te aconsejamos mostrar tu teléfono.</strong> <span id="busqueda-contacto-porque"></span></p>
+          <label>Tu teléfono
+            <input type="tel" name="telefono_contacto" maxlength="30" autocomplete="tel" aria-describedby="busqueda-contacto-nota busqueda-contacto-error">
+          </label>
+          <p id="busqueda-contacto-error" class="aviso aviso--error" role="alert" hidden></p>
+          <p id="busqueda-contacto-nota" class="grupo__nota">Solo se verá al escanear su placa y mientras dure la búsqueda.</p>
+          <label class="opcion interruptor">
+            <input type="checkbox" name="titular_atiende">
+            <span id="busqueda-titular-atiende"></span>
+          </label>
+        </fieldset>
+        <p><strong>¿Dónde viste a <span class="busqueda-nombre"></span> por última vez?</strong></p>
+        <div class="lugar-botones">
+          <button type="button" id="busqueda-ubicacion" class="boton boton--secundario i i-ubicacion" aria-pressed="false" disabled>Estoy ahí ahora</button>
+          <button type="button" id="busqueda-en-mapa" class="boton boton--secundario i i-mapa" aria-pressed="false">Elegir en el mapa</button>
+          <button type="button" id="busqueda-no-lo-se" class="boton boton--secundario" aria-pressed="false">No lo sé</button>
+        </div>
+        <input type="checkbox" name="sin_lugar" hidden>
+        <p id="busqueda-lugar-error" class="aviso aviso--error" role="alert" hidden></p>
         <p id="nota-sin-lugar" class="aviso aviso--nota" hidden>Empezaremos la búsqueda sin zona, así que la Comunidad no recibirá aviso. Si puedes, marca aunque sea un sitio aproximado: es lo que más ayuda a encontrar a <span class="busqueda-nombre"></span>.</p>
         <div id="busqueda-donde">
-          <p><strong>¿Dónde viste a <span class="busqueda-nombre"></span> por última vez?</strong>
-            Toca el mapa o arrastra el punto hasta ese sitio.</p>
-          <button type="button" id="busqueda-ubicacion" class="boton boton--secundario i i-ubicacion">Estoy ahí ahora</button>
+          <p class="grupo__nota nota-visible">Busca la dirección o toca el mapa en el lugar aproximado.</p>
           <div id="busqueda-mapa" class="mapa-vecinos"></div>
           <p id="busqueda-estado-mapa" class="grupo__nota" role="status" aria-live="polite"></p>
         </div>
@@ -1000,6 +1021,7 @@
         </details>
         <div class="botones ventana__pie">
           <button type="submit" class="boton boton--alerta i i-sirena">Empezar la búsqueda</button>
+          <button type="submit" id="busqueda-sin-telefono" value="sin-telefono" class="boton boton--secundario" hidden>Empezar sin mostrarlo</button>
           <button type="button" id="busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
         </div>
       </form>
@@ -1296,6 +1318,26 @@
       </form>
     </dialog>
 
+    <!-- Cambiar qué teléfonos se ven, con la búsqueda ya empezada por un contacto (js/confianza.js) -->
+    <dialog id="ventana-telefono-busqueda" class="ventana">
+      <form id="form-telefono-busqueda" class="formulario" data-sin-aviso>
+        <h2>Teléfono en la búsqueda de <span id="telefono-busqueda-nombre"></span></h2>
+        <label>Tu teléfono
+          <input type="tel" name="telefono" maxlength="30" autocomplete="tel" aria-describedby="telefono-busqueda-nota telefono-busqueda-error">
+        </label>
+        <p id="telefono-busqueda-error" class="aviso aviso--error" role="alert" hidden></p>
+        <p id="telefono-busqueda-nota" class="grupo__nota">Solo se verá al escanear su placa y mientras dure la búsqueda. Déjalo vacío para no mostrarlo.</p>
+        <label class="opcion interruptor">
+          <input type="checkbox" name="titular_atiende">
+          <span id="telefono-busqueda-titular"></span>
+        </label>
+        <div class="botones ventana__pie">
+          <button type="submit" class="boton">Guardar</button>
+          <button type="button" id="telefono-busqueda-cancelar" class="boton boton--secundario">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="ventana-vuelta" class="ventana">
       <form method="dialog" class="formulario">
         <h2><span id="vuelta-titulo">Finalizar la búsqueda</span></h2>
@@ -1310,30 +1352,31 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.10"></script>
-  <script src="js/conexion.js?v=2.10"></script>
+  <script src="/js/config.js?v=2.11"></script>
+  <script src="js/conexion.js?v=2.11"></script>
+  <script src="js/buscar-direccion.js?v=2.11"></script>
   <script src="js/especies.js"></script>
-  <script src="js/pdfs.js?v=2.10"></script>
-  <script src="js/resumen-entregas.js?v=2.10"></script>
-  <script src="js/visor-fotos.js?v=2.10"></script>
-  <script src="js/avisos.js?v=2.10"></script>
-  <script src="js/confianza.js?v=2.10"></script>
-  <script src="js/comunidad.js?v=2.10"></script>
-  <script src="/js/idioma.js?v=2.10"></script>
-  <script src="/js/app.js?v=2.10"></script>
-  <script src="js/mi-cuenta.js?v=2.10"></script>
-  <script src="js/casas.js?v=2.10"></script>
-  <script src="js/vista-cartel.js?v=2.10"></script>
-  <script src="js/plan.js?v=2.10"></script>
-  <script src="js/asistente.js?v=2.10"></script>
-  <script src="js/movil.js?v=2.10"></script>
-  <script src="js/pdf-plan.js?v=2.10"></script>
-  <script src="js/carta.js?v=2.10"></script>
-  <script src="js/estoy-bien.js?v=2.10"></script>
-  <script src="js/encargos.js?v=2.10"></script>
-  <script src="js/probar-plan.js?v=2.10"></script>
-  <script src="js/propietarios.js?v=2.10"></script>
+  <script src="js/pdfs.js?v=2.11"></script>
+  <script src="js/resumen-entregas.js?v=2.11"></script>
+  <script src="js/visor-fotos.js?v=2.11"></script>
+  <script src="js/avisos.js?v=2.11"></script>
+  <script src="js/confianza.js?v=2.11"></script>
+  <script src="js/comunidad.js?v=2.11"></script>
+  <script src="/js/idioma.js?v=2.11"></script>
+  <script src="/js/app.js?v=2.11"></script>
+  <script src="js/mi-cuenta.js?v=2.11"></script>
+  <script src="js/casas.js?v=2.11"></script>
+  <script src="js/vista-cartel.js?v=2.11"></script>
+  <script src="js/plan.js?v=2.11"></script>
+  <script src="js/asistente.js?v=2.11"></script>
+  <script src="js/movil.js?v=2.11"></script>
+  <script src="js/pdf-plan.js?v=2.11"></script>
+  <script src="js/carta.js?v=2.11"></script>
+  <script src="js/estoy-bien.js?v=2.11"></script>
+  <script src="js/encargos.js?v=2.11"></script>
+  <script src="js/probar-plan.js?v=2.11"></script>
+  <script src="js/propietarios.js?v=2.11"></script>
   <script src="js/invitar.js"></script>
-  <script src="js/resumen-cuenta.js?v=2.10"></script>
+  <script src="js/resumen-cuenta.js?v=2.11"></script>
 </body>
 </html>

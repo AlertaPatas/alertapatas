@@ -211,6 +211,9 @@ async function empezar() {
   elegirPestana(pestanaDeLaDireccion(), { subir: false, historial: "reemplazar" });
   const perdida = buscar && mascotas.find((m) => m.id === buscar && !m.modo_perdida);
   if (perdida) cambiarModoPerdida(perdida, document.createElement("button"));
+  // La cuida como contacto de confianza: la misma búsqueda que su botón «Se ha perdido» (js/confianza.js)
+  const confiada = buscar && !perdida && cuidadas.find((m) => m.id === buscar && !m.modo_perdida && misPapeles.some((p) => mascotasDe(p).includes(m.id)));
+  if (confiada) empezarBusquedaContacto(confiada, document.createElement("button"));
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof vigilarEncargos === "function") vigilarEncargos();   // «Te estás encargando de…» (js/encargos.js)
   if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)
@@ -233,6 +236,13 @@ function mostrarCuentaProvisional(usuario) {
     if (error) return mostrarAviso(aviso, traducirError(error), "error");
     mostrarAviso(aviso, "Enviado. Mira tu correo (y la carpeta de spam).");
   });
+}
+
+// Cuándo se elimina sola si no se confirma el email: los mismos plazos que el SQL 92 y privacidad.html
+function pintarPlazoProvisional() {
+  document.getElementById("provisional-plazo").textContent = mascotas.length
+    ? "Si no lo confirmas, eliminaremos tu cuenta tras 90 días sin usarla, o tras 6 meses si la búsqueda sigue activa."
+    : "Si no lo confirmas, eliminaremos tu cuenta tras 7 días sin usarla.";
 }
 
 // ---------- 2. TUS DATOS ----------
@@ -353,13 +363,16 @@ async function cargarMascotas() {
   planDatos.mascotas = true;
   document.getElementById("mascotas-error-carga").hidden = true;
   mascotas = data || [];
+  pintarPlazoProvisional();
   estadoVinculos = !errorPlacas;
   revocacionDisponible = !columnaAusente && !errorPlacas;
   productosFisicos = (placas || []).filter(p => p.activado_en && (p.tipo === "placa"
     ? mascotas.some(m => m.id === p.mascota_id) || (!p.mascota_id && p.usuario_id === usuarioId && (p.liberado_en || p.revocado_en)) : p.usuario_id === usuarioId));
   placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id, p.codigo]));
   pintarVinculosKit();
-  solicitudes = await solicitudesComunidad(mascotas);   // está en js/conexion.js
+  // Las dos salen a la vez: solicitudesComunidad está en js/conexion.js, y cargarBusquedasContacto, en js/confianza.js
+  [solicitudes] = await Promise.all([solicitudesComunidad(mascotas),
+    typeof cargarBusquedasContacto === "function" && cargarBusquedasContacto(mascotas)]);
   if (turno !== turnoCargarMascotas) return false;
   await pintarMascotas();
   return turno === turnoCargarMascotas;
@@ -521,6 +534,7 @@ function pintarProductosVinculados() {
   productosFisicos.forEach(p => {
     const fila = document.createElement("article");
     fila.className = "kit-mascota";
+    fila.dataset.producto = p.codigo;
     const nombre = document.createElement("strong");
     nombre.textContent = nombreProducto(p);
     const info = document.createElement("p");
@@ -589,9 +603,10 @@ document.getElementById("revocar-producto-confirmar").addEventListener("click", 
     ++turnoCargarMascotas;
     productosFisicos = productosFisicos.map(p => p.codigo === codigo ? {...p,revocado_en:instante} : p);
     placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id,p.codigo]));
-    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
     dialogoRetirar.close();
     mostrarAviso(aviso, "Producto retirado. Los demás QR no han cambiado.");
+    await plegarAlBorrar([...document.querySelectorAll("#kit-productos-activos [data-producto]")].find(f => f.dataset.producto === codigo));   // js/conexion.js
+    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
   } catch {
     mostrarAviso(mensaje,"No hemos podido confirmar la retirada. Reintenta o recarga para comprobar su estado.","error");
   } finally { retiradaEnCurso = confirmar.disabled = cancelar.disabled = false; }
@@ -730,6 +745,7 @@ async function elegirZonaCartel(m, telefono) {
   document.getElementById("ventana-cartel-nombre").textContent = m.nombre;
   campo.value = zonasCartel.get(m.id) || "";
   document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
+    : m.llevoBusqueda ? "Saldrá sin teléfono, porque has elegido no mostrar el tuyo."
     : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
     : m.telefono_en_placa === "nunca" ? "Saldrá sin teléfono, porque en su ficha elegiste «Solo mis contactos»."
     : "Saldrá sin teléfono. Si quieres que te llamen, guárdalo antes en Ajustes.";
@@ -743,7 +759,7 @@ async function elegirZonaCartel(m, telefono) {
   return campo.value.trim();
 }
 async function descargarCartelBusqueda(m, boton) {
-  const telefono = m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
+  const telefono = m.llevoBusqueda ? busquedasContacto.get(m.id)?.telefono || null : m.telefono_en_placa === "nunca" || m.propietario_id !== usuarioId ? null : formPerfil.telefono.value.trim() || null;
   const lugar = await elegirZonaCartel(m, telefono);
   if (lugar === null) return;
   boton.disabled = true;
@@ -777,7 +793,7 @@ async function renovarPublicacionMapa(m, boton) {
   try {
     const {data,error} = await bd.rpc("renovar_mapa_busqueda_v2",{p_mascota:m.id});
     if (error || !data) throw error || new Error("Respuesta incompleta");
-    const cargada = await cargarMascotas();
+    const cargada = await (m.llevoBusqueda ? cargarCuidadas() : cargarMascotas()) !== false;
     mostrarAviso(aviso,cargada ? "Vigencia del mapa actualizada. La búsqueda continúa sin reenviar avisos." : "Vigencia guardada. Recarga para comprobar el mapa.");
   } catch(error) { mostrarAviso(aviso,traducirError(error),"error"); }
   finally { boton.disabled = false; }
@@ -803,7 +819,9 @@ function barraModoBusqueda(m) {
       desde.textContent = desdeCuando(m.perdida_desde);   // está en js/conexion.js
       barra.append(desde);
     }
-    const revision = !m.difusion_bloqueada_en && solicitudes.get(m.id);
+    const deContacto = typeof busquedasContacto !== "undefined" && busquedasContacto.get(m.id);   // la lleva quien la cuidaba (SQL 91)
+    if (deContacto) barra.append(estadoBusquedaContacto(m, deContacto));   // js/confianza.js
+    const revision = !m.difusion_bloqueada_en && (m.llevoBusqueda ? deContacto?.comunidad : solicitudes.get(m.id));
     if (revision === "pendiente" || revision === "rechazada") {
       const espera = document.createElement("p");
       espera.className = "modo-busqueda__desde";
@@ -832,7 +850,7 @@ function barraModoBusqueda(m) {
     compartir.className = "boton boton--pequeno i i-compartir";
     compartir.textContent = "Compartir";
     compartir.title = "Comparte su página en WhatsApp o redes para que más gente ayude a buscar";
-    compartir.addEventListener("click", () => compartirPerdida(m));
+    compartir.addEventListener("click", () => compartirPerdida(m, !!m.llevoBusqueda));
     const cartel = document.createElement("button");
     cartel.type = "button";
     cartel.className = "boton boton--pequeno boton--secundario i i-imprimir";
@@ -859,6 +877,7 @@ function barraModoBusqueda(m) {
     const enlaces = document.createElement("div");
     enlaces.className = "modo-busqueda__enlaces";
     enlaces.append(mover, mensaje);
+    if (m.llevoBusqueda) enlaces.append(botonTelefonoBusqueda(m));   // js/confianza.js
     boton.className = "boton boton--pequeno boton--secundario i i-sirena";
     boton.textContent = "Finalizar la búsqueda";
     barra.append(fila, enlaces, boton);
@@ -867,7 +886,7 @@ function barraModoBusqueda(m) {
     boton.textContent = "Se ha perdido";
     boton.title = "Empieza la búsqueda y avisa a sus contactos de confianza.";
   }
-  boton.addEventListener("click", () => cambiarModoPerdida(m, boton));
+  boton.addEventListener("click", () => (m.llevoBusqueda ? terminarBusquedaContacto : cambiarModoPerdida)(m, boton));
   return m.modo_perdida ? barra : boton;
 }
 
@@ -908,6 +927,9 @@ async function cambiarModoPerdida(m, etiqueta) {
       return mostrarAviso(aviso, "Esta búsqueda ha cambiado desde otro dispositivo. Comprueba cómo está antes de finalizarla.", "error");
     }
 
+    // Al terminar la búsqueda, su tarjeta sale de «Mascotas en búsqueda» antes de volver a la lista de siempre
+    if (!activar) await plegarAlBorrar([...document.querySelectorAll("#lista-mascotas-busqueda [data-abrir-mascota]")]
+      .find((b) => b.dataset.abrirMascota === m.id)?.closest(".mascota"));   // js/conexion.js
     if (!(await cargarMascotas())) {
       mostrarAviso(aviso, "Cambio guardado, pero no hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda.", "error");
       return;
@@ -918,7 +940,7 @@ async function cambiarModoPerdida(m, etiqueta) {
         (cambios.avisar_comunidad && !enRevision ? " y a la Comunidad de la zona" : "") + ". Comparte también el cartel." +
         (enRevision ? " " + COMUNIDAD_PENDIENTE : "") +
         (falloComunidad ? " No hemos podido confirmar tu alta en la Comunidad." : "")
-      : volvio ? "¡Qué alegría! Tu mascota está en casa y hemos finalizado la búsqueda." : "Búsqueda finalizada.");
+      : volvio ? "¡Qué alegría! Tu mascota está en casa y hemos finalizado la búsqueda." : "Búsqueda finalizada.", "ok", { marca: volvio });
   } catch {
     mostrarAviso(aviso, actualizado ? "No hemos podido actualizar la vista. Recarga para consultar el estado de búsqueda." : "No hemos podido confirmar el cambio. Recarga para consultar el estado de búsqueda antes de intentarlo otra vez.", "error");
   } finally {
@@ -940,10 +962,12 @@ async function cambiarMensajeBusqueda(m) {
     texto.focus();
   });
   if (!guardar) return;
-  const { error } = await bd.from("mascotas").update({ mensaje_perdida: texto.value.trim() || null }).eq("id", m.id);
+  const nuevo = texto.value.trim() || null;
+  const { error } = m.llevoBusqueda ? await cambiarBusquedaContacto(m, { mensaje: nuevo })   // js/confianza.js
+    : await bd.from("mascotas").update({ mensaje_perdida: nuevo }).eq("id", m.id);
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
   mostrarAviso(aviso, "Mensaje guardado");
-  cargarMascotas();
+  if (m.llevoBusqueda) cargarCuidadas(); else cargarMascotas();
 }
 
 // Ventana "¿Ha vuelto a casa?" → devuelve "volvio", "otro" o "cancelar"
@@ -995,7 +1019,7 @@ function anadirFilaExtra(dato = { nombre: "", valor: "", visibilidad: "confianza
   quitar.type = "button";
   quitar.className = "enlace enlace--peligro";
   quitar.textContent = "Eliminar este dato";
-  quitar.addEventListener("click", () => { fila.remove(); linea.remove(); actualizarBotonExtra(); });
+  quitar.addEventListener("click", async () => { linea.remove(); await plegarAlBorrar(fila); actualizarBotonExtra(); });
 
   fila.append(cabecera, valor, quitar);
   listaExtra.append(fila);
@@ -1008,7 +1032,7 @@ function actualizarBotonExtra() {
 document.getElementById("boton-anadir-extra").addEventListener("click", () => anadirFilaExtra().focus());
 
 function leerExtras() {
-  return [...listaExtra.querySelectorAll(".extra")]
+  return [...listaExtra.querySelectorAll(".extra:not([data-borrando])")]
     .map((fila) => ({
       nombre: fila.querySelector(".extra__nombre").value.trim(),
       valor: fila.querySelector(".extra__valor").value.trim(),
@@ -1079,8 +1103,9 @@ async function borrarFoto(foto) {
   if (!(await confirmarBorrarFoto(foto, texto))) return;
   if (foto.ruta) fotosABorrar.push(foto.ruta);
   fotosFicha.splice(fotosFicha.indexOf(foto), 1);
-  pintarFotos({ animar: true });
   fichaCambiada();
+  await plegarAlBorrar([...formMascota.querySelectorAll(".fotos--ficha .foto")].find((caja) => caja.foto === foto));   // js/conexion.js
+  pintarFotos({ animar: true });
 }
 
 function confirmarBorrarFoto(foto, texto) {
@@ -1505,7 +1530,7 @@ async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
   document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => b.setAttribute("aria-selected", b.dataset.vista === "normal" ? "true" : "false"));
   pintarPlaca();
   pintarVistaPrevia();
-  aviso.hidden = true;
+  cerrarAvisosBuenos();   // js/conexion.js
   enfocarFicha(!seccion || seccion === "basico" ? formMascota.querySelector("h2") : document.querySelector("#ficha-seccion-" + seccion + " > summary"));
   return true;
 }
@@ -1651,7 +1676,7 @@ function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
   });
   // La dirección guarda el apartado (#alertas…): al recargar, sigues en el mismo sitio
   guardarRutaCuenta(nombre,null,historial);
-  if (nombre === "alertas" && typeof repintarAvisos === "function") repintarAvisos();   // lo ya leído pasa a «Anteriores»
+  if (typeof nuevaVisitaAlertas === "function") nuevaVisitaAlertas();   // lo ya visto pasa a «Anteriores» (js/avisos.js)
   if (nombre === "ajustes") prepararBloqueApp();
   // El mapa de zonas solo se puede dibujar con el apartado a la vista (js/comunidad.js)
   if (nombre === "ajustes") {
@@ -1966,6 +1991,15 @@ function confirmarBajaMascota(m) {
     ventana.showModal();
   });
 }
+// La ficha se cierra (vuelve atrás en el historial) y su tarjeta se pliega en la lista
+async function plegarMascota(id) {
+  for (let i = 0; i < 20 && !formMascota.hidden; i++) await new Promise((listo) => setTimeout(listo, 50));
+  const tarjeta = [...document.querySelectorAll("[data-abrir-mascota]")].find((b) => b.dataset.abrirMascota === id)?.closest(".mascota");
+  if (!tarjeta) return;
+  const caja = tarjeta.getBoundingClientRect();
+  if (caja.top < 80 || caja.bottom > innerHeight - 90) tarjeta.scrollIntoView({ block: "center", behavior: "instant" });
+  await plegarAlBorrar(tarjeta);   // js/conexion.js
+}
 document.getElementById("boton-borrar-mascota").addEventListener("click", async e => {
   const m = mascotas.find(x => x.id === editandoId);
   if (!m || m.propietario_id !== usuarioId || borrandoMascota) return;
@@ -1987,6 +2021,7 @@ document.getElementById("boton-borrar-mascota").addEventListener("click", async 
     } catch { fotosPendientes = true; }
     cerrarFicha();
     mostrarAviso(aviso,fotosPendientes ? "Ficha eliminada. No hemos podido confirmar la eliminación de sus fotos." : "Ficha eliminada.",fotosPendientes ? "error" : undefined);
+    await plegarMascota(m.id);
     await cargarMascotas();
     cargarPersonas();
   } catch {

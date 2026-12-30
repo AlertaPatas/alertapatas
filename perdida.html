@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://alertapatas.es/img/compartir.jpg?v=3">
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.10">
+  <link rel="stylesheet" href="estilos.css?v=2.11">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <link rel="manifest" href="/manifest.webmanifest?v=6">
@@ -42,13 +42,13 @@
       <section id="paso-elegir" class="perdida-paso" hidden>
         <h1>¿A quién buscamos?</h1>
         <div id="elegir-mascotas" class="perdida-elegir"></div>
-        <button type="button" id="elegir-otra" class="boton boton--secundario">Es otra mascota</button>
+        <button type="button" id="elegir-otra" class="boton boton--grande">Es otra mascota</button>
       </section>
 
       <!-- ===== 1. EL FORMULARIO ===== -->
       <section id="paso-pedir" class="perdida-paso">
         <h1>¿Se ha perdido tu mascota?</h1>
-        <p id="pedir-intro" class="texto-suave">Crea su ficha de búsqueda y compártela. Sin crear cuenta antes.</p>
+        <p id="pedir-intro" class="texto-suave">Muy rápido: su nombre, la zona y tu email. Sin crear cuenta antes.</p>
         <p id="pedir-entrar" class="perdida-entrar">¿Ya tienes cuenta? <a id="enlace-entrar" href="entrar.html?volver=perdida.html">Entra</a></p>
         <details class="perdida-ajena">
           <summary>¿La cuidas para otra persona?</summary>
@@ -76,16 +76,18 @@
 
           <fieldset class="grupo" id="grupo-lugar">
             <legend>¿Dónde viste a tu mascota por última vez?</legend>
-            <div id="perdida-donde">
-              <button type="button" id="perdida-ubicacion" class="boton boton--secundario i i-ubicacion" disabled>Estoy ahí ahora</button>
-              <p class="grupo__nota">O toca el mapa en el lugar aproximado.</p>
+            <div class="lugar-botones">
+              <button type="button" id="perdida-ubicacion" class="boton boton--secundario i i-ubicacion" aria-pressed="false" disabled>Estoy ahí ahora</button>
+              <button type="button" id="perdida-en-mapa" class="boton boton--secundario i i-mapa" aria-pressed="false">Elegir en el mapa</button>
+              <button type="button" id="perdida-no-lo-se" class="boton boton--secundario" aria-pressed="false">No lo sé</button>
+            </div>
+            <input type="checkbox" name="sin_lugar" hidden>
+            <!-- El mapa solo se abre al elegir uno de los dos primeros botones -->
+            <div id="perdida-donde" hidden>
+              <p class="grupo__nota">Busca la dirección o toca el mapa en el lugar aproximado.</p>
               <div id="perdida-mapa" class="mapa-vecinos"></div>
               <p id="perdida-estado-mapa" class="grupo__nota" role="status" aria-live="polite">Cargando mapa…</p>
             </div>
-            <label class="opcion interruptor">
-              <input type="checkbox" name="sin_lugar">
-              <span>No sé por dónde se ha perdido</span>
-            </label>
             <p id="lugar-error" class="aviso aviso--error" role="alert" hidden></p>
           </fieldset>
 
@@ -169,6 +171,7 @@
         <form id="hecho-confirmar" class="perdida-caja formulario" data-sin-aviso>
           <h2>Confirma tu email</h2>
           <p>Te hemos enviado un enlace a <strong id="hecho-email"></strong>. Así no pierdes tu cuenta. Hasta entonces, solo puedes entrar desde este aparato.</p>
+          <p>Si no lo confirmas, eliminaremos tu cuenta tras 90 días sin usarla, o tras 6 meses si la búsqueda sigue activa.</p>
           <button type="button" id="cambiar-email" class="enlace">¿No es tu email? Cámbialo</button>
           <div id="cambiar-email-caja" class="perdida__campo" hidden>
             <label>Tu email <input type="email" name="email" required maxlength="120" autocomplete="email" inputmode="email"></label>
@@ -184,12 +187,13 @@
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.10"></script>
-  <script src="js/conexion.js?v=2.10"></script>
+  <script src="/js/config.js?v=2.11"></script>
+  <script src="js/conexion.js?v=2.11"></script>
+  <script src="js/buscar-direccion.js?v=2.11"></script>
   <script src="js/especies.js"></script>
-  <script src="js/pdfs.js?v=2.10"></script>
-  <script src="js/perdida.js?v=2.10"></script>
-  <script src="/js/idioma.js?v=2.10"></script>
-  <script src="/js/app.js?v=2.10"></script>
+  <script src="js/pdfs.js?v=2.11"></script>
+  <script src="js/perdida.js?v=2.11"></script>
+  <script src="/js/idioma.js?v=2.11"></script>
+  <script src="/js/app.js?v=2.11"></script>
 </body>
 </html>

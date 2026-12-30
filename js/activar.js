@@ -43,6 +43,7 @@ function mostrarActivado() {
   form.hidden = true;
   poner("Producto vinculado", "Ya está asociado a tu cuenta y listo para usar.");
   document.getElementById("hecho").hidden = false;
+  celebrar(document.querySelector("#introduccion-activar .icono-grande"));   // js/conexion.js
   document.getElementById("titulo").focus();
   pendientesDeCaja().then(p => {
     if (p.placa || p.tarjeta || p.cartel) document.getElementById("texto").textContent = "Ahora escanea el QR de las demás piezas de tu caja. No te pediremos la clave otra vez.";

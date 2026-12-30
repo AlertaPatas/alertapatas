@@ -60,13 +60,25 @@ function pintar() {
     else document.getElementById("zona-desconocida").hidden = false;
   }
 
+  // La cuidaba un contacto de confianza cuando se perdió y es quien la busca (SQL 91)
+  if (ficha.la_busca_un_contacto) {
+    const poner = (id, texto) => (document.getElementById(id).textContent = texto);
+    poner("titulo-encontrado", "Avisa a quien cuida de " + ficha.nombre);
+    poner("nota-telefono", "Para que quien cuida de " + ficha.nombre + " pueda ponerse en contacto contigo.");
+    poner("nota-avisaremos", "Avisaremos a quien cuida de " + ficha.nombre + " y a su familia por email y con una notificación en el móvil.");
+    poner("boton-avisar", "Enviar el aviso");
+    poner("nota-datos", "Usaremos estos datos solo para pasárselos a quien cuida de " + ficha.nombre + " y a su familia.");
+  }
+
   // Sin teléfono de la familia (enlace compartido, o no quiere enseñarlo): el móvil de quien
   // la encuentra es la forma más rápida de que contacten. Se pide (solo si está en búsqueda).
   const telefonoValido = telefonoParaWhatsApp(ficha.telefono);
   if (!telefonoValido && ficha.modo_perdida) {
     form.telefono.required = true;
     document.getElementById("etiqueta-telefono").textContent = "Tu móvil (obligatorio)";
-    document.getElementById("nota-telefono").textContent = "Tu teléfono es necesario para que su familia pueda ponerse en contacto contigo.";
+    document.getElementById("nota-telefono").textContent = ficha.la_busca_un_contacto
+      ? "Tu teléfono es necesario para que quien cuida de " + ficha.nombre + " pueda ponerse en contacto contigo."
+      : "Tu teléfono es necesario para que su familia pueda ponerse en contacto contigo.";
     document.getElementById("nota-telefono").hidden = false;
     document.getElementById("nota-opcional").textContent = "Indica también dónde está o dónde la has visto.";
   }
@@ -78,6 +90,14 @@ function pintar() {
     document.getElementById("boton-llamar").href = "tel:+" + telefonoValido;
     document.getElementById("boton-whatsapp").href = "https://wa.me/" + telefonoValido +
       "?text=" + encodeURIComponent("¡Hola! He encontrado a " + ficha.nombre + " gracias a su placa de AlertaPatas.");
+    const familia = telefonoParaWhatsApp(ficha.telefono_titular);   // solo cuando salen los dos
+    if (familia) {
+      const llamar = document.getElementById("boton-llamar-familia");
+      document.getElementById("boton-llamar").textContent = "Llamar a quien cuida de " + ficha.nombre;
+      llamar.href = "tel:+" + familia;
+      llamar.hidden = false;
+      document.getElementById("contacto-directo").classList.add("contacto-publico--dos");
+    }
   }
 
   // Datos visibles para todos

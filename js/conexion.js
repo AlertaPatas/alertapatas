@@ -61,26 +61,135 @@ async function personasRelacionadas(ids) {
   return new Map((data || []).map((p) => [p.id, p]));
 }
 
+// ---------- Efecto al eliminar («delete collapse») ----------
+// Lo eliminado se desvanece y su hueco se cierra; lo de debajo sube. Al terminar, se quita de la página.
+// Se llama DESPUÉS de que la base de datos confirme, y antes de volver a pintar la lista.
+const sinMovimiento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Con { quitar: false } solo se esconde: para recuadros fijos de la página, que pueden volver a salir.
+async function plegarAlBorrar(el, { quitar = true } = {}) {
+  if (!el?.isConnected) return;
+  el.dataset.borrando = "";   // ya no cuenta, aunque se vea un momento más
+  const terminar = () => {
+    if (quitar) return el.remove();
+    el.hidden = true;
+    el.inert = false;
+    el.style.overflow = el.style.minHeight = "";
+    delete el.dataset.borrando;
+  };
+  if (!el.animate || !el.getClientRects().length || sinMovimiento()) return terminar();
+  el.inert = true;
+  const suyo = getComputedStyle(el), lista = getComputedStyle(el.parentElement), animaciones = [];
+  const enRejilla = lista.display.includes("grid"), columnas = enRejilla ? lista.gridTemplateColumns.split(" ").length : 1;
+  const opciones = { duration: 320, easing: "cubic-bezier(.3, 0, .1, 1)", fill: "forwards" };
+  animaciones.push(el.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.94)" }], { ...opciones, duration: 200 }));
+  if (columnas === 1) {
+    el.style.overflow = "clip";
+    el.style.minHeight = "0";
+    animaciones.push(el.animate([
+      { height: el.offsetHeight + "px", marginTop: suyo.marginTop, marginBottom: suyo.marginBottom, paddingTop: suyo.paddingTop, paddingBottom: suyo.paddingBottom, borderTopWidth: suyo.borderTopWidth, borderBottomWidth: suyo.borderBottomWidth },
+      { height: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, borderTopWidth: 0, borderBottomWidth: 0 },
+    ], opciones));
+    // La separación entre elementos (gap) también se cierra: la recoge el vecino
+    const hueco = enRejilla || lista.display.includes("flex") ? parseFloat(lista.rowGap) || 0 : 0;
+    const vecino = el.nextElementSibling || el.previousElementSibling, lado = el.nextElementSibling ? "marginTop" : "marginBottom";
+    if (hueco && vecino) {
+      const margen = parseFloat(getComputedStyle(vecino)[lado]) || 0;
+      animaciones.push(vecino.animate([{ [lado]: margen + "px" }, { [lado]: margen - hueco + "px" }], opciones));
+    }
+  }
+  // Con la página en segundo plano las animaciones se paran: no se espera más de la cuenta
+  await Promise.race([Promise.allSettled(animaciones.map((a) => a.finished)), new Promise((listo) => setTimeout(listo, 600))]);
+  terminar();
+  animaciones.forEach((a) => a.cancel());
+}
+
+// ---------- La marca ✓ que se dibuja sola («checkmark draw») ----------
+// Solo para lo importante: un paso del plan, un producto activado, una invitación aceptada o una mascota en casa.
+const TRAZO_MARCA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.8l4.3 4.2L18.5 7.8"/></svg>';
+// Cambia el icono grande de una página por la marca
+function celebrar(icono) {
+  if (!icono) return;
+  icono.className = "marca-grande marca-dibuja";
+  icono.innerHTML = TRAZO_MARCA;
+}
+
 // Muestra un mensaje (verde si va bien, rojo si hay error) en una caja de la página
-function mostrarAviso(caja, texto, tipo = "ok") {
+function mostrarAviso(caja, texto, tipo = "ok", { marca = false } = {}) {
+  const flotantes = caja.closest(".aviso-flotante");
+  if (flotantes) return apilarAviso(flotantes, texto, tipo, marca);
   caja.textContent = texto;
   caja.className = "aviso aviso--" + tipo;
   caja.hidden = false;
-  // En Mi cuenta el mensaje flota abajo: los buenos se cierran solos a los 6 segundos,
-  // los de error se quedan hasta que la persona los toca (así le da tiempo a leerlos)
-  if (caja.closest(".aviso-flotante")) {
-    clearTimeout(caja.temporizador);
-    if (tipo !== "error") caja.temporizador = setTimeout(() => (caja.hidden = true), 6000);
-    caja.onclick = () => (caja.hidden = true);
-    // También se cierra al seguir usando la página: así nunca deja un botón tapado
-    if (caja.cerrarAlTocar) document.removeEventListener("pointerdown", caja.cerrarAlTocar);
-    caja.cerrarAlTocar = (e) => {
-      if (caja.contains(e.target)) return;
-      caja.hidden = true;
-      document.removeEventListener("pointerdown", caja.cerrarAlTocar);
-    };
-    document.addEventListener("pointerdown", caja.cerrarAlTocar);
+}
+
+// ---------- Mensajes de Mi cuenta: flotan abajo, uno encima de otro («toast stack») ----------
+// El nuevo entra por abajo y empuja a los demás; todos se leen enteros, tres como máximo.
+// Los verdes se cierran a los 6 segundos o al seguir usando la página (así no tapan un botón).
+// Los rojos se quedan hasta que se tocan, o hasta que la misma acción sale bien.
+const MAX_AVISOS = 3;
+let ultimoToque = "";
+document.addEventListener("click", (e) => {
+  const donde = e.target.closest?.("form, button, a, input, select, summary");
+  if (donde) ultimoToque = donde.id || donde.textContent.trim();
+}, true);
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest?.(".aviso-flotante .aviso")) cerrarAvisosBuenos();
+});
+const avisosFlotantes = (zona = document) => [...zona.querySelectorAll(".aviso-flotante .aviso:not([hidden]):not([data-cerrando])")];
+function cerrarAvisosBuenos() { avisosFlotantes().filter((a) => !a.classList.contains("aviso--error")).forEach(cerrarAviso); }
+
+// Hace un cambio en la pila y desliza cada mensaje de donde estaba a su sitio nuevo
+function moverAvisos(zona, cambio) {
+  const antes = [...zona.children].map((a) => [a, a.getBoundingClientRect().top]);
+  cambio();
+  if (sinMovimiento()) return;
+  antes.forEach(([a, top]) => {
+    const dy = a.isConnected && !a.hidden ? top - a.getBoundingClientRect().top : 0;
+    if (dy) a.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+  });
+}
+function apilarAviso(zona, texto, tipo, marca) {
+  const abiertos = avisosFlotantes(), error = tipo === "error";
+  // El mismo mensaje no se repite, y si lo que falló sale bien al reintentarlo, su error ya no pinta nada
+  const sobran = abiertos.filter((a) => a.dataset.texto === texto || (!error && ultimoToque && a.classList.contains("aviso--error") && a.dataset.origen === ultimoToque));
+  const quedan = abiertos.filter((a) => !sobran.includes(a));
+  while (quedan.length >= MAX_AVISOS) {   // si no caben, sale antes el verde más antiguo
+    const i = Math.max(0, quedan.findIndex((a) => !a.classList.contains("aviso--error")));
+    sobran.push(...quedan.splice(i, 1));
   }
+  const a = document.createElement("div"), mensaje = document.createElement("span");
+  a.className = "aviso aviso--" + tipo;
+  a.dataset.texto = texto;
+  a.dataset.origen = ultimoToque;
+  mensaje.textContent = texto;
+  if (marca) {
+    const dibujo = document.createElement("span");
+    dibujo.className = "marca-aviso marca-dibuja";
+    dibujo.innerHTML = TRAZO_MARCA;
+    a.append(dibujo);
+  }
+  a.append(mensaje);
+  if (error) {
+    const cerrar = document.createElement("button");
+    cerrar.type = "button";
+    cerrar.className = "aviso__cerrar";
+    cerrar.textContent = "×";
+    cerrar.setAttribute("aria-label", "Cerrar mensaje");
+    a.append(cerrar);
+  } else {
+    a.title = "Toca para cerrar";
+    setTimeout(() => cerrarAviso(a), 6000);
+  }
+  a.addEventListener("click", () => cerrarAviso(a));
+  moverAvisos(zona, () => { sobran.forEach((x) => x.remove()); zona.append(a); });
+}
+async function cerrarAviso(a) {
+  if (!a.isConnected || "cerrando" in a.dataset) return;
+  a.dataset.cerrando = "";
+  if (!sinMovimiento()) await Promise.race([
+    a.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.94)" }], { duration: 160, fill: "forwards" }).finished.catch(() => {}),
+    new Promise((listo) => setTimeout(listo, 300))]);
+  if (a.isConnected) moverAvisos(a.parentElement, () => a.remove());
 }
 
 // Marcar un punto en un mapa: con toda España a la vista, un toque puede caer a muchos kilómetros.
@@ -128,13 +237,14 @@ function traducirError(error) {
   if (m.includes("DIFUSION_LIMITE_DIARIO")) return "Ya se han solicitado tres difusiones en las últimas 24 horas. Puedes continuar la búsqueda sin avisar a la Comunidad o volver a intentarlo más tarde.";
   if (m.includes("LOTE_DATOS_DISTINTOS")) return "Este pedido ya se registró con otros datos. Revisa los lotes antes de generar otro.";
   if (m.includes("MAXIMO_ZONAS")) return "Ya tienes el máximo de zonas.";
-  if (m.includes("CONTACTO_DEBE_ACEPTAR")) return "Este contacto dejó de cuidar de esa mascota. Pídeselo desde su tarjeta, en «Plan».";
+  if (m.includes("CONTACTO_DEBE_ACEPTAR")) return "Este contacto todavía no ha aceptado cuidar de esa mascota. Pídeselo desde su tarjeta, en «Plan».";
   if (m.includes("CONTACTO_NO_ADMITE_SOLICITUDES")) return "Este contacto no quiere más solicitudes para esa mascota. Elige a otra persona.";
   if (m.includes("DEMASIADAS_SOLICITUDES")) return "Ya se lo has pedido hace poco. Espera unos días o elige a otra persona.";
   if (m.includes("SOLICITUD_YA_NO_VALE")) return "Esta solicitud ya no está vigente.";
   if (m.includes("INVITACION_EMAIL_DISTINTO")) return "Esta invitación corresponde a otro correo. Entra con ese correo o pide una nueva invitación.";
   if (m.includes("EMAIL_NO_CONFIRMADO")) return "Confirma primero tu correo para unir la invitación a tu cuenta.";
   if (m.includes("INVITACION_NO_VALIDA")) return "Esta invitación no existe, ha caducado o ya se ha usado.";
+  if (m.includes("CONTACTO_CON_CUENTA")) return "Ahora tienes cuenta: puedes dejar de ser su contacto desde ella, en «Mascotas».";
   if (m.includes("INVITACION_PROPIA")) return "Esa invitación es para otra persona, no para ti.";
   if (m.includes("YA_ERES_DE_CONFIANZA")) return "Ya eres contacto de confianza de quien te ha invitado.";
   if (m.includes("DEMASIADOS_OBJETOS")) return "Ya se han registrado varios objetos en la última hora. Inténtalo más tarde.";

@@ -11,12 +11,15 @@ export type Aviso = {
   creado_en: string;
   casa?: string | null;          // nombre de la casa del cartel, solo si tiene más de una (SQL 81)
 };
+// Quién lleva la búsqueda. soy_yo = este mensaje es para esa persona; cerrada = la ha finalizado ella.
+export type Busca = { nombre: string | null; telefono: string | null; soy_yo: boolean; cerrada: boolean };
 export type Datos = {
   aviso: Aviso;
   mascota: string | null;        // nombre de la mascota (avisos de placa)
   propietario: string | null;    // nombre del propietario
   paraPropietario: boolean;      // true = el email es para el dueño; false = contacto de confianza
   codigoPlaca?: string | null;   // para el enlace a su ficha de búsqueda (alerta «perdida»)
+  busca?: Busca | null;          // solo si la búsqueda la empezó un contacto que la cuidaba (SQL 91)
 };
 
 import { COLOR, WEB, caja, emailHtml, enlace, fila, limpio } from "./plantilla.ts";
@@ -27,7 +30,7 @@ function hora(fecha: string): string {
   });
 }
 
-export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, codigoPlaca }: Datos) {
+export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, codigoPlaca, busca }: Datos) {
   if (aviso.tipo === "objeto_encontrado") {
     if (!paraPropietario) throw new Error("Un objeto encontrado es privado del propietario");
     const titulo = "Han encontrado un objeto tuyo";
@@ -46,6 +49,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
 
   const nombre = mascota || "tu mascota";
   const dueno = propietario || "la persona que te eligió";
+  const quienBusca = busca ? busca.nombre || "Su contacto de confianza" : null;
   let asunto: string, titulo: string, intro: string;
 
   if (aviso.tipo === "traspaso_mascota") {
@@ -75,19 +79,24 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
   } else if (aviso.tipo === "perdida") {
     asunto = "🚨 " + nombre + " se ha perdido";
     titulo = nombre + " se ha perdido";
-    intro = paraPropietario
+    intro = quienBusca ? quienBusca + ", que cuida de " + nombre + ", ha empezado su búsqueda y la lleva directamente. " + (paraPropietario
+        ? "Te avisaremos de cualquier novedad. No hace falta que hagas nada, pero puedes entrar cuando quieras para ver cómo va o finalizarla."
+        : "Te avisamos porque también eres su contacto de confianza: si ves a " + nombre + " o sabes algo, díselo.")
+      : paraPropietario
       ? "Ha empezado la búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
       : dueno + " está buscando a " + nombre + ". Te avisamos porque eres su contacto de confianza: si ves a " + nombre + " o sabes algo, avisa a su familia.";
   } else if (aviso.tipo === "en_casa") {
     asunto = nombre + " ya está en casa";
     titulo = "¡" + nombre + " ya está en casa!";
-    intro = paraPropietario
+    intro = busca?.cerrada ? quienBusca + " ha finalizado la búsqueda: " + nombre + " ya está a salvo." + (paraPropietario ? "" : " Ya no hace falta que sigas buscando. Gracias por estar ahí.")
+      : paraPropietario
       ? "Ha finalizado la búsqueda de " + nombre + " porque ya ha vuelto a casa. Sus contactos de confianza ya lo saben."
       : nombre + " ha vuelto a casa con " + dueno + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "busqueda_quitada") {
     asunto = "Ya no se busca a " + nombre;
     titulo = "Ya no se busca a " + nombre;
-    intro = paraPropietario
+    intro = busca?.cerrada ? quienBusca + " ha finalizado la búsqueda de " + nombre + "." + (paraPropietario ? "" : " Ya no hace falta que sigas buscando. Gracias por estar ahí.")
+      : paraPropietario
       ? "Ha finalizado la búsqueda de " + nombre + ". Sus contactos de confianza ya lo saben."
       : dueno + " ha finalizado la búsqueda de " + nombre + ". Ya no hace falta que sigas buscando. Gracias por estar ahí.";
   } else if (aviso.tipo === "casa") {
@@ -104,7 +113,12 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
       ? "¡Alguien ha encontrado a " + nombre + "!"
       : "Han encontrado a " + nombre + ", la mascota de " + dueno;
     titulo = "¡Alguien ha encontrado a " + nombre + "!";
-    intro = paraPropietario
+    if (busca?.soy_yo) asunto = titulo;
+    intro = busca?.soy_yo
+      ? "Llevas su búsqueda: contacta cuanto antes con quien ha dejado este aviso. " + dueno + " tiene una copia, pero no contamos con que pueda responder."
+      : paraPropietario && busca
+      ? "Una persona ha encontrado a " + nombre + ". " + quienBusca + " lleva la búsqueda y ha recibido este mismo aviso, así que no hace falta que hagas nada si no puedes."
+      : paraPropietario
       ? "Una persona ha encontrado a " + nombre + " y te ha dejado este aviso."
       : "Una persona ha encontrado a " + nombre + " y ha dejado este aviso para su familia.";
   }
@@ -119,6 +133,8 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     const wa = numeroWhatsApp(aviso.telefono);
     if (wa) filas.push(fila("whatsapp", "WhatsApp", enlace("https://wa.me/" + wa, "Escribir por WhatsApp ↗")));
   }
+  if (aviso.tipo === "perdida" && busca?.telefono)
+    filas.push(fila("telefono", "Teléfono de " + limpio(quienBusca!), enlace("tel:" + busca.telefono.replace(/[^\d+]/g, ""), limpio(busca.telefono))));
   if (aviso.latitud != null && aviso.longitud != null) {
     const mapa = "https://www.google.com/maps/search/?api=1&query=" + aviso.latitud + "," + aviso.longitud;
     filas.push(fila("mapa", "Ubicación", enlace(mapa, "Ver en el mapa ↗")));
@@ -153,6 +169,7 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
     ...(aviso.mensaje ? ["Mensaje: " + aviso.mensaje] : []),
     ...(aviso.lugar ? ["Dónde: " + aviso.lugar] : []),
     ...(aviso.telefono ? ["Teléfono: " + aviso.telefono] : []),
+    ...(aviso.tipo === "perdida" && busca?.telefono ? ["Teléfono de " + quienBusca + ": " + busca.telefono] : []),
     "Cuándo: " + hora(aviso.creado_en), "", (perdida ? "Su ficha de búsqueda: " : "Ver la alerta: ") + urlBoton].join("\n");
 
   return { asunto: asunto.slice(0, 200), html, texto };

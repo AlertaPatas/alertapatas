@@ -4,13 +4,16 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const source=name=>readFileSync(new URL('../../js/'+name,import.meta.url),'utf8');
 const fragment=(s,ini,fin)=>s.slice(s.indexOf(ini),s.indexOf(fin,s.indexOf(ini)));
-const elems=new Map(), get=id=>{if(!elems.has(id))elems.set(id,{textContent:'',disabled:false,hidden:false,scrollIntoView(){}});return elems.get(id)};
+const elems=new Map(), get=id=>{if(!elems.has(id))elems.set(id,{textContent:'',disabled:false,hidden:false,scrollIntoView(){},setAttribute(){}});return elems.get(id)};
 const form=get('form-busqueda'), dialog=get('ventana-busqueda'), boton={};
 Object.assign(form,{mensaje:{value:''},avisar_comunidad:{},sin_lugar:{},unirme:{},querySelector:()=>boton});
 Object.assign(dialog,{open:false,showModal(){this.open=true},close(){this.open=false}});
 let loads=[], geo=[], marker, map, mapActions={}, markerActions={}, notices=[], rpcError=null, updated=0, closure=0, refreshOk=true, deferred=null, rpcData='finalizada', cierre;
 const L={marker(sitio){marker={p:{lat:sitio[0],lng:sitio[1]},setLatLng(x){this.p=Array.isArray(x)?{lat:x[0],lng:x[1]}:x},getLatLng(){return this.p},addTo(){return this},on(k,f){markerActions[k]=f}};return marker}};
 const ctx=vm.createContext({
+ FALTA_LUGAR:'Elige dónde',pintarEleccionLugar(){},
+ ponerBuscadorDireccion:()=>({limpiar(){},vaciar(){}}),
+ plegarAlBorrar:async()=>{},
  document:{getElementById:get,querySelectorAll:()=>[]},window:{L},L,zones:[],zonas:[],miembro:null,CENTRO_ESPANA:[40,-3],RADIO_DEFECTO_KM:5,RADIO_MAX_KM:20,
  cerrarInfo(){},mostrarSinLugar(){},cargarLeaflet:()=>new Promise((r,j)=>loads.push({r,j})),setTimeout:f=>f(),iconoPin(){},
  nuevoMapa(){map={zoom:15,getZoom(){return this.zoom},on(k,f){mapActions[k]=f},setView(s,z){if(z>5)this.zoom=z},invalidateSize(){}};return map},
@@ -21,11 +24,12 @@ const ctx=vm.createContext({
 });
 const cx=source('conexion.js');vm.runInContext(cx.slice(cx.indexOf('const ZOOM_CALLES'),cx.indexOf('// Traduce al español')),ctx);
 const comunidad=source('comunidad.js'),cuenta=source('mi-cuenta.js');
-vm.runInContext(fragment(comunidad,'const ventanaBusqueda =','// «No sé por dónde se ha perdido»'),ctx);
+vm.runInContext(fragment(comunidad,'const ventanaBusqueda =','// «No lo sé»: se esconde'),ctx);
 vm.runInContext(fragment(comunidad,'async function ponerEnMiUbicacion()','document.getElementById("busqueda-ubicacion").addEventListener'),ctx);
-const open=(m={nombre:'Nube'},move=false)=>{ctx.pet=m;ctx.move=move;return vm.runInContext('preguntarDondeSePerdio(pet, move)',ctx)};
+const open=(m={nombre:'Nube'},move=false)=>{ctx.pet=m;ctx.move=move;const r=vm.runInContext('preguntarDondeSePerdio(pet, move)',ctx);vm.runInContext('sesionBusqueda.eleccion||=eleccion',ctx);return r};ctx.eleccion='mapa';
 const submit=()=>form.onsubmit({preventDefault(){}});
 const resolveMap=async()=>{loads.at(-1).r();await Promise.resolve();await Promise.resolve()};
+ctx.eleccion='';let sinElegir=open();await submit();assert(dialog.open);assert(notices.some(([m])=>/Elige dónde/.test(m)),'sin elegir ninguno de los tres botones no se empieza');get('busqueda-cancelar').onclick();assert.equal(await sinElegir,null);notices.length=0;ctx.eleccion='mapa';loads.length=0;
 let result=open();get('busqueda-cancelar').onclick();assert.equal(await result,null);loads[0].r();await Promise.resolve();assert.equal(dialog.open,false);
 result=open();await submit();assert(dialog.open);assert.match(get('busqueda-estado-mapa').textContent,/no está disponible/);await resolveMap();
 await submit();assert(dialog.open);assert.match(get('busqueda-estado-mapa').textContent,/Marca el lugar/);assert.equal(geo.length,0);

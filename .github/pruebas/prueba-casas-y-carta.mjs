@@ -17,7 +17,7 @@ async function activar({perfil={},casas=[],carteles=[],falla={},vinculo=null}={}
   get('elegir-casa-cartel').hidden=true;
   const tablas={propietarios:{cartel_nombre:null,cartel_mascotas:null,...perfil},casas_v2:casas,codigos_fisicos:carteles,mascota_propietarios:[],mascotas:[{id:'a',nombre:'Lua',especie:'gato'}]};
   const consulta=t=>{let uno;const q={then:(ok,no)=>Promise.resolve({data:uno?vinculo:tablas[t]}).then(ok,no)};for(const k of ['select','eq','is','not','or','order','single','maybeSingle'])q[k]=()=>{if(k==='maybeSingle'&&t==='codigos_fisicos')uno=1;return q};return q};
-  const c=vm.createContext({document:doc,URLSearchParams,crypto:{randomUUID:()=>'nueva-id'},location:{search:'?c=CARTEL01'},emojiDeEspecie:()=>'🐾',cambiosGuardados(){},traducirError:e=>e.message,
+  const c=vm.createContext({celebrar(){},document:doc,URLSearchParams,crypto:{randomUUID:()=>'nueva-id'},location:{search:'?c=CARTEL01'},emojiDeEspecie:()=>'🐾',cambiosGuardados(){},traducirError:e=>e.message,
     mostrarAviso:(a,m)=>{a.textContent=m;a.hidden=false},
     bd:{from:consulta,auth:{getSession:async()=>({data:{session:{user:{id:'u'}}}})},rpc:async(r,p)=>{
       if(r==='estado_codigo')return {data:{tipo:'cartel',activado:false}};if(r==='pendientes_caja_v2')return {data:{}};

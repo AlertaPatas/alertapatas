@@ -44,7 +44,7 @@ console.log('Mi kit: 8 escenarios ficticios correctos (vínculos, código manual
 async function activar({code='TEST1234',estado={tipo:'placa',activado:false},consultaError=false,session=true,pets=[{id:'a',nombre:'Lua',especie:'gato'}],writeError=null,verified=null,clave='CLAVE',respuesta='activado',pendientes={}}={}){
  const {get,doc}=entorno();let writes=0, payload, funcion;
  const form=get('form-activar');form.hidden=true;get('elegir-casa-cartel').hidden=true;form.querySelector=()=>get('lista-mascotas').querySelectorAll().find(x=>x.checked);form.clave=Object.assign(get('clave-activacion'),{value:clave,focus(){}});
- const c=vm.createContext({document:doc,URLSearchParams,location:{search:'?c='+encodeURIComponent(code),reload(){}},emojiDeEspecie:()=> '🐾',mostrarAviso:(a,m,t)=>{a.textContent=m;a.tipo=t},traducirError:e=>e.message,cambiosGuardados(){},
+ const c=vm.createContext({celebrar(){},document:doc,URLSearchParams,location:{search:'?c='+encodeURIComponent(code),reload(){}},emojiDeEspecie:()=> '🐾',mostrarAviso:(a,m,t)=>{a.textContent=m;a.tipo=t},traducirError:e=>e.message,cambiosGuardados(){},
  bd:{rpc:async(r,p)=>{if(r==='estado_codigo')return {data:estado,error:consultaError?Error():null};if(r==='pendientes_caja_v2')return {data:pendientes};writes++;payload=p;funcion=r;return {data:writeError?null:respuesta,error:writeError}},auth:{getSession:async()=>({data:{session:session?{user:{id:'u'}}:null}})},
  from:t=>({select:()=>({or:f=>{assert.match(f,/propietario_id.eq.u/);return {order:async()=>({data:pets})}},eq:()=>t==="mascota_propietarios"?Promise.resolve({data:[]}):({maybeSingle:async()=>({data:verified})})})})}});
  vm.runInContext(src('activar.js').replace(/\nempezar\(\);\s*$/,''),c);await c.empezar();

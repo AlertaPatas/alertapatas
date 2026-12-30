@@ -168,11 +168,13 @@ function prepararTarjetaPlan() {
 function tieneCuidadoBasico(m) {
   return [m.dieta, m.medicacion, m.cuidados].some(v => typeof v === "string" && v.trim());
 }
-// «Lua, Milo y 2 más»: para que una lista larga no ocupe media pantalla
+// «Cody, Milo y 2 más»: para que una lista larga no ocupe media pantalla
 function nombresCortos(nombres) { return listaConY(nombres.length > 3 ? [...nombres.slice(0, 2), (nombres.length - 2) + " más"] : nombres); }
 const conPuntos = (nombres, tope = 3) => (nombres.length > tope ? [...nombres.slice(0, tope - 1), (nombres.length - tope + 1) + " más"] : nombres).join(" · ");
 // Quien ha dicho que no puede (SQL 84) no cuenta como pendiente: hay que elegir a otra persona
-const contactosPendientesDe = (m) => personas.filter((p) => p.estado === "pendiente" && !p.rechazada_en && mascotasDe(p).includes(m.id));
+// Pendientes: quien no ha aceptado la invitación y quien ya es contacto pero no ha respondido por esta mascota (SQL 89)
+const contactosPendientesDe = (m) => personas.filter((p) => p.estado === "pendiente" ? !p.rechazada_en && mascotasDe(p).includes(m.id)
+  : permisosContactos.some((c) => c.persona_id === p.id && c.mascota_id === m.id && c.estado === "pendiente"));
 // Lleva a elegir quién cuida de una mascota: a su ficha, o a crear el primer contacto
 function elegirContactoPara(m) {
   if (personas.length) return abrirFicha(m, "cuidadores");
@@ -206,13 +208,26 @@ function pasosDelPlan() {
   ];
 }
 // Cada paso: su estado, qué falta y un toque para ir a él
+// Un paso recién completado dibuja su marca (js/conexion.js). Si el plan está escondido, la dibuja al volver a él.
+let pasosHechos = null;          // qué estaba hecho la última vez; null: aún no se sabe
+const pasosPorDibujar = new Set();
 function pintarPasosPlan(pasos) {
+  pasos.forEach((p, i) => {
+    if (!p.hecho) pasosPorDibujar.delete(i);
+    else if (pasosHechos && !pasosHechos[i]) pasosPorDibujar.add(i);
+  });
+  pasosHechos = pasos.map((p) => !!p.hecho);
   document.getElementById("estado-plan-pasos").replaceChildren(...pasos.map((p, i) => {
     const li = document.createElement("li"), boton = document.createElement("button"), marca = document.createElement("span"),
       texto = document.createElement("span"), titulo = document.createElement("strong"), detalle = document.createElement("small"), leer = document.createElement("span"), flecha = document.createElement("span");
     boton.type = "button";
     boton.className = "paso-plan" + (p.hecho ? " paso-plan--hecho" : "");
-    marca.className = "paso-plan__marca"; marca.textContent = p.hecho ? "✓" : i + 1; marca.setAttribute("aria-hidden", "true");
+    marca.className = "paso-plan__marca"; marca.setAttribute("aria-hidden", "true");
+    if (p.hecho) marca.innerHTML = TRAZO_MARCA; else marca.textContent = i + 1;
+    if (pasosPorDibujar.has(i)) {
+      marca.classList.add("marca-dibuja");
+      marca.addEventListener("animationend", (e) => { if (e.target === marca) return; pasosPorDibujar.delete(i); marca.classList.remove("marca-dibuja"); });
+    }
     titulo.textContent = p.titulo; detalle.textContent = p.detalle;
     leer.className = "solo-lectores"; leer.textContent = p.hecho ? "Hecho" : "Pendiente";
     texto.className = "paso-plan__texto"; texto.append(titulo, detalle, leer);
@@ -289,6 +304,7 @@ function actualizarPlan() {
   if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Pendiente de preparar");
   pintarComprobarTarjeta();
   document.getElementById("bloque-mascotas").hidden = false;
+  document.getElementById("buscar-otra").hidden = !correoSesionCuenta;   // la cuenta provisional solo admite una mascota
   if (!datosListos) {
     caja.classList.remove("estado-plan--plegado");
     document.getElementById("estado-plan-abrir").hidden = true;
@@ -309,7 +325,11 @@ function actualizarPlan() {
   lista.hidden = false;
   // Cuenta vacía: los pasos del plan ya dicen qué añadir; no repetirlo debajo
   const cuentaVacia = !mascotas.length && !soloCuidador;
-  document.getElementById("bloque-mascotas").hidden = cuentaVacia;
+  const propias = document.getElementById("bloque-mascotas"), buscarOtra = document.getElementById("buscar-otra");
+  propias.hidden = cuentaVacia;
+  // Con la cuenta vacía ese bloque no se ve, pero buscar una mascota sigue a mano
+  if (cuentaVacia === propias.contains(buscarOtra)) cuentaVacia ? propias.after(buscarOtra) : propias.append(buscarOtra);
+  ponerTextoPlan("buscar-otra-titulo", cuentaVacia ? "¿Se ha perdido una mascota?" : "¿Se ha perdido otra mascota?");
   if (cuentaVacia && !personas.length && !contactosPedidos) document.getElementById("bloque-confianza").hidden = true;
   const r = resumenProteccion(mascotas, personas, tarjetaComprobada());
   const pasos = pasosDelPlan();
@@ -326,6 +346,8 @@ function actualizarPlan() {
   planProbable = planListo || comprobarTarjeta;
   pintarComprobarTarjeta(comprobarTarjeta && !soloCuidador);
   ponerTextoPlan("estado-plan-titulo", planListo ? "Plan preparado" : hechos === 0 ? (planEmpezado() ? "Completa tu plan" : "Empieza tu plan") : hechos === 2 ? "Te queda un paso" : "Te quedan dos pasos");
+  pintarMarcaPlan(planListo, planConocido && !antesListo);
+  planConocido = true;
   const avisoCobertura = document.getElementById("plan-cobertura-parcial");
   avisoCobertura.hidden = !(r.tieneCuidador && !r.coberturaIntegral);
   ponerTextoPlan("estado-plan-sub", planListo ? "Tienes hecho lo esencial." : "");
@@ -347,6 +369,17 @@ function actualizarPlan() {
   if (typeof pintarProbarPlan === "function") pintarProbarPlan();
   // Recompensas de suscripción no activas hasta definir el modelo comercial.
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();
+}
+// Junto a «Plan preparado». Se dibuja solo cuando se acaba de completar
+let planConocido = false;
+function pintarMarcaPlan(listo, recien) {
+  const marca = document.getElementById("estado-plan-marca");
+  marca.hidden = !listo;
+  if (!listo) return marca.classList.remove("marca-dibuja");
+  if (!marca.innerHTML) marca.innerHTML = TRAZO_MARCA;   // js/conexion.js
+  if (!recien) return;
+  marca.classList.add("marca-dibuja");
+  marca.addEventListener("animationend", (e) => { if (e.target !== marca) marca.classList.remove("marca-dibuja"); });
 }
 // Algo hay ya hecho, aunque ningún paso esté completo para todas las mascotas
 const planEmpezado = () => mascotas.some((m) => tieneCuidadoBasico(m) || coberturaDeMascota(m).length) || tarjetaLista();

@@ -27,6 +27,30 @@ assert.match(prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_res
 const familia=prepararMensaje({...base,alcance:"copropietario",token:null});
 assert.doesNotMatch(JSON.stringify(familia),/600111222|Se ha caído|Calle Mayor|alerta\.html|Ana/);
 assert.ok(prepararConfirmacion({id:"c",email:"qa@example.invalid",token:"b".repeat(64),propietario:"Ana",contacto:"Luis"}).html.includes("/invitacion.html?confirmar="+"b".repeat(64)));
+// SQL 93: quien aceptó sin cuenta puede dejar de ser contacto desde sus emails, y nadie más recibe ese enlace
+const codigo="c".repeat(32),dejar="https://alertapatas.es/invitacion.html?codigo="+codigo;
+for(const tipo_evento of ["paso","sin_respuesta","aportacion","me_encargo","estoy_bien"]){
+  const m=prepararMensaje({...base,tipo_evento,baja:codigo});
+  assert.ok(m.html.includes(dejar+"&amp;dejar=1")&&m.texto.includes(dejar+"&dejar=1"),tipo_evento);
+}
+for(const m of [real,prepararMensaje({...base,baja:"x\"><script>"}),prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_respuesta",token:null,baja:codigo})]) assert.doesNotMatch(m.html+m.texto,/dejar=1/);
+const pide={id:"s",clase:"solicitud_confianza",email:"qa@example.invalid",codigo:"d".repeat(64),mascota:null,invita:"Ana",mascotas:["Lua"]};
+assert.ok(prepararCorreoCuenta({...pide,baja:codigo}).html.includes(dejar));assert.doesNotMatch(prepararCorreoCuenta(pide).html,/dejar=1/);
+// SQL 91: la busca el contacto que la cuidaba. A él, que contacte ya; a la familia, copia sin depender de ella.
+{ const busca={nombre:"Marta",telefono:"612345678",soy_yo:false,cerrada:false},de=(alcance,tipo,b={})=>prepararMensaje({...base,alcance,tipo_evento:"nuevo",token:null,mascota:"Lua",codigo_placa:"ABC",busca:{...busca,...b},
+    aviso:{...aviso,tipo,mensaje:null,lugar:null,telefono:tipo==="encontrada"?"655444333":null}});
+  const ella=de("contacto","encontrada",{soy_yo:true}),ana=de("propietario","encontrada");
+  assert.match(ella.texto,/Llevas su búsqueda: contacta cuanto antes/);assert.match(ella.texto,/655444333/);assert.match(ella.notificacion.cuerpo,/Te ha dejado su móvil: 655444333/);
+  assert.match(ana.texto,/Marta lleva la búsqueda y ha recibido este mismo aviso/);assert.match(ana.notificacion.cuerpo,/Marta lleva la búsqueda.*655444333/);
+  for(const x of ["propietario","contacto"]){const p=de(x,"perdida");assert.match(p.texto,/Marta, que cuida de Lua, ha empezado su búsqueda/);assert.match(p.texto,/Teléfono de Marta: 612345678/);assert.doesNotMatch(p.texto,/Ana está buscando/);
+    assert.match(de(x,"en_casa",{cerrada:true,telefono:null}).texto,/Marta ha finalizado la búsqueda: Lua ya está a salvo/);}
+  assert.match(de("contacto","en_casa",{soy_yo:true}).texto,/ha vuelto a casa con Ana/);   // la ha cerrado Ana
+  assert.doesNotMatch(prepararMensaje({...base,alcance:"propietario",tipo_evento:"nuevo",token:null,mascota:"Lua",aviso:{...aviso,tipo:"perdida"}}).texto,/lleva la búsqueda|directamente/); }
+// SQL 90: han escaneado su placa, igual para quien la comparte, y sin decir que la han encontrado
+for(const alcance of ["propietario","copropietario"]){
+  const n=prepararMensaje({...base,canal:"push",alcance,tipo_evento:"nuevo",token:null,propietario:null,mascota:"Lua",aviso:{...aviso,tipo:"escaneo",mensaje:null,lugar:null,telefono:null}}).notificacion;
+  assert.match(n.titulo,/Han escaneado la placa de Lua/);assert.doesNotMatch(n.titulo+n.cuerpo,/encontrado/);assert.equal(n.url,"/mi-cuenta.html#bloque-avisos");
+}
 // Respuestas de los proveedores
 for(const s of [401,403,408,409,429,500,503]) assert.equal(resultadoEmail(s).estado,"reintento");
 assert.equal(resultadoEmail(422).estado,"fallida");
@@ -95,4 +119,10 @@ const opCuenta={...op,reservar:async()=>[],correosCuenta:async()=>deCuenta.splic
 assert.equal((await vaciarCola(opCuenta)).confirmaciones,1);assert.deepEqual(hechos,[["i","aceptada"]]);assert.deepEqual(claves,["ap/cuenta/i"]);
 deCuenta=[{id:"j",clase:"acceso_retirado",email:"qa@example.invalid",codigo:null,mascota:"Luna",invita:null}];hechos=[];
 await vaciarCola({...opCuenta,enviarEmail:async()=>resultadoEmail(503)});assert.deepEqual(hechos,[],"un fallo temporal la deja pendiente");
+// SQL 89: otra mascota para quien ya es contacto. Email con su enlace, y notificación si tiene móvil
+const sol={id:"s",clase:"solicitud_confianza",email:"qa@example.invalid",codigo:"c".repeat(64),mascota:null,invita:"Ana <b>",mascotas:["Rayo","Nube"],moviles:[{endpoint:"x",p256dh:"x",auth:"x"}]};
+const ms=prepararCorreoCuenta(sol);assert.equal(ms.asunto,"Ana <b> te pide que cuides de Rayo y Nube");assert.ok(ms.texto.includes("/invitacion.html?solicitud="+sol.codigo)&&!ms.html.includes("Ana <b>"));
+let pushes=[];const opSol={...opCuenta,enviarPush:async(...x)=>{pushes.push(x);throw Error("red")}};
+deCuenta=[sol];hechos=[];claves=[];await vaciarCola(opSol);assert.equal(pushes.length,1);assert.match(pushes[0][1].titulo,/^Ana .* Rayo y Nube$/);assert.deepEqual(hechos,[["s","aceptada"]],"si falla la notificación, el email sale igual");
+deCuenta=[{...sol,email:null,codigo:null}];hechos=[];claves=[];await vaciarCola(opSol);assert.deepEqual(claves,[]);assert.deepEqual(hechos,[["s","aceptada"]]);
 console.log("Trabajador: contenido, privacidad, respuestas de proveedores, claves sin duplicados, cola completa y turno único.");

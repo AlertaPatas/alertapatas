@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import {trabajador} from './trabajador-notificaciones.mjs';
 const s=readFileSync(new URL('../../js/avisos.js',import.meta.url),'utf8');
-const trozo=s.slice(s.indexOf('const DE_BUSQUEDA'),s.indexOf('// Un "ding" corto'));
+const trozo=s.match(/^const DE_BUSQUEDA.*$/m)[0]+'\n'+s.slice(s.indexOf('// Ha terminado, o ya hay otra'),s.indexOf('// Un "ding" corto'));
 const hora=n=>new Date(Date.UTC(2026,0,1,10,n)).toISOString(),turno=()=>new Promise(r=>setTimeout(r));
 const aviso=(id,tipo,min,mas={})=>({id,tipo,mascota_id:tipo==='accidente'?null:'luna',creado_en:hora(min),...mas});
 function pagina(){

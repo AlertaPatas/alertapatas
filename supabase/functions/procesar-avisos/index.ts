@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       finalizar: (r, x) => rpc<boolean>("terminar_envio_v2", { p_id: r.id, p_lease: r.lease_id, p_resultado: x.estado, p_motivo: x.motivo ?? null, p_proveedor: x.proveedor ?? null }),
       confirmaciones: () => rpc<Confirmacion[]>("reservar_confirmaciones_v2", { p_limite: 10 }),
       finalizarConfirmacion: (id, estado) => rpc<void>("finalizar_confirmacion_v2", { p_id: id, p_resultado: estado }),
-      correosCuenta: () => rpc<CorreoCuenta[]>("reservar_correos_cuenta_v2", { p_limite: 10 }),
+      correosCuenta: () => rpc<CorreoCuenta[]>("reservar_correos_cuenta_v2", { p_limite: 10, p_solicitudes: true }),
       finalizarCorreoCuenta: (id, estado) => rpc<void>("finalizar_correo_cuenta_v2", { p_id: id, p_resultado: estado }),
       enviarEmail, enviarPush,
       esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
