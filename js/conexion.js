@@ -114,9 +114,9 @@ function celebrar(icono) {
 }
 
 // Muestra un mensaje (verde si va bien, rojo si hay error) en una caja de la página
-function mostrarAviso(caja, texto, tipo = "ok", { marca = false } = {}) {
+function mostrarAviso(caja, texto, tipo = "ok", { marca = false, accion = null } = {}) {
   const flotantes = caja.closest(".aviso-flotante");
-  if (flotantes) return apilarAviso(flotantes, texto, tipo, marca);
+  if (flotantes) return apilarAviso(flotantes, texto, tipo, marca, accion);   // accion: { texto, hacer }, p. ej. «Deshacer»
   caja.textContent = texto;
   caja.className = "aviso aviso--" + tipo;
   caja.hidden = false;
@@ -148,7 +148,7 @@ function moverAvisos(zona, cambio) {
     if (dy) a.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
   });
 }
-function apilarAviso(zona, texto, tipo, marca) {
+function apilarAviso(zona, texto, tipo, marca, accion) {
   const abiertos = avisosFlotantes(), error = tipo === "error";
   // El mismo mensaje no se repite, y si lo que falló sale bien al reintentarlo, su error ya no pinta nada
   const sobran = abiertos.filter((a) => a.dataset.texto === texto || (!error && ultimoToque && a.classList.contains("aviso--error") && a.dataset.origen === ultimoToque));
@@ -169,6 +169,14 @@ function apilarAviso(zona, texto, tipo, marca) {
     a.append(dibujo);
   }
   a.append(mensaje);
+  if (accion) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "aviso__accion";
+    boton.textContent = accion.texto;
+    boton.addEventListener("click", accion.hacer);
+    a.append(boton);
+  }
   if (error) {
     const cerrar = document.createElement("button");
     cerrar.type = "button";
@@ -296,10 +304,10 @@ function traducirError(error) {
   if (m.includes("YA_HAS_RESPONDIDO")) return "Ya habías respondido a esta alerta.";
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA") || m.includes("CARTEL_NO_VALIDO") || m.includes("CODIGO_NO_VALIDO")) return "Este código no existe o ya no está activo.";
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
-  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o una prueba en marcha. Finalízala antes de empezar otra.";
-  if (m.includes("PRUEBA_RECIENTE")) return "Ya has probado tu plan esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
-  if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido la prueba dos veces esta semana. Podrás volver a probar dentro de unos días, para no cansar a tus contactos.";
-  if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para probar tu plan necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
+  if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o un simulacro en marcha. Finalízalo antes de empezar otra.";
+  if (m.includes("PRUEBA_RECIENTE")) return "Ya has hecho un simulacro esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
+  if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido el simulacro dos veces esta semana. Podrás hacer otro dentro de unos días, para no cansar a tus contactos.";
+  if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para hacer un simulacro necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
   if (/CUENTA_PROVISIONAL(?!_)/.test(m)) return "Confirma tu email (te lo hemos enviado) para poder hacerlo.";
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";
   if (m.includes("Anonymous sign-ins are disabled")) return "Ahora mismo no se puede empezar sin cuenta. Crea tu cuenta gratis y empieza la búsqueda desde allí.";

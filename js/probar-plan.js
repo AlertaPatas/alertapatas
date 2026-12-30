@@ -1,10 +1,10 @@
 /*
-  probar-plan.js: «Prueba tu plan», dentro del recuadro «Tu plan» de Mi cuenta (solo con el plan listo).
+  probar-plan.js: «Haz un simulacro», dentro del recuadro «Tu plan» de Mi cuenta (solo con el plan listo).
 
   Un simulacro de la tarjeta de emergencia (SQL 30, probar_plan): tus contactos reciben el aviso
   en cadena como en una emergencia de verdad, con tu tiempo de espera, pero marcado como prueba.
   Mientras dura, el recuadro de arriba (js/estoy-bien.js) la enseña en directo con
-  «Finalizar la prueba». Al terminar, aquí sale el resultado: quién respondió y en cuánto tiempo.
+  «Finalizar el simulacro». Al terminar, aquí sale el resultado: quién respondió y en cuánto tiempo.
   Comprueba así que:
     · tus contactos reciben los avisos
     · saben cómo responder
@@ -56,13 +56,13 @@ function resultadoDeContacto(p) {
   return p.nombre + ": no respondió";
 }
 
-// Preparado no es lo mismo que probado: se dice junto a «Plan preparado»
+// Preparado no es lo mismo que probado: se dicen las dos cosas
 function pintarPlanProbado() {
   if (!planListo) return;   // js/plan.js
   const completa = !!ultimaPrueba?.terminado_en && !!resumirCoberturaAviso(ultimaPrueba.cobertura)?.completa;   // js/estoy-bien.js
   document.getElementById("estado-plan-sub").textContent = completa
-    ? "Probado con tus contactos el " + new Date(ultimaPrueba.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + "."
-    : ultimaPrueba?.terminado_en ? "La última prueba necesita un repaso." : "Falta probarlo con tus contactos.";
+    ? "Preparado. Último simulacro, el " + new Date(ultimaPrueba.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + "."
+    : ultimaPrueba?.terminado_en ? "Preparado. Tu último simulacro necesita un repaso." : "Preparado. Falta hacer un simulacro.";
 }
 
 function pintarProbarPlan() {
@@ -85,24 +85,24 @@ function pintarProbarPlan() {
   entregas.hidden=true;
   boton.hidden = !document.getElementById("probar-plan-confirmar").hidden;
   boton.className = "boton boton--secundario";
-  boton.textContent = "Probar tu plan";
+  boton.textContent = "Hacer un simulacro";
   const fallo = document.getElementById("probar-plan-fallo");
   fallo.hidden = true;
-  document.getElementById("probar-plan-titulo").textContent = "Prueba tu plan";
+  document.getElementById("probar-plan-titulo").textContent = "Haz un simulacro";
 
   if (!ultimaPrueba) {
-    estado.textContent = "Comprueba que tus contactos reciben el aviso y saben qué hacer. Te recomendamos probarlo cada 6 meses.";
+    estado.textContent = "Comprueba que tus contactos reciben el aviso y saben qué hacer. Te recomendamos hacerlo cada 6 meses.";
     return;
   }
   if (!ultimaPrueba.terminado_en) {
-    estado.textContent = "Tienes una prueba en marcha: la ves arriba del todo.";
+    estado.textContent = "Tienes un simulacro en marcha: lo ves arriba del todo.";
     boton.hidden = true;
     return;
   }
   detalle.hidden = entregas.hidden = false;
   insertarResumenEntregas(entregas,ultimaPrueba.id);
   const dias = diasDesde(ultimaPrueba.creado_en);
-  estado.textContent = dias === 0 ? "Tu última prueba fue hoy." : dias === 1 ? "Tu última prueba fue ayer." : "Tu última prueba fue hace " + dias + " días.";
+  estado.textContent = dias === 0 ? "Tu último simulacro fue hoy." : dias === 1 ? "Tu último simulacro fue ayer." : "Tu último simulacro fue hace " + dias + " días.";
   const pasos = (ultimaPrueba.avisos_cadena || []).sort((a, b) => a.paso - b.paso);
   const ultimo = new Map(pasos.map((p) => [p.persona_id, p]));
   pasos.forEach((p) => {
@@ -110,7 +110,7 @@ function pintarProbarPlan() {
     li.textContent = resultadoDeContacto(p);
     li.className = p.respuesta === "me_encargo" ? "bien" : p.respuesta ? "" : "mal";
     const botones = !p.respuesta && ultimo.get(p.persona_id) === p && botonesContactar(p.persona_id,   // js/confianza.js
-      "He probado mi plan de emergencia en AlertaPatas y no hay respuesta tuya. ¿Te llegó el aviso?");
+      "He hecho un simulacro de emergencia en AlertaPatas y no hay respuesta tuya. ¿Te llegó el aviso?");
     if (botones) li.append(botones);
     lista.append(li);
   });
@@ -120,7 +120,7 @@ function pintarProbarPlan() {
   const resumenCobertura = resumirCoberturaAviso(ultimaPrueba.cobertura);
   if (resumenCobertura) {
     cobertura.hidden = false;
-    cobertura.textContent = resumenCobertura.total === 0 ? "No quedan mascotas asociadas a esta prueba." : resumenCobertura.confirmadas + " de " + resumenCobertura.total + " mascotas con ayuda aceptada."
+    cobertura.textContent = resumenCobertura.total === 0 ? "No quedan mascotas asociadas a este simulacro." : resumenCobertura.confirmadas + " de " + resumenCobertura.total + " mascotas con ayuda aceptada."
       + (resumenCobertura.revision ? " Alguna confirmación requiere revisión." : "")
       + (ultimaPrueba.cobertura.mascotas.length ? " Es el resultado de aquel día." : "");
     ultimaPrueba.cobertura.mascotas.map(historiaDeMascota).filter(Boolean).forEach((h) => cobertura.append(h));   // js/estoy-bien.js
@@ -131,7 +131,7 @@ function pintarProbarPlan() {
     consejo.textContent = "No hay respuesta de " + listaConY(callados) + ". Habla con esa persona y comprueba que su email es correcto.";
   } else if (resumenCobertura ? !resumenCobertura.completa : callados.length || !alguienSeEncarga) {
     consejo.hidden = false;
-    consejo.textContent = resumenCobertura ? (resumenCobertura.total === 0 ? "Cuando tengas mascotas registradas, podrás volver a probar tu plan." : "Habla con tus contactos o añade a alguien más para las mascotas sin ayuda.") : callados.length
+    consejo.textContent = resumenCobertura ? (resumenCobertura.total === 0 ? "Cuando tengas mascotas registradas, podrás hacer otro simulacro." : "Habla con tus contactos o añade a alguien más para las mascotas sin ayuda.") : callados.length
       ? "No hay respuesta de " + listaConY(callados) + ". Habla con esa persona y comprueba que su email es correcto."
       : "Nadie dijo que se encargaría. Habla con tus contactos o añade a alguien más.";
   }
@@ -139,22 +139,22 @@ function pintarProbarPlan() {
   if (motivos.length) {
     fallo.hidden = false;
     // Hubo ayuda para todas, pero alguien tardó o un email no salió: no es lo mismo que quedarse sin nadie
-    fallo.textContent = resumenCobertura?.completa ? "Todas tus mascotas tuvieron ayuda, pero " + listaConY(motivos) + "." : "La prueba ha fallado: " + listaConY(motivos) + ".";   // js/plan.js
+    fallo.textContent = resumenCobertura?.completa ? "Todas tus mascotas tuvieron ayuda, pero " + listaConY(motivos) + "." : "El simulacro ha fallado: " + listaConY(motivos) + ".";   // js/plan.js
   }
   if (dias < DIAS_ENTRE_PRUEBAS && motivos.length && turnoPrueba.puede) {
-    document.getElementById("probar-plan-titulo").textContent = "Resultado de tu prueba";
-    estado.textContent += turnoPrueba.quedan === 1 ? " Corrígelo y repítela cuando quieras. Te queda 1 repetición esta semana."
-      : " Corrígelo y repítela cuando quieras. Te quedan " + turnoPrueba.quedan + " repeticiones esta semana.";
-    boton.textContent = "Repetir la prueba";
+    document.getElementById("probar-plan-titulo").textContent = "Resultado de tu simulacro";
+    estado.textContent += turnoPrueba.quedan === 1 ? " Corrígelo y repítelo cuando quieras. Te queda 1 repetición esta semana."
+      : " Corrígelo y repítelo cuando quieras. Te quedan " + turnoPrueba.quedan + " repeticiones esta semana.";
+    boton.textContent = "Repetir el simulacro";
     boton.className = "boton";
   } else if (dias < DIAS_ENTRE_PRUEBAS) {
     const proxima = turnoPrueba?.desde ? new Date(turnoPrueba.desde)
       : new Date(new Date(ultimaPrueba.creado_en).getTime() + DIAS_ENTRE_PRUEBAS * 86400000);
     boton.hidden = true;   // sin botón apagado ni invitación a probar: solo la fecha
-    document.getElementById("probar-plan-titulo").textContent = "Resultado de tu prueba";
-    estado.textContent += " Podrás repetirla el " + proxima.toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + ".";
+    document.getElementById("probar-plan-titulo").textContent = "Resultado de tu simulacro";
+    estado.textContent += " Podrás repetirlo el " + proxima.toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + ".";
   } else if (dias >= DIAS_RECORDAR_PRUEBA) {
-    estado.textContent += " Toca volver a probarlo.";
+    estado.textContent += " Toca hacer otro.";
     boton.className = "boton";
   }
   // Si salió bien, basta una línea; el resultado queda plegado. Si no, todo a la vista
@@ -162,7 +162,7 @@ function pintarProbarPlan() {
   caja.classList.toggle("probar-plan--bien", bien);
   if (detalle.dataset.aviso !== ultimaPrueba.id + bien) { detalle.dataset.aviso = ultimaPrueba.id + bien; detalle.open = !bien; }
   if (bien) {
-    boton.textContent = "Probar otra vez";
+    boton.textContent = "Hacer otro simulacro";
     estado.textContent = estado.textContent.replace(/^.*? (?=Podrás)|^.*$/, "");   // cuándo fue ya lo dice la línea de arriba
   }
 }
@@ -183,7 +183,7 @@ document.getElementById("probar-plan-empezar").addEventListener("click", async (
   document.getElementById("probar-plan-confirmar").hidden = true;
   document.getElementById("probar-plan-boton").hidden = false;
   if (error) return mostrarAviso(aviso, traducirError(error), "error");
-  mostrarAviso(aviso, "Prueba en marcha. Aquí verás lo que responde cada contacto.");
+  mostrarAviso(aviso, "Simulacro en marcha. Aquí verás lo que responde cada contacto.");
   await Promise.all([cargarAlertaActiva(), cargarPruebas()]);   // js/estoy-bien.js
   document.getElementById("alerta-activa").scrollIntoView({ behavior: "smooth", block: "start" });
 });

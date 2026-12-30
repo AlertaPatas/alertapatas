@@ -354,3 +354,27 @@ window.addEventListener("beforeunload", (e) => {
 });
 // Si vuelve a esta página con el botón «atrás», volvemos a vigilar
 window.addEventListener("pageshow", (e) => { if (e.persisted) saliendoSinGuardar = false; });
+
+/* Preguntas (portada, Preguntas y Ayuda): se abren y se cierran deslizándose, sin saltos.
+   El mismo tiempo y la misma curva que plegarAlBorrar (js/conexion.js). Si se pulsa a mitad, da la vuelta desde donde está. */
+document.addEventListener("click", (e) => {
+  const titulo = e.target.closest?.(".pregunta > summary");
+  if (!titulo || e.defaultPrevented) return;
+  const caja = titulo.parentElement, texto = [...caja.children].filter((x) => x !== titulo);
+  if (!caja.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;   // el navegador lo abre de golpe
+  e.preventDefault();
+  const abrir = !caja.open || "cerrando" in caja.dataset;
+  const desde = caja.offsetHeight, visto = caja.open && texto[0] ? getComputedStyle(texto[0]).opacity : 0;
+  caja.enMarcha?.forEach((a) => a.cancel());
+  if (abrir) { delete caja.dataset.cerrando; caja.open = true; } else caja.dataset.cerrando = "";
+  const hasta = abrir ? caja.offsetHeight : titulo.offsetHeight + caja.offsetHeight - caja.clientHeight;
+  const opciones = { duration: 320, easing: "cubic-bezier(.3, 0, .1, 1)", fill: "forwards" };
+  caja.style.overflow = "hidden";
+  const altura = caja.animate([{ height: desde + "px" }, { height: hasta + "px" }], opciones);
+  const marcha = caja.enMarcha = [altura, ...texto.map((x) => x.animate([{ opacity: visto }, { opacity: abrir ? 1 : 0 }], { ...opciones, duration: abrir ? 320 : 200 }))];
+  altura.onfinish = () => {
+    if (!abrir) { caja.open = false; delete caja.dataset.cerrando; }
+    caja.style.overflow = "";
+    marcha.forEach((a) => a.cancel());
+  };
+});

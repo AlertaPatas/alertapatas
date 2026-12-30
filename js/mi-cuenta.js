@@ -216,7 +216,7 @@ async function empezar() {
   if (confiada) empezarBusquedaContacto(confiada, document.createElement("button"));
   if (typeof vigilarAlertaActiva === "function") vigilarAlertaActiva();   // «Estoy bien» (js/estoy-bien.js)
   if (typeof vigilarEncargos === "function") vigilarEncargos();   // «Te estás encargando de…» (js/encargos.js)
-  if (typeof cargarPruebas === "function") cargarPruebas();   // «Probar tu plan» (js/probar-plan.js)
+  if (typeof cargarPruebas === "function") cargarPruebas();   // «Hacer un simulacro» (js/probar-plan.js)
   if (typeof quizaAbrirAsistente === "function") quizaAbrirAsistente();   // primera vez: «Tu plan en 3 pasos» (js/asistente.js)
   escucharAvisos();   // avisos nuevos al momento, sin refrescar (js/avisos.js)
 }
@@ -422,13 +422,11 @@ async function pintarMascotas() {
     const texto = document.createElement("div");
     const nombre = document.createElement("h3");
     nombre.textContent = m.nombre;
-    const detalle = document.createElement("p");
-    detalle.textContent = [nombreDeEspecie(m.especie), m.raza].filter(Boolean).join(" · ");
     const cobertura = document.createElement("p");
     cobertura.className = "mascota__cobertura";
     cobertura.dataset.planMascota = m.id;
     cobertura.textContent = "Comprobando contacto de confianza…";
-    texto.append(nombre, detalle, cobertura);
+    texto.append(nombre, cobertura);   // sin tipo ni raza: es tu mascota, y están en «Ver ficha»
 
     const editar = document.createElement("button");
     editar.className = "boton boton--pequeno boton--secundario";
@@ -738,12 +736,11 @@ async function compartirPerdida(m, deOtraPersona = false) {
 
 // Prepara los datos del cartel de búsqueda: su foto de perfil (si no tiene, sale una huella) y el teléfono público
 // Pregunta la zona que saldrá en el cartel y dice si llevará el teléfono. Devuelve null si se cancela.
-const zonasCartel = new Map();   // para no tener que escribirla otra vez al repetir la descarga
 async function elegirZonaCartel(m, telefono) {
   const ventana = document.getElementById("ventana-cartel-busqueda");
   const campo = document.getElementById("cartel-zona");
   document.getElementById("ventana-cartel-nombre").textContent = m.nombre;
-  campo.value = zonasCartel.get(m.id) || "";
+  const zona = prepararZonaCartel(m, campo);   // js/buscar-direccion.js: la del mapa, o la que se dejó escrita
   document.getElementById("cartel-telefono-nota").textContent = telefono ? "Saldrá tu teléfono: " + telefono + "."
     : m.llevoBusqueda ? "Saldrá sin teléfono, porque has elegido no mostrar el tuyo."
     : m.propietario_id !== usuarioId ? "Saldrá sin teléfono, porque la ficha está en la cuenta de otra persona."
@@ -755,7 +752,8 @@ async function elegirZonaCartel(m, telefono) {
     ventana.showModal();
   });
   if (!descargar) return null;
-  zonasCartel.set(m.id, campo.value.trim());
+  await zona.lista;
+  zona.guardar();
   return campo.value.trim();
 }
 async function descargarCartelBusqueda(m, boton) {

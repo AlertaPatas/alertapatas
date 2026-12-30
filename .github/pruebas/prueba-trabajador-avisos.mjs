@@ -13,7 +13,7 @@ const real=prepararMensaje(base);
 assert.ok(real.html.includes("https://alertapatas.es/alerta.html?c="+base.token));
 assert.match(real.notificacion.url,/^\/alerta\.html\?c=/);
 assert.doesNotMatch(real.asunto+real.html+real.notificacion.titulo,/prueba|simulacro/i);
-assert.match(prepararMensaje({...base,aviso:{...aviso,es_prueba:true}}).asunto,/prueba/i);
+assert.match(prepararMensaje({...base,aviso:{...aviso,es_prueba:true}}).asunto,/^SIMULACRO/);
 // SQL 68: se dice cuándo no queda nadie más, y la segunda pregunta explica por qué llega
 assert.doesNotMatch(real.html,/ningún otro contacto/);
 const ultima=prepararMensaje({...base,sin_alternativa:["Lua","Toby"]});
@@ -21,7 +21,7 @@ for(const t of [ultima.html,ultima.texto,ultima.notificacion.cuerpo]) assert.mat
 assert.doesNotMatch(ultima.html,/avisaremos enseguida a otra persona/);
 const segunda=prepararMensaje({...base,repregunta:true,sin_alternativa:["Toby"]});
 assert.match(segunda.texto,/Volvemos a preguntarte/);assert.match(segunda.texto,/disponible para Toby/);
-assert.match(prepararMensaje({...base,repregunta:true,sin_alternativa:["Toby"],aviso:{...aviso,es_prueba:true}}).texto,/Esto es una prueba.*Volvemos a preguntarte/s);
+assert.match(prepararMensaje({...base,repregunta:true,sin_alternativa:["Toby"],aviso:{...aviso,es_prueba:true}}).texto,/Esto es un simulacro.*Volvemos a preguntarte/s);
 assert.match(prepararMensaje({...base,alcance:"propietario",tipo_evento:"sin_respuesta",token:null,repreguntados:["Luis"]}).texto,/vuelto a preguntar a Luis por si ahora puede ayudar/);
 // Quien comparte la mascota no recibe el enlace personal ni los datos del accidente
 const familia=prepararMensaje({...base,alcance:"copropietario",token:null});
@@ -62,8 +62,8 @@ assert.equal(resultadoPush(400).estado,"fallida");
 // SQL 73: quien dejó de ser contacto sabe que ha terminado, y nada más
 const neutro=prepararMensaje({...base,tipo_evento:"estoy_bien",token:null,propietario:null,cierre_neutro:true});
 assert.match(neutro.asunto,/ha terminado/);assert.doesNotMatch(JSON.stringify(neutro),/Ana|Alguien|Lua|600111222|Se ha caído|alerta\.html/);
-assert.match(prepararMensaje({...base,tipo_evento:"estoy_bien",token:null,propietario:null,cierre_neutro:true,aviso:{...aviso,es_prueba:true}}).asunto,/^PRUEBA/);
-// Todas las plantillas: con asunto, texto, enlaces propios y PRUEBA solo en un simulacro
+assert.match(prepararMensaje({...base,tipo_evento:"estoy_bien",token:null,propietario:null,cierre_neutro:true,aviso:{...aviso,es_prueba:true}}).asunto,/^SIMULACRO/);
+// Todas las plantillas: con asunto, texto, enlaces propios y SIMULACRO solo en un simulacro
 const tipos=["encontrada","escaneo","casa","perdida","en_casa","busqueda_quitada","objeto_encontrado","confianza_baja","traspaso_mascota"];
 assert.throws(()=>prepararMensaje({...base,tipo_evento:"nuevo",token:null,aviso:{...aviso,tipo:"objeto_encontrado"}}),/privado/,"un objeto nunca se comparte con contactos");
 const todas=[...tipos.flatMap(t=>(["objeto_encontrado","confianza_baja"].includes(t)?["propietario"]:["propietario","contacto"]).map(alcance=>({...base,alcance,tipo_evento:"nuevo",token:null,mascota:"Lua",codigo_placa:"ABC123",aviso:{...aviso,tipo:t}}))),

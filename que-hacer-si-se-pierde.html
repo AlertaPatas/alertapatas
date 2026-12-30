@@ -21,13 +21,13 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.11">
+  <link rel="stylesheet" href="estilos.css?v=2.12">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
   <link rel="manifest" href="/manifest.webmanifest?v=6">
-  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101725" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
@@ -39,12 +39,14 @@
     </div>
   </header>
 
-    <main class="pagina-simple">
+    <main class="pagina-simple pagina-texto">
     <article class="contenedor contenedor--estrecho guia">
       <h1>Qué hacer si se pierde tu perro o tu gato</h1>
       <p class="guia__entrada">Respira. Ahora cuesta pensar con claridad, así que aquí tienes qué hacer y en qué orden.</p>
-      <p><a href="/perdida.html" class="boton">Pedir ayuda ahora</a></p>
-      <p class="texto-suave">Gratis y sin crear cuenta. Te hacemos el cartel y la ficha para compartir, y avisamos a la Comunidad AlertaPatas de la zona.</p>
+      <div class="guia__arriba">
+        <a href="/perdida.html" class="boton">Pedir ayuda ahora</a>
+        <p class="texto-suave">Gratis y sin crear cuenta. Te hacemos el cartel y la ficha para compartir, y avisamos a la Comunidad AlertaPatas de la zona.</p>
+      </div>
 
       <img class="guia__escena" src="/img/guia-collar.webp" width="1200" height="800" alt="Placa naranja de AlertaPatas en el collar de cuero de Cody">
 
@@ -86,16 +88,18 @@
       <p>Quita los carteles y avisa a quien te ayudó. Y no lo dejes para otro día: con una placa, quien encuentre a tu mascota podrá avisarte al momento si vuelve a pasar.</p>
 
       <section class="guia__plan">
-        <h2>¿Tu mascota está en casa? Este es el momento</h2>
+        <h2>¿Tu mascota está en&nbsp;casa? Este&nbsp;es&nbsp;el&nbsp;momento</h2>
         <p class="guia__motivo">Ahora tienes calma, fotos y tiempo. Si se pierde, te faltarán las tres cosas.</p>
         <ul class="oferta__lista">
           <li><strong>Su placa, lista para imprimir:</strong> quien la encuentra la escanea y te avisa, con su ubicación si da permiso.</li>
           <li><strong>Su ficha, ya hecha:</strong> si se pierde, empiezas a buscar en vez de rellenar datos.</li>
           <li><strong>Contactos de confianza</strong> que reciben el aviso y pueden ayudarte a buscar.</li>
-          <li><strong>Y si te pasa algo a ti,</strong> una tarjeta de emergencia para que no se quede sola.</li>
+          <li><strong>Si te pasa algo a ti,</strong> una tarjeta de emergencia para que no se quede sola.</li>
+          <li><strong>Y un cartel para la puerta de casa,</strong> para que los bomberos sepan que hay mascotas dentro en caso de emergencia.</li>
         </ul>
-        <a href="/entrar.html#registro" class="boton">Quiero su placa gratis</a>
-        <p class="garantias">Gratis · Sin datos de pago · Sin instalar nada</p>
+        <a href="/entrar.html#registro" class="boton">Quiero su placa</a>
+        <p class="garantias">Gratis · Sin datos de pago</p>
+        <p class="garantias">Sin instalar nada</p>
       </section>
 
       <div class="preguntas__final">
@@ -123,7 +127,7 @@
     </div>
   </footer>
 
-  <script src="/js/idioma.js?v=2.11"></script>
-  <script src="/js/app.js?v=2.11"></script>
+  <script src="/js/idioma.js?v=2.12"></script>
+  <script src="/js/app.js?v=2.12"></script>
 </body>
 </html>

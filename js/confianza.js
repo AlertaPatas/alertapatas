@@ -3,7 +3,7 @@
   1. El propietario añade personas y les manda un enlace de invitación
      Para cada persona se elige qué mascotas cuida (SQL 11: tabla confianza_mascotas)
   2. "Mascotas que te han confiado": si a ti te han elegido, ves sus fichas completas
-     y puedes dejar de cuidar una mascota o todas (su familia recibe una alerta)
+     agrupadas por quien te las confía. Puedes dejarlas todas, o una desde su ficha (su familia recibe una alerta)
   3. En la ficha de cada mascota: qué contactos de confianza la cuidan
   (usa "bd", "usuarioId" y "aviso", que están en conexion.js y mi-cuenta.js)
 */
@@ -119,6 +119,7 @@ async function cargarPermisosContactos(turno = turnoContactos) {
   catch { /* sin conexión: se queda lo último que sabíamos; el servidor lo comprueba igual */ }
   if (turno !== turnoContactos || !Array.isArray(data)) return;
   permisosContactos = data;
+  repasarEstadosContactos();
   document.querySelectorAll("#lista-personas [data-permisos]").forEach(el => pintarPermisos(el, personas.find(p => p.id === el.dataset.permisos)));
   if (typeof actualizarPlan === "function") actualizarPlan();   // una solicitud sin responder no es «no tiene a nadie»
 }
@@ -190,6 +191,7 @@ async function cargarCanalesContactos(turno) {
   if (turno !== turnoContactos) return;
   canalesContactos = nuevos;
   if (typeof actualizarPlan === "function") actualizarPlan();   // sin forma de avisarle, no cuenta en el plan
+  repasarEstadosContactos();
   document.querySelectorAll("#lista-personas [data-canales]").forEach(el => ponerCanales(el, personas.find(p => p.id === el.dataset.canales)));
 }
 const sePuedeAvisar = (p) => { const c = canalesContactos?.[p.id]; return !c || c.email || c.movil; };
@@ -224,17 +226,31 @@ function botonesContactar(personaId, mensaje) {
   return fila;
 }
 
+const contactosAbiertos = new Map();   // id → abierto o cerrado, si la persona lo ha tocado
+// Lo que se lee con el contacto cerrado: primero, lo que haya que resolver
+function ponerEstadoContacto(el, p) {
+  if (!p) return;
+  const falta = permisosContactos.filter((c) => c.persona_id === p.id && c.estado === "pendiente")
+    .map((c) => mascotas.find((m) => m.id === c.mascota_id)?.nombre).filter(Boolean);
+  const sinAvisos = p.estado === "aceptada" && !sePuedeAvisar(p);
+  el.dataset.tono = sinAvisos ? "mal" : p.estado === "aceptada" && !falta.length ? "bien" : "espera";
+  el.textContent = p.estado !== "aceptada" ? (p.rechazada_en ? "Ha dicho que no puede" : "Invitación pendiente")
+    : sinAvisos ? "Los correos no le llegan"
+    : falta.length ? "Falta que acepte cuidar de " + listaNombres(falta)
+    : p.usuario_id ? "Aceptada, con cuenta" : "Aceptada por email";
+}
+function repasarEstadosContactos() {
+  document.querySelectorAll("#lista-personas [data-estado-contacto]").forEach((el) => ponerEstadoContacto(el, personas.find((p) => p.id === el.dataset.estadoContacto)));
+}
 function pintarPersonas() {
   const lista = document.getElementById("lista-personas");
   lista.innerHTML = "";
   document.getElementById("sin-personas").hidden = !planDatos.contactos || personas.length > 0;
-  const abrirOrden=document.getElementById("abrir-orden-contactos");
   const disponibles = planDatos.contactos;
-  abrirOrden.hidden=!disponibles || personas.length<2;
+  document.getElementById("nota-orden-contactos").hidden = !disponibles || personas.length < 2;
   document.getElementById("contactos-error-carga").hidden = disponibles;
   document.getElementById("boton-anadir-persona").hidden = !disponibles;
   lista.hidden = !disponibles;
-  document.getElementById("editor-orden-contactos").inert = !disponibles;
   if (!disponibles) {
     if (typeof actualizarPlan === "function") actualizarPlan();
     return;
@@ -242,24 +258,34 @@ function pintarPersonas() {
 
   personas.forEach((p) => {
     const tarjeta = crear("article", "persona");
-    const cabecera = crear("div", "persona__cabecera");
-    const texto = crear("div");
-    const titulo = crear("h3", "");
-    if (personas.length > 1) titulo.append(crear("span", "persona__orden", String(personas.indexOf(p) + 1)));
-    titulo.append(p.nombre);
-    texto.append(titulo);
-    const detalle = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
-    if (detalle) texto.append(crear("p", "", detalle));
-    const estado = p.estado === "aceptada"
-      ? crear("span", "estado estado--ok", p.usuario_id ? "Aceptada, con cuenta" : "Aceptada por email")
-      : crear("span", "estado", p.rechazada_en ? "Ha dicho que no puede" : "Invitación pendiente");
-    cabecera.append(texto, estado);
-    tarjeta.append(cabecera);
+    tarjeta.dataset.contacto = p.id;
+    // La fila: tocarla abre sus datos; mantenerla pulsada, o coger los puntos, cambia el orden de aviso
+    const fila = crear("div", "persona__fila"), asa = crear("span", "persona__asa");
+    asa.setAttribute("aria-hidden", "true");   // sin arrastrar: «Subir» y «Bajar», dentro
+    const abrir = crear("button", "persona__abrir"), titulo = crear("h3"), estado = crear("small", "persona__estado");
+    abrir.type = "button";
+    const texto = crear("span");
+    texto.append(crear("strong", "", p.nombre), estado);
+    abrir.append(crear("span", "persona__orden"), texto);
+    titulo.append(abrir);
+    fila.append(asa, titulo);
+    estado.dataset.estadoContacto = p.id;
+    ponerEstadoContacto(estado, p);
+    fila.addEventListener("pointerdown", (e) => cogerContacto(e, tarjeta));
+    const detalle = crear("div", "persona__detalle");
+    detalle.id = "contacto-" + p.id;
+    abrir.setAttribute("aria-controls", detalle.id);
+    const poner = (abierto) => { detalle.hidden = !abierto; abrir.setAttribute("aria-expanded", String(abierto)); };
+    poner(contactosAbiertos.get(p.id) ?? p.estado === "pendiente");   // una invitación sin aceptar queda a la vista
+    abrir.addEventListener("click", () => { contactosAbiertos.set(p.id, detalle.hidden); poner(detalle.hidden); });
+    tarjeta.append(fila, detalle);
+    const datos = [p.relacion, p.telefono, p.email].filter(Boolean).join(" · ");
+    if (datos) detalle.append(crear("p", "", datos));
     if (p.estado === "aceptada") {
       const canales = crear("p", "persona__canales");
       canales.dataset.canales = p.id;
       ponerCanales(canales, p);
-      tarjeta.append(canales);
+      detalle.append(canales);
     }
 
     // Qué mascotas cuida: se marca y desmarca al momento
@@ -273,12 +299,12 @@ function pintarPersonas() {
       permisos.dataset.permisos = p.id;
       pintarPermisos(permisos, p);
       cuida.append(permisos);
-      tarjeta.append(cuida);
+      detalle.append(cuida);
     }
 
     const invitacion = crear("div", "persona__invitacion");
     actualizarInvitacionPersona(p, invitacion);
-    tarjeta.append(invitacion);
+    detalle.append(invitacion);
     const acciones = crear("div", "persona__acciones");
 
     // Cambiar sus datos (nombre, relación, email, teléfono) sin tener que quitarla y volver a invitarla
@@ -299,9 +325,22 @@ function pintarPersonas() {
     });
     acciones.append(quitar);
 
-    tarjeta.append(acciones);
+    const mover = crear("div", "persona__mover");
+    [[-1, "↑ Subir", "Avisar antes a "], [1, "↓ Bajar", "Avisar después a "]].forEach(([paso, rotulo, ayuda]) => {
+      const boton = crear("button", "boton boton--pequeno boton--secundario", rotulo);
+      boton.type = "button";
+      boton.dataset.paso = paso;
+      boton.setAttribute("aria-label", rotulo.slice(2) + ". " + ayuda + p.nombre);
+      boton.addEventListener("click", () => {
+        const i = personas.findIndex((x) => x.id === p.id);
+        cambiarOrden(moverPrioridad(personas.map((x) => x.id), i, i + paso), { elegido: p.id, paso });
+      });
+      mover.append(boton);
+    });
+    detalle.append(mover, acciones);
     lista.append(tarjeta);
   });
+  numerarContactos();
   if (typeof actualizarPlan === "function") actualizarPlan();   // js/plan.js
 }
 
@@ -635,6 +674,7 @@ async function cargarCuidadas() {
   // Solo nombre y teléfono de su familia (js/conexion.js)
   const familias = await personasRelacionadas([...delegantes, ...cuidadas.map((m) => m.propietario_id)]).catch(() => new Map());
   const nombresDelegantes = new Map([...familias.values()].map((p) => [p.id, p.nombre]));
+  misPapeles.forEach((p) => { p.nombre_familia = nombresDelegantes.get(p.propietario_id) || null; });
   await cargarBusquedasContacto(cuidadas);
   cuidadas.forEach((m) => {
     m.propietarios = familias.get(m.propietario_id) || null;   // la dueña o dueño titular
@@ -651,8 +691,10 @@ async function cargarCuidadas() {
   const lista = document.getElementById("lista-cuidadas");
   // Su foto de perfil; si no tiene, el emoji de su especie. enlacesDeFotos: js/mi-cuenta.js · fotoDePerfil: js/especies.js
   const fotos = await enlacesDeFotos(cuidadas.map((m) => fotoDePerfil(m.fotos)).filter(Boolean).map((f) => f.ruta));
+  document.getElementById("resumen-cuidadas").textContent = cuidadas.map((m) => m.nombre).join(" · ");
+  if (cuidadas.some((m) => m.modo_perdida)) document.getElementById("cuidadas-detalles").open = true;   // una búsqueda no se queda escondida
   lista.innerHTML = "";
-  cuidadas.forEach((m) => {
+  const tarjetaDe = (m, papel) => {
     const tarjeta = crear("article", "mascota" + (m.modo_perdida ? " mascota--perdida" : ""));
     tarjeta.dataset.cuidada = m.id;
     const icono = crear("div", "mascota__icono");
@@ -668,7 +710,7 @@ async function cargarCuidadas() {
     }
     const texto = crear("div");
     texto.append(crear("h3", "", m.nombre));
-    texto.append(crear("p", "", "De " + ((m.propietarios && m.propietarios.nombre) || "su familia")));
+    if (papel && papel.propietario_id !== m.propietario_id) texto.append(crear("p", "", "La ficha está en la cuenta de " + (m.propietarios?.nombre || "su familia")));
     if (m.modo_perdida) texto.append(crear("span", "etiqueta-perdida etiqueta-perdida--activa", "En búsqueda"));
     const ver = crear("button", "boton boton--pequeno boton--secundario", "Ver ficha");
     ver.type = "button";
@@ -681,11 +723,8 @@ async function cargarCuidadas() {
       compartir.addEventListener("click", () => compartirPerdida(m, true));
       tarjeta.append(compartir);
     }
-    const papelesMascota = misPapeles.filter(p=>mascotasDe(p).includes(m.id));
-    const nombreDelegante = p=>nombresDelegantes.get(p.propietario_id) || (p.propietario_id===m.propietario_id ? m.propietarios?.nombre : null);
-    // Mostrar el origen de cada permiso cuando difiere del titular o hay varias autorizaciones.
     const acciones=crear("div","contactos-delegados");
-    if (!m.modo_perdida && papelesMascota.length) {
+    if (!m.modo_perdida && papel) {
       const perdida = crear("button", "boton boton--pequeno boton--perdida i i-sirena", "Se ha perdido");
       perdida.type = "button";
       perdida.title = "Empieza la búsqueda y avisa a su familia y a sus contactos de confianza.";
@@ -693,32 +732,56 @@ async function cargarCuidadas() {
       acciones.append(perdida);
     }
     acciones.append(ver);
-    papelesMascota.forEach(p=>{
-      const nombre=nombreDelegante(p);
-      const distinguir=papelesMascota.length>1 || p.propietario_id!==m.propietario_id;
-      if(distinguir && !nombre) { acciones.append(crear("p","grupo__nota","No hemos podido identificar a quien te invitó. Recarga antes de cambiar tus permisos.")); return; }
-      const dejar=crear("button","enlace enlace--peligro","Dejar de cuidar de "+m.nombre+(distinguir ? " ("+nombre+")" : ""));
-      dejar.type="button";
-      dejar.addEventListener("click",()=>dejarDeCuidar(p,m,nombre||"quien te invitó",papelesMascota.length>1,dejar));
-      acciones.append(dejar);
-    });
-    if(papelesMascota.length>1) acciones.prepend(crear("p","grupo__nota","Tienes varias autorizaciones para esta mascota. Puedes dejar cada una por separado."));
-    if(!papelesMascota.length) acciones.append(crear("p","grupo__nota","No hemos podido comprobar quién te ha autorizado. Recarga antes de cambiar tus permisos."));
     tarjeta.append(acciones);
-    lista.append(tarjeta);
+    return tarjeta;
+  };
+  // Un apartado por cada persona que te ha confiado mascotas, con su enlace para dejarlo
+  const puestas = new Set();
+  const apartado = (nombre, tarjetas, ...resto) => {
+    const caja = crear("div", "confiadas"), titulo = crear("h3", "", nombre ? "De " + nombre : "De otra persona");
+    const rejilla = crear("div", "mascotas");
+    rejilla.append(...tarjetas);
+    caja.append(titulo, ...(tarjetas.length ? [rejilla] : []), ...resto);
+    lista.append(caja);
+  };
+  const primera = (p) => cuidadas.findIndex((m) => mascotasDe(p).includes(m.id));   // la que estás buscando, arriba
+  const conPermiso = misPapeles.filter((p) => primera(p) >= 0).sort((a, b) => primera(a) - primera(b));
+  conPermiso.forEach((p) => {
+    const nombre = nombresDelegantes.get(p.propietario_id) || null, suyas = cuidadas.filter((m) => mascotasDe(p).includes(m.id));
+    // Si varias personas te confían la misma, sale una vez: con su titular o, si no, con la primera
+    const aqui = suyas.filter((m) => !puestas.has(m.id) && (p.propietario_id === m.propietario_id
+      || !conPermiso.some((x) => x.propietario_id === m.propietario_id && mascotasDe(x).includes(m.id))));
+    aqui.forEach((m) => puestas.add(m.id));
+    const otras = suyas.filter((m) => !aqui.includes(m)).map((m) => m.nombre), resto = [];
+    if (otras.length) resto.push(crear("p", "grupo__nota nota-visible", "También te confía a " + listaNombres(otras) + "."));
+    if (!nombre) resto.push(crear("p", "grupo__nota nota-visible", "No hemos podido identificar a quien te invitó. Recarga antes de cambiar tus permisos."));
+    else if (suyas.length === mascotasDe(p).length) {
+      const todas = crear("button", "enlace enlace--peligro", "Dejar de ser contacto de confianza de " + nombre);
+      todas.type = "button";
+      todas.addEventListener("click", () => dejarDeCuidar(p, null, nombre, misPapeles.length > 1, todas));
+      resto.push(todas);
+    }
+    apartado(nombre, aqui.map((m) => tarjetaDe(m, p)), ...resto);
   });
-  // Renuncia a varias mascotas sólo de la autorización que realmente las concede.
-  misPapeles.forEach(p=>{
-    const asignadas=cuidadas.filter(m=>mascotasDe(p).includes(m.id));
-    if(asignadas.length<2 || asignadas.length!==mascotasDe(p).length) return;
-    const nombre=nombresDelegantes.get(p.propietario_id);
-    if(!nombre) return;
-    const todas=crear("button","enlace enlace--peligro","Dejar de ser contacto de confianza de "+nombre);
-    todas.type="button";
-    todas.addEventListener("click",()=>dejarDeCuidar(p,null,nombre,true,todas));
-    lista.append(todas);
-  });
+  const sueltas = cuidadas.filter((m) => !puestas.has(m.id));
+  if (sueltas.length) apartado(null, sueltas.map((m) => tarjetaDe(m, null)),
+    crear("p", "grupo__nota nota-visible", "No hemos podido comprobar quién te ha autorizado. Recarga antes de cambiar tus permisos."));
   if (typeof actualizarPlan === "function") actualizarPlan();
+}
+
+// En su ficha: dejar de cuidar solo de esa mascota. Si te la confían varias personas, se deja cada una por separado.
+function pintarDejarDeCuidar(m) {
+  const zona = document.getElementById("ver-ficha-dejar");
+  const suyos = misPapeles.filter((p) => mascotasDe(p).includes(m.id));
+  zona.replaceChildren(...suyos.map((p) => {
+    const nombre = p.nombre_familia, distinguir = suyos.length > 1 || p.propietario_id !== m.propietario_id;
+    if (distinguir && !nombre) return crear("p", "grupo__nota", "No hemos podido identificar a quien te invitó. Recarga antes de cambiar tus permisos.");
+    const dejar = crear("button", "enlace enlace--peligro", "Dejar de cuidar de " + m.nombre + (distinguir ? " (" + nombre + ")" : ""));
+    dejar.type = "button";
+    dejar.addEventListener("click", async () => { if (await dejarDeCuidar(p, m, nombre || "quien te invitó", suyos.length > 1, dejar)) mostrarTodo(); });
+    return dejar;
+  }));
+  zona.hidden = !suyos.length;
 }
 
 // Dejar de ser contacto de confianza una mascota (o todas las de una familia, si m es null).
@@ -742,6 +805,7 @@ async function dejarDeCuidar(papel,m,nombre,compartida,boton) {
     const siguen=misPapeles.filter(x=>x!==papel).flatMap(mascotasDe), dejadas=(m?[m.id]:mascotasDe(papel)).filter(id=>!siguen.includes(id));
     await Promise.all([...document.querySelectorAll("#lista-cuidadas [data-cuidada]")].filter(el=>dejadas.includes(el.dataset.cuidada)).map(plegarAlBorrar));   // js/conexion.js
     await cargarCuidadas();
+    return true;
   } catch(error) {
     mostrarAviso(aviso,"No hemos podido confirmar la retirada. Recarga y comprueba tus autorizaciones antes de repetirla.","error");
   } finally { boton.disabled=false; }
@@ -930,6 +994,8 @@ async function verFicha(m) {
   suyos.forEach((a) => listaAvisos.append(tarjetaDeAviso(a)));
   document.getElementById("ver-ficha-avisos").hidden = suyos.length === 0;
 
+  pintarDejarDeCuidar(m);
+
   // Datos
   const lista = document.getElementById("ver-ficha-datos");
   lista.innerHTML = "";
@@ -972,162 +1038,180 @@ async function verFicha(m) {
 document.getElementById("boton-volver-ver").addEventListener("click", () => mostrarTodo());
 
 // ---------- AVISO EN CADENA (SQL 19): orden de los contactos y tiempo de espera ----------
-// Editor separado: la lista de contactos sigue mostrando la prioridad confirmada.
-let ordenBorrador=null, ordenInicial=null, guardandoOrden=false;
-const editorOrden=document.getElementById("editor-orden-contactos");
-const abrirOrden=document.getElementById("abrir-orden-contactos");
-const estadoOrden=document.getElementById("estado-orden-contactos");
-const guardarOrden=document.getElementById("guardar-orden-contactos");
-const cancelarOrden=document.getElementById("cancelar-orden-contactos");
+// Se ordena en la propia lista y se guarda al soltar. Si la base de datos no lo confirma, vuelve a como estaba.
+let guardandoOrden = false;
 function moverPrioridad(ids,desde,hasta){
   if(desde<0||hasta<0||desde>=ids.length||hasta>=ids.length) return [...ids];
   const nuevo=[...ids];
   nuevo.splice(hasta,0,nuevo.splice(desde,1)[0]);
   return nuevo;
 }
-function pintarOrden(foco){
-  const lista=document.getElementById("lista-orden-contactos");
-  lista.replaceChildren();
-  ordenBorrador.forEach((id,i)=>{
-    const p=personas.find(x=>x.id===id);
-    const li=crear("li","orden-contacto");
-    li.dataset.contacto=id;
-    const asa=crear("span","orden-contacto__asa");
-    asa.setAttribute("aria-hidden","true");   // sin arrastrar: los botones ↑ ↓
-    const numero=crear("span","orden-contacto__numero",String(i+1));
-    numero.setAttribute("aria-hidden","true");
-    const info=crear("div","orden-contacto__info");
-    info.append(crear("strong","",p?.nombre||"Contacto"));
-    const elegible=p?.estado==="aceptada" && mascotasDe(p).length;
-    info.append(crear("small","",elegible?"Recibe los avisos":"Aún no recibe avisos"));
-    const controles=crear("div","orden-contacto__controles");
-    [-1,1].forEach(paso=>{
-      const boton=crear("button","boton boton--secundario boton--pequeno",paso<0?"↑":"↓");
-      boton.type="button";boton.disabled=guardandoOrden||i+paso<0||i+paso>=ordenBorrador.length;
-      boton.setAttribute("aria-label",(paso<0?"Avisar antes a ":"Avisar después a ")+(p?.nombre||"contacto"));
-      boton.addEventListener("click",()=>{
-        if(guardandoOrden)return;
-        const antes=new Map([...lista.children].map(x=>[x.dataset.contacto,x.getBoundingClientRect().top]));
-        ordenBorrador=moverPrioridad(ordenBorrador,i,i+paso);
-        pintarOrden({id,paso});
-        deslizarOrden(lista,antes,id);
-      });
-      controles.append(boton);
-      if(foco?.id===id && foco.paso===paso && !boton.disabled) queueMicrotask(()=>boton.focus());
-    });
-    li.append(asa,numero,info,controles);lista.append(li);
-    li.addEventListener("pointerdown",e=>cogerContacto(e,li,i));
+const tarjetasContactos = () => [...document.querySelectorAll("#lista-personas > .persona")];
+// Números y flechas según el sitio de cada uno: el primero solo baja, el último solo sube
+function numerarContactos() {
+  const tarjetas = tarjetasContactos();
+  tarjetas.forEach((t, i) => {
+    const numero = t.querySelector(".persona__orden");
+    numero.textContent = String(i + 1);
+    numero.hidden = t.querySelector(".persona__asa").hidden = t.querySelector(".persona__mover").hidden = tarjetas.length < 2;
+    t.querySelector("[data-paso='-1']").hidden = i === 0;
+    t.querySelector("[data-paso='1']").hidden = i === tarjetas.length - 1;
   });
-  guardarOrden.disabled=guardandoOrden||JSON.stringify(ordenInicial)===JSON.stringify(ordenBorrador);
-  cancelarOrden.disabled=guardandoOrden;
 }
-// Con ↑ ↓: cada contacto se desliza a su sitio nuevo y el elegido pasa por encima
-function deslizarOrden(lista,antes,elegido){
-  if(sinMovimiento())return;   // js/conexion.js
-  for(const li of lista.children){
-    const dy=antes.get(li.dataset.contacto)-li.getBoundingClientRect().top;
-    if(!dy)continue;
-    const encima=li.dataset.contacto===elegido;
-    li.animate([{transform:`translateY(${dy}px)`,zIndex:encima?2:0},{transform:"none",zIndex:encima?2:0}],{duration:260,easing:"cubic-bezier(.2,.8,.2,1)"});
+// Recoloca las tarjetas sin volver a pintarlas: lo que se esté escribiendo en una no se pierde
+function colocarContactos(ids) {
+  personas = ids.map((id, i) => ({ ...personas.find((p) => p.id === id), orden: i + 1 }));
+  const lista = document.getElementById("lista-personas"), porId = new Map(tarjetasContactos().map((t) => [t.dataset.contacto, t]));
+  ids.forEach((id) => lista.append(porId.get(id)));
+  numerarContactos();
+}
+// elegido y paso: con las flechas, cada contacto se desliza a su sitio nuevo y el foco sigue en el botón
+async function cambiarOrden(ids, { elegido = null, paso = 0, deshacer = false } = {}) {
+  const antes = personas.map((p) => p.id);
+  if (guardandoOrden || !planDatos.contactos || ids.join() === antes.join()
+    || ids.length !== antes.length || !ids.every((id) => antes.includes(id))) return;
+  const primero = () => personas.find((p) => p.estado === "aceptada" && mascotasDe(p).length && sePuedeAvisar(p));
+  const avisabaA = primero()?.id;
+  const sitios = new Map(tarjetasContactos().map((t) => [t, t.getBoundingClientRect().top]));
+  colocarContactos(ids);
+  if (elegido) {
+    deslizarContactos(sitios, elegido);
+    const suya = tarjetasContactos().find((t) => t.dataset.contacto === elegido);
+    [...suya.querySelectorAll("[data-paso]")].sort((a, b) => Number(b.dataset.paso === String(paso)) - Number(a.dataset.paso === String(paso)))
+      .find((b) => !b.hidden)?.focus({ preventScroll: true });
   }
+  guardandoOrden = true;
+  try {
+    await guardarPrioridadConfirmada(ids, antes);
+    if (typeof actualizarPlan === "function") actualizarPlan();
+    const ahora = primero();
+    mostrarAviso(aviso, ahora && ahora.id !== avisabaA ? "Ahora avisaremos primero a " + ahora.nombre + "." : "Orden guardado.", "ok",
+      deshacer ? {} : { accion: { texto: "Deshacer", hacer: () => cambiarOrden(antes, { deshacer: true }) } });
+  } catch (error) {
+    if (personas.length === antes.length && antes.every((id) => personas.some((p) => p.id === id))) colocarContactos(antes);
+    await cargarPersonas().catch(() => {});
+    mostrarAviso(aviso, error?.message?.includes("ORDEN_CONTACTOS_CAMBIADO") ? "Tus contactos han cambiado en otro dispositivo. Revisa la lista y vuelve a ordenarla."
+      : "No hemos podido guardar el orden. Comprueba tu conexión y vuelve a intentarlo.", "error");
+  } finally { guardandoOrden = false; }
+}
+function deslizarContactos(sitios, elegido) {
+  if (sinMovimiento()) return;   // js/conexion.js
+  sitios.forEach((top, t) => {
+    const dy = top - t.getBoundingClientRect().top, encima = t.dataset.contacto === elegido ? 2 : 0;
+    if (dy) t.animate([{ transform: `translateY(${dy}px)`, zIndex: encima }, { transform: "none", zIndex: encima }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+  });
 }
 // Arrastrar («drag lift»): el contacto se levanta, los demás le hacen sitio y al soltarlo se posa.
-// Con el ratón se coge de cualquier parte; con el dedo, del asa, para poder desplazar la página.
-let arrastrando=false;
-function cogerContacto(e,li,desde){
-  if(arrastrando||guardandoOrden||ordenBorrador.length<2||e.button!==0||!e.isPrimary||e.target.closest("button"))return;
-  if(e.pointerType!=="mouse"&&!e.target.closest(".orden-contacto__asa"))return;
-  e.preventDefault();
-  arrastrando=true;
-  const lista=li.parentElement, filas=[...lista.children];
-  const cajas=filas.map(f=>({top:f.offsetTop,alto:f.offsetHeight}));
-  const salto=cajas[desde].alto+(parseFloat(getComputedStyle(lista).rowGap)||0);
-  const minimo=cajas[0].top-cajas[desde].top, ultima=cajas.at(-1), maximo=ultima.top+ultima.alto-cajas[desde].alto-cajas[desde].top;
-  const inicio=e.clientY+scrollY;
-  let y=e.clientY, hasta=desde, reloj=0;
-  const colocar=()=>{
-    const dy=Math.max(minimo-12,Math.min(maximo+12,y+scrollY-inicio));
-    const arriba=cajas[desde].top+dy, abajo=arriba+cajas[desde].alto;   // cambia al pasar la mitad del vecino
-    hasta=desde;
-    cajas.forEach((c,j)=>{
-      if(j<desde&&arriba<c.top+c.alto/2)hasta=Math.min(hasta,j);
-      if(j>desde&&abajo>c.top+c.alto/2)hasta=j;
+// Desde los puntos, al momento. Con el dedo en el resto de la fila, manteniéndolo un poco: así la página se puede desplazar.
+// Con el ratón, al moverlo: un clic sin mover abre el contacto.
+const ESPERA_DEDO = 350, MARGEN_DEDO = 8;
+let arrastrando = false;
+function cogerContacto(e, tarjeta) {
+  if (arrastrando || guardandoOrden || personas.length < 2 || e.button !== 0 || !e.isPrimary) return;
+  if (e.target.closest(".persona__asa")) { e.preventDefault(); return arrastrarContacto(e, tarjeta, e.clientY); }
+  const raton = e.pointerType === "mouse", fila = e.currentTarget;
+  let y = e.clientY;
+  const dejar = () => {
+    clearTimeout(reloj);
+    fila.removeEventListener("pointermove", mover);
+    ["pointerup", "pointercancel", "pointerleave"].forEach((t) => fila.removeEventListener(t, dejar));
+  };
+  const empezar = () => { dejar(); arrastrarContacto(e, tarjeta, y); };
+  const mover = (ev) => {
+    if (ev.pointerId !== e.pointerId) return;
+    y = ev.clientY;
+    if (Math.hypot(ev.clientX - e.clientX, y - e.clientY) > MARGEN_DEDO) raton ? empezar() : dejar();   // el dedo quería desplazar la página
+  };
+  const reloj = raton ? 0 : setTimeout(empezar, ESPERA_DEDO);
+  fila.addEventListener("pointermove", mover);
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => fila.addEventListener(t, dejar));
+}
+// Con un contacto cogido, el dedo ya no desplaza la página. Tiene que estar puesto antes de tocar (Safari).
+document.getElementById("lista-personas").addEventListener("touchmove", (e) => { if (arrastrando && e.cancelable) e.preventDefault(); }, { passive: false });
+document.getElementById("lista-personas").addEventListener("contextmenu", (e) => { if (arrastrando) e.preventDefault(); });
+function arrastrarContacto(e, tarjeta, yInicial) {
+  if (arrastrando || guardandoOrden || !tarjeta.isConnected) return;
+  arrastrando = true;
+  const lista = tarjeta.parentElement, filas = tarjetasContactos(), desde = filas.indexOf(tarjeta);
+  // Mientras se ordena, todos cerrados: filas cortas. La cogida sigue debajo del dedo.
+  const antes = tarjeta.getBoundingClientRect().top;
+  lista.classList.add("personas--moviendo");
+  scrollBy({ top: tarjeta.getBoundingClientRect().top - antes, behavior: "instant" });
+  const inicio = yInicial + scrollY + tarjeta.getBoundingClientRect().top - antes;
+  const cajas = filas.map((f) => ({ top: f.offsetTop, alto: f.offsetHeight }));
+  const salto = cajas[desde].alto + (parseFloat(getComputedStyle(lista).rowGap) || 0);
+  const minimo = cajas[0].top - cajas[desde].top, ultima = cajas.at(-1), maximo = ultima.top + ultima.alto - cajas[desde].alto - cajas[desde].top;
+  let y = yInicial, hasta = desde, reloj = 0;
+  const colocar = () => {
+    const dy = Math.max(minimo - 12, Math.min(maximo + 12, y + scrollY - inicio));
+    const arriba = cajas[desde].top + dy, abajo = arriba + cajas[desde].alto;   // cambia al pasar la mitad del vecino
+    hasta = desde;
+    cajas.forEach((c, j) => {
+      if (j < desde && arriba < c.top + c.alto / 2) hasta = Math.min(hasta, j);
+      if (j > desde && abajo > c.top + c.alto / 2) hasta = j;
     });
-    li.style.transform=`translateY(${dy}px)`;
-    filas.forEach((f,j)=>{
-      const mueve=j===desde?0:j>desde&&j<=hasta?-1:j<desde&&j>=hasta?1:0;
-      if(j!==desde)f.style.transform=mueve?`translateY(${mueve*salto}px)`:"";
-      f.querySelector(".orden-contacto__numero").textContent=String((j===desde?hasta:j+mueve)+1);
+    tarjeta.style.transform = `translateY(${dy}px)`;
+    filas.forEach((f, j) => {
+      const mueve = j === desde ? 0 : j > desde && j <= hasta ? -1 : j < desde && j >= hasta ? 1 : 0;
+      if (j !== desde) f.style.transform = mueve ? `translateY(${mueve * salto}px)` : "";
+      f.querySelector(".persona__orden").textContent = String((j === desde ? hasta : j + mueve) + 1);
     });
   };
   // Cerca del borde de la pantalla, la página se desplaza sola
-  const seguir=()=>{
-    const paso=y<90?-7:y>innerHeight-130?7:0;
-    if(paso){const antes=scrollY;scrollBy({top:paso,behavior:"instant"});if(scrollY!==antes)colocar();}
-    reloj=requestAnimationFrame(seguir);
+  const seguir = () => {
+    const paso = y < 90 ? -7 : y > innerHeight - 130 ? 7 : 0;
+    if (paso) { const previo = scrollY; scrollBy({ top: paso, behavior: "instant" }); if (scrollY !== previo) colocar(); }
+    reloj = requestAnimationFrame(seguir);
   };
-  const mover=ev=>{if(ev.pointerId===e.pointerId){y=ev.clientY;colocar();}};
-  const tecla=ev=>{if(ev.key==="Escape"){ev.preventDefault();soltar(false);}};
-  const alSoltar=ev=>{if(ev.pointerId===e.pointerId)soltar(ev.type==="pointerup");};
-  const soltar=vale=>{
+  const mover = (ev) => { if (ev.pointerId === e.pointerId) { y = ev.clientY; colocar(); } };
+  const tecla = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); soltar(false); } };
+  // Con el dedo, la captura pasa del texto tocado a la tarjeta: esa «pérdida» no es soltarlo
+  const alSoltar = (ev) => { if (ev.pointerId === e.pointerId && !(ev.type === "lostpointercapture" && ev.target !== tarjeta)) soltar(ev.type === "pointerup"); };
+  const sinClic = (ev) => { ev.preventDefault(); ev.stopPropagation(); };   // soltar no abre el contacto
+  let soltado = false;
+  const soltar = (vale) => {
+    if (soltado) return;
+    soltado = true;
     cancelAnimationFrame(reloj);
-    li.removeEventListener("pointermove",mover);
-    ["pointerup","pointercancel","lostpointercapture"].forEach(t=>li.removeEventListener(t,alSoltar));
-    document.removeEventListener("keydown",tecla,true);
-    if(!vale){y=inicio-scrollY;colocar();}
-    // Se posa en su hueco y después se pinta la lista con el orden nuevo
-    const destino=cajas[hasta], bajo=hasta>desde?destino.top+destino.alto-cajas[desde].alto:destino.top;
-    li.classList.remove("orden-contacto--cogido");
-    li.classList.add("orden-contacto--posandose");
-    li.style.transform=`translateY(${bajo-cajas[desde].top}px)`;
-    if(ordenBorrador)ordenBorrador=moverPrioridad(ordenBorrador,desde,hasta);
-    setTimeout(()=>{arrastrando=false;lista.classList.remove("lista-orden-contactos--moviendo");if(ordenBorrador&&li.isConnected)pintarOrden();},sinMovimiento()?0:230);
+    tarjeta.removeEventListener("pointermove", mover);
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => tarjeta.removeEventListener(t, alSoltar));
+    document.removeEventListener("keydown", tecla, true);
+    setTimeout(() => tarjeta.removeEventListener("click", sinClic, true));
+    if (!vale) { y = inicio - scrollY; colocar(); }
+    // Se posa en su hueco y después se guarda el orden nuevo
+    const destino = cajas[hasta], bajo = hasta > desde ? destino.top + destino.alto - cajas[desde].alto : destino.top;
+    tarjeta.classList.remove("persona--cogida");
+    tarjeta.classList.add("persona--posandose");
+    tarjeta.style.transform = `translateY(${bajo - cajas[desde].top}px)`;
+    setTimeout(() => {
+      const visto = tarjeta.getBoundingClientRect().top;
+      filas.forEach((f) => { f.style.transform = ""; });
+      tarjeta.classList.remove("persona--posandose");
+      lista.classList.remove("personas--moviendo");
+      arrastrando = false;
+      // Si mientras tanto la lista se ha vuelto a pintar, manda la nueva
+      if (tarjeta.isConnected) {
+        cambiarOrden(moverPrioridad(filas.map((f) => f.dataset.contacto), desde, hasta));
+        numerarContactos();
+        scrollBy({ top: tarjeta.getBoundingClientRect().top - visto, behavior: "instant" });
+      }
+    }, sinMovimiento() ? 0 : 230);
   };
-  li.setPointerCapture(e.pointerId);
-  lista.classList.add("lista-orden-contactos--moviendo");
-  li.classList.add("orden-contacto--cogido");
-  li.addEventListener("pointermove",mover);
-  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>li.addEventListener(t,alSoltar));
-  document.addEventListener("keydown",tecla,true);
-  reloj=requestAnimationFrame(seguir);
+  try { tarjeta.setPointerCapture(e.pointerId); } catch { /* ya se ha levantado el dedo */ arrastrando = false; lista.classList.remove("personas--moviendo"); return; }
+  tarjeta.classList.add("persona--cogida");
+  tarjeta.addEventListener("click", sinClic, true);
+  tarjeta.addEventListener("pointermove", mover);
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => tarjeta.addEventListener(t, alSoltar));
+  document.addEventListener("keydown", tecla, true);
+  colocar();
+  reloj = requestAnimationFrame(seguir);
 }
-function cerrarOrden(){
-  ordenInicial=ordenBorrador=null;editorOrden.hidden=true;estadoOrden.hidden=true;
-  abrirOrden.disabled=false;abrirOrden.focus();
-}
-abrirOrden.addEventListener("click",()=>{
-  if(guardandoOrden||!planDatos.contactos||personas.length<2)return;
-  ordenInicial=personas.map(p=>p.id);ordenBorrador=[...ordenInicial];
-  editorOrden.hidden=false;estadoOrden.hidden=true;abrirOrden.disabled=true;
-  pintarOrden();document.getElementById("titulo-orden-contactos").focus();
-});
-cancelarOrden.addEventListener("click",()=>{if(!guardandoOrden)cerrarOrden();});
 async function guardarPrioridadConfirmada(ids,esperado){
   const {data,error}=await bd.rpc("reordenar_contactos_v2",{p_orden:ids,p_esperado:esperado});
   if(error)throw error;
   if(JSON.stringify(data)!==JSON.stringify(ids))throw Error("ORDEN_CONTACTOS_NO_CONFIRMADO");
   return data;
 }
-guardarOrden.addEventListener("click",async()=>{
-  if(guardandoOrden||!ordenBorrador||guardarOrden.disabled||!planDatos.contactos)return;
-  guardandoOrden=true;editorOrden.setAttribute("aria-busy","true");pintarOrden();
-  try{
-    const deseado=[...ordenBorrador];
-    await guardarPrioridadConfirmada(deseado,[...ordenInicial]);
-    // Solo se cambia la lista mostrada cuando la BD devuelve el orden confirmado.
-    if(deseado.every(id=>personas.some(p=>p.id===id))&&personas.length===deseado.length){
-      personas=deseado.map((id,i)=>({...personas.find(p=>p.id===id),orden:i+1}));pintarPersonas();
-    }
-    await cargarPersonas();cerrarOrden();mostrarAviso(aviso,"Prioridad guardada.");
-  }catch(error){
-    estadoOrden.hidden=false;
-    estadoOrden.textContent=error?.message==="ORDEN_CONTACTOS_CAMBIADO"?"La lista ha cambiado. Cancela y vuelve a abrir el editor.":"No hemos podido confirmar la prioridad. Reintenta o cancela y recarga.";
-    await cargarPersonas().catch(()=>{});
-  }finally{
-    guardandoOrden=false;editorOrden.removeAttribute("aria-busy");
-    if(ordenBorrador)pintarOrden();
-  }
-});
 
 let esperaGuardada = 15;
 function mostrarEspera(minutos) {

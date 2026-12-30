@@ -22,7 +22,7 @@ const GRAFICAS = [
   { titulo: "Alertas enviadas a la Comunidad", tipo: "alerta_comunidad" },
   { titulo: "Miembros nuevos de la Comunidad", tipo: "miembro_nuevo" },
   { titulo: "Alertas de la tarjeta de emergencia", tipo: "aviso_accidente" },
-  { titulo: "Pruebas del plan («Probar tu plan»)", tipo: "prueba_plan" },
+  { titulo: "Simulacros", tipo: "prueba_plan" },
   { titulo: "Simulacros completos (todas las mascotas cubiertas)", tipo: "simulacro_completo" },
   { titulo: "Tarjetas comprobadas", tipo: "tarjeta_comprobada" },
   { titulo: "Productos activados", tipo: "producto_activado" },

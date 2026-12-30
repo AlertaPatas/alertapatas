@@ -10,6 +10,7 @@
   Su licencia (CC BY 4.0) pide citarlo: por eso la línea «Direcciones de CartoCiudad» sale con los resultados.
   Busca al pulsar «Buscar» o Intro, no con cada letra: así solo sale de aquí lo que la persona decide buscar.
   Lo escrito no se guarda ni pasa por nuestra base de datos (explicado en privacidad.html).
+  Al final: prepararZonaCartel(), que rellena la zona del cartel de búsqueda con el sitio ya marcado en el mapa.
 */
 const CARTOCIUDAD = "https://www.cartociudad.es/geocoder/api/geocoder/";
 // Cuánto se acerca el mapa según lo que se ha encontrado; lo demás (pueblos, códigos postales…) es una zona amplia
@@ -196,4 +197,47 @@ async function sitioDeDireccion(d) {
   if (d.type === "portal" && d.portalNumber) datos.portal = d.portalNumber;
   const r = await pedirCartoCiudad("find", datos);
   return valido(Array.isArray(r) ? r[0] : r);
+}
+
+// ---------- Zona del cartel de búsqueda (perdida.html y Mi cuenta) ----------
+// El mapa guarda un punto, y en el cartel hace falta un nombre: «Paseo Fernan Nuñez, Madrid». Sin número de portal.
+// Lejos de cualquier portal, o si solo sabemos la zona aproximada, únicamente el municipio.
+async function nombreDelSitio(lat, lng, soloMunicipio = false) {
+  // 4 decimales (unos 10 metros): basta para saber la calle
+  const d = await pedirCartoCiudad("reverseGeocode", { lon: lng.toFixed(4), lat: lat.toFixed(4) });
+  const municipio = d?.muni || d?.poblacion;
+  if (!municipio) return "";
+  const metros = Math.hypot(d.lat - lat, (d.lng - lng) * Math.cos(lat * Math.PI / 180)) * 111320;
+  if (soloMunicipio || !d.address || !(metros <= 200)) return municipio;
+  const via = /\d/.test(d.address) ? d.address : nombreDeDireccion({ address: [d.tip_via, d.address].filter(Boolean).join(" ") });
+  const zona = via + ", " + municipio;
+  return zona.length <= 60 ? zona : municipio;   // lo que cabe en la casilla
+}
+
+// Rellena la casilla y recuerda lo que se deja escrito, para no volver a pedirlo. Si cambia el sitio de la búsqueda, se mira de nuevo.
+// Devuelve { lista (promesa), guardar() }.
+let turnoZona = 0;
+function prepararZonaCartel(m, campo) {
+  const este = ++turnoZona, clave = "alertapatas-cartel-" + m.id;
+  const exacto = m.busqueda_latitud != null && m.busqueda_longitud != null;
+  const lat = Number(exacto ? m.busqueda_latitud : m.zona_latitud ?? NaN), lng = Number(exacto ? m.busqueda_longitud : m.zona_longitud ?? NaN);
+  const sitio = [m.perdida_desde, lat, lng].join();
+  let tocado = false, sabida = false;
+  campo.oninput = () => { tocado = true; };
+  campo.value = "";
+  const guardar = () => {
+    if (!tocado && !sabida) return;
+    try { localStorage.setItem(clave, JSON.stringify({ sitio, zona: campo.value.trim() })); } catch { /* sin guardar, no pasa nada */ }
+  };
+  try {
+    const antes = JSON.parse(localStorage.getItem(clave));
+    if (antes?.sitio === sitio) { campo.value = antes.zona; sabida = true; }
+  } catch { /* se mira en el mapa */ }
+  const lista = sabida || !Number.isFinite(lat) || !Number.isFinite(lng) ? Promise.resolve()
+    : nombreDelSitio(lat, lng, !exacto).then((zona) => {
+      if (este !== turnoZona || tocado || !zona) return;   // lo que escribe la persona manda
+      campo.value = zona;
+      sabida = true;
+    }).catch(() => { /* se queda vacía: se puede escribir */ });
+  return { lista, guardar };
 }

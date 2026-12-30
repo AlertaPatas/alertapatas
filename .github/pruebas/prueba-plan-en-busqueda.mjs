@@ -14,7 +14,7 @@ ctx.mascotas=[{modo_perdida:true}];assert.equal(plegado(),true);assert.equal(nod
 ctx.ultimaPrueba={terminado_en:null};assert.equal(plegado(),false);
 ctx.ultimaPrueba={terminado_en:'2026-12-01'};assert.equal(plegado(),true);
 nodo('estado-plan-abrir').click();assert.equal(clases.has('estado-plan--plegado'),false);assert.equal(nodo('estado-plan-titulo').enfocado,true);
-// «Completa tu plan» en cuanto hay algo hecho para alguna mascota
+// «Te quedan tres pasos» en cuanto hay algo hecho para alguna mascota
 const empezado=()=>vm.runInContext('planEmpezado()',ctx);
 ctx.mascotas=[{}];assert.equal(empezado(),false);ctx.mascotas=[{},{dieta:'Pienso'}];assert.equal(empezado(),true);
 ctx.mascotas=[{contactos:['Marta']}];assert.equal(empezado(),true);ctx.mascotas=[];ctx.lista=true;assert.equal(empezado(),true);

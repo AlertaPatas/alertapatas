@@ -83,12 +83,12 @@ function paraPropietario(c: Contexto): Mensaje | null {
 // Recibió el aviso y después dejó de ser contacto: sabe que ha terminado, sin nombres ni enlaces (SQL 73).
 function yaNoHaceFalta(c: Contexto): Mensaje {
   const prueba = c.aviso.es_prueba;
-  const titulo = prueba ? "La prueba ha terminado" : "La alerta que recibiste ha terminado";
+  const titulo = prueba ? "El simulacro ha terminado" : "La alerta que recibiste ha terminado";
   const intro = "No hace falta que hagas nada. ¡Gracias por estar ahí!";
   return {
-    asunto: (prueba ? "PRUEBA · " : "") + titulo,
+    asunto: prueba ? "SIMULACRO · Ya ha terminado: no tienes que hacer nada" : titulo,
     html: emailHtml({
-      preencabezado: intro, pegatina: prueba ? "Prueba · No ha pasado nada" : "Todo en orden", colorPegatina: prueba ? COLOR.amarillo : COLOR.verde,
+      preencabezado: intro, pegatina: prueba ? "Simulacro · No ha pasado nada" : "Todo en orden", colorPegatina: prueba ? COLOR.amarillo : COLOR.verde,
       titulo, intro, pie: "Recibes este email porque te avisamos de esta alerta en AlertaPatas.",
     }),
     texto: [titulo, "", intro].join("\n"),

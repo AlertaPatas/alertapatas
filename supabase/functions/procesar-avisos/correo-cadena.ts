@@ -10,7 +10,7 @@ import { COLOR, WEB, caja, emailHtml, enlace, fila, limpio } from "./plantilla.t
 export type AvisoCadena = {
   id: string; mensaje: string | null; lugar: string | null; telefono: string | null;
   latitud: number | null; longitud: number | null; creado_en: string;
-  es_prueba?: boolean;   // «Probar tu plan» (SQL 30)
+  es_prueba?: boolean;   // «Hacer un simulacro» (SQL 30)
 };
 
 function hora(fecha: string): string {
@@ -87,30 +87,30 @@ export function alertaContacto(aviso: AvisoCadena, dueno: string, token: string,
   return { asunto: asunto.slice(0, 200), html, texto, notificacion };
 }
 
-// «Probar tu plan»: el mismo aviso, pero que se vea a la primera que es una prueba
+// «Hacer un simulacro»: el mismo aviso, pero que se vea a la primera que es un simulacro
 function pruebaContacto(aviso: AvisoCadena, dueno: string, token: string, espera: number, sinRespuesta: boolean, situacion: Situacion) {
   const url = WEB + "/alerta.html?c=" + token;
-  const asunto = "PRUEBA · " + dueno + (sinRespuesta ? " sigue probando su plan: falta tu respuesta" : " está probando su plan de emergencia");
-  const titulo = sinRespuesta ? "Falta tu respuesta a la prueba" : dueno + " está probando su plan de emergencia";
-  const intro = "Esto es una prueba: no ha pasado nada. " + dueno +
+  const asunto = "SIMULACRO · No ha pasado nada: " + (sinRespuesta ? "falta tu respuesta a " + dueno : dueno + " comprueba su plan de emergencia");
+  const titulo = sinRespuesta ? "Falta tu respuesta al simulacro" : dueno + " está haciendo un simulacro de emergencia";
+  const intro = "Esto es un simulacro: no ha pasado nada. " + dueno +
     " quiere comprobar que, si algún día le pasa algo, te llega el aviso y sabes qué hacer. " +
     "Responde como lo harías de verdad: así sabrá si puede contar contigo." +
-    (situacion.repregunta ? " Volvemos a preguntarte porque en la prueba hay mascotas que se han quedado sin quien las cuide." : "") + sinNadieMas(situacion);
+    (situacion.repregunta ? " Volvemos a preguntarte porque en el simulacro hay mascotas que se han quedado sin quien las cuide." : "") + sinNadieMas(situacion);
   const html = emailHtml({
     preencabezado: intro,
-    pegatina: "Prueba · No ha pasado nada",
+    pegatina: "Simulacro · No ha pasado nada",
     colorPegatina: COLOR.amarillo,
     titulo,
     intro,
-    boton: { texto: "Responder a la prueba", url },
+    boton: { texto: "Responder al simulacro", url },
     nota: sinRespuesta || situacion.repregunta || situacion.solas.length ? undefined
-      : "En una emergencia de verdad, si no respondes en " + espera + " minutos avisamos a otra persona. En la prueba también, para comprobar que funciona.",
+      : "En una emergencia de verdad, si no respondes en " + espera + " minutos avisamos a otra persona. En el simulacro también, para comprobar que funciona.",
     pie: "Recibes este email porque eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas.",
   });
-  const texto = [titulo, "", intro, "", "Responder a la prueba: " + url].join("\n");
+  const texto = [titulo, "", intro, "", "Responder al simulacro: " + url].join("\n");
   const notificacion = {
-    titulo: "Prueba: " + dueno + " está probando su plan",
-    cuerpo: "No ha pasado nada." + sinNadieMas(situacion) + " Toca para responder como lo harías de verdad.",
+    titulo: "SIMULACRO · No ha pasado nada",
+    cuerpo: (sinRespuesta ? "Falta tu respuesta al simulacro de " + dueno + "." : dueno + " está haciendo un simulacro de emergencia.") + sinNadieMas(situacion) + " Toca para responder como lo harías de verdad.",
     url: "/alerta.html?c=" + token,
     etiqueta: "aviso-" + aviso.id,
   };
@@ -123,16 +123,16 @@ export function cierre(evento: "me_encargo" | "estoy_bien", avisoId: string, due
   paraPropietario: boolean, seEncargaba = false, esPrueba = false) {
   let asunto: string, titulo: string, intro: string;
   if (esPrueba) {
-    asunto = evento === "estoy_bien" ? "PRUEBA · " + dueno + " ha terminado la prueba de su plan" : "PRUEBA · Las mascotas de " + dueno + " ya tienen ayuda";
-    titulo = evento === "estoy_bien" ? "Prueba terminada" : "Todas las mascotas tienen ayuda";
+    asunto = evento === "estoy_bien" ? "SIMULACRO · " + dueno + " ya ha terminado: no tienes que hacer nada" : "SIMULACRO · Las mascotas de " + dueno + " ya tienen ayuda";
+    titulo = evento === "estoy_bien" ? "Simulacro terminado" : "Todas las mascotas tienen ayuda";
     intro = evento === "estoy_bien"
-      ? dueno + " ha terminado la prueba de su plan de emergencia. No hace falta que hagas nada. ¡Gracias por estar ahí!"
-      : "Sus contactos han dicho que podrían cuidar de todas las mascotas de " + dueno + ". Era una prueba: no hace falta que hagas nada.";
+      ? dueno + " ha terminado su simulacro de emergencia. No hace falta que hagas nada. ¡Gracias por estar ahí!"
+      : "Sus contactos han dicho que podrían cuidar de todas las mascotas de " + dueno + ". Era un simulacro: no hace falta que hagas nada.";
     const html = emailHtml({
-      preencabezado: intro, pegatina: "Prueba · No ha pasado nada", colorPegatina: COLOR.amarillo, titulo, intro,
+      preencabezado: intro, pegatina: "Simulacro · No ha pasado nada", colorPegatina: COLOR.amarillo, titulo, intro,
       pie: "Recibes este email porque eres contacto de confianza de " + limpio(dueno) + " en AlertaPatas.",
     });
-    const notificacion = { titulo: "Prueba: " + titulo, cuerpo: intro, url: "/", etiqueta: "aviso-" + avisoId };
+    const notificacion = { titulo: evento === "estoy_bien" ? titulo : "SIMULACRO · " + titulo, cuerpo: intro, url: "/", etiqueta: "aviso-" + avisoId };
     return { asunto: asunto.slice(0, 200), html, texto: [titulo, "", intro].join("\n"), notificacion };
   }
   if (evento === "estoy_bien") {

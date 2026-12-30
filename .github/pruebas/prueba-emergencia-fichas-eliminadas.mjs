@@ -13,12 +13,12 @@ assert.match(get('alerta-activa-titulo').textContent,/Sin mascotas asociadas/);
 assert.match(get('alerta-cobertura-resumen').textContent,/aviso personal sigue abierto/);
 assert.equal(get('alerta-activa').hidden,false);
 assert.equal(ctx.resumirCoberturaAviso(ctx.alertaActiva.cobertura).completa,false);
-// Una emergencia real nunca se presenta como prueba; «Probar tu plan», siempre.
+// Una emergencia real nunca se presenta como prueba; «Hacer un simulacro», siempre.
 assert.equal(get('boton-estoy-bien').textContent,'Estoy bien, yo me ocupo');
 assert.equal(get('alerta-activa-etiqueta').textContent,'Alerta activa');
 ctx.alertaActiva={creado_en:new Date().toISOString(),es_prueba:true,avisos_cadena:[]};ctx.pintarAlertaActiva();
-assert.equal(get('boton-estoy-bien').textContent,'Finalizar la prueba');
-assert.equal(get('alerta-activa-etiqueta').textContent,'Prueba en marcha');
+assert.equal(get('boton-estoy-bien').textContent,'Finalizar el simulacro');
+assert.equal(get('alerta-activa-etiqueta').textContent,'Simulacro en marcha');
 render([{nombre:'Toby',estado:'confirmada',cuidador:'Marta'}],1);
 assert.match(get('alerta-activa-titulo').textContent,/Todas las mascotas tienen ayuda aceptada/);
 assert.match(get('alerta-cobertura-resumen').textContent,/1 de 1/);

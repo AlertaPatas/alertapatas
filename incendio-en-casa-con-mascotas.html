@@ -22,13 +22,13 @@
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.11">
+  <link rel="stylesheet" href="estilos.css?v=2.12">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
   <!-- App instalable: icono, colores y archivo de instalación -->
   <link rel="manifest" href="/manifest.webmanifest?v=6">
-  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101725" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" sizes="180x180" href="/iconos/icono-180.png?v=5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AlertaPatas">
@@ -40,15 +40,15 @@
     </div>
   </header>
 
-    <main class="pagina-simple">
+    <main class="pagina-simple pagina-texto">
     <article class="contenedor contenedor--estrecho guia">
       <h1>Incendio en casa: ¿cómo sabrán los bomberos que hay mascotas?</h1>
-      <p class="guia__entrada">Si no estás en casa, quizá nadie pueda decírselo. Un cartel en la puerta lo dice por ti. Y si estás dentro, estos pasos te ayudan a actuar sin dudar.</p>
+      <p class="guia__entrada">Si no estás en casa, quizá nadie pueda decírselo. <strong>Un cartel en la puerta lo dice por ti.</strong> Y si estás dentro, estos pasos te ayudan a actuar sin dudar.</p>
 
       <img class="guia__escena" src="/img/guia-puerta.webp" width="1200" height="800" alt="Cartel de emergencia colocado en la puerta de una casa: indica dos perros y un gato, y lleva el 112">
 
       <div class="guia__arriba">
-        <a href="/entrar.html#registro" class="boton">Quiero mi cartel gratis</a>
+        <a href="/entrar.html#registro" class="boton">Quiero mi cartel</a>
         <p class="garantias">Gratis · Sin datos de pago · Sin instalar nada</p>
       </div>
 
@@ -61,6 +61,7 @@
         <li><strong>Llama al 112.</strong></li>
         <li><strong>Si tu mascota se ha quedado dentro, no vuelvas a por ella.</strong> Cuando lleguen los bomberos, diles cuántas mascotas hay y dónde suelen esconderse, y dales las llaves.</li>
       </ol>
+      <p class="guia__dato">Sabemos que es lo más difícil. Pero fuera puedes ayudar a tu mascota: tú sabes dónde se esconde y los bomberos no.</p>
 
       <h2>Qué debe decir el cartel</h2>
       <p>Tus vecinos saben que tienes mascotas. Quien sube la escalera con el casco puesto, no. El cartel tiene que contarlo de un vistazo:</p>
@@ -79,7 +80,7 @@
       <p class="guia__ayuda"><strong>Con AlertaPatas</strong> <span>Si quieres, el cartel lleva un código QR: un vecino lo escanea y te avisa, sin ver tu nombre ni tu teléfono.</span></p>
 
       <h2>Dónde colocarlo</h2>
-      <p>En la puerta de entrada, por fuera y a la altura de los ojos. Si vives en una casa con parcela, ponlo también en la puerta de la calle. Protégelo de la lluvia y cámbialo si cambia el número de mascotas: un cartel antiguo puede hacer que busquen a una que ya no está.</p>
+      <p>En la puerta de entrada, por fuera y a la altura de los ojos. Si vives en una casa con parcela, ponlo también en la puerta de la calle. Protégelo de la lluvia y actualízalo si cambia el número de mascotas: un cartel antiguo puede hacer que busquen a una que ya no está.</p>
       <p class="guia__dato">El cartel no garantiza que puedan entrar a por tu mascota. Eso lo deciden los bomberos según el peligro. Pero así saben que está ahí.</p>
 
       <h2>Qué tener preparado</h2>
@@ -103,8 +104,9 @@
           <li><strong>Ficha de cuidados,</strong> para que cualquiera sepa cuidar de tu mascota esos días.</li>
           <li><strong>También incluye</strong> la tarjeta, por si te pasa algo a ti, y la placa, por si se pierde.</li>
         </ul>
-        <a href="/entrar.html#registro" class="boton">Quiero mi cartel gratis</a>
-        <p class="garantias">Gratis · Sin datos de pago · Sin instalar nada</p>
+        <a href="/entrar.html#registro" class="boton">Quiero mi cartel</a>
+        <p class="garantias">Gratis · Sin datos de pago</p>
+        <p class="garantias">Sin instalar nada</p>
       </section>
 
       <p class="texto-suave guia__fuentes">Consejos sobre el fuego: <a href="https://www.comunidad.madrid/seguridad-emergencias-asem-112/cierra-puerta-humo" target="_blank" rel="noopener">Comunidad de Madrid</a> · <a href="https://112.castillalamancha.es/proteccion-civil/consejos/incendio-en-vivienda" target="_blank" rel="noopener">112 Castilla-La Mancha</a>. Sobre mascotas: <a href="https://americanhumane.org/fact-sheet/pet-fire-safety/" target="_blank" rel="noopener">American Humane</a> (en inglés).</p>
@@ -129,7 +131,7 @@
     </div>
   </footer>
 
-  <script src="/js/idioma.js?v=2.11"></script>
-  <script src="/js/app.js?v=2.11"></script>
+  <script src="/js/idioma.js?v=2.12"></script>
+  <script src="/js/app.js?v=2.12"></script>
 </body>
 </html>
