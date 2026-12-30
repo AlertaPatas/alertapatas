@@ -345,6 +345,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .guia__arriba { text-align: center; margin: 0 0 32px; }
 .guia__plan { margin-top: 48px; padding: 32px 26px; text-align: center; background: #14213d; color: #f1f4fb; border: 1px solid var(--linea); border-radius: calc(28px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .pagina-simple .guia__plan h2 { margin: 0 0 20px; text-align: center; font-size: 1.6rem; color: inherit; }
+.guia__motivo { max-width: 27em; margin: -8px auto 22px; font-size: 1.1rem; color: #f1f4fb; text-wrap: balance; }
 .guia .guia__plan .oferta__lista { padding: 0; margin: 0 auto 26px; max-width: 27em; text-align: left; }
 .guia .guia__plan .oferta__lista li { margin: 0; }
 .guia__plan .garantias { text-wrap: balance; color: #c6cfe0; margin: 12px 0 0; }
