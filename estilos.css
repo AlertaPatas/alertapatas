@@ -2272,10 +2272,13 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   /* Tres imprevistos: el primero, a todo el ancho y con lo que ve el contacto */
   .problemas__rejilla { grid-template-columns: minmax(0, 1fr); }
   .ver-video { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; }
-  .ver-video img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
-  .ver-video__boton { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 7px 14px 7px 10px;
-    border-radius: 999px; background: var(--principal); color: #14213d; font-size: .9rem; font-weight: 700; line-height: 1.3; box-shadow: 0 4px 16px rgba(20, 33, 61, .35); }
-  .ver-video__boton svg { width: 18px; height: 18px; }
+  .ver-video img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+  .ver-video__boton { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 7px 16px;
+    border-radius: 999px; background: rgba(255, 255, 255, .94); color: #14213d; font-size: .9rem; font-weight: 700; line-height: 1.3; box-shadow: 0 4px 16px rgba(20, 33, 61, .35); }
+  /* Play blanco en el centro: la foto se corre un poco para que no tape el texto de la tarjeta ni el del llavero */
+  .ver-video__play { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: 60px; height: 60px; padding: 14px; transform: translate(-50%, -50%); transition: scale .2s;
+    border-radius: 50%; background: rgba(255, 255, 255, .94); color: #14213d; box-shadow: 0 4px 20px rgba(0, 0, 0, .35); }
+  .ver-video:hover .ver-video__play { scale: 1.06; }
   .ver-video__boton > * { white-space: nowrap; }
   .ver-video__boton small { font-size: .8rem; font-weight: 600; }
   .ver-video:focus-visible { outline: 3px solid var(--principal); outline-offset: -6px; }
@@ -2352,13 +2355,12 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
   .problema--principal { grid-column: 1 / -1; display: grid; grid-template-columns: calc(50% - 12px) 1fr; }   /* la foto, igual de ancha que la de debajo (hueco de 24 px) */
   .ver-video { height: 100%; aspect-ratio: auto; }
   .ver-video__boton { left: 14px; bottom: 14px; }   /* sin tapar el llavero */
+  .ver-video__play { width: 76px; height: 76px; padding: 18px; }
   .problema--principal .problema__texto { padding: 36px 36px 32px 48px; justify-content: center; }
   .problema--principal h3 { font-size: 2rem; }
 }
 @media screen and (max-width: 359px) {   /* móviles muy estrechos: la duración, debajo */
-  .ver-video__boton { display: grid; grid-template-columns: auto auto; gap: 0 6px; padding: 6px 16px 6px 12px; border-radius: 22px; }
-  .ver-video__boton svg { grid-row: 1 / 3; align-self: center; }
-  .ver-video__boton small { grid-column: 2; }
+  .ver-video__boton { display: grid; gap: 0; padding: 6px 16px; border-radius: 22px; }
 }
 @media screen and (max-width: 599px) {
   .portada { padding: 32px 0 56px; }
