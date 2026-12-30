@@ -67,8 +67,9 @@
   --curva-continua: superellipse(1.8);
   --abrir-curva: 1;
   --radio: 20px;             /* lo redondeadas que son las esquinas */
-  --sombra: 0 1px 2px rgba(20, 33, 61, 0.045), 0 4px 16px rgba(20, 33, 61, 0.045);
-  --sombra-peque: 0 1px 3px rgba(20, 33, 61, 0.08);
+  --sombra: 0 0 transparent;         /* tarjetas planas: se separan por el color, no por la sombra */
+  --sombra-peque: 0 0 transparent;
+  --sombra-flotante: 0 4px 20px rgba(20, 33, 61, 0.14);   /* solo lo que flota por encima de la página */
   --letra-titulos: "Inter", -apple-system, system-ui, sans-serif;
   --letra-texto: "Inter", -apple-system, system-ui, sans-serif;
 }
@@ -90,7 +91,7 @@
     --borde: #30425d;
     --sombra-color: transparent;
     --linea: #30425d;
-    --sombra: none; --sombra-peque: none;
+    --sombra: 0 0 transparent; --sombra-peque: 0 0 transparent; --sombra-flotante: 0 4px 20px rgba(0, 0, 0, 0.4);
 
     --principal: #ff9142;
     --subrayado: #9a4f12;
@@ -124,7 +125,7 @@
     --borde: #30425d;
     --sombra-color: transparent;
     --linea: #30425d;
-    --sombra: none; --sombra-peque: none;
+    --sombra: 0 0 transparent; --sombra-peque: 0 0 transparent; --sombra-flotante: 0 4px 20px rgba(0, 0, 0, 0.4);
 
     --principal: #ff9142;
     --subrayado: #9a4f12;
@@ -346,7 +347,7 @@ legend { font-weight: 500; margin-bottom: 6px; width: 100%; }
 .guia__ayuda strong { display: block; color: var(--texto-accion); font-size: 0.9rem; }
 .guia__ayuda a { font-weight: 700; }
 .guia__arriba { text-align: center; margin: 0 0 32px; }
-.guia__plan { margin-top: 48px; padding: 32px 26px; text-align: center; background: #14213d; color: #f1f4fb; border: 1px solid var(--linea); border-radius: calc(28px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.guia__plan { margin-top: 48px; padding: 32px 26px; text-align: center; background: #14161c; color: #f1f4fb; border: 1px solid var(--linea); border-radius: calc(28px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .pagina-simple .guia__plan h2 { margin: 0 0 20px; text-align: center; font-size: 1.6rem; color: inherit; }
 .guia__motivo { max-width: 27em; margin: -8px auto 24px; font-size: 1.1rem; line-height: 1.8; color: #f1f4fb; }
 .guia .guia__plan .oferta__lista { padding: 0; margin: 0 auto 26px; max-width: 27em; text-align: left; }
@@ -901,7 +902,7 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
   bottom: calc(84px + env(safe-area-inset-bottom));
   width: min(92%, 640px); margin: 0 auto; pointer-events: none;
 }
-.aviso-flotante .aviso { margin: 0; pointer-events: auto; cursor: pointer; box-shadow: var(--sombra); animation: aviso-entra 0.25s ease-out; }
+.aviso-flotante .aviso { margin: 0; pointer-events: auto; cursor: pointer; box-shadow: var(--sombra-flotante); animation: aviso-entra 0.25s ease-out; }
 @media (min-width: 721px) { .aviso-flotante { bottom: 110px; } }
 @keyframes aviso-entra { from { transform: translateY(16px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .aviso-flotante .aviso { animation: none; } }
@@ -2529,7 +2530,7 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
    línea a línea (listas, tarjetas, preguntas). El único bloque oscuro es el cierre.
    ===================================================================== */
 @media screen {
-  body:has(> .pie) > .cabecera { background: color-mix(in srgb, var(--fondo) 93%, transparent); border-bottom: 0 !important;
+  .cabecera { background: color-mix(in srgb, var(--fondo) 93%, transparent); border-bottom: 0 !important;
     -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
   .pie { background: var(--fondo); color: var(--gris); border-top: 1px solid var(--linea) !important; }
   .pie .logo, .pie a, .pie .pie__redes a, .pie .boton-idioma { color: var(--texto); }
@@ -2558,11 +2559,18 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
   .inicio .oferta__lista strong { color: var(--texto); }
   .inicio .oferta__lista li::before { top: 1.2em; border-color: var(--texto-accion); }
 
-  .dudas .pregunta { margin: 0; background: none; border: 0; border-top: 1px solid var(--linea) !important; border-radius: 0; box-shadow: none !important; }
-  .dudas h2 + .pregunta { border-top: 0 !important; }
-  .dudas .pregunta summary { padding: 18px 44px 18px 0; }
-  .dudas .pregunta p { padding: 0 44px 18px 0; }
-  .dudas .pregunta summary::after { right: 0; background: none; border: 0; color: var(--texto-accion); font-size: 1.7rem; font-weight: 400; line-height: 28px; }
+  /* Preguntas: la misma lista con líneas en la portada, Preguntas, Ayuda y guías */
+  .preguntas { gap: 0; }
+  .pregunta { margin: 0; background: none; border: 0; border-top: 1px solid var(--linea) !important; border-radius: 0; box-shadow: none !important; }
+  h2 + .pregunta, .pregunta:first-child { border-top: 0 !important; }
+  .pregunta summary { padding: 18px 44px 18px 0; }
+  .pregunta p { padding: 0 44px 18px 0; }
+  .pregunta summary::after { right: 0; background: none; border: 0; color: var(--texto-accion); font-size: 1.7rem; font-weight: 400; line-height: 28px; }
+
+  /* Zona privada: mismo fondo y mismos espacios en los cuatro apartados */
+  #panel .apartado > :is(#bloque-kit, #kit-vacio, #bloque-avisos) { margin-top: 0; }
+  #panel #kit-detalles h1 { font-size: clamp(1.75rem, 3vw, 2.45rem); }
+  .publica #no-existe .icono-grande { margin-inline: auto; }
 
   .inicio .se-buscan .contenedor { text-align: center; }
   .inicio .se-buscan h2 { margin: 12px 0 14px; }
@@ -2600,4 +2608,12 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
   .cierre__caja picture::after { inset: 0; background: linear-gradient(transparent 42%, rgba(20, 22, 28, .7) 66%, #14161c 92%); }
   .cierre h2 { margin: 0 0 14px; font-size: 3.6rem; }
   .cierre__motivo { font-size: 1.35rem; }
+}
+@media screen and (min-width: 800px) {
+  .pagina-texto h2 { font-size: 1.75rem; }   /* guías, preguntas, ayuda y privacidad: que no se pierda bajo el título */
+}
+/* Barra de abajo de Mi cuenta en el móvil: como la cabecera */
+@media screen and (max-width: 720px) {
+  #panel .barra-pestanas { background: color-mix(in srgb, var(--fondo) 93%, transparent); box-shadow: none;
+    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
 }
