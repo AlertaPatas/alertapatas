@@ -1219,10 +1219,21 @@
         <h2 id="revocar-producto-titulo">Eliminar</h2>
         <p id="revocar-producto-nombre"></p>
         <p>Su QR dejará de funcionar para siempre. Lo demás seguirá igual.</p>
-        <p class="grupo__nota">Hazlo solo si se ha perdido o ya no se usa. No se podrá volver a activar.</p>
+        <p id="revocar-producto-busqueda" class="aviso aviso--error" hidden></p>
+        <p class="grupo__nota" id="revocar-producto-nota">Hazlo solo si se ha perdido o ya no se usa. No se podrá volver a activar.</p>
         <p id="revocar-producto-aviso" class="aviso" role="status" hidden></p>
         <button id="revocar-producto-confirmar" type="button" class="boton boton--alerta">Eliminar para siempre</button>
         <button id="revocar-producto-cancelar" type="submit" class="boton boton--secundario">Cancelar</button>
+      </form>
+    </dialog>
+
+    <!-- Tras anular una placa comprada perdida. Al vender, aquí va también pedir otra a precio de reposición -->
+    <dialog id="ventana-placa-perdida" class="ventana" aria-labelledby="placa-perdida-titulo">
+      <form method="dialog" class="formulario" data-sin-aviso>
+        <h2 id="placa-perdida-titulo" tabindex="-1" autofocus></h2>
+        <p id="placa-perdida-texto"></p>
+        <button type="submit" value="imprimir" class="boton i i-documento">Imprimir una placa (PDF)</button>
+        <button type="submit" value="cerrar" class="boton boton--secundario">Ahora no</button>
       </form>
     </dialog>
 

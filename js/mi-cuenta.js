@@ -626,6 +626,14 @@ function abrirRetirada(codigo) {
   productoARetirar = p.codigo;
   document.getElementById("revocar-producto-titulo").textContent = p.tipo === "placa" ? "Eliminar placa" : p.tipo === "tarjeta" ? ({ tarjeta: "Eliminar tarjeta", llavero: "Eliminar llavero" })[p.forma] || "Eliminar tarjeta o llavero" : "Eliminar cartel";
   document.getElementById("revocar-producto-nombre").textContent = nombreProducto(p) + " · " + p.codigo;
+  // Una placa puesta solo se anula si se ha perdido
+  const m = p.tipo === "placa" && mascotas.find(x => x.id === p.mascota_id), buscando = document.getElementById("revocar-producto-busqueda");
+  if (m) document.getElementById("revocar-producto-titulo").textContent = m.nombre + " ha perdido su placa";
+  document.getElementById("revocar-producto-nota").textContent = m ? "Si crees que puede aparecer, espera: quien la encuentre podrá avisarte. Si solo quieres quitársela, elige «Quitar esta placa»."
+    : "Hazlo solo si se ha perdido o ya no se usa. No se podrá volver a activar.";
+  document.getElementById("revocar-producto-confirmar").textContent = m ? "Anular esta placa" : "Eliminar para siempre";
+  buscando.hidden = !m?.modo_perdida;
+  buscando.textContent = m ? "Estás buscando a " + m.nombre + ". Si lleva esta placa y alguien la escanea, no podrá avisarte." : "";
   document.getElementById("revocar-producto-aviso").hidden = true;
   document.getElementById("revocar-producto-confirmar").disabled = false;
   dialogoRetirar.showModal();
@@ -635,7 +643,7 @@ dialogoRetirar.addEventListener("cancel", e => { if (retiradaEnCurso) e.preventD
 dialogoRetirar.addEventListener("close", () => { productoARetirar = null; });
 document.getElementById("revocar-producto-confirmar").addEventListener("click", async () => {
   if (retiradaEnCurso || !productoARetirar || !revocacionDisponible) return;
-  const codigo = productoARetirar;
+  const codigo = productoARetirar, perdida = productosFisicos.find(p => p.codigo === codigo && p.tipo === "placa" && p.mascota_id), suya = perdida && mascotas.find(m => m.id === perdida.mascota_id);
   const confirmar = document.getElementById("revocar-producto-confirmar");
   const cancelar = document.getElementById("revocar-producto-cancelar");
   const mensaje = document.getElementById("revocar-producto-aviso");
@@ -657,13 +665,30 @@ document.getElementById("revocar-producto-confirmar").addEventListener("click", 
     productosFisicos = productosFisicos.map(p => p.codigo === codigo ? {...p,revocado_en:instante} : p);
     placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id,p.codigo]));
     dialogoRetirar.close();
-    mostrarAviso(aviso, "Eliminado. Lo demás sigue funcionando.");
+    if (!suya) mostrarAviso(aviso, "Eliminado. Lo demás sigue funcionando.");
     await plegarAlBorrar([...document.querySelectorAll("#kit-detalles [data-producto]")].find(f => f.dataset.producto === codigo));   // js/conexion.js
+    if (suya?.placa === "kit" && !placasActivadas.has(suya.id)) await guardarPlaca(suya, null);   // ya no lleva la comprada
     pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
+    if (suya) ofrecerOtraPlaca(suya);
   } catch {
     mostrarAviso(mensaje,"No hemos podido confirmar la retirada. Reintenta o recarga para comprobar su estado.","error");
   } finally { retiradaEnCurso = confirmar.disabled = cancelar.disabled = false; }
 });
+// Anulada por pérdida: que no se quede sin ninguna. Si lleva otra comprada, no hace falta
+function ofrecerOtraPlaca(m) {
+  if (placasActivadas.has(m.id)) return mostrarAviso(aviso, "Placa anulada. " + m.nombre + " sigue llevando la otra.");
+  const ventana = document.getElementById("ventana-placa-perdida");
+  document.getElementById("placa-perdida-titulo").textContent = "Placa anulada";
+  document.getElementById("placa-perdida-texto").textContent = m.nombre + " se ha quedado sin placa. Imprime una gratis para que la lleve mientras consigues otra.";
+  ventana.returnValue = "";
+  ventana.addEventListener("close", () => { if (ventana.returnValue === "imprimir") imprimirPlaca(m); }, { once: true });
+  ventana.showModal();
+}
+// Descargarla es ponérsela: no hay que marcar nada aparte
+async function imprimirPlaca(m, boton = document.createElement("button")) {
+  const opciones = await elegirOpcionesPlaca(m);
+  if (opciones && await descargarKit(boton, () => pdfPlaca(m, opciones.telefono)) && !llevaPlaca(m)) guardarPlaca(m, "impresa");
+}
 // Una fila por mascota, diferenciando un QR descargable de una medalla física vinculada.
 const llevaPlaca = m => placasActivadas.has(m.id) || m.placa === "impresa";
 const estadoDePlaca = m => placasActivadas.has(m.id) ? "Lleva su placa comprada" : m.placa === "impresa" ? "Lleva su placa impresa"
@@ -732,12 +757,7 @@ function pintarBotonesPlacas() {
     cabecera.append(nombre, estado, foto);
     if (m.fotos?.length) ponerCaraPlaca(foto, m);
     fila.append(cabecera);
-    const descargar = (e) => imprimir(e.currentTarget);
-    const imprimir = async (boton = document.createElement("button")) => {
-      const opciones = await elegirOpcionesPlaca(m);
-      // Descargarla es ponérsela: no hay que marcar nada aparte
-      if (opciones && await descargarKit(boton, () => pdfPlaca(m, opciones.telefono)) && !llevaPlaca(m)) guardarPlaca(m, "impresa");
-    };
+    const imprimir = (boton) => imprimirPlaca(m, boton), descargar = (e) => imprimir(e.currentTarget);
     const enlaces = document.createElement("div");
     enlaces.className = "kit-enlaces";
     enlaces.append(crearBoton("enlace", "Elegir qué se ve al escanearla", () => abrirFicha(m, "identificacion")));
@@ -794,8 +814,8 @@ async function guardarPlaca(m, placa) {
   } finally { caja.inert = false; }
   pintarBotonesPlacas(); actualizarPlan();
 }
-// Placas compradas. Solo dos estados: puesta o en espera (SQL 55 y 94). Perderla también es quitarla: si aparece, se vuelve a poner.
-// Eliminarla para siempre solo se puede desde «en espera».
+// Placas compradas. Puesta o en espera (SQL 55 y 94). Perderla es otra cosa: se anula para siempre y sigue apuntada a su mascota,
+// porque quien la pierde conservará las ventajas y quien la quita, no (regla de Jon, 31-dic).
 function pintarPlacasCompradas() {
   const puestas = document.getElementById("placas-puestas"), espera = document.getElementById("placas-en-espera");
   const abiertas = new Set([...puestas.children, ...espera.children].filter(f => f.open).map(f => f.dataset.producto));
@@ -806,7 +826,8 @@ function pintarPlacasCompradas() {
       const { fila, enlaces, dibujo } = filaKit({ clave: p.codigo, cara: emojiDeEspecie(m.especie), nombre: m.nombre, estado: "La lleva puesta", clase: "si", abierta: abiertas.has(p.codigo) });
       if (m.fotos?.length) ponerCaraPlaca(dibujo, m);
       enlaces.append(enlaceKit("Elegir qué se ve al escanearla", () => abrirFicha(m, "identificacion")));
-      if (revocacionDisponible && (p.usuario_id === usuarioId || m.propietario_id === usuarioId)) enlaces.append(enlaceKit("Quitar esta placa", () => abrirQuitarPlaca(p, m)));
+      if (revocacionDisponible && (p.usuario_id === usuarioId || m.propietario_id === usuarioId)) enlaces.append(enlaceKit("Quitar esta placa", () => abrirQuitarPlaca(p, m)),
+        enlaceKit("Ha perdido esta placa", () => abrirRetirada(p.codigo)));
       enlaces.append(codigoKit(p));
       puestas.append(fila);
     } else if (p.liberado_en) {
@@ -828,7 +849,7 @@ function abrirQuitarPlaca(p, m) {
   if (quitandoPlaca || dialogoQuitar.open) return;
   placaAQuitar = { codigo: p.codigo, mascota: m };
   document.getElementById("quitar-placa-titulo").textContent = "Quitar la placa de " + m.nombre;
-  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, en espera, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Hazlo también si se ha perdido.";
+  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, en espera, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Si se ha perdido, cancela y elige «Ha perdido esta placa».";
   const buscando = document.getElementById("quitar-placa-busqueda");
   buscando.hidden = !m.modo_perdida;
   buscando.textContent = "Estás buscando a " + m.nombre + ". Si lleva esta placa y alguien la escanea, no podrá avisarte.";
