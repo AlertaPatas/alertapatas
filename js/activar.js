@@ -118,6 +118,7 @@ async function empezar() {
     pedirClave(!data.liberado && !enCaja);
     if (tipo === "placa") await pintarMascotas();
     if (tipo === "cartel") await pintarCasas();
+    document.getElementById("nota-personal").hidden = tipo !== "tarjeta";
     form.hidden = false;
     boton.textContent = "Vincular producto";
   } catch { falloConsulta(); }

@@ -55,6 +55,8 @@ function haElegidoOtraPersona(a) {
 }
 const esAnterior = (a) => !esEmergenciaAbierta(a) && (a.oculto || seCierraSola(a));
 
+// Cuál se ha escaneado, si es una pieza comprada (SQL 96). Lo impreso lleva siempre el mismo QR y no se distingue
+const piezaDeAviso = (a) => (a.pieza_forma === "llavero" ? "tu llavero" : a.pieza_forma ? "tu tarjeta" : "tu tarjeta de emergencia") + (a.pieza_nombre ? " «" + a.pieza_nombre + "»" : "");
 const TEXTO_AVISO = {
   traspaso_mascota: a => a.propietario_id === usuarioId
     ? "Ahora gestionas la ficha de " + (a.mascotas?.nombre || "tu mascota")
@@ -66,7 +68,7 @@ const TEXTO_AVISO = {
     ? (a.propietario_id === usuarioId ? "Has hecho un simulacro de emergencia"
       : (a.propietarios ? a.propietarios.nombre : "Alguien") + " ha hecho un simulacro de emergencia. No ha pasado nada")
     : a.propietario_id === usuarioId
-    ? "Alguien ha usado tu tarjeta de emergencia: estamos avisando a tus contactos de confianza"
+    ? "Alguien ha usado " + piezaDeAviso(a) + ": estamos avisando a tus contactos de confianza"
     : (a.propietarios ? a.propietarios.nombre : "Alguien") + " necesita tu ayuda con sus mascotas",
   perdida: (a) => (a.creado_por === usuarioId
     ? "Has empezado la búsqueda de " + (a.mascotas ? a.mascotas.nombre : "tu mascota")
@@ -94,7 +96,7 @@ async function cargarAvisos() {
   const mas = document.getElementById("avisos-mas"), reintentar = document.getElementById("avisos-reintentar");
   cargandoAvisos = true; mas.disabled = true; reintentar.disabled = true;
   try {
-    const campos = "id, propietario_id, mascota_id, tipo, leido, creado_en, creado_por, terminado_en, es_prueba, casa_nombre, mascotas(nombre, especie, fotos, modo_perdida), avisos_personales(leido, oculto, eliminada), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
+    const campos = "id, propietario_id, mascota_id, tipo, leido, creado_en, creado_por, terminado_en, es_prueba, casa_nombre, pieza_forma, pieza_nombre, mascotas(nombre, especie, fotos, modo_perdida), avisos_personales(leido, oculto, eliminada), aportaciones_emergencia_v2(creado_en,mensaje,lugar,telefono,latitud,longitud)";
     // Las emergencias abiertas no dependen de la página de historial cargada.
     const [historial, abiertas] = await Promise.all([
       bd.from("avisos").select(campos).order("creado_en",{ascending:false}).order("id",{ascending:false}).limit(limiteAvisos),
@@ -373,6 +375,7 @@ function tarjetaDeAviso(a, enFila = false) {
   if (a.lugar && a.tipo !== "confianza_baja") tarjeta.append(crear("p", "i i-ubicacion", a.lugar));
 
   if (a.tipo === "objeto_encontrado") {
+    if (a.pieza_forma) tarjeta.append(crear("p", "", "Han escaneado " + piezaDeAviso(a) + "."));
     tarjeta.append(crear("p", "objeto-aviso-nota", "Objeto perdido · No se ha activado el plan de emergencia."));
   }
   if (["encontrada","objeto_encontrado"].includes(a.tipo) && (a.telefono || a.email_contacto)) tarjeta.append(crear("p","grupo__nota","Comprueba la información antes de quedar. Nunca pagues por adelantado para recuperar tu mascota o un objeto."));
