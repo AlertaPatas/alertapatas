@@ -830,6 +830,9 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .admin-kit__caja summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .admin-kit__piezas { margin: 4px 0 8px; padding-left: 0; list-style: none; overflow-wrap: anywhere; }
 .admin-kit__piezas .enlace { min-height: 32px; }
+.admin-kit__caja h5 { margin: 14px 0 4px; font-size: .95rem; }
+.admin-kit__guia { margin: 0 0 10px; padding-left: 20px; }
+.admin-kit__guia li { margin-bottom: 8px; }
 .admin-kit__buscar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
 .admin-kit__buscar .admin-buscar { flex: 1 1 220px; min-height: 44px; }
 .admin-kit__cantidades { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }
@@ -2673,3 +2676,9 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
   #kit-detalles .kit-seccion > summary:not(:has(small)) h2 { align-self: start; }
   #kit-detalles .kit-seccion > summary:not(:has(small)) :is(.kit-foto), #kit-detalles .kit-seccion > summary:not(:has(small))::after { grid-row: 1 / span 2; }
 }
+
+/* Activar: confirmar la cuenta del kit y avisar si aún no hay contactos */
+#ventana-kit p { margin: 0; text-align: left; }
+#ventana-kit .ventana-kit__cuenta { font-weight: 700; overflow-wrap: anywhere; }
+#sin-contactos { margin-top: 16px; }
+#sin-contactos p, [data-sin-contactos] p { margin: 0 0 12px; }

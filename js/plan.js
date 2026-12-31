@@ -286,8 +286,20 @@ function resumenContactos(contactos, cargados) {
   if (!partes.length) return "Nadie ha aceptado todavía";
   return conPuntos(partes, 4);
 }
+// En Kit, junto a la tarjeta y el llavero: sin nadie que haya aceptado, escanearlos no avisaría a ningún contacto
+function pintarSinContactos() {
+  const nadie = planDatos.contactos && !personas.some(contactoUtil), pendiente = personas.some((p) => p.estado === "pendiente" && !p.rechazada_en);
+  document.querySelectorAll("[data-sin-contactos]").forEach((n) => {
+    n.hidden = !nadie;
+    n.querySelector("span").textContent = pendiente ? "Falta que acepten tu invitación." : "Añade tu primer contacto de confianza.";
+    const boton = n.querySelector("button");
+    boton.textContent = pendiente ? "Ver invitaciones" : "Añadir contacto";
+    boton.onclick = () => { irABloquePlan("bloque-confianza"); if (!personas.length) document.getElementById("boton-anadir-persona").click(); };
+  });
+}
 function actualizarPlan() {
   if (!usuarioId || !planCargaTerminada) return;
+  pintarSinContactos();
   const caja = document.getElementById("estado-plan");
   const datosListos = Object.values(planDatos).every(Boolean);
   const kitListo = planDatos.perfil && planDatos.mascotas;   // el kit no depende de los contactos

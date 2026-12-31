@@ -811,6 +811,8 @@ const ESTADO_CAJA = { preparada: "Preparada, sin vender: su clave aún no vale",
 const ESTADO_PIEZA = { nueva: "Sin estrenar", activa: "Activa", sin_mascota: "De una cuenta, sin mascota ahora", desactivada: "Desactivada: su QR no abre nada" };
 const TIPO_PIEZA = { placa: "Placa", tarjeta: "Tarjeta o llavero", cartel: "Cartel" };
 let estadoCajas = "todas", ultimaCaja = null, clavesNuevas = [];
+const HECHO_CAJA = { vender: "Vendida", entregar: "Enviada", no_enviada: "Marcada sin enviar", no_entregada: "Venta deshecha", anular: "Anulada", recuperar: "Recuperada", clave: "Clave nueva", pedido: "Pedido cambiado",
+  retirar: "Devuelta", cuenta: "Kit pasado a otra cuenta", nota: "Nota", desactivar: "Pieza desactivada", reactivar: "Pieza reactivada", como_nueva: "Pieza dejada como nueva" };
 const contenidoCaja = (c) => [[c.placas, "placa", "placas"], [c.carteles, "cartel", "carteles"], [c.tarjetas, "tarjeta o llavero", "tarjetas y llaveros"],
   [c.solo_tarjetas, "tarjeta", "tarjetas"], [c.solo_llaveros, "llavero", "llaveros"]]
   .filter(x => x[0]).map(x => x[0] + " " + (x[0] === 1 ? x[1] : x[2])).join(", ");
@@ -864,6 +866,7 @@ function pintarCaja(c) {
   };
   caja.append(nodo("h4", "Caja " + c.numero + (c.referencia ? " · " + c.referencia : "")), nodo("p", (c.es_kit ? "Kit completo: " : "Sin kit: ") + contenidoCaja(c)),
     nodo("p", ESTADO_CAJA[c.estado] + " · creada el " + fechaCorta(c.creada_en) + (c.entregada_en ? " · vendida el " + fechaCorta(c.entregada_en) : "") + (c.enviada_en ? " · enviada el " + fechaCorta(c.enviada_en) : ""), "grupo__nota"));
+  if (c.es_kit && c.piezas.length) caja.append(nodo("p", "Kit en la cuenta: " + (c.cuenta || "ninguna, porque se eliminó")));
   if (c.piezas.length) {
     const ul = nodo("ul", "", "admin-kit__piezas");
     ul.append(...c.piezas.map(p => { const li = nodo("li"); li.append(botonKit(p.codigo, () => consultarPieza(p.codigo), "enlace"), " · " + TIPO_PIEZA[p.tipo] + " · " + (p.cuenta || "cuenta eliminada") + (p.activa ? "" : " · desactivada")); return li; }));
@@ -889,7 +892,24 @@ function pintarCaja(c) {
   }), botonKit("Anular", accion("anular", "anulada. Lo ya activado sigue funcionando.", "La clave de la caja " + c.numero + " dejará de valer. Las piezas ya activadas seguirán funcionando. ¿Anularla?")));
   if (c.piezas.some(p => p.activa)) otros.append(botonKit("Devuelta: desactivar todo", accion("retirar", "anulada y con todas sus piezas desactivadas.",
     "Se anula la caja " + c.numero + " y dejan de funcionar todas sus piezas, también las que lleve puestas una mascota. ¿Continuar?")));
-  mas.append(nodo("summary", "Más opciones"), otros); caja.append(botones, mas);
+  if (c.es_kit && c.piezas.length && c.estado !== "anulada") otros.append(botonKit("Pasar a otra cuenta", async () => {
+    const email = prompt("Email de la cuenta que se queda el kit de la caja " + c.numero + ". Ya tiene que existir."); if (!email?.trim()) return;
+    if (!confirm("El kit pasa " + (c.cuenta ? "de " + c.cuenta + " " : "") + "a " + email.trim() + ". Las piezas ya activadas se quedan en la cuenta donde están. ¿Continuar?")) return;
+    await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "cuenta", p_texto: email.trim() });
+    mostrarAviso(avisoKits, "El kit de la caja " + c.numero + " ya está en " + email.trim() + "."); await cargarCajas();
+  }));
+  otros.append(botonKit("Apuntar una nota", async () => {
+    const texto = prompt("Nota para la caja " + c.numero + " (sin datos personales)"); if (!texto?.trim()) return;
+    await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "nota", p_texto: texto.trim().slice(0, 300) });
+    mostrarAviso(avisoKits, "Nota guardada en la caja " + c.numero + "."); await cargarCajas();
+  }));
+  mas.append(nodo("summary", "Más opciones"), otros);
+  if (c.historial?.length) {
+    const lista = nodo("ul", "", "admin-kit__piezas");
+    lista.append(...c.historial.map(h => nodo("li", fechaCorta(h.cuando) + " · " + (HECHO_CAJA[h.hecho] || h.hecho) + (h.nota ? ": " + h.nota : ""))));
+    mas.append(nodo("h5", "Historial"), lista);
+  }
+  caja.append(botones, mas);
   return caja;
 }
 function ensenarClaves(cajas) {

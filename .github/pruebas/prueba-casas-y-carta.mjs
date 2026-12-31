@@ -21,6 +21,7 @@ async function activar({perfil={},casas=[],carteles=[],falla={},vinculo=null}={}
     mostrarAviso:(a,m)=>{a.textContent=m;a.hidden=false},
     bd:{from:consulta,auth:{getSession:async()=>({data:{session:{user:{id:'u'}}}})},rpc:async(r,p)=>{
       if(r==='estado_codigo')return {data:{tipo:'cartel',activado:false}};if(r==='pendientes_caja_v2')return {data:{}};
+      if(r==='clave_de_kit_nuevo_v2')return {data:false};   // solo lee: pregunta aparte (SQL 97)
       llamadas.push([r,JSON.parse(JSON.stringify(p))]);if(falla[r])return {error:{message:falla[r],code:falla[r]==='red'?'':'P0001'}};
       return {data:r==='anadir_casa_v2'?p.p_id:r==='activar_cartel_v2'?'activado':null}}}});
   vm.runInContext(src('activar.js').replace(/\nempezar\(\);\s*$/,''),c);await c.empezar();

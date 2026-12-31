@@ -74,12 +74,28 @@
         <button type="submit" id="boton-activar" class="boton boton--grande">Activarla</button>
       </form>
 
+      <!-- La primera vez que se usa la clave de un kit (SQL 97) -->
+      <dialog id="ventana-kit" class="ventana" aria-labelledby="ventana-kit-titulo">
+        <form method="dialog" class="formulario" data-sin-aviso>
+          <h2 id="ventana-kit-titulo">Este kit quedará en tu cuenta</h2>
+          <p id="ventana-kit-cuenta" class="ventana-kit__cuenta" translate="no"></p>
+          <p>Si es para otra persona, que active la primera pieza desde la suya.</p>
+          <button type="submit" value="si" class="boton">Sí, es mi kit</button>
+          <button type="submit" value="no" class="boton boton--secundario">Cancelar</button>
+        </form>
+      </dialog>
+
       <!-- Tarjeta o llavero: dónde se lleva (js/pieza.js, SQL 95) -->
       <form id="form-pieza" class="formulario" data-sin-aviso hidden>
         <h2 id="pieza-titulo"></h2>
         <div id="pieza-preguntas" class="pieza-preguntas"></div>
         <button type="submit" id="pieza-guardar" class="boton boton--grande">Guardar</button>
       </form>
+
+      <div id="sin-contactos" class="aviso aviso--nota" hidden>
+        <p><strong>Aún no hay a quién avisar.</strong> Tu tarjeta o llavero avisa a los contactos de confianza de tu cuenta.</p>
+        <a href="mi-cuenta.html#confianza" class="boton boton--pequeno boton--secundario">Añadir contacto</a>
+      </div>
 
       <div id="hecho" class="botones botones--centro" hidden>
         <a href="mi-cuenta.html#kit" class="boton">Ir a Kit</a>

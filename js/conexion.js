@@ -279,6 +279,9 @@ function traducirError(error) {
   if (m.includes("CARTA_LARGA")) return "La carta es demasiado larga. Puede tener hasta 6.000 letras.";
   if (m.includes("CARTA_NO_DISPONIBLE")) return "Ya no tienes permiso para cambiar esta carta.";
   if (m.includes("FALTA_CLAVE")) return "Escribe la clave de activación que viene en la caja.";
+  if (m.includes("CUENTA_NO_ENCONTRADA")) return "No hay ninguna cuenta confirmada con ese email.";
+  if (m.includes("YA_ES_SU_KIT")) return "El kit ya está en esa cuenta.";
+  if (m.includes("CAJA_ANULADA")) return "Esa caja está anulada. Recupérala antes.";
   if (m.includes("CAJA_EN_USO")) return "Esa caja ya tiene piezas activadas.";
   if (m.includes("NO_REACTIVABLE")) return "Esa pieza no se puede reactivar: ya no tiene cuenta o mascota, o su hueco en la caja lo ocupa otra.";
   if (m.includes("PRODUCTO_REVOCADO")) return "Este producto se ha retirado y no puede volver a vincularse.";
