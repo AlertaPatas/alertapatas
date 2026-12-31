@@ -23,6 +23,10 @@ assert.equal(paginas('hoja-de-cuidados.pdf'),1);
 // Un texto muy largo sigue en otras páginas, y funciona sin contacto de reserva ni tarjeta
 await ctx.pdfHojaDeCuidados({...comun,codigoTarjeta:null,mascotas:[larga],reserva:null});
 assert.ok(paginas('hoja-de-cuidados-nube-prueba.pdf')>1);
+// La de quien ha aceptado cuidar, desde la alerta: si al final ya no está a su cargo, no se guarda
+const deContacto=sigue=>ctx.pdfHojaDeCuidados({mascotas:[{...corta('d','Coco'),sinDatos:'x'}],nombre:'Ana',telefono:'600111222',cuida:'Marta',sigue});
+await assert.rejects(deContacto(async()=>false));assert.equal(fs.existsSync(path.join(salida,'hoja-de-cuidados-coco.pdf')),false);
+await deContacto(async()=>true);assert.equal(paginas('hoja-de-cuidados-coco.pdf'),1);
 // La carta: con el PDF hecho se pregunta por última vez si sigue autorizada, y se espera la respuesta
 const carta=sigue=>ctx.pdfCarta({mascota:{nombre:'Milo',especie:'gato',fotos:[]},texto:'Hola',fecha:'2026-12-01',firma:'Ana',sigue});
 const hay=()=>fs.existsSync(path.join(salida,'carta-milo.pdf'));

@@ -525,7 +525,7 @@ function pintarKit() {
   if (papel.parentElement !== sitio) sitio.append(papel);
   poner("tarjeta-papel-fila", !tarjetas.length || !con); poner("tarjeta-papel-suelta", !!tarjetas.length || !con);
   poner("bloque-imprimir", !con && !tarjetas.length); poner("kit-placas", !con && !vivas("placa").length); poner("bloque-puerta", !con && !vivas("cartel").length);
-  document.querySelectorAll(".kit-extras, #kit-documento, #kit-carta").forEach(e => { e.hidden = !con; });
+  document.querySelectorAll(".kit-extras, #kit-documento, #kit-carta, #kit-autorizacion").forEach(e => { e.hidden = !con; });
   if (typeof colocarCartel === "function") colocarCartel();   // js/casas.js
   const filas = hay ? [tarjetas.length && "bloque-imprimir", placas && "kit-placas", casas.length > 1 && "bloque-puerta"].filter(Boolean) : [];
   filas.filter(id => !kitConFilas.includes(id)).forEach(id => { document.getElementById(id).open = true; });

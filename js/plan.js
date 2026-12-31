@@ -147,7 +147,7 @@ function resumenProteccion(misMascotas, contactos, tarjetaPreparada) {
 }
 
 let contactosPedidos = false;   // en una cuenta vacía, los contactos salen al pedirlos desde su paso
-const BLOQUES_KIT = new Set(["bloque-kit", "bloque-imprimir", "kit-placas", "bloque-puerta", "kit-documento", "kit-fisico"]);
+const BLOQUES_KIT = new Set(["bloque-kit", "bloque-imprimir", "kit-placas", "bloque-puerta", "kit-documento", "kit-autorizacion", "kit-fisico"]);
 function irABloquePlan(id) {
   const destino = BLOQUES_KIT.has(id) ? "kit" : "plan";
   if (pestanaActual !== destino) elegirPestana(destino, { subir: false });

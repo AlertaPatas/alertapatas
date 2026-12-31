@@ -157,6 +157,7 @@ function pintarDatos() {
   }
 }
 
+const NOTA_HOJA = "Lleva el teléfono de su responsable. Dásela solo a quien te ayude con los cuidados.";
 function pintarCuidados() {
   const lista = document.getElementById("lista-cuidados");
   lista.innerHTML = "";
@@ -182,6 +183,8 @@ function pintarCuidados() {
     (m.campos_extra || []).forEach((d) => fila(d.nombre, d.valor));
     if (!dl.children.length) crearEn(tarjeta, "p", "texto-suave", "Su ficha aún no tiene cuidados apuntados.");
   });
+  document.getElementById("hoja-cuidados").hidden = !estaCuidando();
+  document.getElementById("hoja-cuidados-nota").textContent = NOTA_HOJA;
 }
 
 // «Hacer un simulacro» (SQL 30): la misma página, pero que se vea a la primera que no ha pasado nada
@@ -401,6 +404,28 @@ async function guardarCartaPdf(boton, nota, clave) {
   } catch { nota.setAttribute("role", "status"); nota.textContent = "No hemos podido generar el PDF. Inténtalo de nuevo."; }
   finally { boton.disabled = false; }
 }
+
+// La hoja de cuidados, solo de las mascotas que ha aceptado. Se vuelve a preguntar al pulsar y con el PDF hecho, como en la carta.
+document.getElementById("boton-hoja-cuidados").addEventListener("click", async (e) => {
+  const boton = e.currentTarget, nota = document.getElementById("hoja-cuidados-nota");
+  const suyas = a => (a?.respuesta === "me_encargo" && !a.terminado_en && a.mascotas || []).filter(m => !a.cobertura_individual || m.aceptada === true);
+  const leer = async () => {
+    const { data, error } = await bd.rpc("ver_alerta", { p_token: token });
+    if (error) throw error;
+    return data;
+  };
+  boton.disabled = true; nota.textContent = NOTA_HOJA;
+  try {
+    if (typeof cargarLibrerias !== "function") await cargarParaPdf("pdfs.js");
+    if (typeof pdfHojaDeCuidados !== "function") await cargarParaPdf("pdf-plan.js");
+    const datos = await leer(), mascotas = suyas(datos), ids = mascotas.map(m => m.id).join();
+    if (!mascotas.length) return void await cargar({ data: datos });
+    await pdfHojaDeCuidados({ mascotas: mascotas.map(m => ({ ...m, fotos: [], sinDatos: "Su ficha aún no tiene cuidados apuntados." })),
+      nombre: datos.propietario, telefono: datos.propietario_telefono, cuida: datos.contacto,
+      sigue: async () => suyas(await leer()).map(m => m.id).join() === ids });
+  } catch { nota.textContent = "No hemos podido generar el PDF. Inténtalo de nuevo."; }
+  finally { boton.disabled = false; }
+});
 
 function pintarSeleccionMascotas() {
   const campo = document.getElementById("mascotas-aceptar");

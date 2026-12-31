@@ -1250,6 +1250,13 @@
     "Aquí salen tus contactos de confianza que han aceptado y tienen teléfono.": "Your trusted contacts who have accepted and have a phone number appear here.",
     "Lleva tu teléfono, el del contacto que elijas y los cuidados de tus mascotas. Entrégala solo a quien vaya a cuidarlas y descarga otra si cambia algo.": "It includes your phone number, the chosen contact's number and your pets' care details. Only give it to whoever will look after them, and download a new one if anything changes.",
     "Descargar hoja de cuidados": "Download care sheet",
+    "Descargar sus cuidados": "Download their care sheet",
+    "Lleva el teléfono de su responsable. Dásela solo a quien te ayude con los cuidados.": "It includes their carer's phone number. Only give it to someone helping you look after them.",
+    "Autorización para el veterinario": "Vet authorisation",
+    "Próximamente": "Coming soon",
+    "Una hoja firmada por ti para que quien tú elijas pueda llevar a tu mascota al veterinario y decidir por ti si no contestas.": "A sheet signed by you so that whoever you choose can take your pet to the vet and decide for you if you don't answer.",
+    "La estamos preparando. Aún no se puede descargar.": "We're working on it. It can't be downloaded yet.",
+    "Quien acepta cuidar de tu mascota en una emergencia puede descargar sus cuidados en un PDF, con tu nombre y tu teléfono.": "Whoever agrees to look after your pet in an emergency can download its care details as a PDF, with your name and phone number.",
     "Añade primero a tu mascota.": "Add your pet first.",
     "Fondo de pantalla con el QR de tu tarjeta de emergencia": "Wallpaper with your emergency card QR code",
     // Aviso en cadena y página de respuesta (SQL 19, js/alerta.js)

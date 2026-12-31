@@ -133,7 +133,7 @@ function planDatosMascota(m) {
     ["Microchip", m.microchip, "microchip"],
   ].filter((d) => String(d[1] || "").trim()).map(([titulo, texto, icono, destacado]) => ({ titulo, texto: String(texto), icono, destacado }));
   if (!(m.dieta || m.medicacion || m.alergias || m.cuidados))
-    datos.push({ titulo: "Faltan sus cuidados", texto: "Añádelos en alertapatas.es y descarga la hoja otra vez.", icono: "alergias", destacado: true });
+    datos.push({ titulo: "Faltan sus cuidados", texto: m.sinDatos || "Añádelos en alertapatas.es y descarga la hoja otra vez.", icono: "alergias", destacado: true });
   return datos;
 }
 // Bloque de una mascota: foto, nombre y sus datos. Si cabe entero en una página, no se parte entre dos.
@@ -161,7 +161,8 @@ function planLlamar(doc, titulo, persona, x, y, ancho, alto) {
   if (persona.telefono) { planLetra(doc, 13); doc.text(textoWeb(doc, persona.telefono), x + 5, y + 15 + persona.lineas.length * 5.6); }
 }
 
-async function pdfHojaDeCuidados({ mascotas, nombre, telefono, reserva, codigoTarjeta, enlacesFotos }) {
+// cuida: si la descarga un contacto desde la alerta, su nombre; sigue: como en la carta
+async function pdfHojaDeCuidados({ mascotas, nombre, telefono, reserva, codigoTarjeta, enlacesFotos, cuida, sigue }) {
   await cargarLibrerias();
   const doc = nuevoPDF();
   await usarLetraWeb(doc);
@@ -180,8 +181,8 @@ async function pdfHojaDeCuidados({ mascotas, nombre, telefono, reserva, codigoTa
 
   // Responsable y contacto de reserva
   let y = 47;
-  const ancho = reserva ? (PLAN_ANCHO - 4) / 2 : PLAN_ANCHO;
-  const llamar = [["Responsable", nombre || "Sin nombre guardado", telefono], ...(reserva ? [["Si no contesta", reserva.nombre, reserva.telefono]] : [])]
+  const ancho = reserva || cuida ? (PLAN_ANCHO - 4) / 2 : PLAN_ANCHO;
+  const llamar = [["Responsable", nombre || "Sin nombre guardado", telefono], ...(reserva ? [["Si no contesta", reserva.nombre, reserva.telefono]] : cuida ? [["A su cargo ahora", cuida]] : [])]
     .map(([titulo, quien, tel]) => ({ titulo, telefono: tel, lineas: planLineas(doc, quien, ancho - 10, 13, "bold") }));
   const altoLlamar = Math.max(...llamar.map((p) => 14.5 + p.lineas.length * 5.6 + (p.telefono ? 5 : 0)));
   llamar.forEach((p, i) => planLlamar(doc, p.titulo, p, PLAN_X + i * (ancho + 4), y, ancho, altoLlamar));
@@ -208,6 +209,7 @@ async function pdfHojaDeCuidados({ mascotas, nombre, telefono, reserva, codigoTa
     doc.text((i > 1 ? fecha + ". " : "") + "Documento privado. Si cambian sus cuidados, descarga una hoja nueva.", PLAN_X, 289);
     doc.text(i + " de " + paginas, PLAN_X + PLAN_ANCHO, 289, { align: "right" });
   }
+  if (sigue && !await sigue()) throw new Error("Ya no está a su cargo");
   doc.save("hoja-de-cuidados" + (mascotas.length === 1 ? "-" + nombreDeArchivo(mascotas[0].nombre) : "") + ".pdf");
 }
 
