@@ -2736,3 +2736,12 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #ventana-escaner .aviso:not(.aviso--error) { background: var(--suave); color: var(--texto); }
 .escaner__pista { margin: 0; text-align: center; }
 .escaner__pista small { display: block; color: var(--gris); }
+
+/* Kit en una sola lista: lo comprado y lo impreso, dentro de la misma fila */
+#tarjeta-papel, #cartel-imprimir, .kit-carteles { display: grid; gap: 12px; }
+#tarjeta-papel > p, #cartel-imprimir > p { margin: 0; }
+.kit-carteles[hidden], #cartel-imprimir[hidden] { display: none; }
+#kit-detalles .kit-subtitulo { margin: 0; font-size: 1rem; }
+.kit-repuesto, .kit-cartel-comprado, .kit-carteles:not([hidden]) + #cartel-imprimir { padding-top: 14px; border-top: 1px solid var(--borde); }
+.kit-cartel-comprado { display: grid; gap: 8px; }
+#placas-en-espera:empty, #kit-cartel-fisico:empty, #kit-tarjeta-fisica:empty, #casas-cartel:empty { display: none; }

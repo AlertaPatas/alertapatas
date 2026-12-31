@@ -147,7 +147,7 @@ function resumenProteccion(misMascotas, contactos, tarjetaPreparada) {
 }
 
 let contactosPedidos = false;   // en una cuenta vacía, los contactos salen al pedirlos desde su paso
-const BLOQUES_KIT = new Set(["bloque-kit", "bloque-imprimir", "kit-placas", "bloque-puerta", "kit-documento", "kit-fisico", "kit-c-placas"]);
+const BLOQUES_KIT = new Set(["bloque-kit", "bloque-imprimir", "kit-placas", "bloque-puerta", "kit-documento", "kit-fisico"]);
 function irABloquePlan(id) {
   const destino = BLOQUES_KIT.has(id) ? "kit" : "plan";
   if (pestanaActual !== destino) elegirPestana(destino, { subir: false });
@@ -158,8 +158,6 @@ function irABloquePlan(id) {
   }
   const bloque = document.getElementById(id);
   if (!bloque) return;
-  const parte = bloque.closest(".kit-parte");   // Kit AlertaPatas o Kit para imprimir (js/mi-cuenta.js)
-  if (parte?.hidden) elegirParteKit(parte.id === "kit-impreso" ? "impreso" : "comprado");
   // Los apartados del kit están plegados: al llegar a uno, se abre
   if (bloque.tagName === "DETAILS") {
     bloque.open = true;
@@ -323,8 +321,8 @@ function actualizarPlan() {
   document.getElementById("resumen-cuidadores").textContent = resumenContactos(personas, planDatos.contactos);
   // A contact who has no own animals should see their entrusted animals, not a setup wizard.
   document.getElementById("bloque-confianza").hidden = !!soloCuidador;
-  document.getElementById("kit-tarjeta-estado").classList.toggle("esta-bien", tarjetaComprobada());
-  if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaDelKit() ? "Ya llevas la comprada" : tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Pendiente de preparar");
+  document.getElementById("kit-tarjeta-estado").classList.toggle("esta-bien", tarjetaDelKit() || tarjetaComprobada());
+  if (kitListo) ponerTextoPlan("kit-tarjeta-estado", tarjetaDelKit() ? (productosFisicos.filter(p => p.tipo === "tarjeta" && !p.revocado_en).length > 1 ? "Ya las llevas" : "Ya la llevas") : tarjetaComprobada() ? "Comprobada" : tarjetaLista() ? "Descargada, falta comprobarla" : "Pendiente de preparar");
   pintarComprobarTarjeta();
   document.getElementById("bloque-mascotas").hidden = false;
   document.getElementById("buscar-otra").hidden = !correoSesionCuenta;   // la cuenta provisional solo admite una mascota
