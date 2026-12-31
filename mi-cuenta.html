@@ -727,7 +727,6 @@
           Cualquiera, si se pierde  → cualquiera, solo con el modo búsqueda activado
           Nunca             → solo propietarios y contactos de confianza (valor "confianza") -->
       <form id="form-mascota" class="formulario" hidden>
-        <button type="button" class="enlace ficha-volver" id="boton-volver-ficha" data-descarta="form-mascota">‹ Volver</button>
         <!-- Su cara, su nombre y lo que falta para darla por completa (js/mi-cuenta.js, revisarFichaCompleta; lo elige el panel admin) -->
         <div class="ficha-cabecera">
           <span id="ficha-cara" class="mascota__icono" aria-hidden="true"></span>
@@ -970,7 +969,7 @@
         <button type="button" id="boton-borrar-mascota" data-sin-cambios class="enlace enlace--peligro" hidden>Eliminar ficha</button>
         <!-- Siempre a la vista abajo, en el sitio de la barra de apartados -->
         <div class="ficha-acciones">
-          <button type="button" id="boton-cancelar" data-descarta="form-mascota" class="boton boton--secundario">Cancelar</button>
+          <button type="button" id="boton-cancelar" data-descarta="form-mascota" class="boton boton--secundario"><span class="si-no-cambia">Volver</span><span class="si-cambia">Cancelar</span></button>
           <button type="submit" class="boton">Guardar ficha</button>
         </div>
       </form>

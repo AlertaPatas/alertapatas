@@ -2633,6 +2633,8 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 /* Ficha de una mascota: Cancelar y Guardar, siempre a la vista en el sitio de la barra de apartados */
 #panel #form-mascota > .ficha-acciones { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin: 4px calc(50% - 50vw) 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--menu-fondo); border-top: 1px solid var(--linea); }
 .ficha-acciones .boton { width: 100%; min-height: 48px; margin: 0; padding-inline: 10px; }
+/* «Volver» si no has tocado nada; «Cancelar» en cuanto cambias algo (la clase la pone js/app.js) */
+#form-mascota.con-cambios .si-no-cambia, #form-mascota:not(.con-cambios) .si-cambia { display: none; }
 #form-mascota > #boton-borrar-mascota { justify-self: center; min-height: 44px; }
 @media (min-width: 721px) { #panel #form-mascota > .ficha-acciones { margin-inline: 0; } }
 @media screen { body.con-ficha:not(.viendo-ficha) :is(.pagina-con-pestanas, #form-mascota) { padding-bottom: 0; } }

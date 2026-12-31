@@ -1925,7 +1925,6 @@ function mostrarTodo() {
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
-document.getElementById("boton-volver-ficha").addEventListener("click", cerrarFicha);
 // Cambiar de apartado (la barra de abajo o la franja «Tienes alertas nuevas») con algo sin guardar:
 // se pregunta antes (js/app.js). Si elige «Salir sin guardar», volvemos a poner lo que estaba guardado.
 document.getElementById("franja-alertas").dataset.descarta = "form-mascota form-perfil form-comunidad form-persona";
@@ -1942,7 +1941,7 @@ formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
   const boton = formMascota.querySelector("button[type=submit]");
   if (boton.disabled) return;
-  const controles = [...formMascota.querySelectorAll("input,textarea,select,button"), document.getElementById("boton-volver-ficha"), document.getElementById("boton-cancelar")];
+  const controles = [...formMascota.querySelectorAll("input,textarea,select,button"), document.getElementById("boton-cancelar")];
   const estados = new Map(controles.filter(Boolean).map(el => [el,el.disabled]));
   estados.forEach((_,el) => el.disabled = true);
   boton.disabled = true;
