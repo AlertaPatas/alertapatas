@@ -257,7 +257,8 @@
         <section id="kit-vacio" class="bloque" hidden><h1>Kit de protección</h1><p id="kit-vacio-texto"></p><button id="kit-vacio-boton" type="button" class="boton">Añadir mascota</button></section>
         <section class="bloque" id="bloque-kit" hidden>
           <div id="kit-detalles" class="kit-detalles">
-            <h1>Kit de protección</h1>
+            <div class="kit-cabecera"><h1>Kit de protección</h1>
+              <button type="button" class="boton boton--secundario boton--pequeno i i-mas" id="anadir-al-kit" aria-haspopup="dialog" aria-label="Añadir al kit">Añadir</button></div>
             <p id="aviso-kit" class="aviso" role="status" aria-live="polite" hidden></p>
 
             <!-- Una sola lista: cada fila es una pieza, una mascota o una casa, y dice si es del Kit AlertaPatas o impresa (pintarKit, js/mi-cuenta.js) -->
@@ -389,9 +390,6 @@
             </details>
 
             <div class="kit-anadir" id="kit-fisico">
-              <button type="button" class="ficha-seccion kit-anadir__boton" id="anadir-al-kit" aria-haspopup="dialog">
-                <span class="kit-foto kit-foto--icono i i-solo i-mas" aria-hidden="true"></span><strong>Añadir al kit</strong><small>Escanea su QR</small>
-              </button>
               <details id="kit-retirados" class="kit-ayuda" hidden>
                 <summary>Eliminados</summary>
                 <div id="kit-productos-retirados" class="kit-mascotas"></div>
