@@ -399,25 +399,15 @@
 
             </div>
 
-            <details class="ficha-seccion kit-seccion" id="kit-fisico">
-              <summary><span class="kit-foto kit-foto--icono i i-solo i-mas" aria-hidden="true"></span><h2 id="kit-fisico-titulo">Activar una pieza comprada</h2><small id="kit-fisico-estado">Con su QR y la cámara del móvil</small></summary>
-              <div class="kit-producto">
-              <p>Escanea su QR con la cámara del móvil y quedará en tu cuenta.</p>
-              <section id="kit-productos-vinculados" class="kit-vinculos">
-                <details id="kit-retirados" class="kit-ayuda" hidden>
-                  <summary>Eliminados</summary>
-                  <div id="kit-productos-retirados" class="kit-mascotas"></div>
-                </details>
-              </section>
-              <details class="kit-ayuda">
-                <summary>Escribir el código a mano</summary>
-                <label for="codigo-producto-kit">Código del producto</label>
-                <input id="codigo-producto-kit" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false">
-                <button type="button" id="activar-producto-kit" class="boton boton--secundario">Activar pieza</button>
-                <p id="aviso-codigo-kit" class="grupo__nota" role="status"></p>
+            <div class="kit-anadir" id="kit-fisico">
+              <button type="button" class="ficha-seccion kit-anadir__boton" id="anadir-al-kit" aria-haspopup="dialog">
+                <span class="kit-foto kit-foto--icono i i-solo i-mas" aria-hidden="true"></span><strong>Añadir al kit</strong><small>Escanea su QR</small>
+              </button>
+              <details id="kit-retirados" class="kit-ayuda" hidden>
+                <summary>Eliminados</summary>
+                <div id="kit-productos-retirados" class="kit-mascotas"></div>
               </details>
-              </div>
-            </details>
+            </div>
           </div>
         </section>
       </div>
@@ -1208,6 +1198,23 @@
     </dialog>
 
     <!-- Qué pieza es y dónde se lleva (SQL 95, js/pieza.js) -->
+    <dialog id="ventana-escaner" class="ventana" aria-labelledby="escaner-titulo">
+      <div class="formulario">
+        <h2 id="escaner-titulo">Añadir al kit</h2>
+        <div class="escaner"><video id="escaner-video" playsinline muted aria-hidden="true"></video></div>
+        <p class="escaner__pista">Apunta al QR de la pieza. <small>La imagen no se guarda ni sale de tu móvil.</small></p>
+        <p id="escaner-aviso" class="aviso" role="status" hidden></p>
+        <details id="escaner-a-mano" class="kit-ayuda">
+          <summary>Escribir el código a mano</summary>
+          <label for="codigo-producto-kit">Código de la pieza</label>
+          <input id="codigo-producto-kit" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <button type="button" id="activar-producto-kit" class="boton">Añadir</button>
+          <p id="aviso-codigo-kit" class="grupo__nota" role="status"></p>
+        </details>
+        <button type="button" id="escaner-cancelar" class="boton boton--secundario">Cancelar</button>
+      </div>
+    </dialog>
+
     <dialog id="ventana-pieza" class="ventana" aria-labelledby="pieza-titulo">
       <form id="form-pieza" class="formulario" data-sin-aviso>
         <h2 id="pieza-titulo">¿Dónde lo llevas?</h2>
@@ -1419,6 +1426,7 @@
   <script src="/js/idioma.js?v=2.13"></script>
   <script src="/js/app.js?v=2.13"></script>
   <script src="js/mi-cuenta.js?v=2.13"></script>
+  <script src="js/escaner.js?v=2.13"></script>
   <script src="js/casas.js?v=2.13"></script>
   <script src="js/vista-cartel.js?v=2.13"></script>
   <script src="js/plan.js?v=2.13"></script>

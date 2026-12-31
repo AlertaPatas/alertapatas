@@ -1969,11 +1969,11 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 #kit-detalles .kit-mascota { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--borde); border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--suave); }
 #kit-detalles .kit-mascota__cabecera { display: grid; gap: 3px; overflow-wrap: anywhere; }
 #kit-detalles .kit-mascota__cabecera p { margin: 0; }
-#kit-detalles .kit-ayuda { border: 1px solid var(--borde); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 0 12px; background: var(--suave); }
-#kit-detalles .kit-ayuda summary { cursor: pointer; min-height: 48px; align-content: center; font-weight: 600; }
-#kit-detalles .kit-ayuda[open]:not([data-cerrando]) { padding-bottom: 12px; }
-#kit-detalles .kit-ayuda input { width: 100%; margin: 6px 0 10px; min-height: 48px; }
-#kit-detalles .kit-ayuda .boton { width: 100%; }
+#kit-detalles .kit-ayuda, #ventana-escaner .kit-ayuda { border: 1px solid var(--borde); border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); padding: 0 12px; background: var(--suave); }
+#kit-detalles .kit-ayuda summary, #ventana-escaner .kit-ayuda summary { cursor: pointer; min-height: 48px; align-content: center; font-weight: 600; }
+#kit-detalles .kit-ayuda[open]:not([data-cerrando]), #ventana-escaner .kit-ayuda[open]:not([data-cerrando]) { padding-bottom: 12px; }
+#kit-detalles .kit-ayuda input, #ventana-escaner .kit-ayuda input { width: 100%; margin: 6px 0 10px; min-height: 48px; }
+#kit-detalles .kit-ayuda .boton, #ventana-escaner .kit-ayuda .boton { width: 100%; }
 #kit-detalles #opciones-cartel-qr label { min-height: 48px; }
 #kit-detalles #estado-cartel-qr { color: var(--texto); }
 #kit-detalles .kit-vinculos { display: grid; gap: 12px; }
@@ -2713,3 +2713,20 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #ventana-kit .ventana-kit__cuenta { font-weight: 700; overflow-wrap: anywhere; }
 #sin-contactos { margin-top: 16px; }
 #sin-contactos p, [data-sin-contactos] p { margin: 0 0 12px; }
+
+/* «Añadir al kit»: la fila y la ventana con la cámara (js/escaner.js) */
+.kit-anadir { display: grid; gap: 12px; }
+.kit-anadir__boton { display: grid; grid-template-columns: 72px minmax(0, 1fr) 20px; column-gap: 14px; row-gap: 2px; align-items: center; align-content: center; width: 100%; min-height: 100px; padding-block: 0;
+  color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.kit-anadir__boton strong { grid-column: 2; align-self: end; font-size: 1.12rem; line-height: 1.35; }
+.kit-anadir__boton small { grid-column: 2; align-self: start; color: var(--gris); font-size: .86rem; }
+.kit-anadir__boton .kit-foto { grid-row: 1 / span 2; }
+.escaner { position: relative; aspect-ratio: 1; width: min(100%, 46vh); margin-inline: auto; overflow: hidden; background: #0f1726; border-radius: calc(18px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.escaner video { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.con-camara .escaner video { opacity: 1; }
+.con-camara .escaner::after { content: ""; position: absolute; inset: 14%; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(15, 23, 38, .35); }
+.sin-camara :is(.escaner, .escaner__pista) { display: none; }
+#ventana-escaner .aviso { margin: 0; }
+#ventana-escaner .aviso:not(.aviso--error) { background: var(--suave); color: var(--texto); }
+.escaner__pista { margin: 0; text-align: center; }
+.escaner__pista small { display: block; color: var(--gris); }
