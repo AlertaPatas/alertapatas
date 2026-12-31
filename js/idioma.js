@@ -1214,7 +1214,7 @@
     "Escribir su carta": "Write their letter",
     "Leer o cambiar la carta": "Read or change the letter",
     "Descargar en PDF": "Download as PDF",
-    "Guardar en PDF": "Save as PDF",
+    "Descargar la carta": "Download the letter",
     "Comprobando si tiene carta…": "Checking for a letter…",
     "Aún no tiene carta.": "No letter yet.",
     "Guarda primero su ficha y vuelve aquí para escribirla.": "Save the profile first, then come back here to write it.",

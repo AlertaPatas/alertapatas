@@ -372,7 +372,7 @@ function hacerCarta(c) {
   plegada.open = !alerta;   // pasados tres días, la carta es lo único que queda
   crearEn(plegada, "summary", "boton boton--secundario", "Leer la carta");
   crearEn(plegada, "div", "alerta-carta__texto", c.texto).setAttribute("data-sin-traducir", "");
-  const boton = crearEn(plegada, "button", "boton boton--secundario i i-documento", "Guardar en PDF");
+  const boton = crearEn(plegada, "button", "boton boton--secundario i i-documento", "Descargar la carta");
   boton.type = "button";
   const nota = crearEn(plegada, "p", "grupo__nota nota-visible", "Guárdala si la quieres conservar: dejará de verse aquí cuando termine la emergencia.");
   boton.addEventListener("click", () => guardarCartaPdf(boton, nota, JSON.stringify(c)));
