@@ -516,6 +516,13 @@ function pintarPartesKit() {
   // Para quién es cada cosa, en singular o en plural
   const titulos = { mascotas: mascotas.length > 1 ? "Para tus mascotas" : "Para tu mascota", casas: casas.length > 1 ? "Para tus casas" : "Para tu casa" };
   document.querySelectorAll("#kit-detalles [data-para]").forEach(e => { e.textContent = titulos[e.dataset.para]; });
+  // Y cada cosa, según las que haya: en lo comprado, las piezas; en lo impreso, las mascotas y las casas
+  const piezas = tipo => productosFisicos.filter(p => p.tipo === tipo && !p.revocado_en).length;
+  const cuantas = { "placas-kit": piezas("placa"), "carteles-kit": piezas("cartel"), "placas-papel": mascotas.length, "carteles-papel": casas.length };
+  document.querySelectorAll("#kit-detalles [data-cuantos]").forEach(e => {
+    const varios = cuantas[e.dataset.cuantos] > 1;
+    e.textContent = e.dataset.cuantos.startsWith("placas") ? (varios ? "Placas" : "Placa") : varios ? "Carteles" : "Cartel";
+  });
   document.querySelectorAll("#kit-partes [data-parte]").forEach(b => b.setAttribute("aria-selected", b.dataset.parte === parte ? "true" : "false"));
   poner("kit-comprado", parte !== "comprado"); poner("kit-impreso", parte !== "impreso");
   poner("kit-c-tarjetas", !tiene("tarjeta")); poner("kit-c-placas", !tiene("placa")); poner("kit-c-cartel", !tiene("cartel"));
@@ -581,11 +588,11 @@ function pintarProductosVinculados() {
     const { fila, enlaces } = filaKit({ clave: p.codigo, abierta: abiertas.has(p.codigo),
       icono: !tarjeta ? "i-casa" : ({ tarjeta: "i-tarjeta", llavero: "i-llave" })[p.forma] || "i-ayuda",
       // Arriba, qué es; debajo, dónde va. En el cartel, su casa y las mascotas que viven en ella
-      nombre: tarjeta ? FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : sinCasa ? "Elige su casa" : casaDelCartel(p.codigo)?.nombre || casas[0]?.nombre || "Mi casa",
-      estado: tarjeta ? p.nombre || (sinSitio ? "Di dónde va" : "Activa") : sinCasa ? "Falta decir dónde está" : mascotasDelCartel(casaDelCartel(p.codigo) || casas[0]),
+      nombre: tarjeta ? FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : sinCasa ? "Cartel" : casaDelCartel(p.codigo)?.nombre || casas[0]?.nombre || "Mi casa",
+      estado: tarjeta ? p.nombre || (!sinSitio ? "Activa" : p.forma === "llavero" ? "¿Dónde lo llevas?" : "¿Dónde la llevas?") : sinCasa ? "¿En qué casa está?" : mascotasDelCartel(casaDelCartel(p.codigo) || casas[0]),
       clase: (tarjeta ? sinSitio : sinCasa) ? "falta" : "" });
     if (!tarjeta && (casas.length > 1 || sinCasa)) enlaces.before(selectorCasa(p));
-    if (mia && tarjeta) enlaces.append(enlaceKit(p.nombre ? "Cambiar dónde va" : "Decir dónde va", () => abrirPieza(p)));
+    if (mia && tarjeta) enlaces.append(enlaceKit(p.nombre ? "Cambiar de sitio" : "Elegir sitio", () => abrirPieza(p)));
     if (mia && revocacionDisponible) enlaces.append(enlaceKit(p.forma === "llavero" ? "Lo he perdido o ya no lo uso" : tarjeta ? "La he perdido o ya no la uso" : "Ya no uso este cartel", () => abrirRetirada(p.codigo)));
     enlaces.append(codigoKit(p));
     if (!tarjeta && mia && !sinCasa && typeof prepararFilaCasa === "function") prepararFilaCasa(fila, casaDelCartel(p.codigo), enlaces);
@@ -833,7 +840,7 @@ function pintarPlacasCompradas() {
       enlaces.append(codigoKit(p));
       puestas.append(fila);
     } else if (p.liberado_en) {
-      const { fila, enlaces } = filaKit({ clave: p.codigo, icono: "i-huella", nombre: "Placa en espera", estado: "No la lleva nadie", clase: "falta", abierta: abiertas.has(p.codigo) });
+      const { fila, enlaces } = filaKit({ clave: p.codigo, icono: "i-huella", nombre: "Placa disponible", estado: "No la lleva nadie", clase: "libre", abierta: abiertas.has(p.codigo) });
       const acciones = document.createElement("div"), poner = document.createElement("a");
       acciones.className = "kit-acciones";
       poner.className = "boton"; poner.href = "/activar.html?c=" + encodeURIComponent(p.codigo); poner.textContent = "Ponérsela a una mascota";
@@ -851,7 +858,7 @@ function abrirQuitarPlaca(p, m) {
   if (quitandoPlaca || dialogoQuitar.open) return;
   placaAQuitar = { codigo: p.codigo, mascota: m };
   document.getElementById("quitar-placa-titulo").textContent = "Quitar la placa de " + m.nombre;
-  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, en espera, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Si se ha perdido, cancela y elige «Ha perdido esta placa».";
+  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, disponible, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Si se ha perdido, cancela y elige «Ha perdido esta placa».";
   const buscando = document.getElementById("quitar-placa-busqueda");
   buscando.hidden = !m.modo_perdida;
   buscando.textContent = "Estás buscando a " + m.nombre + ". Si lleva esta placa y alguien la escanea, no podrá avisarte.";
@@ -879,7 +886,7 @@ document.getElementById("quitar-placa-confirmar").addEventListener("click", asyn
     }
     quitandoPlaca = false;
     dialogoQuitar.close();
-    mostrarAviso(aviso, m.nombre + " ya no lleva esa placa. Está en espera, lista para otra mascota.");
+    mostrarAviso(aviso, m.nombre + " ya no lleva esa placa. Está disponible para otra mascota.");
     ++turnoCargarMascotas;
     await cargarMascotas();
     pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
