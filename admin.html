@@ -54,19 +54,12 @@
         <p class="grupo__nota" id="contando-desde"></p>
         <nav class="admin-indice" aria-label="Secciones del panel">
           <a href="#ahora">Ahora mismo</a><a href="#historico">Histórico</a><a href="#seccion-cuentas">Cuentas</a>
-          <a href="#seccion-solicitudes">Alertas por aprobar<span id="cuantas-solicitudes"></span></a><a href="#seccion-denuncias">Denuncias</a><a href="#seccion-kits">Kits y ventas</a><a href="#seccion-ajustes">Ajustes</a>
+          <a href="#seccion-camino">Hasta dónde llegan</a><a href="#seccion-solicitudes">Alertas por aprobar<span id="cuantas-solicitudes"></span></a><a href="#seccion-denuncias">Denuncias</a><a href="#seccion-kits">Kits y ventas</a><a href="#seccion-ajustes">Ajustes</a>
         </nav>
 
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
         <h2 class="admin-titulo" id="ahora">Ahora mismo</h2>
         <div class="admin-cifras" id="cifras"></div>
-        <div id="camino" hidden>
-          <details class="admin-tabla">
-            <summary>Del registro al plan completo</summary>
-            <p class="grupo__nota">Personas distintas que hoy cumplen cada paso. La tuya no cuenta.</p>
-            <ul id="lista-camino"></ul>
-          </details>
-        </div>
         <div id="envios" hidden>
           <p class="aviso aviso--error" id="envios-problema" hidden></p>
           <details class="admin-tabla">
@@ -92,13 +85,30 @@
           <div id="tabla"></div>
         </details>
 
+        <!-- ===== HASTA DÓNDE LLEGA CADA PERSONA ===== -->
+        <div id="camino" hidden>
+          <h2 class="admin-titulo" id="seccion-camino">Hasta dónde llega cada persona</h2>
+          <p class="grupo__nota" id="camino-nota"></p>
+          <div class="admin-filtros"><label>Personas que se registraron
+            <select id="camino-dias"><option value="0">En cualquier momento</option><option value="30">En los últimos 30 días</option><option value="90">En los últimos 90 días</option></select>
+          </label></div>
+          <ol class="admin-camino" id="lista-camino"></ol>
+          <p class="grupo__nota" id="camino-aparte"></p>
+        </div>
+
         <!-- ===== CUENTAS ===== -->
         <h2 class="admin-titulo" id="seccion-cuentas">Cuentas</h2>
         <p class="grupo__nota" id="cuentas-nota">Cargando cuentas…</p>
+        <div class="admin-filtros">
         <input type="search" id="cuentas-buscar" class="admin-buscar" placeholder="Buscar por email o nombre" aria-label="Buscar cuentas" hidden>
         <label id="cuentas-filtro-label" hidden>Tipo de cuenta
-          <select id="cuentas-filtro"><option value="todas">Todas</option><option value="normales">Cuentas registradas</option><option value="provisionales">Cuentas provisionales</option></select>
+          <select id="cuentas-filtro"><option value="todas">Todas</option><option value="normales">Cuentas registradas</option><option value="provisionales">Cuentas provisionales</option><option value="prueba">Cuentas de prueba</option></select>
         </label>
+        <label id="cuentas-paso-label" hidden>Hasta dónde ha llegado
+          <select id="cuentas-paso"><option value="">Cualquier paso</option></select>
+        </label>
+        </div>
+        <p id="estado-cuentas" role="status"></p>
         <button type="button" class="boton boton--secundario" id="recargar-cuentas" hidden>Reintentar</button>
         <div class="admin-tabla__scroll admin-cuentas" id="cuentas"></div>
 

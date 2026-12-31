@@ -45,7 +45,6 @@ async function empezar() {
     if (error || !resumen) throw error || new Error("Respuesta incompleta");
     pintarResumen(resumen);
     document.getElementById("panel").hidden = false;
-    cargarCamino();
     cargarEnvios();
     cargarHistorico();
     cargarAjustes();
@@ -142,20 +141,57 @@ function pintarResumen(r) {
     : "El contador empieza a contar con lo próximo que pase en la web. Lo anterior se ha recuperado de lo que seguía guardado.";
 }
 
-// Del registro al plan completo (SQL 79): cuántas personas llegan a cada paso, sin decir quiénes
-async function cargarCamino() {
-  let data;
-  try { ({ data } = await bd.rpc("admin_camino_v2")); } catch { return; }
-  if (!data || Array.isArray(data)) return;
-  const pasos = [["Con el email confirmado", data.confirmadas], ["Con mascota", data.con_mascota],
-    ["Con contacto para todas sus mascotas", data.con_contacto], ["Y con la tarjeta comprobada", data.con_tarjeta]];
+// Hasta dónde llega cada persona (SQL 98): sale del mismo listado de cuentas, sin las de prueba ni la tuya.
+// Cada cuenta trae el último paso que cumple sin saltarse ninguno.
+const PASOS_CAMINO = ["Sin confirmar el email", "Se ha registrado", "Ha añadido su mascota", "Ha invitado a un contacto",
+  "Su contacto ha aceptado", "Tiene su tarjeta lista", "Ha hecho un simulacro", "Su simulacro salió bien"];
+const enElCamino = () => {
+  const dias = Number(document.getElementById("camino-dias").value), desde = Date.now() - dias * 86400000;
+  return cuentas.filter((c) => c.paso != null && !c.de_prueba && (!dias || new Date(c.alta) >= desde));
+};
+function pintarCamino() {
   document.getElementById("camino").hidden = false;
-  document.getElementById("lista-camino").replaceChildren(...pasos.map(([nombre, total]) => {
-    const li = document.createElement("li");
-    li.textContent = nombre + ": " + Number(total || 0).toLocaleString("es-ES") + (data.confirmadas ? " (" + Math.round(100 * total / data.confirmadas) + " %)" : "");
+  const todas = enElCamino(), dentro = todas.filter((c) => c.paso > 0), total = dentro.length;
+  const personas = (n) => n + (n === 1 ? " persona" : " personas");
+  const filas = PASOS_CAMINO.map((nombre, paso) => ({ nombre, paso, llegan: dentro.filter((c) => c.paso >= paso).length,
+    paran: todas.filter((c) => c.paso === paso).length })).slice(1);
+  const peor = filas.slice(0, -1).reduce((a, b) => (b.paran > a.paran ? b : a));
+  document.getElementById("camino-nota").textContent = !total ? "Todavía no hay personas en este periodo."
+    : (peor.paran ? "Donde más gente se queda: después de «" + peor.nombre + "». " : "Nadie se ha quedado a medias. ")
+      + (total < 30 ? "Con menos de 30 personas, los porcentajes engañan: mira quiénes son y pregúntales." : "");
+  document.getElementById("lista-camino").replaceChildren(...filas.map((f) => {
+    const li = document.createElement("li"), fila = document.createElement("div"), nombre = document.createElement("strong"), cifra = document.createElement("span");
+    const barra = document.createElement("div"), lleno = document.createElement("span");
+    fila.className = "admin-camino__fila"; barra.className = "admin-camino__barra"; barra.setAttribute("aria-hidden", "true");
+    nombre.textContent = f.nombre;
+    cifra.textContent = personas(f.llegan) + (total ? " · " + Math.round(100 * f.llegan / total) + " %" : "");
+    lleno.style.width = (total ? 100 * f.llegan / total : 0) + "%";
+    fila.append(nombre, cifra); barra.append(lleno); li.append(fila, barra);
+    if (f.paran && f.paso < 7) {
+      const ver = document.createElement("button");
+      ver.type = "button"; ver.className = "enlace";
+      ver.textContent = (f.paran === 1 ? "1 persona se ha quedado aquí" : f.paran + " personas se han quedado aquí");
+      if (f === peor) ver.classList.add("admin-camino__peor");
+      ver.addEventListener("click", () => {
+        document.getElementById("cuentas-buscar").value = "";
+        document.getElementById("cuentas-filtro").value = "todas";
+        document.getElementById("cuentas-paso").value = String(f.paso);
+        pintarCuentas();
+        document.getElementById("seccion-cuentas").scrollIntoView({ block: "start" });
+      });
+      li.append(ver);
+    }
     return li;
   }));
+  const sinConfirmar = todas.length - total, ayudan = cuentas.filter((c) => c.solo_ayuda && c.paso == null && !c.es_admin && !c.provisional && !c.de_prueba).length;
+  const prueba = cuentas.filter((c) => c.de_prueba).length, aparte = [];
+  if (sinConfirmar) aparte.push(personas(sinConfirmar) + " sin confirmar el email");
+  if (ayudan) aparte.push(personas(ayudan) + " sin mascota que solo " + (ayudan === 1 ? "ayuda" : "ayudan") + " (contactos o Comunidad)");
+  if (prueba) aparte.push(prueba + (prueba === 1 ? " cuenta de prueba" : " cuentas de prueba"));
+  document.getElementById("camino-aparte").textContent = aparte.length ? "No cuentan aquí: " + aparte.join(" · ") + "." : "";
 }
+document.getElementById("camino-dias").addEventListener("change", pintarCamino);
+document.getElementById("cuentas-paso").append(...PASOS_CAMINO.map((t, i) => new Option(t, i)));
 
 // Cómo van los envíos de avisos (SQL 73): cuántos y por qué fallan, sin direcciones
 const ESTADO_ENVIO = { aceptada: "Aceptados", pendiente: "En cola", en_proceso: "Enviándose", reintento: "Se reintentan", fallida: "No han salido", omitida: "Ya no hacían falta" };
@@ -518,12 +554,13 @@ async function cargarCuentas() {
   recargar.hidden = true;
   nota.textContent = "Cargando cuentas…";
   try {
-    const { data, error } = await bd.rpc("admin_cuentas_v2");
+    const { data, error } = await bd.rpc("admin_cuentas_v3");
     if (error || !Array.isArray(data)) throw error || new Error("Respuesta incompleta");
     cuentas = data;
     document.getElementById("cuentas-buscar").hidden = !cuentas.length;
-    document.getElementById("cuentas-filtro-label").hidden = !cuentas.length;
+    document.getElementById("cuentas-filtro-label").hidden = document.getElementById("cuentas-paso-label").hidden = !cuentas.length;
     pintarCuentas();
+    pintarCamino();
   } catch {
     nota.textContent = "No hemos podido cargar el listado de cuentas.";
     recargar.hidden = false;
@@ -532,11 +569,26 @@ async function cargarCuentas() {
 document.getElementById("recargar-cuentas").addEventListener("click",cargarCuentas);
 document.getElementById("cuentas-buscar").addEventListener("input",pintarCuentas);
 document.getElementById("cuentas-filtro").addEventListener("change",pintarCuentas);
+document.getElementById("cuentas-paso").addEventListener("change",pintarCuentas);
+// Marcar una cuenta como de prueba: no cambia nada en ella, solo deja de contar en «Hasta dónde llega cada persona»
+async function marcarDePrueba(c, boton) {
+  const estado = document.getElementById("estado-cuentas");
+  boton.disabled = true;
+  const { error } = await bd.rpc("admin_cuenta_de_prueba_v2", { p_usuario: c.id, p_prueba: !c.de_prueba }).then((r) => r, (error) => ({ error }));
+  boton.disabled = false;
+  if (error) { estado.textContent = "No hemos podido guardarlo. Vuelve a intentarlo."; return; }
+  c.de_prueba = !c.de_prueba;
+  estado.textContent = (c.nombre || c.email || "La cuenta") + (c.de_prueba ? " es una cuenta de prueba: ya no cuenta en los pasos." : " vuelve a contar en los pasos.");
+  pintarCuentas();
+  pintarCamino();
+}
 
 function pintarCuentas() {
   const texto = document.getElementById("cuentas-buscar").value.trim().toLowerCase();
   const filtro = document.getElementById("cuentas-filtro").value;
-  const lista = cuentas.filter(c => (filtro === "todas" || (filtro === "provisionales" ? c.provisional : !c.provisional))
+  const paso = document.getElementById("cuentas-paso").value;
+  const lista = cuentas.filter(c => (filtro === "todas" || (filtro === "prueba" ? c.de_prueba : filtro === "provisionales" ? c.provisional : !c.provisional))
+    && (paso === "" || (c.paso === Number(paso) && !c.de_prueba))
     && (!texto || (c.email || "").toLowerCase().includes(texto) || (c.nombre || "").toLowerCase().includes(texto)));
   const n = x => Number(x || 0).toLocaleString("es-ES");
   document.getElementById("cuentas-nota").textContent = cuentas.length
@@ -548,6 +600,15 @@ function pintarCuentas() {
   const columnas = [
     ["Email", (c) => c.provisional ? "Cuenta provisional" : (c.email || "Sin email")],
     ["Nombre", (c) => c.nombre || "–"],
+    ["Hasta dónde ha llegado", (c) => c.es_admin ? "Administración" : c.de_prueba ? "Cuenta de prueba" : c.paso != null ? PASOS_CAMINO[c.paso] : c.solo_ayuda ? "Solo ayuda" : "–"],
+    ["¿Es de prueba?", (c) => {
+      if (c.es_admin || c.provisional) return "–";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "enlace"; b.textContent = c.de_prueba ? "Quitar de prueba" : "Marcar de prueba";
+      b.setAttribute("aria-label", b.textContent + ": " + (c.nombre || c.email || "cuenta"));
+      b.addEventListener("click", () => marcarDePrueba(c, b));
+      return b;
+    }],
     ["Alta", (c) => fecha(c.alta)],
     ["Último acceso", (c) => fecha(c.ultimo_acceso)],
     ["Email confirmado", (c) => (c.email_confirmado ? "Sí" : "No")],
@@ -564,7 +625,7 @@ function pintarCuentas() {
   const cuerpo = tabla.createTBody();
   lista.forEach((c) => {
     const fila = cuerpo.insertRow();
-    columnas.forEach(([, valor]) => { fila.insertCell().textContent = valor(c); });
+    columnas.forEach(([, valor]) => fila.insertCell().append(valor(c)));   // append escribe el texto tal cual, sin leerlo como HTML
   });
   document.getElementById("cuentas").replaceChildren(lista.length ? tabla : "");
 }

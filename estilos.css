@@ -811,6 +811,19 @@ figure.foto figcaption { font-size: 0.9rem; color: var(--gris); }
 .admin-grafica__base { stroke: var(--linea); stroke-width: 1; }
 .admin-grafica__eje { fill: var(--gris); font-size: 10px; font-family: var(--letra-texto); }
 .admin-tooltip { position: fixed; z-index: 50; pointer-events: none; background: var(--texto); color: var(--fondo); padding: 6px 10px; border-radius: calc(8px * var(--abrir-curva)); corner-shape: var(--curva-continua); font-size: 0.9rem; white-space: nowrap; }
+.admin-filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 12px 0; }
+.admin-filtros label:not([hidden]) { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
+.admin-filtros select { min-height: 44px; padding: 8px 12px; font: inherit; font-weight: 400; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde-campo, var(--gris)); border-radius: calc(10px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.admin-filtros .admin-buscar { flex: 1 1 240px; min-height: 44px; }
+.admin-camino { list-style: none; margin: 0 0 10px; padding: 4px 18px; background: var(--superficie); border: 1px solid var(--borde); border-radius: calc(16px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
+.admin-camino li { padding: 14px 0; border-bottom: 1px solid var(--linea); }
+.admin-camino li:last-child { border-bottom: 0; }
+.admin-camino__fila { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.admin-camino__fila span { color: var(--gris); font-variant-numeric: tabular-nums; }
+.admin-camino__barra { height: 8px; margin: 8px 0 0; border-radius: 4px; background: var(--suave); overflow: hidden; }
+.admin-camino__barra span { display: block; height: 100%; border-radius: 4px; background: var(--principal); }
+.admin-camino .enlace { margin-top: 6px; font-size: .9rem; min-height: 32px; }
+.admin-camino .admin-camino__peor { color: var(--texto-accion); font-weight: 700; }
 .admin-tabla { margin-top: 16px; }
 .admin-tabla summary { cursor: pointer; font-weight: 700; }
 .admin-tabla__scroll { overflow-x: auto; margin-top: 10px; }
