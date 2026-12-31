@@ -560,6 +560,7 @@ function nombreProducto(p) {
   return p.tipo === "tarjeta" ? [FORMAS_PIEZA[p.forma] || "Tarjeta o llavero", p.nombre].filter(Boolean).join(" · ")
     : "Cartel de emergencia" + (casas.length > 1 && !p.revocado_en ? " · " + (casaDelCartel(p.codigo)?.nombre || "Elige su casa") : "");
 }
+const mascotasDelCartel = casa => casa && typeof mascotasDeCasa === "function" ? mascotasDeCasa(casa) : "Activo";   // js/casas.js
 function pintarProductosVinculados() {
   const cajas = { tarjeta: document.getElementById("kit-tarjeta-fisica"), cartel: document.getElementById("kit-cartel-fisico") };
   const retirados = document.getElementById("kit-productos-retirados");
@@ -579,9 +580,10 @@ function pintarProductosVinculados() {
       sinSitio = tarjeta && !p.nombre && productosFisicos.filter(x => x.tipo === "tarjeta" && !x.revocado_en).length > 1;   // con una sola no hace falta
     const { fila, enlaces } = filaKit({ clave: p.codigo, abierta: abiertas.has(p.codigo),
       icono: !tarjeta ? "i-casa" : ({ tarjeta: "i-tarjeta", llavero: "i-llave" })[p.forma] || "i-ayuda",
-      nombre: tarjeta ? p.nombre || FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : casas.length > 1 ? casaDelCartel(p.codigo)?.nombre || "Elige su casa" : casas[0].nombre || "Mi casa",
-      estado: tarjeta ? (p.nombre ? FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : sinSitio ? "Di dónde va" : "Funciona") : sinCasa ? "Avisa, pero falta decir en qué casa está" : "Funciona",
-      clase: (tarjeta ? sinSitio : sinCasa) ? "falta" : "si" });
+      // Arriba, qué es; debajo, dónde va. En el cartel, su casa y las mascotas que viven en ella
+      nombre: tarjeta ? FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : sinCasa ? "Elige su casa" : casaDelCartel(p.codigo)?.nombre || casas[0]?.nombre || "Mi casa",
+      estado: tarjeta ? p.nombre || (sinSitio ? "Di dónde va" : "Activa") : sinCasa ? "Falta decir dónde está" : mascotasDelCartel(casaDelCartel(p.codigo) || casas[0]),
+      clase: (tarjeta ? sinSitio : sinCasa) ? "falta" : "" });
     if (!tarjeta && (casas.length > 1 || sinCasa)) enlaces.before(selectorCasa(p));
     if (mia && tarjeta) enlaces.append(enlaceKit(p.nombre ? "Cambiar dónde va" : "Decir dónde va", () => abrirPieza(p)));
     if (mia && revocacionDisponible) enlaces.append(enlaceKit(p.forma === "llavero" ? "Lo he perdido o ya no lo uso" : tarjeta ? "La he perdido o ya no la uso" : "Ya no uso este cartel", () => abrirRetirada(p.codigo)));

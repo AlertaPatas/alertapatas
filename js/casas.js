@@ -73,7 +73,7 @@ function pintarCasas(abrir) {
   pintarVinculosKit();   // y colocarCartel
 }
 function ponerMascotasDeCasa() {
-  for (const fila of document.getElementById("casas-cartel").children) {
+  for (const fila of document.querySelectorAll("#casas-cartel > [data-casa], #kit-cartel-fisico > [data-casa]")) {
     const casa = casas.find(c => claveCasa(c) === fila.dataset.casa);
     if (casa) fila.querySelector(".kit-estado").textContent = mascotasDeCasa(casa);
   }
