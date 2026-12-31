@@ -573,6 +573,7 @@
     "Ya lleva la comprada": "Already wears the bought one",
     "Ya llevas la comprada": "You already carry the bought one",
     "Puesta": "On",
+    "Listo": "Done",
     "¿Tienes una pieza nueva?": "Got a new piece?",
     "¿Tienes un Kit AlertaPatas?": "Got an AlertaPatas Kit?",
     "Escanea el QR de cada pieza": "Scan the QR on each piece",
