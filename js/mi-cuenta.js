@@ -516,9 +516,9 @@ function pintarPartesKit() {
   // Para quién es cada cosa, en singular o en plural
   const titulos = { mascotas: mascotas.length > 1 ? "Para tus mascotas" : "Para tu mascota", casas: casas.length > 1 ? "Para tus casas" : "Para tu casa" };
   document.querySelectorAll("#kit-detalles [data-para]").forEach(e => { e.textContent = titulos[e.dataset.para]; });
-  // Y cada cosa, según las que haya: en lo comprado, las piezas; en lo impreso, las mascotas y las casas
+  // Y cada cosa, según las que haya: en lo comprado, las piezas (y las mascotas, que salen todas); en lo impreso, las mascotas y las casas
   const piezas = tipo => productosFisicos.filter(p => p.tipo === tipo && !p.revocado_en).length;
-  const cuantas = { "placas-kit": piezas("placa"), "carteles-kit": piezas("cartel"), "placas-papel": mascotas.length, "carteles-papel": casas.length };
+  const cuantas = { "placas-kit": Math.max(piezas("placa"), mascotas.length), "carteles-kit": piezas("cartel"), "placas-papel": mascotas.length, "carteles-papel": casas.length };
   document.querySelectorAll("#kit-detalles [data-cuantos]").forEach(e => {
     const varios = cuantas[e.dataset.cuantos] > 1;
     e.textContent = e.dataset.cuantos.startsWith("placas") ? (varios ? "Placas" : "Placa") : varios ? "Carteles" : "Cartel";
@@ -828,10 +828,12 @@ async function guardarPlaca(m, placa) {
 function pintarPlacasCompradas() {
   const puestas = document.getElementById("placas-puestas"), espera = document.getElementById("placas-en-espera");
   const abiertas = new Set([...puestas.children, ...espera.children].filter(f => f.open).map(f => f.dataset.producto));
+  const comprada = new Set(), libre = estadoVinculos && productosFisicos.find(p => p.tipo === "placa" && p.liberado_en && !p.revocado_en && !p.mascota_id && p.usuario_id === usuarioId);
   puestas.replaceChildren(); espera.replaceChildren();
   productosFisicos.filter(p => p.tipo === "placa" && !p.revocado_en).forEach(p => {
     const m = mascotas.find(x => x.id === p.mascota_id);
     if (m) {
+      comprada.add(m.id);
       const { fila, enlaces, dibujo } = filaKit({ clave: p.codigo, cara: emojiDeEspecie(m.especie), nombre: m.nombre, estado: "Puesta", clase: "si", abierta: abiertas.has(p.codigo) });
       if (m.fotos?.length) ponerCaraPlaca(dibujo, m);
       enlaces.append(enlaceKit("Elegir qué se ve al escanearla", () => abrirFicha(m, "identificacion")));
@@ -850,6 +852,24 @@ function pintarPlacasCompradas() {
       enlaces.append(codigoKit(p));
       espera.append(fila);
     }
+  });
+  // Las demás mascotas también salen: cómo están y qué se puede hacer
+  if (estadoVinculos) mascotas.filter(m => !comprada.has(m.id)).forEach(m => {
+    const { fila, enlaces, dibujo } = filaKit({ clave: "sin-" + m.id, cara: emojiDeEspecie(m.especie), nombre: m.nombre, estado: estadoDePlaca(m), abierta: abiertas.has("sin-" + m.id) });
+    if (m.fotos?.length) ponerCaraPlaca(dibujo, m);
+    if (libre) {
+      const acciones = document.createElement("div"), poner = document.createElement("a");
+      acciones.className = "kit-acciones";
+      poner.className = "boton"; poner.href = "/activar.html?c=" + encodeURIComponent(libre.codigo) + "&m=" + encodeURIComponent(m.id); poner.textContent = "Ponerle la placa disponible";
+      acciones.append(poner);
+      enlaces.before(acciones);
+    }
+    enlaces.append(enlaceKit(m.placa === "impresa" ? "Ver su placa impresa" : "Imprimir su placa", () => {
+      irABloquePlan("kit-placas");   // js/plan.js
+      const suya = [...document.getElementById("botones-placas").children].find(f => f.dataset.mascota === m.id);
+      if (suya) { suya.open = true; suya.querySelector("summary").focus({ preventScroll: true }); suya.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    }));
+    puestas.append(fila);
   });
 }
 let placaAQuitar = null, quitandoPlaca = false;

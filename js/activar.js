@@ -166,6 +166,9 @@ async function pintarMascotas() {
   const lista = document.getElementById("lista-mascotas"), mias = await misMascotas();
   document.getElementById("elegir-mascota").hidden = false;
   lista.replaceChildren(...mias.map(m => opcion("radio", "mascota", m.id, textoMascota(m), true)));
+  // Viene de «Ponerle la placa disponible»: ya sale elegida
+  const pedida = new URLSearchParams(location.search).get("m"), suya = [...lista.querySelectorAll("input")].find(i => i.value === pedida);
+  if (suya) suya.checked = true;
   const vacio = !mias.length;
   document.getElementById("sin-mascotas").hidden = !vacio;
   boton.hidden = vacio;
