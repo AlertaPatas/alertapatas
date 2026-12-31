@@ -45,8 +45,28 @@ function mostrarActivado() {
   document.getElementById("hecho").hidden = false;
   celebrar(document.querySelector("#introduccion-activar .icono-grande"));   // js/conexion.js
   document.getElementById("titulo").focus();
+  if (tipo === "tarjeta") preguntarQueEs();
   pendientesDeCaja().then(p => {
     if (p.placa || p.tarjeta || p.cartel) document.getElementById("texto").textContent = "Ahora escanea el QR de las demás piezas de tu caja. No te pediremos la clave otra vez.";
+  });
+}
+// Con varias en la cuenta, así se sabe cuál es cuál. Se puede dejar para después: también se dice en Kit
+function preguntarQueEs() {
+  const formPieza = document.getElementById("form-pieza"), leer = preguntarPieza(document.getElementById("pieza-preguntas"));   // js/pieza.js
+  const guardar = document.getElementById("pieza-guardar"), irKit = document.querySelector("#hecho a");
+  formPieza.hidden = false;
+  irKit.classList.add("boton--secundario"); irKit.textContent = "Ahora no";
+  formPieza.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (guardar.disabled) return;
+    guardar.disabled = true; aviso.hidden = true;
+    try {
+      await guardarPieza(codigo, leer());
+      formPieza.hidden = true;
+      irKit.classList.remove("boton--secundario"); irKit.textContent = "Ir a Kit";
+      mostrarAviso(aviso, "Guardado.");
+    } catch { mostrarAviso(aviso, "No hemos podido guardarlo. Inténtalo de nuevo.", "error"); }
+    finally { guardar.disabled = false; }
   });
 }
 async function comprobarVinculo(mascota, casa) {

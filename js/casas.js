@@ -63,7 +63,7 @@ document.getElementById("lista-casas").addEventListener("change", e => {
   [...document.querySelectorAll("#lista-casas input")].find(i => i.checked)?.focus({ preventScroll: true });
 });
 
-// En «Mis productos vinculados»: a qué casa pertenece cada cartel físico
+// En Kit, «Comprado»: a qué casa pertenece cada cartel físico
 function selectorCasa(p) {
   const label = document.createElement("label"), select = document.createElement("select"), actual = casaDelCartel(p.codigo);
   label.className = "casa-del-cartel";

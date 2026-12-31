@@ -258,18 +258,36 @@
         <section class="bloque" id="bloque-kit" hidden>
           <div id="kit-detalles" class="kit-detalles">
             <h1>Kit de protección</h1>
-            <p class="kit-intro">Descárgalo e imprímelo gratis.</p>
+            <!-- Dos partes, cada una con toda su gestión. Sin piezas compradas solo se ve la de imprimir (pintarPartesKit, js/mi-cuenta.js) -->
+            <div class="vista-placa__pestanas kit-partes" id="kit-partes" role="tablist" aria-label="Kit de protección" hidden>
+              <button type="button" role="tab" data-parte="comprado" aria-controls="kit-comprado">Comprado</button>
+              <button type="button" role="tab" data-parte="impreso" aria-controls="kit-impreso">Impreso en casa</button>
+            </div>
             <p id="aviso-kit" class="aviso" role="status" aria-live="polite" hidden></p>
 
+            <div class="kit-parte" id="kit-comprado" hidden>
+            <p class="kit-intro">Cada pieza tiene su propio QR. Si pierdes una, anulas solo esa.</p>
+            <p id="kit-vinculos-estado" class="grupo__nota" role="status"></p>
+            <details class="ficha-seccion kit-seccion" id="kit-c-tarjetas" open>
+              <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Contigo</em><h2>Tarjetas y llaveros</h2></summary>
+              <div class="kit-producto"><div id="kit-tarjeta-fisica" class="kit-mascotas"></div></div>
+            </details>
+            <details class="ficha-seccion kit-seccion" id="kit-c-placas" open>
+              <summary><img class="kit-foto" src="/img/kit-collar.webp" alt="" width="72" height="72"><em>En su collar</em><h2>Placas</h2></summary>
+              <div class="kit-producto"><div id="placas-puestas" class="kit-mascotas"></div><div id="placas-en-espera" class="kit-mascotas"></div></div>
+            </details>
+            <details class="ficha-seccion kit-seccion" id="kit-c-cartel" open>
+              <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em>En tu puerta</em><h2>Cartel</h2></summary>
+              <div class="kit-producto"><div id="kit-cartel-fisico" class="kit-mascotas"></div><div id="cartel-ajustes-comprado"></div></div>
+            </details>
+            </div>
+
+            <div class="kit-parte" id="kit-impreso">
+            <p class="kit-intro">Gratis. Imprime las copias que quieras: todas llevan el mismo QR.</p>
             <details class="ficha-seccion kit-seccion" id="bloque-imprimir">
-              <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Si te pasa algo</em><h2>Tarjeta y llavero de emergencia</h2><small id="kit-tarjeta-estado" role="status">Pendiente de preparar</small></summary>
+              <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Contigo</em><h2>Tarjeta y llavero</h2><small id="kit-tarjeta-estado" role="status">Pendiente de preparar</small></summary>
               <div class="kit-producto">
               <p>Si te pasa algo, quien escanee el QR puede avisar a tus contactos. También sirve para que te devuelvan lo que pierdas.</p>
-              <div id="kit-tarjeta-fisica" class="kit-mascotas"></div>
-              <!-- Con una del kit, la del móvil y la de papel quedan plegadas (pintarVinculosKit) -->
-              <details class="kit-ayuda kit-ayuda--suelta" id="kit-tarjeta-propia" open>
-              <summary>También en el móvil o en papel</summary>
-              <div class="kit-producto__dentro">
               <div class="tarjeta-comprobar" data-comprobar-tarjeta hidden></div>
               <div class="botones kit-acciones">
                 <button type="button" id="boton-movil" class="boton i i-movil">Preparar tarjeta en el móvil</button>
@@ -277,23 +295,21 @@
               </div>
               <div class="kit-enlaces"><button type="button" id="rotar-tarjeta" class="enlace">He perdido mi tarjeta</button></div>
               </div>
-              </details>
-              </div>
             </details>
 
             <details class="ficha-seccion kit-seccion" id="kit-placas">
-              <summary><img class="kit-foto" src="/img/kit-collar.webp" alt="" width="72" height="72"><em>Si se pierde</em><h2>Placas para mis mascotas</h2><small id="kit-placas-estado">Un QR para cada mascota</small></summary>
+              <summary><img class="kit-foto" src="/img/kit-collar.webp" alt="" width="72" height="72"><em>En su collar</em><h2>Placas</h2><small id="kit-placas-estado">Un QR para cada mascota</small></summary>
               <div class="kit-producto">
-              <div id="placas-en-espera" class="kit-mascotas"></div>
               <div id="botones-placas" class="kit-mascotas"></div>
-              <p class="grupo__nota nota-visible">¿Tienes una placa del kit sin activar? Escanea su QR con la cámara del móvil.</p>
               </div>
             </details>
 
             <details class="ficha-seccion kit-seccion" id="bloque-puerta">
-              <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em>Si hay una emergencia en casa</em><h2>Cartel para la puerta</h2><small id="kit-cartel-estado">Para que sepan que hay mascotas dentro</small></summary>
+              <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em>En tu puerta</em><h2>Cartel</h2><small id="kit-cartel-estado">Para que sepan que hay mascotas dentro</small></summary>
               <div class="kit-producto">
-              <div id="kit-cartel-fisico" class="kit-mascotas"></div>
+              <div id="cartel-ajustes-impreso">
+              <!-- Lo que enseña el cartel vale igual para el comprado y el impreso: este bloque se muestra en la parte abierta (pintarPartesKit) -->
+              <div id="cartel-ajustes">
               <!-- Solo con más de una casa (js/casas.js) -->
               <fieldset class="elegir" id="elegir-casa" hidden>
                 <legend>¿De qué casa es el cartel?</legend>
@@ -322,6 +338,20 @@
               </fieldset>
               <p id="nota-cartel-casas" class="grupo__nota" hidden>Lo que puede hacer quien escanee vale para los carteles de todas tus casas.</p>
               </details>
+              </div>
+              <p id="estado-mascotas-cartel" class="grupo__nota" role="status"></p>
+              <p id="estado-cartel-qr" class="grupo__nota" role="status"></p>
+              <p class="grupo__nota">Solo salen las mascotas que elijas. No muestra tu dirección ni tu nombre.</p>
+              <details id="vista-cartel" class="vista-cartel">
+                <summary>Comprobar lo que muestra el QR</summary>
+                <p id="vista-cartel-estado" class="grupo__nota" role="status"></p>
+                <div id="vista-cartel-lista"></div>
+                <button type="button" class="boton boton--secundario boton--pequeno" id="vista-cartel-actualizar">Actualizar vista</button>
+                <div id="vista-cartel-editar" class="vista-cartel-editar" hidden></div>
+              </details>
+              </div>
+              </div>
+              <div class="lineas">
               <details class="linea"><summary><strong>Tamaño</strong><small id="cartel-resumen-tamano"></small></summary>
               <fieldset class="elegir" id="opciones-cartel-tamano">
                 <legend>¿De qué tamaño lo quieres?</legend>
@@ -334,16 +364,6 @@
               </fieldset>
               </details>
               </div>
-              <p id="estado-mascotas-cartel" class="grupo__nota" role="status"></p>
-              <p id="estado-cartel-qr" class="grupo__nota" role="status"></p>
-              <p class="grupo__nota">Solo salen las mascotas que elijas. No muestra tu dirección ni tu nombre.</p>
-              <details id="vista-cartel" class="vista-cartel">
-                <summary>Comprobar lo que muestra el QR</summary>
-                <p id="vista-cartel-estado" class="grupo__nota" role="status"></p>
-                <div id="vista-cartel-lista"></div>
-                <button type="button" class="boton boton--secundario boton--pequeno" id="vista-cartel-actualizar">Actualizar vista</button>
-                <div id="vista-cartel-editar" class="vista-cartel-editar" hidden></div>
-              </details>
               <div class="botones kit-acciones" id="fila-descargar-cartel">
                 <button type="button" id="boton-pdf-puerta" class="boton i i-documento">Descargar cartel (PDF)</button>
               </div>
@@ -356,7 +376,7 @@
             </details>
 
             <details class="ficha-seccion kit-seccion" id="kit-documento">
-              <summary><span class="kit-foto kit-foto--icono i i-solo i-documento" aria-hidden="true"></span><em>Si alguien se queda a su cargo</em><h2>Hoja de cuidados</h2><small>En papel, para la nevera</small></summary>
+              <summary><span class="kit-foto kit-foto--icono i i-solo i-documento" aria-hidden="true"></span><em>En la nevera</em><h2>Hoja de cuidados</h2><small>Para quien se quede a su cargo</small></summary>
               <div class="kit-producto">
               <p>Para la nevera o para entregar en mano: a tu familia, a una residencia o a quien se quede en casa.</p>
               <fieldset class="elegir" id="hoja-mascotas"><legend>¿Qué mascotas incluimos?</legend><div class="elegir__lista" id="hoja-mascotas-lista"></div></fieldset>
@@ -367,12 +387,13 @@
               </div>
             </details>
 
+            </div>
+
             <details class="ficha-seccion kit-seccion" id="kit-fisico">
-              <summary><span class="kit-foto kit-foto--icono i i-solo i-escudo" aria-hidden="true"></span><h2 id="kit-fisico-titulo">Activar un producto del kit</h2><small id="kit-fisico-estado">Si tienes alguno sin activar</small></summary>
+              <summary><span class="kit-foto kit-foto--icono i i-solo i-mas" aria-hidden="true"></span><h2 id="kit-fisico-titulo">Activar una pieza comprada</h2><small id="kit-fisico-estado">Con su QR y la cámara del móvil</small></summary>
               <div class="kit-producto">
               <p>Escanea su QR con la cámara del móvil y quedará en tu cuenta.</p>
               <section id="kit-productos-vinculados" class="kit-vinculos">
-                <p id="kit-vinculos-estado" class="grupo__nota" role="status"></p>
                 <details id="kit-retirados" class="kit-ayuda" hidden>
                   <summary>Eliminados</summary>
                   <div id="kit-productos-retirados" class="kit-mascotas"></div>
@@ -382,7 +403,7 @@
                 <summary>Escribir el código a mano</summary>
                 <label for="codigo-producto-kit">Código del producto</label>
                 <input id="codigo-producto-kit" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false">
-                <button type="button" id="activar-producto-kit" class="boton boton--secundario">Vincular producto</button>
+                <button type="button" id="activar-producto-kit" class="boton boton--secundario">Activar pieza</button>
                 <p id="aviso-codigo-kit" class="grupo__nota" role="status"></p>
               </details>
               </div>
@@ -1163,6 +1184,17 @@
       </form>
     </dialog>
 
+    <!-- Qué pieza es y dónde se lleva (SQL 95, js/pieza.js) -->
+    <dialog id="ventana-pieza" class="ventana" aria-labelledby="pieza-titulo">
+      <form id="form-pieza" class="formulario" data-sin-aviso>
+        <h2 id="pieza-titulo">Tu tarjeta o llavero</h2>
+        <div id="pieza-preguntas" class="pieza-preguntas"></div>
+        <p id="pieza-aviso" class="aviso" role="status" hidden></p>
+        <button id="pieza-guardar" type="submit" class="boton">Guardar</button>
+        <button id="pieza-cancelar" type="button" class="boton boton--secundario">Cancelar</button>
+      </form>
+    </dialog>
+
     <dialog id="ventana-revocar-producto" class="ventana" aria-labelledby="revocar-producto-titulo">
       <form method="dialog" class="formulario" data-sin-aviso>
         <h2 id="revocar-producto-titulo">Eliminar</h2>
@@ -1343,6 +1375,7 @@
   <script src="js/conexion.js?v=2.13"></script>
   <script src="js/buscar-direccion.js?v=2.13"></script>
   <script src="js/especies.js"></script>
+  <script src="/js/pieza.js?v=2.13"></script>
   <script src="js/pdfs.js?v=2.13"></script>
   <script src="js/resumen-entregas.js?v=2.13"></script>
   <script src="js/visor-fotos.js?v=2.13"></script>

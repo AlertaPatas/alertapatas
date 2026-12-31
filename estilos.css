@@ -1385,6 +1385,7 @@ h1 { font-weight: 800; letter-spacing: -0.035em; }
 .i-publico, .quien { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Ccircle cx='12' cy='12' r='10' /%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20' /%3E%3Cpath d='M2 12h20' /%3E%3C/svg%3E"); }
 .i-movil { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Crect x='6' y='2' width='12' height='20' rx='2' ry='2' /%3E%3Cpath d='M12 18h.01' /%3E%3C/svg%3E"); }
 .i-email { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7' /%3E%3Crect x='2' y='4' width='20' height='16' rx='2' /%3E%3C/svg%3E"); }
+.i-tarjeta { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='14' x='2' y='5' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E"); }
 .i-llave { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z' /%3E%3Ccircle cx='16.5' cy='7.5' r='.5' fill='currentColor' /%3E%3C/svg%3E"); }
 .i-documento { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z' /%3E%3Cpath d='M14 2v5a1 1 0 0 0 1 1h5' /%3E%3Cpath d='M10 9H8' /%3E%3Cpath d='M16 13H8' /%3E%3Cpath d='M16 17H8' /%3E%3C/svg%3E"); }
 .i-editar { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z' /%3E%3Cpath d='m15 5 4 4' /%3E%3C/svg%3E"); }
@@ -2185,9 +2186,7 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 
 /* Mantener accesibles las placas que se conservan aunque ya no haya fichas. */
 #kit-detalles.kit-solo-productos > h1,
-#kit-detalles.kit-solo-productos > .kit-intro,
-#kit-detalles.kit-solo-productos > .kit-seccion:not(#kit-fisico, .con-fisico),
-#kit-detalles.kit-solo-productos > .con-fisico > .kit-producto > :not(.kit-mascotas) { display: none; }
+#kit-detalles.kit-solo-productos > .kit-intro { display: none; }
 
 /* Estado de transporte: independiente de la cobertura y legible sobre fondos de alerta. */
 .resumen-entregas {
@@ -2624,16 +2623,8 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 @media screen and (max-width: 999px) { body.viendo-ficha #barra-pestanas { display: grid; } body.viendo-ficha .pagina-con-pestanas { padding-bottom: calc(110px + env(safe-area-inset-bottom)); } }
 
 /* Kit: placas */
-#kit-detalles .kit-mascota--espera { border-color: var(--texto-accion); }
-#placas-en-espera:not(:empty) { margin-bottom: 10px; }
-#placas-en-espera:empty { display: none; }
 .kit-codigo { flex: 1 0 100%; margin: 0; order: 1; }
-/* Kit: lo que se puede tener además en papel o en el móvil. «Suelta» = no hay pieza del kit, así que se ve sin marco ni título */
-#kit-detalles .kit-producto__dentro { display: grid; gap: 12px; }
 #kit-detalles .kit-mascotas:empty { display: none; }
-#kit-detalles .kit-ayuda--suelta { padding: 0; border: 0; border-radius: 0; background: none; }
-#kit-detalles .kit-ayuda--suelta[open]:not([data-cerrando]) { padding: 0; }
-#kit-detalles .kit-ayuda--suelta > summary { display: none; }
 /* Kit: cada pieza se reconoce por su foto y por cuándo sirve; las mascotas, por su cara */
 @media screen {
   #kit-detalles .kit-seccion > summary { grid-template-columns: 72px minmax(0, 1fr) 20px; column-gap: 14px; row-gap: 2px; min-height: 100px; align-content: center; }
@@ -2656,3 +2647,23 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #kit-detalles .kit-mascota--plegable > :not(summary) { margin-bottom: 12px; }
 .kit-estado--si { color: var(--ok-texto) !important; font-weight: 600; } .kit-estado--si::before { content: "✓ "; }
 .kit-estado--falta { color: var(--texto-accion) !important; font-weight: 600; }
+/* Kit en dos partes: comprado e impreso en casa */
+#kit-detalles .kit-parte { display: grid; gap: 12px; }
+#kit-detalles .kit-parte[hidden], #cartel-ajustes-comprado:empty { display: none; }
+#kit-detalles .kit-partes { margin: 4px 0 0; }
+.kit-cara.i { color: var(--texto); } .kit-cara.i::before { width: 22px; height: 22px; margin: 0; }
+#cartel-ajustes { display: grid; gap: 12px; } #cartel-ajustes > * { margin: 0; }
+#cartel-ajustes[hidden] { display: none; }
+.pieza-preguntas { display: grid; gap: 18px; text-align: left; }
+.pieza-que-es { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pieza-sitios { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.pieza-sitio { min-height: 44px; padding: 0 16px; border: 1px solid var(--borde-control); border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
+#kit-detalles .kit-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 4px; border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--borde); }
+#kit-detalles .kit-partes[hidden] { display: none; }
+#kit-detalles .kit-partes button { min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: calc(11px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: none; color: var(--gris); font-size: 1rem; font-weight: 600; }
+#kit-detalles .kit-partes button[aria-selected="true"] { background: var(--superficie); color: var(--texto); box-shadow: 0 1px 4px var(--sombra-color); }
+@media screen {
+  #kit-detalles .kit-seccion > summary:not(:has(small)) em { align-self: end; }
+  #kit-detalles .kit-seccion > summary:not(:has(small)) h2 { align-self: start; }
+  #kit-detalles .kit-seccion > summary:not(:has(small)) :is(.kit-foto), #kit-detalles .kit-seccion > summary:not(:has(small))::after { grid-row: 1 / span 2; }
+}
