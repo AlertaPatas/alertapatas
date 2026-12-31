@@ -2655,7 +2655,10 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #cartel-ajustes { display: grid; gap: 12px; } #cartel-ajustes > * { margin: 0; }
 #cartel-ajustes[hidden] { display: none; }
 .pieza-preguntas { display: grid; gap: 18px; text-align: left; }
-.pieza-que-es { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.perdida-opcion { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--borde); border-radius: 16px; }
+.perdida-opcion :is(h3, p) { margin: 0; }
+.perdida-opcion .boton { min-height: 44px; }
+#rotar-qr-titulo:focus { outline: none; }
 .pieza-sitios { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .pieza-sitio { min-height: 44px; padding: 0 16px; border: 1px solid var(--borde-control); border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
 #kit-detalles .kit-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 4px; border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--borde); }

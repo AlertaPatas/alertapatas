@@ -31,7 +31,11 @@ for (const n of ['placa-nube-prueba.pdf','placa-ucja.pdf']) if(!fs.existsSync(pa
 await ctx.pdfCartelPuerta([{especie:'perro'}],null,'A5');
 let tamanoMalo=false;try{await ctx.pdfCartelPuerta([{especie:'perro'}],null,'A3')}catch{tamanoMalo=true}
 if(!tamanoMalo) throw Error('Tamaño de cartel no comprobado');
-await ctx.pdfTarjetaYLlavero('PRUEBA02','Usuario ficticio de prueba');
+for (const [forma,titulo,otra] of [['tarjeta','Tarjeta de Usuario','Llavero'],['llavero','Llavero de Usuario','Tarjeta']]) {
+  await ctx.pdfTarjetaOLlavero(forma,'PRUEBA02','Usuario ficticio de prueba');
+  const t=fs.readFileSync(path.join(salida,forma+'-alertapatas.pdf.txt'),'utf8');
+  if(!t.includes(titulo)||t.includes(otra)) throw Error('Cada PDF lleva solo su pieza: '+forma);
+}
 await ctx.pdfCartelPuerta([{especie:'perro'},{especie:'perro'}],'https://alertapatas.es/c/PRUEBA03');
 const cartel=path.join(salida,'cartel-emergencia-casa-alertapatas.pdf');
 const copiarCartel=n=>{for(const f of ['','.txt']) fs.copyFileSync(cartel+f,path.join(salida,n+f))};

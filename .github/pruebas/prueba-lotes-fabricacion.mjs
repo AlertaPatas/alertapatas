@@ -23,7 +23,7 @@ const ctx=vm.createContext({
     if(r==='admin_listar_lotes_v2')return {data:[]};
     if(r==='admin_cajas_v2')return {data:null};
     if(r==='admin_vender_v2'){ventas.push(JSON.parse(JSON.stringify(p)));return {error:new Error('Sin conexión')};}
-    if(r==='admin_generar_tanda_v2'){peticiones.push(JSON.parse(JSON.stringify(p)));return {data:[['placa',1],['cartel',1],['tarjeta',2]].map(([tipo,n])=>({id:p.p_id+tipo+'0000000',tipo,nombre:p.p_nombre,codigos:Array(n*p.p_kits).fill('X')}))};}
+    if(r==='admin_generar_tanda_v2'){peticiones.push(JSON.parse(JSON.stringify(p)));return {data:[['placa',1],['cartel',1],['tarjeta',1],['llavero',1]].map(([tipo,n])=>({id:p.p_id+tipo+'0000000',tipo,nombre:p.p_nombre,codigos:Array(n*p.p_kits).fill('X')}))};}
     assert.equal(r,'admin_generar_lote_v2');peticiones.push(JSON.parse(JSON.stringify(p)));
     if(cae)return {error:new Error('Sin conexión')};
     return {data:{id:p.p_id,tipo:p.p_tipo,nombre:p.p_nombre,codigos:['A','B','C']}};
@@ -38,7 +38,7 @@ assert.equal(vm.runInContext('csvCelda("=1+1")',ctx),'"\'=1+1"');
 assert.equal(vm.runInContext('csvCelda("Pedido normal")',ctx),'"Pedido normal"');
 // Kits completos: una sola petición, una sola lista y ningún pedido pendiente
 Object.assign(get('form-codigos').tipo,{value:'kit'});get('form-codigos').cantidad.value='5';get('form-codigos').change();
-assert.equal(get('resumen-fabricar').textContent,'Son 5 placas, 5 carteles y 10 tarjetas o llaveros.');
+assert.equal(get('resumen-fabricar').textContent,'Son 5 placas, 5 carteles, 5 tarjetas y 5 llaveros.');
 await submit();assert.deepEqual(peticiones.at(-1),{p_id:'2',p_kits:5,p_nombre:'QA'});assert.equal(descargas.length,2);assert.match(descargas[1],/^codigos-kits-/);assert.equal(almacenamiento.size,0);
 // Vender: sin pedido no se envía; las cajas preparadas van sin pedido
 const venta=get('form-cajas'),vender=()=>venta.submit({preventDefault(){}});

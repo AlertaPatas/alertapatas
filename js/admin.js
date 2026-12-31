@@ -674,6 +674,7 @@ document.getElementById("recargar-denuncias").addEventListener("click",cargarDen
 // Crea códigos sin dueño y descarga un CSV (se abre con Excel o Numbers) con la dirección de cada QR.
 const RUTA_QR = { placa: "p", tarjeta: "t", cartel: "c" };
 const NOMBRES_LOTE = { placa: "Placa para mascota", tarjeta: "Tarjeta o llavero de emergencia", cartel: "Cartel de emergencia para casa" };
+const FORMAS_LOTE = { tarjeta: "Tarjeta de emergencia", llavero: "Llavero de emergencia" };   // SQL 95; los lotes antiguos no lo dicen
 const formCodigos = document.getElementById("form-codigos");
 const avisoCodigos = document.getElementById("aviso-codigos");
 let solicitudLote = null, siguienteLote = null, cargandoLotes = false;
@@ -696,8 +697,8 @@ function csvCelda(v) {
   return '"' + (/^[\s]*[=+@-]|^[\t\r\n]/.test(valor) ? "'" + valor : valor).replace(/"/g, '""') + '"';
 }
 function descargarLote(lote) {
-  descargarCsv("codigos-" + lote.tipo + "-" + lote.id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
-    lote.codigos.map(c => [c,lote.tipo,lote.nombre,AP_CONFIG.web + "/" + RUTA_QR[lote.tipo] + "/" + c])));
+  descargarCsv("codigos-" + (lote.forma || lote.tipo) + "-" + lote.id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
+    lote.codigos.map(c => [c,lote.forma || lote.tipo,lote.nombre,AP_CONFIG.web + "/" + RUTA_QR[lote.tipo] + "/" + c])));
 }
 function descargarCsv(nombre, filas) {
   const csv = filas.map(f => f.map(csvCelda).join(";")).join("\r\n");
@@ -708,16 +709,16 @@ function descargarCsv(nombre, filas) {
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const esTanda = (s) => s.p_kits !== undefined;   // kits completos: tres lotes en una sola lista
+const esTanda = (s) => s.p_kits !== undefined;   // kits completos: cuatro lotes en una sola lista
 function descargarTanda(lotes) {
   const id = lotes[0].id.slice(0, 8);
   descargarCsv("codigos-kits-" + id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
-    ...lotes.map(l => l.codigos.map(c => [c,l.tipo,l.nombre,AP_CONFIG.web + "/" + RUTA_QR[l.tipo] + "/" + c]))));
+    ...lotes.map(l => l.codigos.map(c => [c,l.forma || l.tipo,l.nombre,AP_CONFIG.web + "/" + RUTA_QR[l.tipo] + "/" + c]))));
 }
 function resumenFabricar() {
   const n = Number(formCodigos.cantidad.value) || 0, kits = formCodigos.tipo.value === "kit";
   formCodigos.cantidad.max = kits ? 200 : 1000;
-  document.getElementById("resumen-fabricar").textContent = kits && n ? "Son " + n + (n === 1 ? " placa, " : " placas, ") + n + (n === 1 ? " cartel y " : " carteles y ") + 2 * n + " tarjetas o llaveros." : "";
+  document.getElementById("resumen-fabricar").textContent = kits && n ? "Son " + n + (n === 1 ? " placa, " : " placas, ") + n + (n === 1 ? " cartel, " : " carteles, ") + n + (n === 1 ? " tarjeta y " : " tarjetas y ") + n + (n === 1 ? " llavero." : " llaveros.") : "";
 }
 function restaurarSolicitudLote() {
   const pendiente = leerSolicitudLote();
@@ -743,7 +744,7 @@ async function cargarLotes(anteriores = false) {
     if (!anteriores) lista.replaceChildren();
     for (const l of data) {
       const fila = document.createElement("div"), titulo = document.createElement("p"), boton = document.createElement("button");
-      titulo.textContent = (l.nombre ? l.nombre + " · " : "") + NOMBRES_LOTE[l.tipo] + " · " + l.cantidad + " códigos · " + new Date(l.creado_en).toLocaleDateString("es-ES");
+      titulo.textContent = (l.nombre ? l.nombre + " · " : "") + (FORMAS_LOTE[l.forma] || NOMBRES_LOTE[l.tipo]) + " · " + l.cantidad + " códigos · " + new Date(l.creado_en).toLocaleDateString("es-ES");
       boton.type = "button"; boton.className = "boton boton--secundario"; boton.textContent = "Descargar CSV";
       boton.addEventListener("click", async () => {
         boton.disabled = true;
@@ -810,16 +811,18 @@ const ESTADO_CAJA = { preparada: "Preparada, sin vender: su clave aún no vale",
 const ESTADO_PIEZA = { nueva: "Sin estrenar", activa: "Activa", sin_mascota: "De una cuenta, sin mascota ahora", desactivada: "Desactivada: su QR no abre nada" };
 const TIPO_PIEZA = { placa: "Placa", tarjeta: "Tarjeta o llavero", cartel: "Cartel" };
 let estadoCajas = "todas", ultimaCaja = null, clavesNuevas = [];
-const contenidoCaja = (c) => [[c.placas, "placa", "placas"], [c.carteles, "cartel", "carteles"], [c.tarjetas, "tarjeta o llavero", "tarjetas y llaveros"]]
+const contenidoCaja = (c) => [[c.placas, "placa", "placas"], [c.carteles, "cartel", "carteles"], [c.tarjetas, "tarjeta o llavero", "tarjetas y llaveros"],
+  [c.solo_tarjetas, "tarjeta", "tarjetas"], [c.solo_llaveros, "llavero", "llaveros"]]
   .filter(x => x[0]).map(x => x[0] + " " + (x[0] === 1 ? x[1] : x[2])).join(", ");
 // Piezas con QR que no están activadas ni reservadas para una caja
 function pintarStock(s) {
   const zona = document.getElementById("stock-kits");
   if (!s) return zona.textContent = "No hemos podido contar las piezas.";
-  const kits = Math.max(0, Math.min(s.placa, s.cartel, Math.floor(s.tarjeta / 2)));
+  const kits = Math.max(0, Math.min(s.placa, s.cartel, Math.floor(s.tarjeta / 2), s.de_tarjeta ?? Infinity, s.de_llavero ?? Infinity));
   const faltan = contenidoCaja({ placas: Math.max(0, -s.placa), carteles: Math.max(0, -s.cartel), tarjetas: Math.max(0, -s.tarjeta) });
   zona.replaceChildren(nodo("strong", kits === 1 ? "Puedes montar 1 kit completo." : "Puedes montar " + kits + " kits completos."),
     " Piezas libres: " + (contenidoCaja({ placas: Math.max(0, s.placa), carteles: Math.max(0, s.cartel), tarjetas: Math.max(0, s.tarjeta) }) || "ninguna") + "."
+    + (s.de_tarjeta || s.de_llavero ? " Sin estrenar: " + contenidoCaja({ solo_tarjetas: s.de_tarjeta, solo_llaveros: s.de_llavero }) + "." : "")
     + (faltan ? " Faltan por fabricar para las cajas que ya tienes: " + faltan + "." : ""));
 }
 const fechaCorta = (f) => new Date(f).toLocaleDateString("es-ES");
@@ -958,7 +961,7 @@ async function consultarPieza(entrada) {
   if (p.estado !== "desactivada") botones.append(botonKit("Desactivar", cambiar("desactivar", "El QR de " + p.codigo + " dejará de abrir nada. ¿Desactivarla?")));
   if (p.reactivable) botones.append(botonKit("Reactivar", cambiar("reactivar", "Volverá a funcionar con la misma cuenta. ¿Reactivarla?")));
   if (p.estado !== "nueva") botones.append(botonKit("Dejar como nueva", cambiar("como_nueva", "Se quita de la cuenta que la tenía y pedirá una clave otra vez. Úsalo solo si tienes la pieza en la mano. ¿Continuar?")));
-  zona.replaceChildren(nodo("h4", TIPO_PIEZA[p.tipo] + " " + p.codigo), nodo("p", ESTADO_PIEZA[p.estado]),
+  zona.replaceChildren(nodo("h4", ({ tarjeta: "Tarjeta", llavero: "Llavero" }[p.forma] || TIPO_PIEZA[p.tipo]) + " " + p.codigo), nodo("p", ESTADO_PIEZA[p.estado]),
     nodo("p", [p.cuenta, p.caja && "caja " + p.caja, p.lote && "lote " + p.lote, p.falta_casa && p.estado === "activa" && "falta que su cuenta elija casa", p.activado_en && p.cuenta && "activada el " + fechaCorta(p.activado_en)].filter(Boolean).join(" · "), "grupo__nota"), botones);
   zona.scrollIntoView({ block: "center" });
 }

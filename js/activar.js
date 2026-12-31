@@ -13,7 +13,7 @@ const QUE_HACE = {
 };
 const campoCasa = document.getElementById("elegir-casa-cartel");
 let casaNueva = null;   // identificador de la casa que se añade aquí: repetir el envío no crea dos
-let tipo = null, usuario = null, ocupado = false, conClave = true, enCaja = false;   // volver a poner una placa propia no la pide
+let tipo = null, forma = null, usuario = null, ocupado = false, conClave = true, enCaja = false;   // volver a poner una placa propia no la pide
 const RESPUESTA_CLAVE = {
   no_valida: "No hemos podido activarlo con esa clave. Revísala. Si sigue fallando, escríbenos a hola@alertapatas.es.",
   espera: "Has hecho varios intentos. Espera una hora y vuelve a probar.",
@@ -45,15 +45,16 @@ function mostrarActivado() {
   document.getElementById("hecho").hidden = false;
   celebrar(document.querySelector("#introduccion-activar .icono-grande"));   // js/conexion.js
   document.getElementById("titulo").focus();
-  if (tipo === "tarjeta") preguntarQueEs();
+  if (tipo === "tarjeta") preguntarSitio();
   pendientesDeCaja().then(p => {
     if (p.placa || p.tarjeta || p.cartel) document.getElementById("texto").textContent = "Ahora escanea el QR de las demás piezas de tu caja. No te pediremos la clave otra vez.";
   });
 }
 // Con varias en la cuenta, así se sabe cuál es cuál. Se puede dejar para después: también se dice en Kit
-function preguntarQueEs() {
-  const formPieza = document.getElementById("form-pieza"), leer = preguntarPieza(document.getElementById("pieza-preguntas"));   // js/pieza.js
+function preguntarSitio() {
+  const formPieza = document.getElementById("form-pieza"), leer = preguntarPieza(document.getElementById("pieza-preguntas"), { forma });   // js/pieza.js
   const guardar = document.getElementById("pieza-guardar"), irKit = document.querySelector("#hecho a");
+  document.getElementById("pieza-titulo").textContent = tituloPieza(forma);
   formPieza.hidden = false;
   irKit.classList.add("boton--secundario"); irKit.textContent = "Ahora no";
   formPieza.addEventListener("submit", async e => {
@@ -87,7 +88,7 @@ async function empezar() {
       mostrarProductoRetirado(document.getElementById("producto-retirado"), data.tipo);
       return;
     }
-    tipo = data.tipo;
+    tipo = data.tipo; forma = data.forma || null;   // «tarjeta» o «llavero»; las antiguas no lo dicen
     const sesion = await bd.auth.getSession();
     if (sesion.error) throw sesion.error;
     usuario = sesion.data?.session?.user?.id || null;
@@ -96,7 +97,7 @@ async function empezar() {
       if (usuario) document.getElementById("hecho").hidden = false;
       return;
     }
-    poner("Vincula " + NOMBRES[tipo], QUE_HACE[tipo]);
+    poner("Vincula " + ({ tarjeta: "tu tarjeta", llavero: "tu llavero" }[forma] || NOMBRES[tipo]), QUE_HACE[tipo]);
     if (!usuario) {
       document.getElementById("enlace-registro").hidden = !!data.liberado;
       const volver = encodeURIComponent("activar.html?c=" + codigo);

@@ -291,9 +291,10 @@
               <div class="tarjeta-comprobar" data-comprobar-tarjeta hidden></div>
               <div class="botones kit-acciones">
                 <button type="button" id="boton-movil" class="boton i i-movil">Preparar tarjeta en el móvil</button>
-                <button type="button" id="boton-pdf-tarjeta" class="boton boton--secundario i i-documento">Descargar tarjeta y llavero (PDF)</button>
+                <button type="button" id="boton-pdf-tarjeta" class="boton boton--secundario i i-documento">Descargar tarjeta (PDF)</button>
+                <button type="button" id="boton-pdf-llavero" class="boton boton--secundario i i-documento">Descargar llavero (PDF)</button>
               </div>
-              <div class="kit-enlaces"><button type="button" id="rotar-tarjeta" class="enlace">He perdido mi tarjeta</button></div>
+              <div class="kit-enlaces"><button type="button" id="rotar-tarjeta" class="enlace">He perdido una copia</button></div>
               </div>
             </details>
 
@@ -370,7 +371,7 @@
               <!-- Con varias casas sube a su lista (js/casas.js) -->
               <button type="button" id="anadir-casa" class="boton boton--anadir" hidden>+ Añadir cartel para otra casa</button>
               <div class="kit-enlaces">
-                <button type="button" id="rotar-cartel" class="enlace">Anular este QR y crear otro</button>
+                <button type="button" id="rotar-cartel" class="enlace">He perdido una copia</button>
               </div>
               </div>
             </details>
@@ -669,7 +670,7 @@
           <div class="botones botones--columna">
             <button type="button" class="boton" id="asistente-movil">Guardarla en este móvil</button>
             <button type="button" class="boton boton--secundario" id="asistente-tarjeta">Descargar para imprimir</button>
-            <p class="grupo__nota nota-visible">El PDF trae la tarjeta y el llavero.</p>
+            <p class="grupo__nota nota-visible">El llavero se descarga en Kit.</p>
             <button type="button" class="enlace" id="asistente-terminar">Lo haré luego</button>
           </div>
         </div>
@@ -1162,13 +1163,22 @@
 
     <dialog id="ventana-rotar-qr" class="ventana" aria-labelledby="rotar-qr-titulo">
       <form method="dialog" class="formulario" data-sin-aviso>
-        <h2 id="rotar-qr-titulo">Anular este QR y crear otro</h2>
-        <p id="rotar-qr-explicacion"></p>
-        <p id="rotar-qr-activadas" hidden>Las piezas que activaste en tu cuenta seguirán funcionando.</p>
-        <p class="grupo__nota">Hazlo si has perdido una copia o necesitas cambiar el QR. El anterior no se podrá recuperar.</p>
-        <p id="rotar-qr-aviso" class="aviso" role="status" hidden></p>
-        <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Anular y crear otro</button>
-        <button id="rotar-qr-cancelar" type="submit" class="boton boton--secundario" autofocus>Cancelar</button>
+        <h2 id="rotar-qr-titulo" tabindex="-1" autofocus>¿Has perdido una copia?</h2>
+        <p>Todas las copias impresas llevan el mismo QR.</p>
+        <section class="perdida-opcion">
+          <h3>Imprimir otra igual</h3>
+          <p>La que has perdido también seguirá funcionando.</p>
+          <button id="rotar-qr-imprimir" type="button" class="boton"></button>
+          <button id="rotar-qr-imprimir-llavero" type="button" class="boton" hidden>Descargar llavero (PDF)</button>
+        </section>
+        <section class="perdida-opcion">
+          <h3>Anular todas las copias</h3>
+          <p id="rotar-qr-explicacion"></p>
+          <p id="rotar-qr-activadas" hidden>Lo que hayas comprado seguirá funcionando.</p>
+          <p id="rotar-qr-aviso" class="aviso" role="status" hidden></p>
+          <button id="rotar-qr-confirmar" type="button" class="boton boton--alerta">Anular todas</button>
+        </section>
+        <button id="rotar-qr-cancelar" type="submit" class="boton boton--secundario">Cancelar</button>
       </form>
     </dialog>
 
@@ -1187,7 +1197,7 @@
     <!-- Qué pieza es y dónde se lleva (SQL 95, js/pieza.js) -->
     <dialog id="ventana-pieza" class="ventana" aria-labelledby="pieza-titulo">
       <form id="form-pieza" class="formulario" data-sin-aviso>
-        <h2 id="pieza-titulo">Tu tarjeta o llavero</h2>
+        <h2 id="pieza-titulo">¿Dónde lo llevas?</h2>
         <div id="pieza-preguntas" class="pieza-preguntas"></div>
         <p id="pieza-aviso" class="aviso" role="status" hidden></p>
         <button id="pieza-guardar" type="submit" class="boton">Guardar</button>
@@ -1230,7 +1240,7 @@
         <p class="grupo__nota" data-movil="iphone"><strong>En iPhone:</strong> app Salud › tu foto (arriba a la derecha) › Ficha médica › Editar. Pégalo en «Notas médicas» y activa que se vea con el iPhone bloqueado.</p>
         <p class="grupo__nota" data-movil="android"><strong>En Android:</strong> Ajustes › Seguridad y emergencias › Información médica. El nombre cambia según la marca.</p>
 
-        <p class="grupo__nota">¿Prefieres llevarla en papel? <button type="button" id="movil-pdf" class="enlace">Descarga la tarjeta y el llavero en PDF</button></p>
+        <p class="grupo__nota">¿Prefieres llevarla en papel? <button type="button" id="movil-pdf" class="enlace">Descarga la tarjeta en PDF</button></p>
         <div class="botones">
           <button type="submit" value="cerrar" class="boton boton--secundario">Cerrar</button>
         </div>

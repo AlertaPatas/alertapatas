@@ -2,7 +2,7 @@
   pdfs.js: crea los PDF para imprimir desde "Mi cuenta"
     1. Cartel de emergencia para casa (rojo y blanco, en A6 o A5)
     2. Placa para el collar de cada mascota (cuadrada; delante el logo y, si se quiere, el teléfono; detrás el QR)
-    3. Tarjeta y llavero del propietario (con QR, para la cartera, las llaves o la mochila)
+    3. Tarjeta o llavero del propietario (con QR, para la cartera, las llaves o la mochila)
     4. Cartel de búsqueda (A4 con foto, para imprimir y repartir si se pierde)
   Usa dos librerías que solo se cargan al pulsar el botón (así la página va rápida):
     js/jspdf.umd.min.js → crea el PDF
@@ -479,11 +479,12 @@ async function pdfPlaca(m, telefono = null) {
 }
 
 // ======================================================
-// 3. TARJETA Y LLAVERO DEL PROPIETARIO (en el mismo PDF)
+// 3. TARJETA Y LLAVERO DEL PROPIETARIO (un PDF cada uno; comparten el QR)
 //    Tarjeta de 85,6 × 54 mm para la cartera y un llavero de 40 × 70 mm. Llevan el QR de /t/CODIGO.
 //    No llevan el nombre ni ningún dato: el nombre solo sale en el título de la hoja.
 // ======================================================
-async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
+async function pdfTarjetaOLlavero(forma, codigoTarjeta, nombre) {
+  const llavero = forma === "llavero";
   await cargarLibrerias();
   const doc = nuevoPDF();
   if (!codigoTarjeta) throw Error("Falta código de tarjeta");
@@ -491,25 +492,18 @@ async function pdfTarjetaYLlavero(codigoTarjeta, nombre) {
   nombre = textoWeb(doc, nombre);
 
   color(doc, "texto", COLOR.tinta); doc.setFont("InterTitulo", "normal");
-  textoQueQuepa(doc, nombre ? "Tarjeta y llavero de " + nombre : "Tu tarjeta y tu llavero de emergencia", 105, 22, 185, 22);
+  textoQueQuepa(doc, (llavero ? "Llavero" : "Tarjeta") + (nombre ? " de " + nombre : " de emergencia"), 105, 22, 185, 22);
   doc.setFont("Inter", "normal"); doc.setFontSize(10.5); color(doc, "texto", COLOR.gris);
   doc.text([
     "1. Imprime al 100 % (sin \"ajustar a la página\").",
     "2. Recorta las dos caras juntas, dobla por la línea naranja y pégalas.",
-    "3. Plastifícalos y haz el agujero del llavero.",
+    llavero ? "3. Plastifícalo y haz el agujero." : "3. Plastifícala.",
   ], 105, 33, { align: "center", lineHeightFactor: 1.55 });
 
-  subtitulo(doc, "Tarjeta para la cartera", 60);
-  dibujarTarjeta(doc, codigoTarjeta, 105 - 85.6, 68);
-  subtitulo(doc, "Llavero para las llaves", 146);
-  dibujarLlavero(doc, codigoTarjeta, 105 - 40, 154);
-  doc.save("tarjeta-y-llavero-alertapatas.pdf");
+  if (llavero) dibujarLlavero(doc, codigoTarjeta, 105 - 40, 62); else dibujarTarjeta(doc, codigoTarjeta, 105 - 85.6, 62);
+  doc.save((llavero ? "llavero" : "tarjeta") + "-alertapatas.pdf");
 }
 
-function subtitulo(doc, texto, y) {
-  doc.setFont("Inter", "bold"); doc.setFontSize(12); color(doc, "texto", COLOR.tinta);
-  doc.text(texto, 105, y, { align: "center" });
-}
 function caraConCorte(doc, x, y, w, h, r, c) {
   lineaDeCorte(doc); rectSuave(doc, x - 0.3, y - 0.3, w + 0.6, h + 0.6, r, "S"); sinRayas(doc);
   color(doc, "relleno", c); rectSuave(doc, x, y, w, h, r, "F");

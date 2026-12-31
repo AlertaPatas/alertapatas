@@ -574,25 +574,27 @@ function pintarProductosVinculados() {
     fila.append(nombre, info); retirados.append(fila);
   });
   productosFisicos.filter(p => p.tipo !== "placa" && !p.revocado_en).forEach(p => {
-    const mia = p.usuario_id === usuarioId, tarjeta = p.tipo === "tarjeta", sinCasa = !tarjeta && cartelesSinCasa.has(p.codigo);   // js/casas.js
+    const mia = p.usuario_id === usuarioId, tarjeta = p.tipo === "tarjeta", sinCasa = !tarjeta && cartelesSinCasa.has(p.codigo),   // js/casas.js
+      sinSitio = tarjeta && !p.nombre && productosFisicos.filter(x => x.tipo === "tarjeta" && !x.revocado_en).length > 1;   // con una sola no hace falta
     const { fila, enlaces } = filaKit({ clave: p.codigo, abierta: abiertas.has(p.codigo),
       icono: !tarjeta ? "i-casa" : ({ tarjeta: "i-tarjeta", llavero: "i-llave" })[p.forma] || "i-ayuda",
       nombre: tarjeta ? p.nombre || FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : casas.length > 1 ? casaDelCartel(p.codigo)?.nombre || "Elige su casa" : casas[0].nombre || "Mi casa",
-      estado: tarjeta ? (!p.forma ? "Di qué es y dónde va" : p.nombre ? FORMAS_PIEZA[p.forma] : "Funciona") : sinCasa ? "Avisa, pero falta decir en qué casa está" : "Funciona",
-      clase: (tarjeta ? !p.forma : sinCasa) ? "falta" : "si" });
+      estado: tarjeta ? (p.nombre ? FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : sinSitio ? "Di dónde va" : "Funciona") : sinCasa ? "Avisa, pero falta decir en qué casa está" : "Funciona",
+      clase: (tarjeta ? sinSitio : sinCasa) ? "falta" : "si" });
     if (!tarjeta && (casas.length > 1 || sinCasa)) enlaces.before(selectorCasa(p));
-    if (mia && tarjeta) enlaces.append(enlaceKit(p.forma ? "Cambiar qué es o dónde va" : "Decir qué es y dónde va", () => abrirPieza(p)));
+    if (mia && tarjeta) enlaces.append(enlaceKit(p.nombre ? "Cambiar dónde va" : "Decir dónde va", () => abrirPieza(p)));
     if (mia && revocacionDisponible) enlaces.append(enlaceKit(p.forma === "llavero" ? "Lo he perdido o ya no lo uso" : tarjeta ? "La he perdido o ya no la uso" : "Ya no uso este cartel", () => abrirRetirada(p.codigo)));
     enlaces.append(codigoKit(p));
     cajas[p.tipo].append(fila);
   });
 }
-// Tarjeta o llavero, y dónde se lleva (js/pieza.js, SQL 95)
+// Dónde se lleva (js/pieza.js, SQL 95)
 let piezaAbierta = null, leerPieza = null, guardandoPieza = false;
 function abrirPieza(p) {
   const ventana = document.getElementById("ventana-pieza");
   if (ventana.open || guardandoPieza) return;
   piezaAbierta = p;
+  document.getElementById("pieza-titulo").textContent = tituloPieza(p.forma);
   leerPieza = preguntarPieza(document.getElementById("pieza-preguntas"), p);
   document.getElementById("pieza-aviso").hidden = true;
   ventana.showModal();
@@ -619,7 +621,7 @@ function abrirRetirada(codigo) {
   const p = productosFisicos.find(x => x.codigo === codigo && !x.revocado_en);
   if (!p) return;
   productoARetirar = p.codigo;
-  document.getElementById("revocar-producto-titulo").textContent = p.tipo === "placa" ? "Eliminar placa" : p.tipo === "tarjeta" ? "Eliminar tarjeta o llavero" : "Eliminar cartel";
+  document.getElementById("revocar-producto-titulo").textContent = p.tipo === "placa" ? "Eliminar placa" : p.tipo === "tarjeta" ? ({ tarjeta: "Eliminar tarjeta", llavero: "Eliminar llavero" })[p.forma] || "Eliminar tarjeta o llavero" : "Eliminar cartel";
   document.getElementById("revocar-producto-nombre").textContent = nombreProducto(p) + " · " + p.codigo;
   document.getElementById("revocar-producto-aviso").hidden = true;
   document.getElementById("revocar-producto-confirmar").disabled = false;
@@ -727,8 +729,9 @@ function pintarBotonesPlacas() {
     cabecera.append(nombre, estado, foto);
     if (m.fotos?.length) ponerCaraPlaca(foto, m);
     fila.append(cabecera);
-    const descargar = async (e) => {
-      const boton = e.currentTarget, opciones = await elegirOpcionesPlaca(m);
+    const descargar = (e) => imprimir(e.currentTarget);
+    const imprimir = async (boton = document.createElement("button")) => {
+      const opciones = await elegirOpcionesPlaca(m);
       // Descargarla es ponérsela: no hay que marcar nada aparte
       if (opciones && await descargarKit(boton, () => pdfPlaca(m, opciones.telefono)) && !llevaPlaca(m)) guardarPlaca(m, "impresa");
     };
@@ -746,7 +749,7 @@ function pintarBotonesPlacas() {
         acciones.className = "kit-acciones";
         acciones.append(crearBoton("boton i i-documento" + (impresa ? " boton--secundario" : ""), impresa ? "Descargarla otra vez" : "Descargar placa (PDF)", descargar));
         if (impresa) {
-          if (anular) enlaces.append(crearBoton("enlace", "Ha perdido su placa", () => abrirRotacionQr("placa", m)));
+          if (anular) enlaces.append(crearBoton("enlace", "Ha perdido su placa", () => abrirRotacionQr("placa", m, imprimir)));
           enlaces.append(crearBoton("enlace", "Ya no la lleva", () => guardarPlaca(m, null)));
         } else enlaces.append(crearBoton("enlace", "No va a llevar placa", () => guardarPlaca(m, "sin_placa")));
         fila.append(acciones, enlaces);
@@ -754,7 +757,7 @@ function pintarBotonesPlacas() {
     } else {
       // La comprada se gestiona en su parte; aquí solo queda llevar otra de papel
       enlaces.replaceChildren(crearBoton("enlace", "Imprimir otra de repuesto (PDF)", descargar));
-      if (anular) enlaces.append(crearBoton("enlace", "Anular el QR de la impresa y crear otro", () => abrirRotacionQr("placa", m)));
+      if (anular) enlaces.append(crearBoton("enlace", "Ha perdido la impresa", () => abrirRotacionQr("placa", m, imprimir)));
       fila.append(enlaces);
     }
     caja.append(fila);
@@ -2327,8 +2330,9 @@ campoCartelQr.querySelectorAll("input").forEach(input => {
   });
 });
 // Una única ruta de descarga para Mi kit y el asistente; solo marca preparación tras generar el PDF.
-async function descargarTarjetaEmergencia() {
-  const boton = document.getElementById("boton-pdf-tarjeta");
+// La tarjeta y el llavero van en PDF distintos, pero comparten el QR.
+async function descargarTarjetaEmergencia(forma = "tarjeta") {
+  const boton = document.getElementById("boton-pdf-" + forma);
   if (boton.disabled) return false;
   if (!codigoTarjeta) {
     mostrarAviso(document.getElementById("aviso-kit"), "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
@@ -2338,7 +2342,7 @@ async function descargarTarjetaEmergencia() {
   boton.disabled = true;
   try {
     const codigoPreparado = codigoTarjeta;
-    await pdfTarjetaYLlavero(codigoPreparado, formPerfil.nombre.value.trim());
+    await pdfTarjetaOLlavero(forma, codigoPreparado, formPerfil.nombre.value.trim());
     marcarTarjetaPreparada(codigoPreparado);   // js/plan.js
     return true;
   } catch {
@@ -2347,23 +2351,26 @@ async function descargarTarjetaEmergencia() {
     return false;
   } finally { boton.disabled = false; }
 }
-document.getElementById("boton-pdf-tarjeta").addEventListener("click", descargarTarjetaEmergencia);
+for (const forma of ["tarjeta", "llavero"]) document.getElementById("boton-pdf-" + forma).addEventListener("click", () => descargarTarjetaEmergencia(forma));
 
 // Una sustitución invalida las copias descargables del mismo identificador.
 let qrARotar = null, rotacionEnCurso = false;
 const dialogoQr = document.getElementById("ventana-rotar-qr");
-function abrirRotacionQr(tipo, mascota = null) {
+function abrirRotacionQr(tipo, mascota = null, imprimirPlaca = null) {
   if (rotacionEnCurso || dialogoQr.open) return;
   if (tipo === "placa" ? mascota?.propietario_id !== usuarioId : !planDatos.perfil || perfilCargando) return;
   const codigo = tipo === "placa" ? mascota.codigo_placa : tipo === "tarjeta" ? codigoTarjeta : casaActual.codigo;
   if (!codigo) return;
   const casa = tipo === "cartel" ? casaActual : null;
-  qrARotar = {tipo, codigo, casa, id: mascota?.id || null};
+  qrARotar = {tipo, codigo, casa, id: mascota?.id || null,
+    imprimir: tipo === "placa" ? imprimirPlaca : tipo === "tarjeta" ? () => descargarTarjetaEmergencia() : () => botonCartelPdf.click()};
+  document.getElementById("rotar-qr-imprimir").textContent = "Descargar " + tipo + " (PDF)";
+  document.getElementById("rotar-qr-imprimir-llavero").hidden = tipo !== "tarjeta";
   document.getElementById("rotar-qr-explicacion").textContent = tipo === "placa"
-    ? "Las copias que hayas impreso con el QR anterior de " + mascota.nombre + " dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán."
+    ? "Dejarán de funcionar todas las placas impresas de " + mascota.nombre + ". Tendrás que imprimir otra. No se puede deshacer."
     : tipo === "tarjeta"
-      ? "Las copias que hayas impreso con el QR anterior, el fondo del móvil y la tarjeta digital dejarán de funcionar. Tendrás que prepararlos de nuevo. Las alertas que ya has recibido no se eliminarán."
-      : (casas.length > 1 ? "Solo cambia el cartel de «" + casa.nombre + "». " : "") + "Las copias que hayas impreso con el QR anterior dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán.";
+      ? "Dejarán de funcionar las tarjetas y llaveros impresos y la tarjeta del móvil. Tendrás que hacerlos de nuevo. No se puede deshacer."
+      : (casas.length > 1 ? "Solo cambia el cartel de «" + casa.nombre + "». " : "") + "Dejarán de funcionar todos los carteles impresos de esta casa. Tendrás que imprimir otros. No se puede deshacer.";
   // Solo para quien tiene alguna pieza ya hecha y activada (lleva su propio QR, que no cambia)
   document.getElementById("rotar-qr-activadas").hidden = !productosFisicos.some(p => p.tipo === tipo && p.usuario_id === usuarioId
     && !p.revocado_en && !p.liberado_en && (tipo !== "placa" || p.mascota_id === mascota.id)
@@ -2373,6 +2380,14 @@ function abrirRotacionQr(tipo, mascota = null) {
 }
 document.getElementById("rotar-tarjeta").addEventListener("click", () => abrirRotacionQr("tarjeta"));
 document.getElementById("rotar-cartel").addEventListener("click", () => abrirRotacionQr("cartel"));
+document.getElementById("rotar-qr-imprimir").addEventListener("click", () => {
+  if (rotacionEnCurso || !qrARotar) return;
+  const {imprimir} = qrARotar;
+  dialogoQr.close(); imprimir?.();
+});
+document.getElementById("rotar-qr-imprimir-llavero").addEventListener("click", () => {
+  if (!rotacionEnCurso && qrARotar) { dialogoQr.close(); descargarTarjetaEmergencia("llavero"); }
+});
 dialogoQr.addEventListener("cancel", e => { if (rotacionEnCurso) e.preventDefault(); });
 dialogoQr.addEventListener("close", () => { qrARotar = null; });
 document.getElementById("rotar-qr-confirmar").addEventListener("click", async () => {
