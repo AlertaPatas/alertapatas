@@ -2750,3 +2750,14 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #hoja-cuidados { margin-top: 14px; }
 #hoja-cuidados .boton { width: 100%; }
 #hoja-cuidados .grupo__nota { margin: 8px 0 0; }
+/* Las ventanas de añadir una pieza entran y salen con el mismo ritmo que los desplegables (js/app.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .ventana--suave, .ventana--suave::backdrop { opacity: 0; transition: opacity .32s cubic-bezier(.3, 0, .1, 1), transform .32s cubic-bezier(.3, 0, .1, 1), display .32s allow-discrete, overlay .32s allow-discrete; }
+  .ventana--suave { transform: translateY(28px) scale(.97); }
+  .ventana--suave[open], .ventana--suave[open]::backdrop { opacity: 1; }
+  .ventana--suave[open] { transform: none; }
+  @starting-style {
+    .ventana--suave[open], .ventana--suave[open]::backdrop { opacity: 0; }
+    .ventana--suave[open] { transform: translateY(28px) scale(.97); }
+  }
+}
