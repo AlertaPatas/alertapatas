@@ -8,7 +8,7 @@ const nodos={},ir=[],mudo=new Set();
 const ctx=vm.createContext({document:{createElement:ele,getElementById:id=>nodos[id]??=ele()},mascotas:[],personas:[],permisosContactos:[],coberturaIndividualDisponible:true,comprobada:false,lista:false,
   abrirFicha:(m,s)=>ir.push('ficha '+(m?.nombre??'nueva')+' '+s),irABloquePlan:id=>ir.push(id),mascotasDe:p=>p.confianza_mascotas.map(c=>c.mascota_id),sePuedeAvisar:p=>!mudo.has(p.nombre)});
 const tramo=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
-vm.runInContext(tramo('function listaConY','const BLOQUES_KIT')+'const tarjetaComprobada=()=>comprobada,tarjetaLista=()=>lista;'+tramo('function prepararTarjetaPlan','function ponerTextoPlan'),ctx);
+vm.runInContext(tramo('function listaConY','const BLOQUES_KIT')+'const tarjetaComprobada=()=>comprobada,tarjetaLista=()=>lista,tarjetaDelKit=()=>false;'+tramo('function prepararTarjetaPlan','function ponerTextoPlan'),ctx);
 const m=(id,nombre,dieta='Pienso')=>({id,nombre,dieta}),p=(nombre,estado,...ids)=>({nombre,estado,confianza_mascotas:ids.map(mascota_id=>({mascota_id}))});
 const pasos=()=>ctx.pasosDelPlan().map(x=>[x.hecho,x.detalle,x.boton]);
 const tarjeta=mascota=>{const e=ele();ctx.pintarContactosDeMascota(e,mascota);return e};

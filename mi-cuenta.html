@@ -265,13 +265,19 @@
               <summary><h2 class="i i-llave">Tarjeta y llavero de emergencia</h2><small id="kit-tarjeta-estado" role="status">Si te pasa algo</small></summary>
               <div class="kit-producto">
               <p>Si te pasa algo, quien escanee el QR puede avisar a tus contactos. También sirve para que te devuelvan lo que pierdas.</p>
-              <p id="kit-tarjeta-fisica" class="grupo__nota" role="status"></p>
+              <div id="kit-tarjeta-fisica" class="kit-mascotas"></div>
+              <!-- Con una del kit, la del móvil y la de papel quedan plegadas (pintarVinculosKit) -->
+              <details class="kit-ayuda kit-ayuda--suelta" id="kit-tarjeta-propia" open>
+              <summary>También en el móvil o en papel</summary>
+              <div class="kit-producto__dentro">
               <div class="tarjeta-comprobar" data-comprobar-tarjeta hidden></div>
               <div class="botones kit-acciones">
                 <button type="button" id="boton-movil" class="boton i i-movil">Preparar tarjeta en el móvil</button>
                 <button type="button" id="boton-pdf-tarjeta" class="boton boton--secundario i i-documento">Descargar tarjeta y llavero (PDF)</button>
               </div>
               <div class="kit-enlaces"><button type="button" id="rotar-tarjeta" class="enlace">He perdido mi tarjeta</button></div>
+              </div>
+              </details>
               </div>
             </details>
 
@@ -287,6 +293,7 @@
             <details class="ficha-seccion kit-seccion" id="bloque-puerta">
               <summary><h2 class="i i-casa">Cartel de emergencia para casa</h2><small id="kit-cartel-estado">Para que sepan que hay mascotas dentro</small></summary>
               <div class="kit-producto">
+              <div id="kit-cartel-fisico" class="kit-mascotas"></div>
               <!-- Solo con más de una casa (js/casas.js) -->
               <fieldset class="elegir" id="elegir-casa" hidden>
                 <legend>¿De qué casa es el cartel?</legend>
@@ -329,7 +336,6 @@
               </div>
               <p id="estado-mascotas-cartel" class="grupo__nota" role="status"></p>
               <p id="estado-cartel-qr" class="grupo__nota" role="status"></p>
-              <p id="kit-cartel-fisico" class="grupo__nota" role="status"></p>
               <p class="grupo__nota">Solo salen las mascotas que elijas. No muestra tu dirección ni tu nombre.</p>
               <details id="vista-cartel" class="vista-cartel">
                 <summary>Comprobar lo que muestra el QR</summary>
@@ -362,14 +368,13 @@
             </details>
 
             <details class="ficha-seccion kit-seccion" id="kit-fisico">
-              <summary><h2 class="i i-escudo" id="kit-fisico-titulo">Activar un producto del kit</h2><small id="kit-fisico-estado">Si ya tienes alguno</small></summary>
+              <summary><h2 class="i i-escudo" id="kit-fisico-titulo">Activar un producto del kit</h2><small id="kit-fisico-estado">Si tienes alguno sin activar</small></summary>
               <div class="kit-producto">
               <p>Escanea su QR con la cámara del móvil y quedará en tu cuenta.</p>
               <section id="kit-productos-vinculados" class="kit-vinculos">
                 <p id="kit-vinculos-estado" class="grupo__nota" role="status"></p>
-                <div id="kit-productos-activos" class="kit-mascotas"></div>
                 <details id="kit-retirados" class="kit-ayuda" hidden>
-                  <summary>Productos retirados</summary>
+                  <summary>Eliminados</summary>
                   <div id="kit-productos-retirados" class="kit-mascotas"></div>
                 </details>
               </section>
@@ -1160,12 +1165,12 @@
 
     <dialog id="ventana-revocar-producto" class="ventana" aria-labelledby="revocar-producto-titulo">
       <form method="dialog" class="formulario" data-sin-aviso>
-        <h2 id="revocar-producto-titulo">Retirar producto</h2>
+        <h2 id="revocar-producto-titulo">Eliminar</h2>
         <p id="revocar-producto-nombre"></p>
-        <p>Su QR dejará de funcionar permanentemente. Los demás productos y QR digitales seguirán activos.</p>
-        <p class="grupo__nota">Hazlo solo si has perdido el producto o ya no lo utilizas. No se puede volver a vincular.</p>
+        <p>Su QR dejará de funcionar para siempre. Lo demás seguirá igual.</p>
+        <p class="grupo__nota">Hazlo solo si se ha perdido o ya no se usa. No se podrá volver a activar.</p>
         <p id="revocar-producto-aviso" class="aviso" role="status" hidden></p>
-        <button id="revocar-producto-confirmar" type="button" class="boton boton--alerta">Retirar definitivamente</button>
+        <button id="revocar-producto-confirmar" type="button" class="boton boton--alerta">Eliminar para siempre</button>
         <button id="revocar-producto-cancelar" type="submit" class="boton boton--secundario">Cancelar</button>
       </form>
     </dialog>

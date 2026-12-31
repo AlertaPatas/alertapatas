@@ -2186,8 +2186,8 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 /* Mantener accesibles las placas que se conservan aunque ya no haya fichas. */
 #kit-detalles.kit-solo-productos > h1,
 #kit-detalles.kit-solo-productos > .kit-intro,
-#kit-detalles.kit-solo-productos > .kit-seccion:not(#kit-fisico) { display: none; }
-#kit-detalles #kit-productos-activos .boton { min-height: 48px; }
+#kit-detalles.kit-solo-productos > .kit-seccion:not(#kit-fisico, .con-fisico),
+#kit-detalles.kit-solo-productos > .con-fisico > .kit-producto > :not(.kit-mascotas) { display: none; }
 
 /* Estado de transporte: independiente de la cobertura y legible sobre fondos de alerta. */
 .resumen-entregas {
@@ -2628,3 +2628,9 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #placas-en-espera:not(:empty) { margin-bottom: 10px; }
 #placas-en-espera:empty { display: none; }
 .kit-codigo { flex: 1 0 100%; margin: 0; }
+/* Kit: lo que se puede tener además en papel o en el móvil. «Suelta» = no hay pieza del kit, así que se ve sin marco ni título */
+#kit-detalles .kit-producto__dentro { display: grid; gap: 12px; }
+#kit-detalles .kit-mascotas:empty { display: none; }
+#kit-detalles .kit-ayuda--suelta { padding: 0; border: 0; border-radius: 0; background: none; }
+#kit-detalles .kit-ayuda--suelta[open]:not([data-cerrando]) { padding: 0; }
+#kit-detalles .kit-ayuda--suelta > summary { display: none; }

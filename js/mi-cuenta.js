@@ -504,15 +504,16 @@ function pintarAvisosSinFoto() {
   });
 }
 
+// Cada pieza del kit se ve y se gestiona en su apartado; aquí solo queda activar una nueva
 function pintarVinculosKit() {
-  const texto = tipo => !estadoVinculos ? "No hemos podido comprobar los productos físicos"
-    : productosFisicos.some(p => p.tipo === tipo && !p.revocado_en) ? "Tienes uno del kit en tu cuenta"
-    : "";
-  // Sin ninguno no se dice nada: solo se habla de lo que hay o de lo que no se ha podido comprobar
-  for (const [id, tipo] of [["kit-tarjeta-fisica", "tarjeta"], ["kit-cartel-fisico", "cartel"]]) document.getElementById(id).textContent = texto(tipo);
-  const activos = productosFisicos.filter(p => p.tipo !== "placa" && !p.revocado_en).length;   // las placas, en su apartado
-  document.getElementById("kit-fisico-titulo").textContent = activos ? "Mis productos del kit" : "Activar un producto del kit";
-  document.getElementById("kit-fisico-estado").textContent = activos ? activos + " en tu cuenta" : "Si ya tienes alguno";
+  const conTarjeta = productosFisicos.some(p => p.tipo === "tarjeta" && !p.revocado_en);
+  const propia = document.getElementById("kit-tarjeta-propia");
+  if (propia.classList.contains("kit-ayuda--suelta") === conTarjeta) {   // solo al cambiar: no cierra lo que se esté mirando
+    propia.classList.toggle("kit-ayuda--suelta", !conTarjeta);
+    propia.open = !conTarjeta;
+  }
+  document.getElementById("rotar-tarjeta").textContent = conTarjeta ? "He perdido la del móvil o la de papel" : "He perdido mi tarjeta";
+  document.getElementById("rotar-cartel").textContent = productosFisicos.some(p => p.tipo === "cartel" && !p.revocado_en) ? "Anular el QR del cartel impreso y crear otro" : "Anular este QR y crear otro";
   pintarProductosVinculados();
 }
 function nombreProducto(p) {
@@ -521,37 +522,40 @@ function nombreProducto(p) {
     : "Cartel de emergencia" + (casas.length > 1 && !p.revocado_en ? " · " + (casaDelCartel(p.codigo)?.nombre || "Elige su casa") : "");
 }
 function pintarProductosVinculados() {
-  const activos = document.getElementById("kit-productos-activos");
+  const cajas = { tarjeta: document.getElementById("kit-tarjeta-fisica"), cartel: document.getElementById("kit-cartel-fisico") };
   const retirados = document.getElementById("kit-productos-retirados");
-  activos.replaceChildren(); retirados.replaceChildren();
+  cajas.tarjeta.replaceChildren(); cajas.cartel.replaceChildren(); retirados.replaceChildren();
   document.getElementById("kit-retirados").hidden = !productosFisicos.some(p => p.revocado_en);
-  const estado = document.getElementById("kit-vinculos-estado");
-  estado.textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado."
-    : !revocacionDisponible ? "La retirada de productos aún no está disponible."
-    : "";
+  document.getElementById("kit-vinculos-estado").textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado." : "";
   productosFisicos.filter(p => p.tipo !== "placa" || p.revocado_en).forEach(p => {
     const fila = document.createElement("article");
     fila.className = "kit-mascota";
     fila.dataset.producto = p.codigo;
+    const cabecera = document.createElement("div");
+    cabecera.className = "kit-mascota__cabecera";
     const nombre = document.createElement("strong");
-    nombre.textContent = nombreProducto(p);
+    nombre.textContent = p.revocado_en ? nombreProducto(p) : p.tipo === "tarjeta" ? "Tu tarjeta o llavero del kit" : "Tu cartel del kit";
     const info = document.createElement("p");
     info.className = "grupo__nota";
-    info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : " · Activo");
-    fila.append(nombre, info);
+    info.textContent = (p.revocado_en ? "Ya no funciona · " : "Funciona · ") + p.codigo;
+    cabecera.append(nombre, info);
+    fila.append(cabecera);
     if (p.tipo === "cartel" && !p.revocado_en && (casas.length > 1 || cartelesSinCasa.has(p.codigo))) {   // js/casas.js
-      if (cartelesSinCasa.has(p.codigo)) info.textContent += " · Avisa, pero falta decir en qué casa está";
+      if (cartelesSinCasa.has(p.codigo)) info.textContent = "Avisa, pero falta decir en qué casa está · " + p.codigo;
       fila.append(selectorCasa(p));
     }
     if (!p.revocado_en && revocacionDisponible && p.usuario_id === usuarioId) {
+      const enlaces = document.createElement("div");
+      enlaces.className = "kit-enlaces";
       const boton = document.createElement("button");
       boton.type = "button";
-      boton.className = "boton boton--secundario";
-      boton.textContent = "Retirar producto";
+      boton.className = "enlace";
+      boton.textContent = p.tipo === "tarjeta" ? "La he perdido o ya no la uso" : "Ya no uso este cartel";
       boton.addEventListener("click", () => abrirRetirada(p.codigo));
-      fila.append(boton);
+      enlaces.append(boton);
+      fila.append(enlaces);
     }
-    (p.revocado_en ? retirados : activos).append(fila);
+    (p.revocado_en ? retirados : cajas[p.tipo]).append(fila);
   });
 }
 let productoARetirar = null, retiradaEnCurso = false;
@@ -561,8 +565,7 @@ function abrirRetirada(codigo) {
   const p = productosFisicos.find(x => x.codigo === codigo && !x.revocado_en);
   if (!p) return;
   productoARetirar = p.codigo;
-  document.getElementById("revocar-producto-titulo").textContent = p.tipo === "placa" ? "Eliminar placa" : "Retirar producto";
-  document.getElementById("revocar-producto-confirmar").textContent = p.tipo === "placa" ? "Eliminar para siempre" : "Retirar definitivamente";
+  document.getElementById("revocar-producto-titulo").textContent = p.tipo === "placa" ? "Eliminar placa" : p.tipo === "tarjeta" ? "Eliminar tarjeta o llavero" : "Eliminar cartel";
   document.getElementById("revocar-producto-nombre").textContent = nombreProducto(p) + " · " + p.codigo;
   document.getElementById("revocar-producto-aviso").hidden = true;
   document.getElementById("revocar-producto-confirmar").disabled = false;
@@ -595,8 +598,8 @@ document.getElementById("revocar-producto-confirmar").addEventListener("click", 
     productosFisicos = productosFisicos.map(p => p.codigo === codigo ? {...p,revocado_en:instante} : p);
     placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id,p.codigo]));
     dialogoRetirar.close();
-    mostrarAviso(aviso, "Producto retirado. Los demás QR no han cambiado.");
-    await plegarAlBorrar([...document.querySelectorAll("#kit-productos-activos [data-producto]")].find(f => f.dataset.producto === codigo));   // js/conexion.js
+    mostrarAviso(aviso, "Eliminado. Lo demás sigue funcionando.");
+    await plegarAlBorrar([...document.querySelectorAll("#kit-detalles [data-producto]")].find(f => f.dataset.producto === codigo));   // js/conexion.js
     pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
   } catch {
     mostrarAviso(mensaje,"No hemos podido confirmar la retirada. Reintenta o recarga para comprobar su estado.","error");

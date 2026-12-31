@@ -19,7 +19,7 @@ function entorno(){
  c.abrirRetirada('A');const action=get('revocar-producto-confirmar').events.click;const pending=action();await action();assert.equal(writes,1);resolve({data:fecha});await pending;
  assert.equal(c.productosFisicos[0].revocado_en,fecha);assert.equal(c.productosFisicos[1].revocado_en,undefined);assert.equal(c.placasActivadas.get('m'),'B');assert.equal(get('kit-productos-retirados').children.length,1);
  // Quien comparte la mascota no puede retirar la placa que activó otra persona.
- const botones=()=>get('kit-productos-activos').children.filter(f=>f.children.some(x=>x.textContent==='Retirar producto')).length;
+ const botones=()=>get('kit-tarjeta-fisica').children.filter(f=>f.children.some(x=>x.children.some(y=>y.textContent==='La he perdido o ya no la uso'))).length;
  c.pintarProductosVinculados();assert.equal(botones(),1);   // las placas se gestionan en su apartado
  c.usuarioId='comparte';c.pintarProductosVinculados();assert.equal(botones(),0);c.usuarioId='u';c.pintarProductosVinculados();
  c.abrirRetirada('B');let p=action();resolve({error:Error()});await p;assert.equal(c.productosFisicos[1].revocado_en,undefined);assert.equal(errors.at(-1)[1],'error');assert.equal(get('ventana-revocar-producto').open,true);
