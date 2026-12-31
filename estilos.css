@@ -2675,6 +2675,8 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 .kit-mascota--plegable[open]:not([data-cerrando]) > summary::after { transform: rotate(90deg); }
 .kit-mascota--plegable > summary > :is(strong, p) { grid-column: 2; }
 .kit-mascota--plegable > summary > strong { align-self: end; } .kit-mascota--plegable > summary > p { align-self: start; }
+/* Una placa disponible: borde de puntos y sin relleno, como un hueco por ocupar */
+#kit-detalles .kit-mascota:has(> summary > .kit-estado--libre), .kit-mascota:has(> summary > .kit-estado--libre) .kit-cara { background: none; border: 1.5px dashed color-mix(in srgb, var(--gris) 60%, transparent); }
 .kit-cara { grid-column: 1; grid-row: 1 / span 2; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--superficie); font-size: 1.5rem; }
 .kit-cara img { width: 100%; height: 100%; object-fit: cover; }
 #kit-detalles .kit-mascota--plegable > :not(summary) { margin-bottom: 12px; }
@@ -2690,7 +2692,7 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #kit-detalles .kit-parte { display: grid; gap: 12px; }
 #kit-detalles .kit-parte[hidden] { display: none; }
 #kit-detalles .kit-partes { margin: 4px 0 0; }
-.kit-cara.i { color: var(--texto); } .kit-cara.i::before { width: 22px; height: 22px; margin: 0; }
+.kit-cara.i { color: var(--texto); } .kit-mascota:has(> summary > .kit-estado--libre) .kit-cara { background: none; color: var(--gris); } .kit-cara.i::before { width: 22px; height: 22px; margin: 0; }
 #cartel-ajustes { display: grid; gap: 12px; } #cartel-ajustes > * { margin: 0; }
 #cartel-ajustes[hidden] { display: none; }
 .pieza-preguntas { display: grid; gap: 18px; text-align: left; }

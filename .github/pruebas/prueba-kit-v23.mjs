@@ -18,14 +18,14 @@ vm.runInContext(fragment(cuenta,'// Una fila que se abre al tocarla','const FORM
 vm.runInContext(fragment(cuenta,'async function descargarKit','// Comparte su ficha'),ctx);
 vm.runInContext(fragment(cuenta,'const viveEn','const campoCartelQr'),ctx);
 ctx.pintarBotonesPlacas();
-assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Ya lleva la comprada');assert.equal(get('placas-puestas').children[0].children[0].children[1].textContent,'La lleva puesta');
+assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Ya lleva la comprada');assert.equal(get('placas-puestas').children[0].children[0].children[1].textContent,'Puesta');
 assert.match(get('kit-placas-estado').textContent,/^Sin placa: Toby$/);
 // Puesta: se quita sin anularla. En espera: se pone a otra mascota o se elimina para siempre (SQL 94)
 const conQuitar=()=>get('placas-puestas').children[0]?.children.flatMap(x=>x.children).find(x=>x.textContent==='Quitar esta placa');
 let quitada=null;ctx.bd={rpc:async(n,p)=>{quitada=[n,p.p_codigo];ctx.productosFisicos[0].mascota_id=null;ctx.productosFisicos[0].liberado_en='x';return{data:'2027-01-01T00:00:00Z'}}};
 ctx.cargarMascotas=async()=>{};ctx.pintarVinculosKit=()=>{};ctx.turnoCargarMascotas=0;Object.assign(get('ventana-quitar-placa'),{showModal(){this.open=true},close(){this.open=false}});
 conQuitar().events.click();assert.equal(quitada,null);await get('quitar-placa-confirmar').events.click();assert.deepEqual(quitada,['quitar_placa_v2','A1']);
-const espera=get('placas-en-espera').children[0];assert.equal(espera.children[0].children[1].textContent,'No la lleva nadie');assert.equal(espera.children[1].antes[0].children[0].href,'/activar.html?c=A1');
+const espera=get('placas-en-espera').children[0];assert.equal(espera.children[0].children[1].textContent,'Pónsela a una mascota');assert.equal(espera.children[1].antes[0].children[0].href,'/activar.html?c=A1');
 espera.children[1].children[0].events.click();assert.deepEqual(retiradas,['A1']);
 Object.assign(ctx.productosFisicos[0],{mascota_id:'a',liberado_en:null});ctx.usuarioId='otra';ctx.pintarBotonesPlacas();assert.equal(conQuitar(),undefined,'quien comparte no quita la placa de otra persona');ctx.usuarioId='u';
 ctx.estadoVinculos=false;ctx.pintarBotonesPlacas();assert.match(get('botones-placas').children[0].children[0].children[1].textContent,/No hemos podido comprobar/);

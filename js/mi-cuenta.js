@@ -832,7 +832,7 @@ function pintarPlacasCompradas() {
   productosFisicos.filter(p => p.tipo === "placa" && !p.revocado_en).forEach(p => {
     const m = mascotas.find(x => x.id === p.mascota_id);
     if (m) {
-      const { fila, enlaces, dibujo } = filaKit({ clave: p.codigo, cara: emojiDeEspecie(m.especie), nombre: m.nombre, estado: "La lleva puesta", clase: "si", abierta: abiertas.has(p.codigo) });
+      const { fila, enlaces, dibujo } = filaKit({ clave: p.codigo, cara: emojiDeEspecie(m.especie), nombre: m.nombre, estado: "Puesta", clase: "si", abierta: abiertas.has(p.codigo) });
       if (m.fotos?.length) ponerCaraPlaca(dibujo, m);
       enlaces.append(enlaceKit("Elegir qué se ve al escanearla", () => abrirFicha(m, "identificacion")));
       if (revocacionDisponible && (p.usuario_id === usuarioId || m.propietario_id === usuarioId)) enlaces.append(enlaceKit("Quitar esta placa", () => abrirQuitarPlaca(p, m)),
@@ -840,7 +840,7 @@ function pintarPlacasCompradas() {
       enlaces.append(codigoKit(p));
       puestas.append(fila);
     } else if (p.liberado_en) {
-      const { fila, enlaces } = filaKit({ clave: p.codigo, icono: "i-huella", nombre: "Placa disponible", estado: "No la lleva nadie", clase: "libre", abierta: abiertas.has(p.codigo) });
+      const { fila, enlaces } = filaKit({ clave: p.codigo, icono: "i-huella", nombre: "Placa disponible", estado: "Pónsela a una mascota", clase: "libre", abierta: abiertas.has(p.codigo) });
       const acciones = document.createElement("div"), poner = document.createElement("a");
       acciones.className = "kit-acciones";
       poner.className = "boton"; poner.href = "/activar.html?c=" + encodeURIComponent(p.codigo); poner.textContent = "Ponérsela a una mascota";
