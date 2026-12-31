@@ -592,8 +592,9 @@ function pintarProductosVinculados() {
   if (typeof colocarCartel === "function") colocarCartel();
 }
 // Los carteles comprados de la casa que se está mirando (colocarCartel, js/casas.js)
+const cartelesDeLaCasa = casa => productosFisicos.filter(p => p.tipo === "cartel" && !p.revocado_en && !cartelesSinCasa.has(p.codigo) && casaDelCartel(p.codigo) === casa);
 function pintarCartelesDeCasa() {
-  const suyos = productosFisicos.filter(p => p.tipo === "cartel" && !p.revocado_en && !cartelesSinCasa.has(p.codigo) && casaDelCartel(p.codigo) === casaActual);
+  const suyos = cartelesDeLaCasa(casaActual);
   const caja = document.getElementById("carteles-comprados");
   caja.hidden = !suyos.length;
   caja.replaceChildren(...suyos.map(p => {
@@ -2281,15 +2282,16 @@ function pintarMascotasCartel() {
 }
 // Las tres líneas del cartel y su resumen en el título: lo elegido, sin abrir nada
 const RESUMEN_CARTEL_QR = { avisar: "Solo avisar, sin mostrar cuidados", cuidados: "Avisar y ver cuidados públicos", ninguno: "Sin QR" };
+const resumenCartelSuelto = () => planDatos.perfil && mascotas.length ? mascotas.filter(enElCartel).map(m => m.nombre).join(" · ") || "Ninguna" : "Para que sepan que hay mascotas dentro";
 function pintarResumenCartel() {
   const poner = (id, texto) => { document.getElementById(id).textContent = texto; };
   const nombres = mascotas.filter(enElCartel).map(m => m.nombre).join(" · ") || "Ninguna";
   const tamano = document.querySelector('input[name="cartel_tamano"]:checked')?.value || "A6";
   poner("cartel-resumen-mascotas", nombres);
-  if (typeof ponerMascotasDeCasa === "function") ponerMascotasDeCasa();   // js/casas.js
   poner("cartel-resumen-qr", RESUMEN_CARTEL_QR[cartelQr] || RESUMEN_CARTEL_QR.avisar);
   poner("cartel-resumen-tamano", tamano === "A5" ? "A5, para verlo desde más lejos" : "A6, para la puerta");
-  poner("kit-cartel-estado", casas.length > 1 ? casas.length + " casas: " + casas.map(c => c.nombre).join(" · ") : planDatos.perfil && mascotas.length ? nombres : "Para que sepan que hay mascotas dentro");
+  poner("kit-cartel-estado", casas.length > 1 ? casas.length + " casas: " + casas.map(c => c.nombre).join(" · ") : resumenCartelSuelto());
+  if (typeof ponerEstadoDeCasas === "function") ponerEstadoDeCasas();   // js/casas.js
   document.getElementById("vista-cartel").hidden = cartelQr !== "cuidados";
 }
 document.getElementById("opciones-cartel-tamano").addEventListener("change", pintarResumenCartel);

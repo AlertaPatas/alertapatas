@@ -52,7 +52,6 @@ function opcionCasa(tipo, name, valor, marcada, texto) {
 }
 const textoDescargarCartel = () => "Descargar cartel (PDF)";
 const claveCasa = casa => casa.id || "primera";
-const mascotasDeCasa = casa => mascotas.filter(m => viveEn(casa, m)).map(m => m.nombre).join(" · ") || "Ninguna";
 function pintarBotonesCasa() {
   const varias = casas.length > 1, anadir = document.getElementById("anadir-casa");
   document.getElementById("nota-cartel-casas").hidden = !varias;
@@ -64,18 +63,27 @@ function pintarCasas(abrir) {
   const caja = document.getElementById("casas-cartel"), abierta = abrir ?? [...caja.children].find(f => f.open)?.dataset.casa;
   aparcarCartel();
   caja.replaceChildren(...(casas.length > 1 ? casas : []).map(c => {
-    const { fila, enlaces } = filaKit({ clave: "casa-" + claveCasa(c), icono: "i-casa", nombre: c.nombre, estado: mascotasDeCasa(c), abierta: claveCasa(c) === abierta });
+    const { fila, enlaces } = filaKit({ clave: "casa-" + claveCasa(c), icono: "i-casa", nombre: c.nombre, estado: "", abierta: claveCasa(c) === abierta });
     prepararFilaCasa(fila, c, enlaces);
     enlaces.remove();
     return fila;
   }));
+  ponerEstadoDeCasas();
   pintarBotonesCasa();
   pintarVinculosKit();   // y colocarCartel
 }
-function ponerMascotasDeCasa() {
+// Comprado o para imprimir, sin abrir la fila. No decimos «impreso»: la web no sabe si se llegó a imprimir.
+function ponerEstadoDeCasas() {
+  const poner = (nota, casa, sin) => {
+    const comprado = cartelesDeLaCasa(casa).length > 0;   // js/mi-cuenta.js
+    nota.textContent = comprado ? "Cartel AlertaPatas" : sin;
+    nota.classList.toggle("kit-estado--si", comprado);
+  };
+  if (casas.length < 2) return poner(document.getElementById("kit-cartel-estado"), casas[0], resumenCartelSuelto());
+  document.getElementById("kit-cartel-estado").classList.remove("kit-estado--si");
   for (const fila of document.querySelectorAll("#casas-cartel > [data-casa]")) {
     const casa = casas.find(c => claveCasa(c) === fila.dataset.casa);
-    if (casa) fila.querySelector(".kit-estado").textContent = mascotasDeCasa(casa);
+    if (casa) poner(fila.querySelector(".kit-estado"), casa, "Cartel para imprimir");
   }
 }
 
@@ -101,6 +109,7 @@ function colocarCartel(abriendo) {
   focoCartel?.focus({ preventScroll: true }); focoCartel = null;
   if (casa && casa !== casaActual) verCasa(casa);
   const comprados = pintarCartelesDeCasa();   // js/mi-cuenta.js
+  ponerEstadoDeCasas();
   document.getElementById("eliminar-casa").hidden = !casaActual.id || comprados;   // con un cartel comprado dentro no se puede eliminar
 }
 function prepararFilaCasa(fila, casa, enlaces) {
