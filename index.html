@@ -48,7 +48,7 @@
           { "@type": "Question", "name": "Mi familia ya lo sabe. ¿Para qué más?",
             "acceptedAnswer": { "@type": "Answer", "text": "Saben que tienes mascota, pero no que hoy está sola. Quien te ayude puede avisarles con tu tarjeta, y ellos ven qué necesita." } },
           { "@type": "Question", "name": "¿Y si nadie responde?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Avisamos a tus contactos en el orden que elijas y, si nadie se encarga, pasamos al siguiente. Por eso conviene tener más de uno. Haz un simulacro para comprobar que responden." } },
+            "acceptedAnswer": { "@type": "Answer", "text": "Avisamos a tus contactos en el orden que elijas y, si nadie se encarga, pasamos al siguiente. Si aun así nadie responde, avisamos a todos a la vez. No podemos garantizar que alguien acuda: por eso conviene tener varios y hacer un simulacro." } },
           { "@type": "Question", "name": "¿Quién ve mis datos?",
             "acceptedAnswer": { "@type": "Answer", "text": "Quien escanea tu tarjeta de emergencia solo ve un botón para avisar a tus contactos, nunca tu dirección. Su ficha solo la ve completa quien tú autorices. Tu cuenta y tus fichas se guardan en la Unión Europea y las eliminas cuando quieras." } },
           { "@type": "Question", "name": "¿Hay que instalar una app?",
@@ -64,7 +64,7 @@
   <!-- Conecta esta página con su archivo de diseño -->
   <!-- Modo claro/oscuro elegido con el botón/(se pone antes de pintar la página) -->
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.12">
+  <link rel="stylesheet" href="estilos.css?v=2.13">
   <!-- Icono de la pestaña del navegador (el símbolo de AlertaPatas) -->
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
@@ -100,7 +100,7 @@
     <section class="portada">
       <div class="contenedor portada__dentro">
         <div class="portada__textos">
-          <h1>Si te pasa algo, tu mascota <span class="subrayado">no se queda sola</span></h1>
+          <h1>Si te pasa algo, tu&nbsp;mascota <span class="subrayado">no&nbsp;se&nbsp;queda&nbsp;sola</span></h1>
           <p class="portada__texto">
             Quien te ayuda escanea tu tarjeta y avisamos a tus contactos de confianza para que puedan cuidarla. Y si se pierde o hay una emergencia en casa, también tienes un plan.
           </p>
@@ -240,7 +240,7 @@
         </details>
         <details class="pregunta">
           <summary>¿Y si nadie responde?</summary>
-          <p>Avisamos a tus contactos en el orden que elijas y, si nadie se encarga, pasamos al siguiente. Por eso conviene tener más de uno. Haz un simulacro para comprobar que responden.</p>
+          <p>Avisamos a tus contactos en el orden que elijas y, si nadie se encarga, pasamos al siguiente. Si aun así nadie responde, avisamos a todos a la vez. No podemos garantizar que alguien acuda: por eso conviene tener varios y hacer un simulacro.</p>
         </details>
         <details class="pregunta">
           <summary>¿Quién ve mis datos?</summary>
@@ -344,9 +344,9 @@
       document.getElementById("enlace-crear").hidden = true;   // ya tiene cuenta
     }
   </script>
-  <script src="/js/idioma.js?v=2.12"></script>
-  <script src="/js/app.js?v=2.12"></script>
-  <script src="/js/config.js?v=2.12"></script>
+  <script src="/js/idioma.js?v=2.13"></script>
+  <script src="/js/app.js?v=2.13"></script>
+  <script src="/js/config.js?v=2.13"></script>
   <script src="/js/lista-espera.js"></script>
   <script src="/js/mapa-perdidas.js"></script>
   <script src="/js/video.js"></script>

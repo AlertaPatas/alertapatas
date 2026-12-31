@@ -9,6 +9,7 @@ export type Aviso = {
   latitud: number | null;
   longitud: number | null;
   creado_en: string;
+  pieza?: string | null; pieza_nombre?: string | null;   // tarjeta o llavero comprado que se ha escaneado (SQL 96)
   casa?: string | null;          // nombre de la casa del cartel, solo si tiene más de una (SQL 81)
 };
 // Quién lleva la búsqueda. soy_yo = este mensaje es para esa persona; cerrada = la ha finalizado ella.
@@ -29,6 +30,10 @@ function hora(fecha: string): string {
     timeZone: "Europe/Madrid", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
   });
 }
+
+// «tu llavero «Mochila»», o la tarjeta de emergencia si es una copia impresa
+export const piezaEscaneada = (a: { pieza?: string | null; pieza_nombre?: string | null }) =>
+  (a.pieza === "llavero" ? "tu llavero" : a.pieza ? "tu tarjeta" : "tu tarjeta de emergencia") + (a.pieza_nombre ? " «" + a.pieza_nombre + "»" : "");
 
 export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, codigoPlaca, busca }: Datos) {
   if (aviso.tipo === "objeto_encontrado") {
@@ -68,12 +73,13 @@ export function prepararCorreo({ aviso, mascota, propietario, paraPropietario, c
   }
 
   if (aviso.tipo === "accidente") {
+    const pieza = piezaEscaneada(aviso);
     asunto = paraPropietario
-      ? "🚨 Se ha usado tu tarjeta de emergencia"
+      ? "🚨 Se ha usado " + pieza
       : "🚨 Alerta urgente: " + dueno + " necesita tu ayuda";
-    titulo = paraPropietario ? "Alguien ha usado tu tarjeta de emergencia" : dueno + " necesita tu ayuda";
+    titulo = paraPropietario ? "Alguien ha usado " + pieza : dueno + " necesita tu ayuda";
     intro = paraPropietario
-      ? "Alguien ha escaneado tu tarjeta de emergencia y estamos avisando a tus contactos de confianza. Si ha sido un error o ya estás bien, entra y pulsa «Estoy bien, yo me ocupo»: les avisaremos de que no hace falta que hagan nada."
+      ? "Alguien ha escaneado " + pieza + " y estamos avisando a tus contactos de confianza. Si ha sido un error o ya estás bien, entra y pulsa «Estoy bien, yo me ocupo»: les avisaremos de que no hace falta que hagan nada."
       : "Alguien ha escaneado la tarjeta de emergencia de " + dueno +
         " para avisar de que le ha pasado algo. Sus mascotas pueden necesitar que alguien las cuide.";
   } else if (aviso.tipo === "perdida") {

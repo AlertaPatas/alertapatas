@@ -13,7 +13,7 @@ const QUE_HACE = {
 };
 const campoCasa = document.getElementById("elegir-casa-cartel");
 let casaNueva = null;   // identificador de la casa que se añade aquí: repetir el envío no crea dos
-let tipo = null, usuario = null, ocupado = false, conClave = true, enCaja = false;   // volver a poner una placa propia no la pide
+let tipo = null, forma = null, usuario = null, correo = "", ocupado = false, conClave = true, enCaja = false;   // volver a poner una placa propia no la pide
 const RESPUESTA_CLAVE = {
   no_valida: "No hemos podido activarlo con esa clave. Revísala. Si sigue fallando, escríbenos a hola@alertapatas.es.",
   espera: "Has hecho varios intentos. Espera una hora y vuelve a probar.",
@@ -45,8 +45,49 @@ function mostrarActivado() {
   document.getElementById("hecho").hidden = false;
   celebrar(document.querySelector("#introduccion-activar .icono-grande"));   // js/conexion.js
   document.getElementById("titulo").focus();
+  if (tipo === "tarjeta") { preguntarSitio(); avisarSinContactos(); }
   pendientesDeCaja().then(p => {
     if (p.placa || p.tarjeta || p.cartel) document.getElementById("texto").textContent = "Ahora escanea el QR de las demás piezas de tu caja. No te pediremos la clave otra vez.";
+  });
+}
+// Sin nadie que haya aceptado, escanearla no avisaría a ningún contacto. Los de otra persona, aunque comparta mascotas, no cuentan
+async function avisarSinContactos() {
+  try {
+    const { data, error } = await bd.from("personas_confianza").select("id").eq("propietario_id", usuario).eq("estado", "aceptada").limit(1);
+    if (!error && data && !data.length) document.getElementById("sin-contactos").hidden = false;
+  } catch { /* en Plan también se dice */ }
+}
+// El kit se queda en la cuenta que usa primero su clave: se pregunta antes. Si no se puede comprobar, se sigue; tiene arreglo en el panel
+async function confirmarCuentaDelKit(clave) {
+  let nuevo = false;
+  try { nuevo = (await bd.rpc("clave_de_kit_nuevo_v2", { p_clave: clave })).data === true; } catch { /* se sigue */ }
+  if (!nuevo) return true;
+  const ventana = document.getElementById("ventana-kit");
+  document.getElementById("ventana-kit-cuenta").textContent = correo;
+  return new Promise((resolver) => {
+    ventana.returnValue = "";
+    ventana.addEventListener("close", () => resolver(ventana.returnValue === "si"), { once: true });
+    ventana.showModal();
+  });
+}
+// Con varias en la cuenta, así se sabe cuál es cuál. Se puede dejar para después: también se dice en Kit
+function preguntarSitio() {
+  const formPieza = document.getElementById("form-pieza"), leer = preguntarPieza(document.getElementById("pieza-preguntas"), { forma });   // js/pieza.js
+  const guardar = document.getElementById("pieza-guardar"), irKit = document.querySelector("#hecho a");
+  document.getElementById("pieza-titulo").textContent = tituloPieza(forma);
+  formPieza.hidden = false;
+  irKit.classList.add("boton--secundario"); irKit.textContent = "Ahora no";
+  formPieza.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (guardar.disabled) return;
+    guardar.disabled = true; aviso.hidden = true;
+    try {
+      await guardarPieza(codigo, leer());
+      formPieza.hidden = true;
+      irKit.classList.remove("boton--secundario"); irKit.textContent = "Ir a Kit";
+      mostrarAviso(aviso, "Guardado.");
+    } catch { mostrarAviso(aviso, "No hemos podido guardarlo. Inténtalo de nuevo.", "error"); }
+    finally { guardar.disabled = false; }
   });
 }
 async function comprobarVinculo(mascota, casa) {
@@ -67,16 +108,16 @@ async function empezar() {
       mostrarProductoRetirado(document.getElementById("producto-retirado"), data.tipo);
       return;
     }
-    tipo = data.tipo;
+    tipo = data.tipo; forma = data.forma || null;   // «tarjeta» o «llavero»; las antiguas no lo dicen
     const sesion = await bd.auth.getSession();
     if (sesion.error) throw sesion.error;
-    usuario = sesion.data?.session?.user?.id || null;
+    usuario = sesion.data?.session?.user?.id || null; correo = sesion.data?.session?.user?.email || "";
     if (data.activado && !data.liberado) {
       poner("Este producto ya está vinculado", "No es posible volver a vincularlo desde aquí. Si es tuyo, consulta «Kit» en tu cuenta.");
       if (usuario) document.getElementById("hecho").hidden = false;
       return;
     }
-    poner("Vincula " + NOMBRES[tipo], QUE_HACE[tipo]);
+    poner("Vincula " + ({ tarjeta: "tu tarjeta", llavero: "tu llavero" }[forma] || NOMBRES[tipo]), QUE_HACE[tipo]);
     if (!usuario) {
       document.getElementById("enlace-registro").hidden = !!data.liberado;
       const volver = encodeURIComponent("activar.html?c=" + codigo);
@@ -97,6 +138,7 @@ async function empezar() {
     pedirClave(!data.liberado && !enCaja);
     if (tipo === "placa") await pintarMascotas();
     if (tipo === "cartel") await pintarCasas();
+    document.getElementById("nota-personal").hidden = tipo !== "tarjeta";
     form.hidden = false;
     boton.textContent = "Vincular producto";
   } catch { falloConsulta(); }
@@ -124,6 +166,9 @@ async function pintarMascotas() {
   const lista = document.getElementById("lista-mascotas"), mias = await misMascotas();
   document.getElementById("elegir-mascota").hidden = false;
   lista.replaceChildren(...mias.map(m => opcion("radio", "mascota", m.id, textoMascota(m), true)));
+  // Viene de «Ponerle la placa disponible»: ya sale elegida
+  const pedida = new URLSearchParams(location.search).get("m"), suya = [...lista.querySelectorAll("input")].find(i => i.value === pedida);
+  if (suya) suya.checked = true;
   const vacio = !mias.length;
   document.getElementById("sin-mascotas").hidden = !vacio;
   boton.hidden = vacio;
@@ -175,6 +220,7 @@ form.addEventListener("submit", async e => {
   campo.disabled = campoCasa.disabled = true;
   boton.textContent = "Vinculando…";
   try {
+    if (conClave && !(await confirmarCuentaDelKit(form.clave.value))) return;
     if (conClave || enCaja) {
       const clave = { p_codigo: codigo, p_clave: conClave ? form.clave.value : null };
       const { data, error } = casa ? await bd.rpc("activar_cartel_v2", { ...clave, ...casa })

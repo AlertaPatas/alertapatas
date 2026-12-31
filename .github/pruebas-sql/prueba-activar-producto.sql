@@ -64,7 +64,7 @@ begin
   perform prueba.como(jon); perform prueba.falla('la vieja no vuelve si su hueco está ocupado',format('select public.admin_cambiar_pieza_v2(%L,''reactivar'')',prueba.c('placa',2)),'NO_REACTIVABLE');
   perform public.admin_cambiar_pieza_v2(prueba.c('placa',3),'desactivar'); perform prueba.igual('con el hueco libre, sí',public.admin_cambiar_pieza_v2(prueba.c('placa',2),'reactivar')->>'estado','activa');
   perform prueba.como(null); perform prueba.igual('y abre a Toby',public.ver_placa(prueba.c('placa',2))->>'nombre','Toby');
-  perform prueba.como(jon); perform prueba.igual('como nueva: sin cuenta ni caja',(public.admin_cambiar_pieza_v2(prueba.c('placa',3),'como_nueva')-'codigo'-'lote'-'falta_casa')::text,'{"caja": null, "tipo": "placa", "cuenta": null, "estado": "nueva", "activado_en": null, "reactivable": false}');
+  perform prueba.como(jon); perform prueba.igual('como nueva: sin cuenta ni caja',(public.admin_cambiar_pieza_v2(prueba.c('placa',3),'como_nueva')-'codigo'-'lote'-'falta_casa'-'forma')::text,'{"caja": null, "tipo": "placa", "cuenta": null, "estado": "nueva", "activado_en": null, "reactivable": false}');
   perform prueba.igual('una sin estrenar también se desactiva',public.admin_cambiar_pieza_v2(prueba.c('placa',8),'desactivar')->>'estado','desactivada');
   perform prueba.servidor(); perform prueba.igual('y no cuenta como activada',(select count(*)::text from public.codigos_fisicos f where f.codigo=prueba.c('placa',8) and f.usuario_id is not null)||prueba.unidad(prueba.c('placa',8)),'0true/true');
   -- Buscar

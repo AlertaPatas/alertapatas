@@ -353,7 +353,9 @@ async function cargarMascotas() {
     return false;
   }
   // Placas del kit ya activadas para cada mascota (SQL 22): las necesita «Su placa» y la ficha completa
-  let resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id, revocado_en, liberado_en");
+  let resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id, revocado_en, liberado_en, forma, nombre");
+  if (["42703","PGRST204"].includes(resultadoPlacas.error?.code))   // sin el SQL 95
+    resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id, revocado_en, liberado_en");
   if (["42703","PGRST204"].includes(resultadoPlacas.error?.code))
     resultadoPlacas = await bd.from("codigos_fisicos").select("codigo, mascota_id, activado_en, tipo, usuario_id, revocado_en");
   const columnaAusente = ["42703","PGRST204"].includes(resultadoPlacas.error?.code);
@@ -504,65 +506,136 @@ function pintarAvisosSinFoto() {
   });
 }
 
-function pintarVinculosKit() {
-  const texto = tipo => !estadoVinculos ? "No hemos podido comprobar los productos físicos"
-    : productosFisicos.some(p => p.tipo === tipo && !p.revocado_en) ? "Tienes uno del kit en tu cuenta"
-    : "";
-  // Sin ninguno no se dice nada: solo se habla de lo que hay o de lo que no se ha podido comprobar
-  for (const [id, tipo] of [["kit-tarjeta-fisica", "tarjeta"], ["kit-cartel-fisico", "cartel"]]) document.getElementById(id).textContent = texto(tipo);
-  const activos = productosFisicos.filter(p => !p.revocado_en).length;
-  document.getElementById("kit-fisico-titulo").textContent = activos ? "Mis productos del kit" : "Activar un producto del kit";
-  document.getElementById("kit-fisico-estado").textContent = activos ? activos + " en tu cuenta" : "Si ya tienes alguno";
-  pintarProductosVinculados();
+// Kit es una sola lista. Sin piezas compradas, cada apartado enseña directamente lo de imprimir
+let kitConFilas = [];   // los apartados con filas salen abiertos la primera vez; después manda la persona
+function pintarKit() {
+  const vivas = tipo => productosFisicos.filter(p => p.tipo === tipo && !p.revocado_en), hay = productosFisicos.some(p => !p.revocado_en);
+  const poner = (id, oculto) => { document.getElementById(id).hidden = oculto; }, tarjetas = vivas("tarjeta"), con = mascotas.length > 0;
+  // Para quién es cada cosa y cómo se llama, en singular o en plural
+  const placas = mascotas.length > 1 || vivas("placa").length > 1, carteles = casas.length > 1 || vivas("cartel").length > 1;
+  const titulos = { mascotas: mascotas.length > 1 ? "Para tus mascotas" : "Para tu mascota", casas: casas.length > 1 ? "Para tus casas" : "Para tu casa" };
+  document.querySelectorAll("#kit-detalles [data-para]").forEach(e => { e.textContent = titulos[e.dataset.para]; });
+  document.querySelectorAll("#kit-detalles [data-cuantos]").forEach(e => { e.textContent = e.dataset.cuantos === "placas" ? (placas ? "Placas" : "Placa") : carteles ? "Carteles" : "Cartel"; });
+  document.getElementById("kit-tarjeta-titulo").textContent = tarjetas.length > 1 ? "Tarjetas y llaveros" : "Tarjeta y llavero";
+  document.getElementById("kit-intro").textContent = hay ? "Cada pieza comprada tiene su propio QR. Si pierdes una, anulas solo esa." : "Gratis. Imprime las copias que quieras.";
+  document.getElementById("kit-escanear-titulo").textContent = hay ? "¿Tienes una pieza nueva?" : "¿Tienes un Kit AlertaPatas?";
+  document.getElementById("kit-escanear-texto").textContent = hay ? "Escanea su QR para añadirla" : "Escanea el QR de cada pieza";
+  // Lo de imprimir la tarjeta: en su fila si hay compradas, o a la vista
+  const papel = document.getElementById("tarjeta-papel"), sitio = document.getElementById(tarjetas.length ? "tarjeta-papel-fila" : "tarjeta-papel-suelta");
+  if (papel.parentElement !== sitio) sitio.append(papel);
+  poner("tarjeta-papel-fila", !tarjetas.length || !con); poner("tarjeta-papel-suelta", !!tarjetas.length || !con);
+  poner("bloque-imprimir", !con && !tarjetas.length); poner("kit-placas", !con && !vivas("placa").length); poner("bloque-puerta", !con && !vivas("cartel").length);
+  document.querySelectorAll(".kit-extras, #kit-documento, #kit-carta, #kit-autorizacion").forEach(e => { e.hidden = !con; });
+  if (typeof colocarCartel === "function") colocarCartel();   // js/casas.js
+  const filas = hay ? [tarjetas.length && "bloque-imprimir", placas && "kit-placas", casas.length > 1 && "bloque-puerta"].filter(Boolean) : [];
+  filas.filter(id => !kitConFilas.includes(id)).forEach(id => { document.getElementById(id).open = true; });
+  kitConFilas = filas;
 }
+function pintarVinculosKit() {
+  pintarProductosVinculados();
+  pintarKit();
+}
+// Una fila que se abre al tocarla: cara o icono, nombre, estado y lo que se puede hacer
+function filaKit({ clave, icono, cara, nombre, estado, clase = "", abierta = false }) {
+  const fila = document.createElement("details"), cabecera = document.createElement("summary"), titulo = document.createElement("strong"),
+    nota = document.createElement("p"), dibujo = document.createElement("span"), enlaces = document.createElement("div");
+  fila.className = "kit-mascota kit-mascota--plegable"; fila.dataset.producto = clave; fila.open = abierta;
+  cabecera.className = "kit-mascota__cabecera";
+  titulo.textContent = nombre;
+  nota.className = "grupo__nota kit-estado" + (clase ? " kit-estado--" + clase : ""); nota.textContent = estado;
+  dibujo.className = "kit-cara" + (icono ? " i i-solo " + icono : ""); if (cara) dibujo.textContent = cara;
+  dibujo.ariaHidden = "true";
+  enlaces.className = "kit-enlaces";
+  cabecera.append(titulo, nota, dibujo);
+  fila.append(cabecera, enlaces);
+  return { fila, enlaces, dibujo, nota };
+}
+const enlaceKit = (texto, alPulsar) => { const b = document.createElement("button"); b.type = "button"; b.className = "enlace"; b.textContent = texto; b.addEventListener("click", alPulsar); return b; };
+const codigoKit = p => { const n = document.createElement("span"); n.className = "grupo__nota kit-codigo"; n.textContent = "Código: " + p.codigo; return n; };
+const FORMAS_PIEZA = { tarjeta: "Tarjeta", llavero: "Llavero" };
 function nombreProducto(p) {
   if (p.tipo === "placa") return p.mascota_id ? "Placa · " + (mascotas.find(m => m.id === p.mascota_id)?.nombre || "Mascota") : "Placa para mascota";
-  return p.tipo === "tarjeta" ? "Tarjeta o llavero"
+  return p.tipo === "tarjeta" ? [FORMAS_PIEZA[p.forma] || "Tarjeta o llavero", p.nombre].filter(Boolean).join(" · ")
     : "Cartel de emergencia" + (casas.length > 1 && !p.revocado_en ? " · " + (casaDelCartel(p.codigo)?.nombre || "Elige su casa") : "");
 }
 function pintarProductosVinculados() {
-  const activos = document.getElementById("kit-productos-activos");
+  const cajas = { tarjeta: document.getElementById("kit-tarjeta-fisica"), cartel: document.getElementById("kit-cartel-fisico") };
   const retirados = document.getElementById("kit-productos-retirados");
-  activos.replaceChildren(); retirados.replaceChildren();
+  const abiertas = new Set(Object.values(cajas).flatMap(c => [...c.children]).filter(f => f.open).map(f => f.dataset.producto));   // al repintar no se cierra
+  if (typeof aparcarCartel === "function") aparcarCartel();   // js/casas.js: su bloque puede estar dentro de una de estas filas
+  cajas.tarjeta.replaceChildren(); cajas.cartel.replaceChildren(); retirados.replaceChildren();
   document.getElementById("kit-retirados").hidden = !productosFisicos.some(p => p.revocado_en);
-  const estado = document.getElementById("kit-vinculos-estado");
-  estado.textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado."
-    : !revocacionDisponible ? "La retirada de productos aún no está disponible."
-    : "";
-  productosFisicos.forEach(p => {
-    const fila = document.createElement("article");
-    fila.className = "kit-mascota";
-    fila.dataset.producto = p.codigo;
-    const nombre = document.createElement("strong");
-    nombre.textContent = nombreProducto(p);
-    const info = document.createElement("p");
-    info.className = "grupo__nota";
-    info.textContent = "Código: " + p.codigo + (p.revocado_en ? " · Retirado" : p.liberado_en ? " · Sin vincular" : " · Activo");
-    fila.append(nombre, info);
-    if (p.tipo === "cartel" && !p.revocado_en && (casas.length > 1 || cartelesSinCasa.has(p.codigo))) {   // js/casas.js
-      if (cartelesSinCasa.has(p.codigo)) info.textContent += " · Avisa, pero falta decir en qué casa está";
-      fila.append(selectorCasa(p));
-    }
-    if (p.liberado_en && !p.revocado_en) {
-      const vincular = document.createElement("a");
-      vincular.className = "boton boton--secundario";
-      vincular.href = "/activar.html?c=" + encodeURIComponent(p.codigo);
-      vincular.textContent = "Vincular a una mascota";
-      fila.append(vincular);
-    }
-    // Una placa solo la retira la persona titular o quien la activó (SQL 67)
-    const titular = mascotas.find(m => m.id === p.mascota_id)?.propietario_id;
-    if (!p.revocado_en && revocacionDisponible && (p.usuario_id === usuarioId || titular === usuarioId)) {
-      const boton = document.createElement("button");
-      boton.type = "button";
-      boton.className = "boton boton--secundario";
-      boton.textContent = "Retirar producto";
-      boton.addEventListener("click", () => abrirRetirada(p.codigo));
-      fila.append(boton);
-    }
-    (p.revocado_en ? retirados : activos).append(fila);
+  document.getElementById("kit-vinculos-estado").textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado." : "";
+  productosFisicos.filter(p => p.revocado_en).forEach(p => {
+    const fila = document.createElement("article"), nombre = document.createElement("strong"), info = document.createElement("p");
+    fila.className = "kit-mascota"; info.className = "grupo__nota";
+    nombre.textContent = nombreProducto(p); info.textContent = "Ya no funciona · " + p.codigo;
+    fila.append(nombre, info); retirados.append(fila);
   });
+  // Las tarjetas y los llaveros. Los carteles van dentro de su casa; aquí, solo los que no la tienen
+  const sueltos = p => p.tipo === "tarjeta" || p.tipo === "cartel" && typeof cartelesSinCasa !== "undefined" && cartelesSinCasa.has(p.codigo);
+  productosFisicos.filter(p => !p.revocado_en && sueltos(p)).forEach(p => {
+    const mia = p.usuario_id === usuarioId, tarjeta = p.tipo === "tarjeta",
+      sinSitio = tarjeta && !p.nombre && productosFisicos.filter(x => x.tipo === "tarjeta" && !x.revocado_en).length > 1;   // con una sola no hace falta
+    const { fila, enlaces } = filaKit({ clave: p.codigo, abierta: abiertas.has(p.codigo),
+      icono: !tarjeta ? "i-casa" : ({ tarjeta: "i-tarjeta", llavero: "i-llave" })[p.forma] || "i-ayuda",
+      // Arriba, qué es; debajo, dónde va.
+      nombre: tarjeta ? FORMAS_PIEZA[p.forma] || "Tarjeta o llavero" : "Cartel",
+      estado: tarjeta ? p.nombre || (!sinSitio ? "Activa" : p.forma === "llavero" ? "¿Dónde lo llevas?" : "¿Dónde la llevas?") : "¿En qué casa está?",
+      clase: !tarjeta || sinSitio ? "falta" : "" });
+    if (!tarjeta) enlaces.before(selectorCasa(p));
+    if (mia && tarjeta) enlaces.append(enlaceKit(p.nombre ? "Cambiar de sitio" : "Elegir sitio", () => abrirPieza(p)));
+    if (mia && revocacionDisponible) enlaces.append(enlaceKit(p.forma === "llavero" ? "Lo he perdido o ya no lo uso" : tarjeta ? "La he perdido o ya no la uso" : "Ya no uso este cartel", () => abrirRetirada(p.codigo)));
+    enlaces.append(codigoKit(p));
+    cajas[p.tipo].append(fila);
+  });
+  if (typeof colocarCartel === "function") colocarCartel();
 }
+// Los carteles comprados de la casa que se está mirando (colocarCartel, js/casas.js)
+const cartelesDeLaCasa = casa => productosFisicos.filter(p => p.tipo === "cartel" && !p.revocado_en && !cartelesSinCasa.has(p.codigo) && casaDelCartel(p.codigo) === casa);
+function pintarCartelesDeCasa() {
+  const suyos = cartelesDeLaCasa(casaActual);
+  const caja = document.getElementById("carteles-comprados");
+  caja.hidden = !suyos.length;
+  caja.replaceChildren(...suyos.map(p => {
+    const bloque = document.createElement("div"), titulo = document.createElement("h3"), enlaces = document.createElement("div");
+    bloque.className = "kit-cartel-comprado"; bloque.dataset.producto = p.codigo;
+    titulo.className = "kit-subtitulo"; titulo.textContent = "Cartel AlertaPatas"; enlaces.className = "kit-enlaces";
+    if (p.usuario_id === usuarioId && revocacionDisponible) enlaces.append(enlaceKit("Ya no uso este cartel", () => abrirRetirada(p.codigo)));
+    enlaces.append(codigoKit(p));
+    bloque.append(titulo, ...(casas.length > 1 ? [selectorCasa(p)] : []), enlaces);
+    return bloque;
+  }));
+  document.getElementById("titulo-cartel-imprimir").hidden = !suyos.length;
+  document.getElementById("boton-pdf-puerta").classList.toggle("boton--secundario", suyos.length > 0);
+  return suyos.length > 0;
+}
+// Dónde se lleva (js/pieza.js, SQL 95)
+let piezaAbierta = null, leerPieza = null, guardandoPieza = false;
+function abrirPieza(p) {
+  const ventana = document.getElementById("ventana-pieza");
+  if (ventana.open || guardandoPieza) return;
+  piezaAbierta = p;
+  document.getElementById("pieza-titulo").textContent = tituloPieza(p.forma);
+  leerPieza = preguntarPieza(document.getElementById("pieza-preguntas"), p);
+  document.getElementById("pieza-aviso").hidden = true;
+  ventana.showModal();
+}
+document.getElementById("pieza-cancelar").addEventListener("click", () => { if (!guardandoPieza) document.getElementById("ventana-pieza").close(); });
+document.getElementById("ventana-pieza").addEventListener("cancel", e => { if (guardandoPieza) e.preventDefault(); });
+document.getElementById("form-pieza").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (guardandoPieza || !piezaAbierta) return;
+  const dicho = leerPieza(), boton = document.getElementById("pieza-guardar"), codigo = piezaAbierta.codigo;
+  guardandoPieza = boton.disabled = true;
+  try {
+    await guardarPieza(codigo, dicho);
+    productosFisicos = productosFisicos.map(p => p.codigo === codigo ? { ...p, ...dicho } : p);
+    document.getElementById("ventana-pieza").close();
+    pintarProductosVinculados();
+  } catch { mostrarAviso(document.getElementById("pieza-aviso"), "No hemos podido guardarlo. Inténtalo de nuevo.", "error"); }
+  finally { guardandoPieza = boton.disabled = false; }
+});
 let productoARetirar = null, retiradaEnCurso = false;
 const dialogoRetirar = document.getElementById("ventana-revocar-producto");
 function abrirRetirada(codigo) {
@@ -570,7 +643,16 @@ function abrirRetirada(codigo) {
   const p = productosFisicos.find(x => x.codigo === codigo && !x.revocado_en);
   if (!p) return;
   productoARetirar = p.codigo;
+  document.getElementById("revocar-producto-titulo").textContent = p.tipo === "placa" ? "Eliminar placa" : p.tipo === "tarjeta" ? ({ tarjeta: "Eliminar tarjeta", llavero: "Eliminar llavero" })[p.forma] || "Eliminar tarjeta o llavero" : "Eliminar cartel";
   document.getElementById("revocar-producto-nombre").textContent = nombreProducto(p) + " · " + p.codigo;
+  // Una placa puesta solo se anula si se ha perdido
+  const m = p.tipo === "placa" && mascotas.find(x => x.id === p.mascota_id), buscando = document.getElementById("revocar-producto-busqueda");
+  if (m) document.getElementById("revocar-producto-titulo").textContent = m.nombre + " ha perdido su placa";
+  document.getElementById("revocar-producto-nota").textContent = m ? "Si crees que puede aparecer, espera: quien la encuentre podrá avisarte. Si solo quieres quitársela, elige «Ya no la lleva»."
+    : "Hazlo solo si se ha perdido o ya no se usa. No se podrá volver a activar.";
+  document.getElementById("revocar-producto-confirmar").textContent = m ? "Anular esta placa" : "Eliminar para siempre";
+  buscando.hidden = !m?.modo_perdida;
+  buscando.textContent = m ? "Estás buscando a " + m.nombre + ". Si lleva esta placa y alguien la escanea, no podrá avisarte." : "";
   document.getElementById("revocar-producto-aviso").hidden = true;
   document.getElementById("revocar-producto-confirmar").disabled = false;
   dialogoRetirar.showModal();
@@ -580,7 +662,7 @@ dialogoRetirar.addEventListener("cancel", e => { if (retiradaEnCurso) e.preventD
 dialogoRetirar.addEventListener("close", () => { productoARetirar = null; });
 document.getElementById("revocar-producto-confirmar").addEventListener("click", async () => {
   if (retiradaEnCurso || !productoARetirar || !revocacionDisponible) return;
-  const codigo = productoARetirar;
+  const codigo = productoARetirar, perdida = productosFisicos.find(p => p.codigo === codigo && p.tipo === "placa" && p.mascota_id), suya = perdida && mascotas.find(m => m.id === perdida.mascota_id);
   const confirmar = document.getElementById("revocar-producto-confirmar");
   const cancelar = document.getElementById("revocar-producto-cancelar");
   const mensaje = document.getElementById("revocar-producto-aviso");
@@ -602,17 +684,34 @@ document.getElementById("revocar-producto-confirmar").addEventListener("click", 
     productosFisicos = productosFisicos.map(p => p.codigo === codigo ? {...p,revocado_en:instante} : p);
     placasActivadas = new Map(productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id && !p.revocado_en).map(p => [p.mascota_id,p.codigo]));
     dialogoRetirar.close();
-    mostrarAviso(aviso, "Producto retirado. Los demás QR no han cambiado.");
-    await plegarAlBorrar([...document.querySelectorAll("#kit-productos-activos [data-producto]")].find(f => f.dataset.producto === codigo));   // js/conexion.js
+    if (!suya) mostrarAviso(aviso, "Eliminado. Lo demás sigue funcionando.");
+    await plegarAlBorrar([...document.querySelectorAll("#kit-detalles [data-producto]")].find(f => f.dataset.producto === codigo));   // js/conexion.js
+    if (suya?.placa === "kit" && !placasActivadas.has(suya.id)) await guardarPlaca(suya, null);   // ya no lleva la comprada
     pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
+    if (suya) ofrecerOtraPlaca(suya);
   } catch {
     mostrarAviso(mensaje,"No hemos podido confirmar la retirada. Reintenta o recarga para comprobar su estado.","error");
   } finally { retiradaEnCurso = confirmar.disabled = cancelar.disabled = false; }
 });
+// Anulada por pérdida: que no se quede sin ninguna. Si lleva otra comprada, no hace falta
+function ofrecerOtraPlaca(m) {
+  if (placasActivadas.has(m.id)) return mostrarAviso(aviso, "Placa anulada. " + m.nombre + " sigue llevando la otra.");
+  const ventana = document.getElementById("ventana-placa-perdida");
+  document.getElementById("placa-perdida-titulo").textContent = "Placa anulada";
+  document.getElementById("placa-perdida-texto").textContent = m.nombre + " se ha quedado sin placa. Imprime una gratis para que la lleve mientras consigues otra.";
+  ventana.returnValue = "";
+  ventana.addEventListener("close", () => { if (ventana.returnValue === "imprimir") imprimirPlaca(m); }, { once: true });
+  ventana.showModal();
+}
+// Descargarla es ponérsela: no hay que marcar nada aparte
+async function imprimirPlaca(m, boton = document.createElement("button")) {
+  const opciones = await elegirOpcionesPlaca(m);
+  if (opciones && await descargarKit(boton, () => pdfPlaca(m, opciones.telefono)) && !llevaPlaca(m)) guardarPlaca(m, "impresa");
+}
 // Una fila por mascota, diferenciando un QR descargable de una medalla física vinculada.
 const llevaPlaca = m => placasActivadas.has(m.id) || m.placa === "impresa";
-const estadoDePlaca = m => placasActivadas.has(m.id) ? "Lleva su placa del kit" : m.placa === "impresa" ? "Lleva la placa que le has hecho"
-  : m.placa === "kit" ? "Falta activar su placa del kit" : "Sin placa";
+const estadoDePlaca = m => placasActivadas.has(m.id) ? "Placa AlertaPatas" : m.placa === "impresa" ? "Placa impresa"
+  : m.placa === "kit" ? "Falta activar su placa" : m.placa === "sin_placa" ? "No necesita placa" : "Aún no tiene placa";
 async function descargarKit(boton, generar) {
   if (boton.disabled) return false;
   const mensaje = document.getElementById("aviso-kit");
@@ -646,65 +745,158 @@ async function elegirOpcionesPlaca(m) {
   });
   return descargar ? { telefono: casilla.checked && telefono ? telefono : null } : null;
 }
+const crearBoton = (clase, texto, alPulsar) => {
+  const boton = document.createElement("button");
+  boton.type = "button"; boton.className = clase; boton.textContent = texto;
+  boton.addEventListener("click", alPulsar);
+  return boton;
+};
+// Sin placa: marcada, deja de recordarse; al ponerle una se desmarca sola
+function casillaPlaca(m) {
+  const etiqueta = document.createElement("label"), casilla = document.createElement("input"), texto = document.createElement("span");
+  etiqueta.className = "kit-casilla"; casilla.type = "checkbox"; casilla.dataset.sinPlaca = m.id; texto.textContent = "No necesita placa";
+  casilla.checked = m.placa === "sin_placa";
+  casilla.addEventListener("change", async () => {
+    await guardarPlaca(m, casilla.checked ? "sin_placa" : null);
+    [...document.querySelectorAll("#botones-placas [data-sin-placa]")].find(c => c.dataset.sinPlaca === m.id)?.focus({ preventScroll: true });
+  });
+  etiqueta.append(casilla, texto);
+  return etiqueta;
+}
+// Todo lo de la placa como objeto está aquí, comprada o impresa; en la ficha solo se elige qué se ve al escanearla
 function pintarBotonesPlacas() {
   const caja = document.getElementById("botones-placas");
-  caja.replaceChildren();
-  mascotas.forEach(m => {
-    const fila = document.createElement("article");
-    fila.className = "kit-mascota";
-    const cabecera = document.createElement("div");
-    cabecera.className = "kit-mascota__cabecera";
-    const nombre = document.createElement("strong");
-    nombre.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
-    const estado = document.createElement("p");
-    estado.className = "grupo__nota";
-    estado.textContent = !estadoVinculos ? "No hemos podido comprobar su placa física"
-      : estadoDePlaca(m);
-    cabecera.append(nombre, estado);
+  const abiertas = new Set([...caja.children].filter(f => f.open).map(f => f.dataset.mascota));   // al repintar no se cierra la que se está mirando
+  const libre = estadoVinculos && productosFisicos.find(p => p.tipo === "placa" && p.liberado_en && !p.revocado_en && !p.mascota_id && p.usuario_id === usuarioId);
+  pintarPlacasLibres();
+  caja.replaceChildren(...mascotas.map(m => {
+    const compradas = productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id === m.id && !p.revocado_en), impresa = m.placa === "impresa";
+    const { fila, enlaces, dibujo } = filaKit({ clave: "placa-" + m.id, cara: emojiDeEspecie(m.especie), nombre: m.nombre, abierta: abiertas.has(m.id) || mascotas.length === 1,
+      estado: !estadoVinculos ? "No hemos podido comprobar su placa física" : estadoDePlaca(m), clase: !estadoVinculos ? "" : llevaPlaca(m) ? "si" : m.placa === "sin_placa" ? "" : "falta" });
+    fila.dataset.mascota = m.id;
+    if (m.fotos?.length) ponerCaraPlaca(dibujo, m);
+    const imprimir = boton => imprimirPlaca(m, boton), descargar = e => imprimir(e.currentTarget), enlace = (texto, alPulsar) => enlaces.append(enlaceKit(texto, alPulsar));
+    const anular = m.codigo_placa && m.propietario_id === usuarioId;
+    if (compradas.length || impresa) enlace("Elegir qué se ve al escanearla", () => abrirFicha(m, "identificacion"));
+    if (compradas.length) {
+      compradas.forEach(p => {
+        if (revocacionDisponible && (p.usuario_id === usuarioId || m.propietario_id === usuarioId)) {
+          enlace("Ya no la lleva", () => abrirQuitarPlaca(p, m));
+          enlace("La ha perdido", () => abrirRetirada(p.codigo));
+        }
+        enlaces.append(codigoKit(p));
+      });
+      const papel = document.createElement("div"), titulo = document.createElement("h3"), suyos = document.createElement("div");
+      papel.className = "kit-repuesto"; titulo.className = "kit-subtitulo"; titulo.textContent = "De repuesto, impresa"; suyos.className = "kit-enlaces";
+      suyos.append(crearBoton("enlace", "Descargar placa (PDF)", descargar));
+      if (anular) suyos.append(crearBoton("enlace", "Ha perdido la impresa", () => abrirRotacionQr("placa", m, imprimir)));
+      papel.append(titulo, suyos);
+      fila.append(papel);
+      return fila;
+    }
     const acciones = document.createElement("div");
     acciones.className = "kit-acciones";
-    const placa = document.createElement("button");
-    placa.type = "button";
-    placa.className = "boton i i-documento" + (llevaPlaca(m) ? " boton--secundario" : "");
-    placa.textContent = "Descargar placa (PDF)";
-    placa.addEventListener("click", async () => {
-      const opciones = await elegirOpcionesPlaca(m);
-      if (opciones) descargarKit(placa, () => pdfPlaca(m, opciones.telefono));
-    });
-    const detalle = document.createElement("button");
-    detalle.type = "button";
-    detalle.className = "enlace";
-    detalle.textContent = "Qué se ve al escanearla";
-    detalle.addEventListener("click", () => abrirFicha(m, "identificacion"));
-    const enlaces = document.createElement("div");
-    enlaces.className = "kit-enlaces";
-    acciones.append(placa);
-    enlaces.append(detalle);
-    // La placa del kit lleva su propio código: si se pierde, se retira esa y no el QR para imprimir
-    const delKit = productosFisicos.find(p => p.tipo === "placa" && p.mascota_id === m.id && !p.revocado_en);
-    if (delKit && revocacionDisponible && (delKit.usuario_id === usuarioId || m.propietario_id === usuarioId)) {
-      const perdida = document.createElement("button");
-      perdida.type = "button";
-      perdida.className = "enlace";
-      perdida.textContent = "Ha perdido su placa";
-      perdida.addEventListener("click", () => abrirRetirada(delKit.codigo));
-      enlaces.append(perdida);
+    if (libre) {
+      const poner = document.createElement("a");
+      poner.className = "boton"; poner.href = "/activar.html?c=" + encodeURIComponent(libre.codigo) + "&m=" + encodeURIComponent(m.id); poner.textContent = "Ponerle la placa disponible";
+      acciones.append(poner);
     }
-    if (m.codigo_placa && m.propietario_id === usuarioId) {
-      const sustituir = document.createElement("button");
-      sustituir.type = "button";
-      sustituir.className = "enlace";
-      sustituir.textContent = !delKit && m.placa === "impresa" ? "Ha perdido su placa" : "Anular este QR y crear otro";
-      sustituir.addEventListener("click", () => abrirRotacionQr("placa", m));
-      enlaces.append(sustituir);
-    }
-    fila.append(cabecera, acciones, enlaces);
-    caja.append(fila);
-  });
-  const sinPlaca = mascotas.filter(m => !llevaPlaca(m)).map(m => m.nombre);
+    acciones.append(crearBoton("boton i i-documento" + (libre || impresa || m.placa === "sin_placa" ? " boton--secundario" : ""), impresa ? "Descargarla otra vez" : "Descargar placa (PDF)", descargar));
+    enlaces.before(acciones);
+    if (impresa) {
+      enlace("Ya no la lleva", () => guardarPlaca(m, null));
+      if (anular) enlace("La ha perdido", () => abrirRotacionQr("placa", m, imprimir));
+    } else { enlaces.remove(); fila.append(casillaPlaca(m)); }
+    return fila;
+  }));
+  const sinPlaca = mascotas.filter(m => !llevaPlaca(m) && m.placa !== "sin_placa").map(m => m.nombre);
   document.getElementById("kit-placas-estado").textContent = !estadoVinculos || !mascotas.length ? "Un QR para cada mascota"
-    : sinPlaca.length ? "Sin placa: " + sinPlaca.join(" · ") : "Todas llevan placa";
+    : sinPlaca.length ? "Sin placa: " + sinPlaca.join(" · ") : mascotas.every(llevaPlaca) ? "Todas llevan placa" : "Todo listo";
 }
+const carasPlacas = new Map();   // ruta de la foto → su enlace, para no pedirlo cada vez que se repinta
+async function ponerCaraPlaca(hueco, m) {
+  const perfil = fotoDePerfil(m.fotos);   // js/especies.js
+  if (!perfil) return;
+  if (!carasPlacas.has(perfil.ruta)) carasPlacas.set(perfil.ruta, enlacesDeFotos([perfil.ruta]).then(e => e[perfil.ruta]).catch(() => null));
+  const enlace = await carasPlacas.get(perfil.ruta);
+  if (!enlace) return void carasPlacas.delete(perfil.ruta);
+  const img = document.createElement("img");
+  img.alt = ""; img.src = enlace;
+  img.addEventListener("error", () => { hueco.textContent = emojiDeEspecie(m.especie); });
+  hueco.replaceChildren(img);
+}
+// La del kit se sabe sola (codigos_fisicos). Lo demás, en la columna placa (SQL 34): "impresa", "sin_placa" o nada todavía
+async function guardarPlaca(m, placa) {
+  const caja = document.getElementById("botones-placas");
+  caja.inert = true;
+  try {
+    const { data, error } = await bd.rpc("guardar_cambios_mascota_v2", { p_id: m.id, p_base: { placa: m.placa ?? null }, p_cambios: { placa } });
+    if (error || !data?.ok) throw error || Error();
+    m.placa = placa;
+  } catch {
+    mostrarAviso(aviso, "No hemos podido guardar qué placa lleva " + m.nombre + ". Recarga la página e inténtalo de nuevo.", "error");
+  } finally { caja.inert = false; }
+  pintarBotonesPlacas(); actualizarPlan();
+}
+// Las placas compradas que no lleva nadie (SQL 55 y 94). Quitarla la deja aquí; perderla es otra cosa: se anula para siempre y sigue
+// apuntada a su mascota, porque quien la pierde conservará las ventajas y quien la quita, no (regla de Jon, 31-dic).
+function pintarPlacasLibres() {
+  const caja = document.getElementById("placas-en-espera"), abiertas = new Set([...caja.children].filter(f => f.open).map(f => f.dataset.producto));
+  caja.replaceChildren(...productosFisicos.filter(p => p.tipo === "placa" && !p.revocado_en && p.liberado_en && !mascotas.some(m => m.id === p.mascota_id)).map(p => {
+    const { fila, enlaces } = filaKit({ clave: p.codigo, icono: "i-huella", nombre: "Placa disponible", estado: "Pónsela a una mascota", clase: "libre", abierta: abiertas.has(p.codigo) });
+    const acciones = document.createElement("div"), poner = document.createElement("a");
+    acciones.className = "kit-acciones";
+    poner.className = "boton"; poner.href = "/activar.html?c=" + encodeURIComponent(p.codigo); poner.textContent = "Ponérsela a una mascota";
+    acciones.append(poner);
+    enlaces.before(acciones);
+    if (revocacionDisponible) enlaces.append(enlaceKit("Eliminar placa", () => abrirRetirada(p.codigo)));
+    enlaces.append(codigoKit(p));
+    return fila;
+  }));
+}
+let placaAQuitar = null, quitandoPlaca = false;
+const dialogoQuitar = document.getElementById("ventana-quitar-placa");
+function abrirQuitarPlaca(p, m) {
+  if (quitandoPlaca || dialogoQuitar.open) return;
+  placaAQuitar = { codigo: p.codigo, mascota: m };
+  document.getElementById("quitar-placa-titulo").textContent = "Quitar la placa de " + m.nombre;
+  document.getElementById("quitar-placa-titulo").textContent = m.nombre + " ya no lleva su placa";
+  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, disponible, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Si se ha perdido, cancela y elige «La ha perdido».";
+  const buscando = document.getElementById("quitar-placa-busqueda");
+  buscando.hidden = !m.modo_perdida;
+  buscando.textContent = "Estás buscando a " + m.nombre + ". Si lleva esta placa y alguien la escanea, no podrá avisarte.";
+  document.getElementById("quitar-placa-aviso").hidden = true;
+  dialogoQuitar.showModal();
+  document.getElementById("quitar-placa-cancelar").focus();
+}
+dialogoQuitar.addEventListener("cancel", e => { if (quitandoPlaca) e.preventDefault(); });
+dialogoQuitar.addEventListener("close", () => { placaAQuitar = null; });
+document.getElementById("quitar-placa-confirmar").addEventListener("click", async () => {
+  if (quitandoPlaca || !placaAQuitar) return;
+  const { codigo, mascota: m } = placaAQuitar;
+  const botones = ["quitar-placa-confirmar", "quitar-placa-cancelar"].map(id => document.getElementById(id));
+  quitandoPlaca = true; botones.forEach(b => b.disabled = true);
+  try {
+    let instante = null;
+    try {
+      const { data, error } = await bd.rpc("quitar_placa_v2", { p_codigo: codigo });
+      if (!error && typeof data === "string" && Number.isFinite(Date.parse(data))) instante = data;
+    } catch {}
+    if (!instante) {   // quizá solo se perdió la respuesta
+      const { data, error } = await bd.from("codigos_fisicos").select("liberado_en, revocado_en").eq("codigo", codigo).maybeSingle();
+      if (error || !data?.liberado_en || data.revocado_en) throw Error();
+      instante = data.liberado_en;
+    }
+    quitandoPlaca = false;
+    dialogoQuitar.close();
+    mostrarAviso(aviso, m.nombre + " ya no lleva esa placa. Está disponible para otra mascota.");
+    ++turnoCargarMascotas;
+    await cargarMascotas();
+    pintarVinculosKit(); pintarBotonesPlacas(); actualizarPlan();
+  } catch {
+    mostrarAviso(document.getElementById("quitar-placa-aviso"), "No hemos podido quitarla. Inténtalo de nuevo o recarga la página.", "error");
+  } finally { quitandoPlaca = false; botones.forEach(b => b.disabled = false); }
+});
 function abrirActivacionKit() {
   const campo = document.getElementById("codigo-producto-kit");
   const mensaje = document.getElementById("aviso-codigo-kit");
@@ -1324,6 +1516,17 @@ function crearEn(padre, etiqueta, clase, texto) {
   return el;
 }
 
+// La cara de arriba: su foto de perfil o el dibujo de su especie
+function pintarCaraFicha(perfil) {
+  const cara = document.getElementById("ficha-cara");
+  if (!perfil || !perfil.vista) { cara.textContent = emojiDeEspecie(formMascota.especie.value); return; }
+  if (cara.firstElementChild?.src === perfil.vista) return;
+  const img = document.createElement("img");
+  img.src = perfil.vista;
+  img.alt = "";
+  cara.replaceChildren(img);
+}
+
 // ¿Qué le falta a la ficha abierta para darla por completa? (lo elige el panel admin, js/plan.js)
 // Lo dice arriba y en el resumen de cada apartado. Nunca impide guardar.
 function revisarFichaCompleta() {
@@ -1331,12 +1534,14 @@ function revisarFichaCompleta() {
   if (formMascota.hidden || typeof datosPedidos !== "function") return;
   const m = Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, formMascota[c] ? formMascota[c].value.trim() : ""]));
   m.id = editandoId;
-  m.placa = placaElegida();
+  m.placa = fichaAbierta?.placa ?? null;   // se elige en Kit
   const perfil = perfilDeLaFicha();
   m.fotos = perfil ? [perfil] : [];
   const falta = faltaEnFicha(m);
   caja.hidden = !falta.length;
-  caja.textContent = falta.length ? "Para que su ficha esté completa falta: " + listaConY(falta) + ". Puedes guardarla igualmente y terminarla después." : "";
+  caja.classList.toggle("ficha-falta--nueva", !editandoId);
+  caja.textContent = !falta.length ? "" : editandoId ? fraseFalta(falta) : "Basta con su nombre. Lo demás, cuando quieras.";   // js/plan.js
+  pintarCaraFicha(perfil);
 }
 
 function pintarVistaPrevia() {
@@ -1430,41 +1635,14 @@ document.querySelectorAll(".vista-placa__pestanas [data-vista]").forEach((b) => 
   pintarVistaPrevia();
 }));
 
-// ---------- «SU PLACA» (SQL 34) ----------
-// Del kit (se activa escaneando su QR), hecha por ti (PDF) o «No lleva placa»
-function placaElegida() {
-  const marcada = formMascota.querySelector('input[name="placa"]:checked');
-  return marcada ? marcada.value : null;
-}
-
+// ---------- «SU PLACA» ----------
+// La placa se gestiona en Kit. La ficha solo dice cuál lleva.
 function pintarPlaca() {
-  const eleccion = placaElegida();
-  const nombre = formMascota.nombre.value.trim() || "tu mascota";
-  formMascota.querySelectorAll(".placa-nombre").forEach((e) => (e.textContent = nombre));
-  const kit = document.getElementById("placa-kit-estado");
-  const codigo = editandoId ? placasActivadas.get(editandoId) : null;
-  kit.hidden = eleccion !== "kit";
-  kit.innerHTML = "";
-  const linea = document.createElement("p");
-  linea.className = codigo ? "placa-activada i i-ok" : "grupo__nota";
-  linea.textContent = !estadoVinculos && editandoId ? "No hemos podido comprobar si la placa está vinculada." : codigo ? "Placa activada (código " + codigo + ")"
-    : "Aún no está activada. " + (editandoId ? "Escanea" : "Guarda la ficha y después escanea") + " el QR de su placa y elige a " + nombre + ".";
-  kit.append(linea);
-  document.getElementById("placa-impresa-detalle").hidden = eleccion !== "impresa";
-  document.getElementById("boton-placa-pdf").disabled = !fichaAbierta;
-  document.getElementById("placa-pdf-nota").hidden = !!fichaAbierta;
-  document.getElementById("placa-sin-detalle").hidden = eleccion !== "sin_placa";
+  document.getElementById("ficha-placa-estado").textContent = !fichaAbierta ? "Cuando guardes su ficha, podrás prepararle una placa en Kit."
+    : !estadoVinculos ? "No hemos podido comprobar su placa." : estadoDePlaca(fichaAbierta) + ".";
+  document.getElementById("ficha-placa-kit").hidden = !fichaAbierta;
 }
-formMascota.addEventListener("change", (e) => { if (e.target.name === "placa" || e.target.name === "nombre") pintarPlaca(); });
-document.getElementById("boton-placa-pdf").addEventListener("click", async e => {
-  if (!fichaAbierta || e.currentTarget.disabled) return;
-  const boton = e.currentTarget, m = fichaAbierta;
-  const opciones = await elegirOpcionesPlaca(m);
-  if (!opciones) return;
-  boton.disabled = true;
-  try { await pdfPlaca(m, opciones.telefono); } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
-  finally { boton.disabled = false; }
-});   // js/pdfs.js
+document.getElementById("ficha-placa-kit").addEventListener("click", () => { elegirPestana("kit", { subir: false }); irABloquePlan("kit-placas"); });   // js/plan.js
 
 // ---------- 6. ABRIR / CERRAR LA FICHA ----------
 // Una mascota nueva empieza por lo básico; una que ya existe, con los apartados plegados y su resumen
@@ -1476,7 +1654,7 @@ async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
   idBorradorFicha = null;
   intentoAltaFicha = null;
   baseFichaServidor = mascota ? JSON.parse(JSON.stringify(mascota)) : null;
-  document.getElementById("titulo-ficha").textContent = mascota ? "Ficha de " + mascota.nombre : "Nueva mascota";
+  document.getElementById("titulo-ficha").textContent = mascota ? mascota.nombre : "Nueva mascota";
   document.getElementById("boton-borrar-mascota").hidden = !mascota || mascota.propietario_id !== usuarioId;
   if (typeof pintarPropietarios === "function") pintarPropietarios(mascota);   // js/propietarios.js
 
@@ -1485,7 +1663,6 @@ async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
   CAMPOS_TEXTO.forEach((campo) => (formMascota[campo].value = mascota ? mascota[campo] || "" : ""));
   const hoy = new Date();
   formMascota.fecha_nacimiento.max = hoy.getFullYear() + "-" + String(hoy.getMonth()+1).padStart(2,"0") + "-" + String(hoy.getDate()).padStart(2,"0");
-  formMascota.querySelectorAll('input[name="placa"]').forEach((r) => (r.checked = !!mascota && r.value === mascota.placa));
   // «Otros datos e imágenes» se abre solo si ya hay algo dentro; si no, queda plegado
   document.getElementById("mas-detalles").open = !!mascota && ((mascota.campos_extra || []).length > 0 || (mascota.fotos || []).some((f) => !f.perfil));
   if (!mascota) formMascota.especie.value = "perro";
@@ -1659,7 +1836,7 @@ async function recuperarRutaCuenta(evento) {
 function elegirPestana(nombre, { subir = true, historial = "agregar" } = {}) {
   ++aperturaFicha;
   retornoFicha = null;
-  document.body.classList.remove("con-ficha");
+  document.body.classList.remove("con-ficha", "viendo-ficha");
   editandoId = null;
   nombre = PESTANAS_ANTIGUAS[nombre] || nombre;
   if (!PESTANAS.includes(nombre)) nombre = "plan";
@@ -1724,6 +1901,7 @@ function mostrarSolo(parte, mascotaVer = null) {
   if (esFicha && !retornoFicha) retornoFicha = { top: window.scrollY, foco: document.activeElement };
   if (esFicha) guardarRutaCuenta(pestanaActual,parte === formMascota ? {tipo:"editar",id:editandoId} : {tipo:"ver",id:mascotaVer});
   document.body.classList.toggle("con-ficha", esFicha);
+  document.body.classList.toggle("viendo-ficha", parte.id === "ver-ficha");   // solo lectura: la barra de apartados sigue ahí
   PESTANAS.forEach((p) => (document.getElementById("apartado-" + p).hidden = true));
   formMascota.hidden = true;
   document.getElementById("ver-ficha").hidden = true;
@@ -1759,7 +1937,6 @@ function mostrarTodo() {
 
 document.getElementById("boton-anadir").addEventListener("click", () => abrirFicha(null));
 document.getElementById("boton-cancelar").addEventListener("click", cerrarFicha);
-document.getElementById("boton-volver-ficha").addEventListener("click", cerrarFicha);
 // Cambiar de apartado (la barra de abajo o la franja «Tienes alertas nuevas») con algo sin guardar:
 // se pregunta antes (js/app.js). Si elige «Salir sin guardar», volvemos a poner lo que estaba guardado.
 document.getElementById("franja-alertas").dataset.descarta = "form-mascota form-perfil form-comunidad form-persona";
@@ -1776,7 +1953,7 @@ formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
   const boton = formMascota.querySelector("button[type=submit]");
   if (boton.disabled) return;
-  const controles = [...formMascota.querySelectorAll("input,textarea,select,button"), document.getElementById("boton-volver-ficha"), document.getElementById("boton-cancelar")];
+  const controles = [...formMascota.querySelectorAll("input,textarea,select,button"), document.getElementById("boton-cancelar")];
   const estados = new Map(controles.filter(Boolean).map(el => [el,el.disabled]));
   estados.forEach((_,el) => el.disabled = true);
   boton.disabled = true;
@@ -1806,7 +1983,6 @@ function datosFichaFormulario() {
   ficha.visibilidad = {};
   formMascota.querySelectorAll("button.quien[data-campo]").forEach(b => ficha.visibilidad[b.dataset.campo] = b.dataset.valor);
   ficha.campos_extra = leerExtras();
-  ficha.placa = placaElegida();
   ficha.fotos = [...fotosFicha.filter(f => f.perfil), ...fotosFicha.filter(f => !f.perfil)].map(serializarFotoFicha);
   return ficha;
 }
@@ -2106,6 +2282,7 @@ function pintarMascotasCartel() {
 }
 // Las tres líneas del cartel y su resumen en el título: lo elegido, sin abrir nada
 const RESUMEN_CARTEL_QR = { avisar: "Solo avisar, sin mostrar cuidados", cuidados: "Avisar y ver cuidados públicos", ninguno: "Sin QR" };
+const resumenCartelSuelto = () => planDatos.perfil && mascotas.length ? mascotas.filter(enElCartel).map(m => m.nombre).join(" · ") || "Ninguna" : "Para que sepan que hay mascotas dentro";
 function pintarResumenCartel() {
   const poner = (id, texto) => { document.getElementById(id).textContent = texto; };
   const nombres = mascotas.filter(enElCartel).map(m => m.nombre).join(" · ") || "Ninguna";
@@ -2113,7 +2290,8 @@ function pintarResumenCartel() {
   poner("cartel-resumen-mascotas", nombres);
   poner("cartel-resumen-qr", RESUMEN_CARTEL_QR[cartelQr] || RESUMEN_CARTEL_QR.avisar);
   poner("cartel-resumen-tamano", tamano === "A5" ? "A5, para verlo desde más lejos" : "A6, para la puerta");
-  poner("kit-cartel-estado", casas.length > 1 ? casas.length + " casas: " + casas.map(c => c.nombre).join(" · ") : planDatos.perfil && mascotas.length ? nombres : "Para que sepan que hay mascotas dentro");
+  poner("kit-cartel-estado", casas.length > 1 ? casas.length + " casas: " + casas.map(c => c.nombre).join(" · ") : resumenCartelSuelto());
+  if (typeof ponerEstadoDeCasas === "function") ponerEstadoDeCasas();   // js/casas.js
   document.getElementById("vista-cartel").hidden = cartelQr !== "cuidados";
 }
 document.getElementById("opciones-cartel-tamano").addEventListener("change", pintarResumenCartel);
@@ -2202,8 +2380,9 @@ campoCartelQr.querySelectorAll("input").forEach(input => {
   });
 });
 // Una única ruta de descarga para Mi kit y el asistente; solo marca preparación tras generar el PDF.
-async function descargarTarjetaEmergencia() {
-  const boton = document.getElementById("boton-pdf-tarjeta");
+// La tarjeta y el llavero van en PDF distintos, pero comparten el QR.
+async function descargarTarjetaEmergencia(forma = "tarjeta") {
+  const boton = document.getElementById("boton-pdf-" + forma);
   if (boton.disabled) return false;
   if (!codigoTarjeta) {
     mostrarAviso(document.getElementById("aviso-kit"), "No hemos podido preparar tu tarjeta. Inténtalo de nuevo.", "error");
@@ -2213,7 +2392,7 @@ async function descargarTarjetaEmergencia() {
   boton.disabled = true;
   try {
     const codigoPreparado = codigoTarjeta;
-    await pdfTarjetaYLlavero(codigoPreparado, formPerfil.nombre.value.trim());
+    await pdfTarjetaOLlavero(forma, codigoPreparado, formPerfil.nombre.value.trim());
     marcarTarjetaPreparada(codigoPreparado);   // js/plan.js
     return true;
   } catch {
@@ -2222,23 +2401,26 @@ async function descargarTarjetaEmergencia() {
     return false;
   } finally { boton.disabled = false; }
 }
-document.getElementById("boton-pdf-tarjeta").addEventListener("click", descargarTarjetaEmergencia);
+for (const forma of ["tarjeta", "llavero"]) document.getElementById("boton-pdf-" + forma).addEventListener("click", () => descargarTarjetaEmergencia(forma));
 
 // Una sustitución invalida las copias descargables del mismo identificador.
 let qrARotar = null, rotacionEnCurso = false;
 const dialogoQr = document.getElementById("ventana-rotar-qr");
-function abrirRotacionQr(tipo, mascota = null) {
+function abrirRotacionQr(tipo, mascota = null, imprimirPlaca = null) {
   if (rotacionEnCurso || dialogoQr.open) return;
   if (tipo === "placa" ? mascota?.propietario_id !== usuarioId : !planDatos.perfil || perfilCargando) return;
   const codigo = tipo === "placa" ? mascota.codigo_placa : tipo === "tarjeta" ? codigoTarjeta : casaActual.codigo;
   if (!codigo) return;
   const casa = tipo === "cartel" ? casaActual : null;
-  qrARotar = {tipo, codigo, casa, id: mascota?.id || null};
+  qrARotar = {tipo, codigo, casa, id: mascota?.id || null,
+    imprimir: tipo === "placa" ? imprimirPlaca : tipo === "tarjeta" ? () => descargarTarjetaEmergencia() : () => botonCartelPdf.click()};
+  document.getElementById("rotar-qr-imprimir").textContent = "Descargar " + tipo + " (PDF)";
+  document.getElementById("rotar-qr-imprimir-llavero").hidden = tipo !== "tarjeta";
   document.getElementById("rotar-qr-explicacion").textContent = tipo === "placa"
-    ? "Las copias que hayas impreso con el QR anterior de " + mascota.nombre + " dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán."
+    ? "Dejarán de funcionar todas las placas impresas de " + mascota.nombre + ". Tendrás que imprimir otra. No se puede deshacer."
     : tipo === "tarjeta"
-      ? "Las copias que hayas impreso con el QR anterior, el fondo del móvil y la tarjeta digital dejarán de funcionar. Tendrás que prepararlos de nuevo. Las alertas que ya has recibido no se eliminarán."
-      : (casas.length > 1 ? "Solo cambia el cartel de «" + casa.nombre + "». " : "") + "Las copias que hayas impreso con el QR anterior dejarán de funcionar. Tendrás que imprimir otras. Las alertas que ya has recibido no se eliminarán.";
+      ? "Dejarán de funcionar las tarjetas y llaveros impresos y la tarjeta del móvil. Tendrás que hacerlos de nuevo. No se puede deshacer."
+      : (casas.length > 1 ? "Solo cambia el cartel de «" + casa.nombre + "». " : "") + "Dejarán de funcionar todos los carteles impresos de esta casa. Tendrás que imprimir otros. No se puede deshacer.";
   // Solo para quien tiene alguna pieza ya hecha y activada (lleva su propio QR, que no cambia)
   document.getElementById("rotar-qr-activadas").hidden = !productosFisicos.some(p => p.tipo === tipo && p.usuario_id === usuarioId
     && !p.revocado_en && !p.liberado_en && (tipo !== "placa" || p.mascota_id === mascota.id)
@@ -2248,6 +2430,14 @@ function abrirRotacionQr(tipo, mascota = null) {
 }
 document.getElementById("rotar-tarjeta").addEventListener("click", () => abrirRotacionQr("tarjeta"));
 document.getElementById("rotar-cartel").addEventListener("click", () => abrirRotacionQr("cartel"));
+document.getElementById("rotar-qr-imprimir").addEventListener("click", () => {
+  if (rotacionEnCurso || !qrARotar) return;
+  const {imprimir} = qrARotar;
+  dialogoQr.close(); imprimir?.();
+});
+document.getElementById("rotar-qr-imprimir-llavero").addEventListener("click", () => {
+  if (!rotacionEnCurso && qrARotar) { dialogoQr.close(); descargarTarjetaEmergencia("llavero"); }
+});
 dialogoQr.addEventListener("cancel", e => { if (rotacionEnCurso) e.preventDefault(); });
 dialogoQr.addEventListener("close", () => { qrARotar = null; });
 document.getElementById("rotar-qr-confirmar").addEventListener("click", async () => {

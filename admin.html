@@ -14,7 +14,7 @@
   <title>Panel de administración · AlertaPatas</title>
   <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem("alertapatas-tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="estilos.css?v=2.12">
+  <link rel="stylesheet" href="estilos.css?v=2.13">
   <link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/iconos/icono-192.png?v=5">
 </head>
@@ -54,19 +54,12 @@
         <p class="grupo__nota" id="contando-desde"></p>
         <nav class="admin-indice" aria-label="Secciones del panel">
           <a href="#ahora">Ahora mismo</a><a href="#historico">Histórico</a><a href="#seccion-cuentas">Cuentas</a>
-          <a href="#seccion-solicitudes">Alertas por aprobar<span id="cuantas-solicitudes"></span></a><a href="#seccion-denuncias">Denuncias</a><a href="#seccion-kits">Kits y ventas</a><a href="#seccion-ajustes">Ajustes</a>
+          <a href="#seccion-camino">Hasta dónde llegan</a><a href="#seccion-solicitudes">Alertas por aprobar<span id="cuantas-solicitudes"></span></a><a href="#seccion-denuncias">Denuncias</a><a href="#seccion-kits">Kits y ventas</a><a href="#seccion-ajustes">Ajustes</a>
         </nav>
 
         <!-- ===== CIFRAS DE AHORA MISMO ===== -->
         <h2 class="admin-titulo" id="ahora">Ahora mismo</h2>
         <div class="admin-cifras" id="cifras"></div>
-        <div id="camino" hidden>
-          <details class="admin-tabla">
-            <summary>Del registro al plan completo</summary>
-            <p class="grupo__nota">Personas distintas que hoy cumplen cada paso. La tuya no cuenta.</p>
-            <ul id="lista-camino"></ul>
-          </details>
-        </div>
         <div id="envios" hidden>
           <p class="aviso aviso--error" id="envios-problema" hidden></p>
           <details class="admin-tabla">
@@ -92,13 +85,30 @@
           <div id="tabla"></div>
         </details>
 
+        <!-- ===== HASTA DÓNDE LLEGA CADA PERSONA ===== -->
+        <div id="camino" hidden>
+          <h2 class="admin-titulo" id="seccion-camino">Hasta dónde llega cada persona</h2>
+          <p class="grupo__nota" id="camino-nota"></p>
+          <div class="admin-filtros"><label>Personas que se registraron
+            <select id="camino-dias"><option value="0">En cualquier momento</option><option value="30">En los últimos 30 días</option><option value="90">En los últimos 90 días</option></select>
+          </label></div>
+          <ol class="admin-camino" id="lista-camino"></ol>
+          <p class="grupo__nota" id="camino-aparte"></p>
+        </div>
+
         <!-- ===== CUENTAS ===== -->
         <h2 class="admin-titulo" id="seccion-cuentas">Cuentas</h2>
         <p class="grupo__nota" id="cuentas-nota">Cargando cuentas…</p>
+        <div class="admin-filtros">
         <input type="search" id="cuentas-buscar" class="admin-buscar" placeholder="Buscar por email o nombre" aria-label="Buscar cuentas" hidden>
         <label id="cuentas-filtro-label" hidden>Tipo de cuenta
-          <select id="cuentas-filtro"><option value="todas">Todas</option><option value="normales">Cuentas registradas</option><option value="provisionales">Cuentas provisionales</option></select>
+          <select id="cuentas-filtro"><option value="todas">Todas</option><option value="normales">Cuentas registradas</option><option value="provisionales">Cuentas provisionales</option><option value="prueba">Cuentas de prueba</option></select>
         </label>
+        <label id="cuentas-paso-label" hidden>Hasta dónde ha llegado
+          <select id="cuentas-paso"><option value="">Cualquier paso</option></select>
+        </label>
+        </div>
+        <p id="estado-cuentas" role="status"></p>
         <button type="button" class="boton boton--secundario" id="recargar-cuentas" hidden>Reintentar</button>
         <div class="admin-tabla__scroll admin-cuentas" id="cuentas"></div>
 
@@ -128,7 +138,8 @@
               <option value="kit">Kits completos</option>
               <option value="placa">Solo placas para mascota</option>
               <option value="cartel">Solo carteles de emergencia para casa</option>
-              <option value="tarjeta">Solo tarjetas o llaveros de emergencia</option>
+              <option value="tarjeta">Solo tarjetas de emergencia</option>
+              <option value="llavero">Solo llaveros de emergencia</option>
             </select>
           </label>
           <label>Cuántos
@@ -187,6 +198,18 @@
         <div id="lista-cajas"></div>
         <button type="button" class="boton boton--secundario" id="mas-cajas" hidden>Ver cajas anteriores</button>
 
+        <details class="admin-kit__caja" id="ayuda-incidencias">
+          <summary>Qué hacer si…</summary>
+          <ul class="admin-kit__guia">
+            <li><strong>Pierde una pieza o llega mal.</strong> Desactívala en «Cambiar una pieza» y envía otra. La activa sin otra clave.</li>
+            <li><strong>El kit está en la cuenta equivocada.</strong> Busca su caja y pulsa «Pasar a otra cuenta».</li>
+            <li><strong>Pierde la clave o alguien la ha visto.</strong> En su caja, «Crear otra clave». La anterior deja de valer.</li>
+            <li><strong>Devuelve el kit.</strong> En su caja, «Devuelta: desactivar todo».</li>
+            <li><strong>Una pieza está en la cuenta equivocada.</strong> En «Cambiar una pieza», «Dejar como nueva». Después la activa la otra cuenta con la clave.</li>
+          </ul>
+          <p class="grupo__nota">Antes de cambiar un kit de cuenta, comprueba el número de pedido y pide que te escriban desde el email de la compra.</p>
+        </details>
+
         <h3>4. Cambiar una pieza</h3>
         <p class="grupo__nota">Si falla, se pierde o te la devuelven: desactívala y envía otra. La nueva se activa sin otra clave. Si devuelven la caja entera, usa «Devuelta» en esa caja.</p>
         <form id="form-pieza" class="admin-kit__buscar" data-sin-aviso>
@@ -207,10 +230,10 @@
   <div id="tooltip" class="admin-tooltip" hidden></div>
 
   <script src="js/supabase.js"></script>
-  <script src="/js/config.js?v=2.12"></script>
-  <script src="js/conexion.js?v=2.12"></script>
-  <script src="js/admin.js?v=2.12"></script>
-  <script src="/js/idioma.js?v=2.12"></script>
-  <script src="/js/app.js?v=2.12"></script>
+  <script src="/js/config.js?v=2.13"></script>
+  <script src="js/conexion.js?v=2.13"></script>
+  <script src="js/admin.js?v=2.13"></script>
+  <script src="/js/idioma.js?v=2.13"></script>
+  <script src="/js/app.js?v=2.13"></script>
 </body>
 </html>

@@ -45,7 +45,6 @@ async function empezar() {
     if (error || !resumen) throw error || new Error("Respuesta incompleta");
     pintarResumen(resumen);
     document.getElementById("panel").hidden = false;
-    cargarCamino();
     cargarEnvios();
     cargarHistorico();
     cargarAjustes();
@@ -142,20 +141,57 @@ function pintarResumen(r) {
     : "El contador empieza a contar con lo próximo que pase en la web. Lo anterior se ha recuperado de lo que seguía guardado.";
 }
 
-// Del registro al plan completo (SQL 79): cuántas personas llegan a cada paso, sin decir quiénes
-async function cargarCamino() {
-  let data;
-  try { ({ data } = await bd.rpc("admin_camino_v2")); } catch { return; }
-  if (!data || Array.isArray(data)) return;
-  const pasos = [["Con el email confirmado", data.confirmadas], ["Con mascota", data.con_mascota],
-    ["Con contacto para todas sus mascotas", data.con_contacto], ["Y con la tarjeta comprobada", data.con_tarjeta]];
+// Hasta dónde llega cada persona (SQL 98): sale del mismo listado de cuentas, sin las de prueba ni la tuya.
+// Cada cuenta trae el último paso que cumple sin saltarse ninguno.
+const PASOS_CAMINO = ["Sin confirmar el email", "Se ha registrado", "Ha añadido su mascota", "Ha invitado a un contacto",
+  "Su contacto ha aceptado", "Tiene su tarjeta lista", "Ha hecho un simulacro", "Su simulacro salió bien"];
+const enElCamino = () => {
+  const dias = Number(document.getElementById("camino-dias").value), desde = Date.now() - dias * 86400000;
+  return cuentas.filter((c) => c.paso != null && !c.de_prueba && (!dias || new Date(c.alta) >= desde));
+};
+function pintarCamino() {
   document.getElementById("camino").hidden = false;
-  document.getElementById("lista-camino").replaceChildren(...pasos.map(([nombre, total]) => {
-    const li = document.createElement("li");
-    li.textContent = nombre + ": " + Number(total || 0).toLocaleString("es-ES") + (data.confirmadas ? " (" + Math.round(100 * total / data.confirmadas) + " %)" : "");
+  const todas = enElCamino(), dentro = todas.filter((c) => c.paso > 0), total = dentro.length;
+  const personas = (n) => n + (n === 1 ? " persona" : " personas");
+  const filas = PASOS_CAMINO.map((nombre, paso) => ({ nombre, paso, llegan: dentro.filter((c) => c.paso >= paso).length,
+    paran: todas.filter((c) => c.paso === paso).length })).slice(1);
+  const peor = filas.slice(0, -1).reduce((a, b) => (b.paran > a.paran ? b : a));
+  document.getElementById("camino-nota").textContent = !total ? "Todavía no hay personas en este periodo."
+    : (peor.paran ? "Donde más gente se queda: después de «" + peor.nombre + "». " : "Nadie se ha quedado a medias. ")
+      + (total < 30 ? "Con menos de 30 personas, los porcentajes engañan: mira quiénes son y pregúntales." : "");
+  document.getElementById("lista-camino").replaceChildren(...filas.map((f) => {
+    const li = document.createElement("li"), fila = document.createElement("div"), nombre = document.createElement("strong"), cifra = document.createElement("span");
+    const barra = document.createElement("div"), lleno = document.createElement("span");
+    fila.className = "admin-camino__fila"; barra.className = "admin-camino__barra"; barra.setAttribute("aria-hidden", "true");
+    nombre.textContent = f.nombre;
+    cifra.textContent = personas(f.llegan) + (total ? " · " + Math.round(100 * f.llegan / total) + " %" : "");
+    lleno.style.width = (total ? 100 * f.llegan / total : 0) + "%";
+    fila.append(nombre, cifra); barra.append(lleno); li.append(fila, barra);
+    if (f.paran && f.paso < 7) {
+      const ver = document.createElement("button");
+      ver.type = "button"; ver.className = "enlace";
+      ver.textContent = (f.paran === 1 ? "1 persona se ha quedado aquí" : f.paran + " personas se han quedado aquí");
+      if (f === peor) ver.classList.add("admin-camino__peor");
+      ver.addEventListener("click", () => {
+        document.getElementById("cuentas-buscar").value = "";
+        document.getElementById("cuentas-filtro").value = "todas";
+        document.getElementById("cuentas-paso").value = String(f.paso);
+        pintarCuentas();
+        document.getElementById("seccion-cuentas").scrollIntoView({ block: "start" });
+      });
+      li.append(ver);
+    }
     return li;
   }));
+  const sinConfirmar = todas.length - total, ayudan = cuentas.filter((c) => c.solo_ayuda && c.paso == null && !c.es_admin && !c.provisional && !c.de_prueba).length;
+  const prueba = cuentas.filter((c) => c.de_prueba).length, aparte = [];
+  if (sinConfirmar) aparte.push(personas(sinConfirmar) + " sin confirmar el email");
+  if (ayudan) aparte.push(personas(ayudan) + " sin mascota que solo " + (ayudan === 1 ? "ayuda" : "ayudan") + " (contactos o Comunidad)");
+  if (prueba) aparte.push(prueba + (prueba === 1 ? " cuenta de prueba" : " cuentas de prueba"));
+  document.getElementById("camino-aparte").textContent = aparte.length ? "No cuentan aquí: " + aparte.join(" · ") + "." : "";
 }
+document.getElementById("camino-dias").addEventListener("change", pintarCamino);
+document.getElementById("cuentas-paso").append(...PASOS_CAMINO.map((t, i) => new Option(t, i)));
 
 // Cómo van los envíos de avisos (SQL 73): cuántos y por qué fallan, sin direcciones
 const ESTADO_ENVIO = { aceptada: "Aceptados", pendiente: "En cola", en_proceso: "Enviándose", reintento: "Se reintentan", fallida: "No han salido", omitida: "Ya no hacían falta" };
@@ -378,7 +414,7 @@ const INTRO_GRUPOS = {
   "Prueba y kit": "APAGADO: hoy todas las cuentas tienen todo. Son los límites del plan básico, para cuando termine la prueba y no haya kit. " +
     "Los marcados «Sin programar» se guardan, pero aún no harían nada aunque se encienda. " +
     "Nunca se limitan las emergencias, la búsqueda de mascotas perdidas, el aviso de que alguien ha encontrado a tu mascota ni el número de mascotas.",
-  "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Plan» cuente como hecho. " +
+  "Ficha completa": "Qué datos hacen falta para dar por completa la ficha de una mascota. Mientras falte alguno, «Plan» recomienda completarla, pero el plan cuenta como listo igualmente. " +
     "En la ficha sale arriba lo que falta. Nunca impide guardarla.",
   "Fichas de mascotas": "Límites de cada ficha.",
   "Placa y tarjeta": "Frenos contra abusos al escanear.",
@@ -518,12 +554,13 @@ async function cargarCuentas() {
   recargar.hidden = true;
   nota.textContent = "Cargando cuentas…";
   try {
-    const { data, error } = await bd.rpc("admin_cuentas_v2");
+    const { data, error } = await bd.rpc("admin_cuentas_v3");
     if (error || !Array.isArray(data)) throw error || new Error("Respuesta incompleta");
     cuentas = data;
     document.getElementById("cuentas-buscar").hidden = !cuentas.length;
-    document.getElementById("cuentas-filtro-label").hidden = !cuentas.length;
+    document.getElementById("cuentas-filtro-label").hidden = document.getElementById("cuentas-paso-label").hidden = !cuentas.length;
     pintarCuentas();
+    pintarCamino();
   } catch {
     nota.textContent = "No hemos podido cargar el listado de cuentas.";
     recargar.hidden = false;
@@ -532,11 +569,26 @@ async function cargarCuentas() {
 document.getElementById("recargar-cuentas").addEventListener("click",cargarCuentas);
 document.getElementById("cuentas-buscar").addEventListener("input",pintarCuentas);
 document.getElementById("cuentas-filtro").addEventListener("change",pintarCuentas);
+document.getElementById("cuentas-paso").addEventListener("change",pintarCuentas);
+// Marcar una cuenta como de prueba: no cambia nada en ella, solo deja de contar en «Hasta dónde llega cada persona»
+async function marcarDePrueba(c, boton) {
+  const estado = document.getElementById("estado-cuentas");
+  boton.disabled = true;
+  const { error } = await bd.rpc("admin_cuenta_de_prueba_v2", { p_usuario: c.id, p_prueba: !c.de_prueba }).then((r) => r, (error) => ({ error }));
+  boton.disabled = false;
+  if (error) { estado.textContent = "No hemos podido guardarlo. Vuelve a intentarlo."; return; }
+  c.de_prueba = !c.de_prueba;
+  estado.textContent = (c.nombre || c.email || "La cuenta") + (c.de_prueba ? " es una cuenta de prueba: ya no cuenta en los pasos." : " vuelve a contar en los pasos.");
+  pintarCuentas();
+  pintarCamino();
+}
 
 function pintarCuentas() {
   const texto = document.getElementById("cuentas-buscar").value.trim().toLowerCase();
   const filtro = document.getElementById("cuentas-filtro").value;
-  const lista = cuentas.filter(c => (filtro === "todas" || (filtro === "provisionales" ? c.provisional : !c.provisional))
+  const paso = document.getElementById("cuentas-paso").value;
+  const lista = cuentas.filter(c => (filtro === "todas" || (filtro === "prueba" ? c.de_prueba : filtro === "provisionales" ? c.provisional : !c.provisional))
+    && (paso === "" || (c.paso === Number(paso) && !c.de_prueba))
     && (!texto || (c.email || "").toLowerCase().includes(texto) || (c.nombre || "").toLowerCase().includes(texto)));
   const n = x => Number(x || 0).toLocaleString("es-ES");
   document.getElementById("cuentas-nota").textContent = cuentas.length
@@ -548,6 +600,15 @@ function pintarCuentas() {
   const columnas = [
     ["Email", (c) => c.provisional ? "Cuenta provisional" : (c.email || "Sin email")],
     ["Nombre", (c) => c.nombre || "–"],
+    ["Hasta dónde ha llegado", (c) => c.es_admin ? "Administración" : c.de_prueba ? "Cuenta de prueba" : c.paso != null ? PASOS_CAMINO[c.paso] : c.solo_ayuda ? "Solo ayuda" : "–"],
+    ["¿Es de prueba?", (c) => {
+      if (c.es_admin || c.provisional) return "–";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "enlace"; b.textContent = c.de_prueba ? "Quitar de prueba" : "Marcar de prueba";
+      b.setAttribute("aria-label", b.textContent + ": " + (c.nombre || c.email || "cuenta"));
+      b.addEventListener("click", () => marcarDePrueba(c, b));
+      return b;
+    }],
     ["Alta", (c) => fecha(c.alta)],
     ["Último acceso", (c) => fecha(c.ultimo_acceso)],
     ["Email confirmado", (c) => (c.email_confirmado ? "Sí" : "No")],
@@ -564,7 +625,7 @@ function pintarCuentas() {
   const cuerpo = tabla.createTBody();
   lista.forEach((c) => {
     const fila = cuerpo.insertRow();
-    columnas.forEach(([, valor]) => { fila.insertCell().textContent = valor(c); });
+    columnas.forEach(([, valor]) => fila.insertCell().append(valor(c)));   // append escribe el texto tal cual, sin leerlo como HTML
   });
   document.getElementById("cuentas").replaceChildren(lista.length ? tabla : "");
 }
@@ -674,6 +735,7 @@ document.getElementById("recargar-denuncias").addEventListener("click",cargarDen
 // Crea códigos sin dueño y descarga un CSV (se abre con Excel o Numbers) con la dirección de cada QR.
 const RUTA_QR = { placa: "p", tarjeta: "t", cartel: "c" };
 const NOMBRES_LOTE = { placa: "Placa para mascota", tarjeta: "Tarjeta o llavero de emergencia", cartel: "Cartel de emergencia para casa" };
+const FORMAS_LOTE = { tarjeta: "Tarjeta de emergencia", llavero: "Llavero de emergencia" };   // SQL 95; los lotes antiguos no lo dicen
 const formCodigos = document.getElementById("form-codigos");
 const avisoCodigos = document.getElementById("aviso-codigos");
 let solicitudLote = null, siguienteLote = null, cargandoLotes = false;
@@ -696,8 +758,8 @@ function csvCelda(v) {
   return '"' + (/^[\s]*[=+@-]|^[\t\r\n]/.test(valor) ? "'" + valor : valor).replace(/"/g, '""') + '"';
 }
 function descargarLote(lote) {
-  descargarCsv("codigos-" + lote.tipo + "-" + lote.id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
-    lote.codigos.map(c => [c,lote.tipo,lote.nombre,AP_CONFIG.web + "/" + RUTA_QR[lote.tipo] + "/" + c])));
+  descargarCsv("codigos-" + (lote.forma || lote.tipo) + "-" + lote.id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
+    lote.codigos.map(c => [c,lote.forma || lote.tipo,lote.nombre,AP_CONFIG.web + "/" + RUTA_QR[lote.tipo] + "/" + c])));
 }
 function descargarCsv(nombre, filas) {
   const csv = filas.map(f => f.map(csvCelda).join(";")).join("\r\n");
@@ -708,16 +770,16 @@ function descargarCsv(nombre, filas) {
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const esTanda = (s) => s.p_kits !== undefined;   // kits completos: tres lotes en una sola lista
+const esTanda = (s) => s.p_kits !== undefined;   // kits completos: cuatro lotes en una sola lista
 function descargarTanda(lotes) {
   const id = lotes[0].id.slice(0, 8);
   descargarCsv("codigos-kits-" + id, [["codigo", "producto", "lote", "direccion_qr"]].concat(
-    ...lotes.map(l => l.codigos.map(c => [c,l.tipo,l.nombre,AP_CONFIG.web + "/" + RUTA_QR[l.tipo] + "/" + c]))));
+    ...lotes.map(l => l.codigos.map(c => [c,l.forma || l.tipo,l.nombre,AP_CONFIG.web + "/" + RUTA_QR[l.tipo] + "/" + c]))));
 }
 function resumenFabricar() {
   const n = Number(formCodigos.cantidad.value) || 0, kits = formCodigos.tipo.value === "kit";
   formCodigos.cantidad.max = kits ? 200 : 1000;
-  document.getElementById("resumen-fabricar").textContent = kits && n ? "Son " + n + (n === 1 ? " placa, " : " placas, ") + n + (n === 1 ? " cartel y " : " carteles y ") + 2 * n + " tarjetas o llaveros." : "";
+  document.getElementById("resumen-fabricar").textContent = kits && n ? "Son " + n + (n === 1 ? " placa, " : " placas, ") + n + (n === 1 ? " cartel, " : " carteles, ") + n + (n === 1 ? " tarjeta y " : " tarjetas y ") + n + (n === 1 ? " llavero." : " llaveros.") : "";
 }
 function restaurarSolicitudLote() {
   const pendiente = leerSolicitudLote();
@@ -743,7 +805,7 @@ async function cargarLotes(anteriores = false) {
     if (!anteriores) lista.replaceChildren();
     for (const l of data) {
       const fila = document.createElement("div"), titulo = document.createElement("p"), boton = document.createElement("button");
-      titulo.textContent = (l.nombre ? l.nombre + " · " : "") + NOMBRES_LOTE[l.tipo] + " · " + l.cantidad + " códigos · " + new Date(l.creado_en).toLocaleDateString("es-ES");
+      titulo.textContent = (l.nombre ? l.nombre + " · " : "") + (FORMAS_LOTE[l.forma] || NOMBRES_LOTE[l.tipo]) + " · " + l.cantidad + " códigos · " + new Date(l.creado_en).toLocaleDateString("es-ES");
       boton.type = "button"; boton.className = "boton boton--secundario"; boton.textContent = "Descargar CSV";
       boton.addEventListener("click", async () => {
         boton.disabled = true;
@@ -810,16 +872,20 @@ const ESTADO_CAJA = { preparada: "Preparada, sin vender: su clave aún no vale",
 const ESTADO_PIEZA = { nueva: "Sin estrenar", activa: "Activa", sin_mascota: "De una cuenta, sin mascota ahora", desactivada: "Desactivada: su QR no abre nada" };
 const TIPO_PIEZA = { placa: "Placa", tarjeta: "Tarjeta o llavero", cartel: "Cartel" };
 let estadoCajas = "todas", ultimaCaja = null, clavesNuevas = [];
-const contenidoCaja = (c) => [[c.placas, "placa", "placas"], [c.carteles, "cartel", "carteles"], [c.tarjetas, "tarjeta o llavero", "tarjetas y llaveros"]]
+const HECHO_CAJA = { vender: "Vendida", entregar: "Enviada", no_enviada: "Marcada sin enviar", no_entregada: "Venta deshecha", anular: "Anulada", recuperar: "Recuperada", clave: "Clave nueva", pedido: "Pedido cambiado",
+  retirar: "Devuelta", cuenta: "Kit pasado a otra cuenta", nota: "Nota", desactivar: "Pieza desactivada", reactivar: "Pieza reactivada", como_nueva: "Pieza dejada como nueva" };
+const contenidoCaja = (c) => [[c.placas, "placa", "placas"], [c.carteles, "cartel", "carteles"], [c.tarjetas, "tarjeta o llavero", "tarjetas y llaveros"],
+  [c.solo_tarjetas, "tarjeta", "tarjetas"], [c.solo_llaveros, "llavero", "llaveros"]]
   .filter(x => x[0]).map(x => x[0] + " " + (x[0] === 1 ? x[1] : x[2])).join(", ");
 // Piezas con QR que no están activadas ni reservadas para una caja
 function pintarStock(s) {
   const zona = document.getElementById("stock-kits");
   if (!s) return zona.textContent = "No hemos podido contar las piezas.";
-  const kits = Math.max(0, Math.min(s.placa, s.cartel, Math.floor(s.tarjeta / 2)));
+  const kits = Math.max(0, Math.min(s.placa, s.cartel, Math.floor(s.tarjeta / 2), s.de_tarjeta ?? Infinity, s.de_llavero ?? Infinity));
   const faltan = contenidoCaja({ placas: Math.max(0, -s.placa), carteles: Math.max(0, -s.cartel), tarjetas: Math.max(0, -s.tarjeta) });
   zona.replaceChildren(nodo("strong", kits === 1 ? "Puedes montar 1 kit completo." : "Puedes montar " + kits + " kits completos."),
     " Piezas libres: " + (contenidoCaja({ placas: Math.max(0, s.placa), carteles: Math.max(0, s.cartel), tarjetas: Math.max(0, s.tarjeta) }) || "ninguna") + "."
+    + (s.de_tarjeta || s.de_llavero ? " Sin estrenar: " + contenidoCaja({ solo_tarjetas: s.de_tarjeta, solo_llaveros: s.de_llavero }) + "." : "")
     + (faltan ? " Faltan por fabricar para las cajas que ya tienes: " + faltan + "." : ""));
 }
 const fechaCorta = (f) => new Date(f).toLocaleDateString("es-ES");
@@ -861,6 +927,7 @@ function pintarCaja(c) {
   };
   caja.append(nodo("h4", "Caja " + c.numero + (c.referencia ? " · " + c.referencia : "")), nodo("p", (c.es_kit ? "Kit completo: " : "Sin kit: ") + contenidoCaja(c)),
     nodo("p", ESTADO_CAJA[c.estado] + " · creada el " + fechaCorta(c.creada_en) + (c.entregada_en ? " · vendida el " + fechaCorta(c.entregada_en) : "") + (c.enviada_en ? " · enviada el " + fechaCorta(c.enviada_en) : ""), "grupo__nota"));
+  if (c.es_kit && c.piezas.length) caja.append(nodo("p", "Kit en la cuenta: " + (c.cuenta || "ninguna, porque se eliminó")));
   if (c.piezas.length) {
     const ul = nodo("ul", "", "admin-kit__piezas");
     ul.append(...c.piezas.map(p => { const li = nodo("li"); li.append(botonKit(p.codigo, () => consultarPieza(p.codigo), "enlace"), " · " + TIPO_PIEZA[p.tipo] + " · " + (p.cuenta || "cuenta eliminada") + (p.activa ? "" : " · desactivada")); return li; }));
@@ -886,7 +953,24 @@ function pintarCaja(c) {
   }), botonKit("Anular", accion("anular", "anulada. Lo ya activado sigue funcionando.", "La clave de la caja " + c.numero + " dejará de valer. Las piezas ya activadas seguirán funcionando. ¿Anularla?")));
   if (c.piezas.some(p => p.activa)) otros.append(botonKit("Devuelta: desactivar todo", accion("retirar", "anulada y con todas sus piezas desactivadas.",
     "Se anula la caja " + c.numero + " y dejan de funcionar todas sus piezas, también las que lleve puestas una mascota. ¿Continuar?")));
-  mas.append(nodo("summary", "Más opciones"), otros); caja.append(botones, mas);
+  if (c.es_kit && c.piezas.length && c.estado !== "anulada") otros.append(botonKit("Pasar a otra cuenta", async () => {
+    const email = prompt("Email de la cuenta que se queda el kit de la caja " + c.numero + ". Ya tiene que existir."); if (!email?.trim()) return;
+    if (!confirm("El kit pasa " + (c.cuenta ? "de " + c.cuenta + " " : "") + "a " + email.trim() + ". Las piezas ya activadas se quedan en la cuenta donde están. ¿Continuar?")) return;
+    await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "cuenta", p_texto: email.trim() });
+    mostrarAviso(avisoKits, "El kit de la caja " + c.numero + " ya está en " + email.trim() + "."); await cargarCajas();
+  }));
+  otros.append(botonKit("Apuntar una nota", async () => {
+    const texto = prompt("Nota para la caja " + c.numero + " (sin datos personales)"); if (!texto?.trim()) return;
+    await pedirKit("admin_caja_v2", { p_id: c.id, p_accion: "nota", p_texto: texto.trim().slice(0, 300) });
+    mostrarAviso(avisoKits, "Nota guardada en la caja " + c.numero + "."); await cargarCajas();
+  }));
+  mas.append(nodo("summary", "Más opciones"), otros);
+  if (c.historial?.length) {
+    const lista = nodo("ul", "", "admin-kit__piezas");
+    lista.append(...c.historial.map(h => nodo("li", fechaCorta(h.cuando) + " · " + (HECHO_CAJA[h.hecho] || h.hecho) + (h.nota ? ": " + h.nota : ""))));
+    mas.append(nodo("h5", "Historial"), lista);
+  }
+  caja.append(botones, mas);
   return caja;
 }
 function ensenarClaves(cajas) {
@@ -958,7 +1042,7 @@ async function consultarPieza(entrada) {
   if (p.estado !== "desactivada") botones.append(botonKit("Desactivar", cambiar("desactivar", "El QR de " + p.codigo + " dejará de abrir nada. ¿Desactivarla?")));
   if (p.reactivable) botones.append(botonKit("Reactivar", cambiar("reactivar", "Volverá a funcionar con la misma cuenta. ¿Reactivarla?")));
   if (p.estado !== "nueva") botones.append(botonKit("Dejar como nueva", cambiar("como_nueva", "Se quita de la cuenta que la tenía y pedirá una clave otra vez. Úsalo solo si tienes la pieza en la mano. ¿Continuar?")));
-  zona.replaceChildren(nodo("h4", TIPO_PIEZA[p.tipo] + " " + p.codigo), nodo("p", ESTADO_PIEZA[p.estado]),
+  zona.replaceChildren(nodo("h4", ({ tarjeta: "Tarjeta", llavero: "Llavero" }[p.forma] || TIPO_PIEZA[p.tipo]) + " " + p.codigo), nodo("p", ESTADO_PIEZA[p.estado]),
     nodo("p", [p.cuenta, p.caja && "caja " + p.caja, p.lote && "lote " + p.lote, p.falta_casa && p.estado === "activa" && "falta que su cuenta elija casa", p.activado_en && p.cuenta && "activada el " + fechaCorta(p.activado_en)].filter(Boolean).join(" · "), "grupo__nota"), botones);
   zona.scrollIntoView({ block: "center" });
 }

@@ -27,7 +27,7 @@ assert.equal(ctx.resumenContactos([],true),'Aún no tienes contactos');
 assert.equal(ctx.resumenContactos([{estado:'aceptada',nombre:'Marta'},{estado:'pendiente',nombre:'Iván'},{estado:'rechazada',nombre:'Eva'}],true),'Marta · Iván, pendiente');
 assert.equal(ctx.resumenContactos([{estado:'aceptada',nombre:'Marta'},{estado:'aceptada',nombre:'Iván'}],true),'Marta · Iván');
 const html=leer('mi-cuenta.html');
-assert.match(html,/<summary><strong>Contactos de confianza<\/strong><small id="resumen-cuidadores"/);
+assert.match(html,/<strong>Contactos de confianza<\/strong><small id="resumen-cuidadores"/);
 assert.doesNotMatch(html,/id="kit-coche"|id="ir-kit-ajustes"|class="kit-concepto"/);
 assert.doesNotMatch(src,/ir-kit-ajustes|kit-coche/);
 console.log('Contactos: prioridad de mascotas confiadas, foco, resumen de carga y kit sin funciones no disponibles.');
@@ -52,3 +52,17 @@ const actual=carga.cargarPersonas();const qActual=await esperarConsulta();
 qActual.resolve({data:[{id:'actual'}],error:null});assert.equal(await actual,true);
 qAntigua.resolve({data:[],error:null});assert.equal(await antigua,false);
 assert.equal(carga.planDatos.contactos,true);assert.equal(carga.personas[0].id,'actual');assert.equal(pintadas,2);
+// «Preparado» y su marca verde, solo si en el último simulacro no faltó ayuda (js/probar-plan.js)
+{
+  const probar=leer('js/probar-plan.js'),estoy=leer('js/estoy-bien.js');
+  const c=vm.createContext({ultimaPrueba:null});
+  vm.runInContext(estoy.slice(estoy.indexOf('function resumirCoberturaAviso'),estoy.indexOf('// Se ha vuelto a preguntar')),c);
+  vm.runInContext(probar.slice(probar.indexOf('function simulacroSinAyuda'),probar.indexOf('// Preparado no es lo mismo')),c);
+  const con=(estados,fin='hoy')=>{c.ultimaPrueba={terminado_en:fin,avisos_cadena:[],cobertura:{individual:true,mascotas:estados.map(estado=>({estado}))}};return c.simulacroSinAyuda()};
+  assert.equal(c.simulacroSinAyuda(),false);
+  assert.equal(con(['confirmada','confirmada']),false);
+  assert.equal(con(['confirmada','pendiente']),true);
+  assert.equal(con(['pendiente']),true);
+  assert.equal(con(['pendiente'],null),false,'en marcha');
+  assert.equal(con([]),false,'sin mascotas');
+}

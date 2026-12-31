@@ -25,7 +25,7 @@ async function abrir(data={...real,mascotas:[LUA,MILO]}){
   get('cartas').hidden=true;vm.runInContext(src('alerta.js'),c);await esperar();
   const ver=()=>['cartas','ahora-recoger','lista-cuidados'].map(id=>letra(get(id))).join(' ');
   return {get,r,nav,doc,ver,memoria:()=>vm.runInContext('JSON.stringify([alerta,typeof privado==="undefined"?[document.getElementById("cartas").datos,document.getElementById("ahora-recoger").datos]:privado])',c),vuelve:async(k='visibilitychange')=>{ev[k]({persisted:true});await esperar()},
-    boton:nombre=>{const art=get('cartas').children.find(x=>letra(x).includes('CARTA-'+nombre));return art.children.at(-1).children.find(x=>x.textContent==='Guardar en PDF')},renunciar:()=>get('boton-renunciar-ayuda').events.click()};
+    boton:nombre=>{const art=get('cartas').children.find(x=>letra(x).includes('CARTA-'+nombre));return art.children.at(-1).children.find(x=>x.textContent==='Descargar la carta')},renunciar:()=>get('boton-renunciar-ayuda').events.click()};
 }
 const fallos=[];let hechas=0;
 const caso=async(que,f)=>{hechas++;try{await f()}catch(e){fallos.push(que+' → '+String(e.message).split('\n')[0])}};

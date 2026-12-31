@@ -1,10 +1,10 @@
 // notificacion.ts: prepara la notificación del móvil de un aviso (título + texto corto). No envía nada.
 // La enseña sw.js. Tocarla abre las Alertas de «Mi cuenta».
 
-import type { Busca } from "./correo.ts";
+import { type Busca, piezaEscaneada } from "./correo.ts";
 
 type Datos = {
-  aviso: { id: string; tipo: string; mensaje: string | null; lugar: string | null; telefono?: string | null; casa?: string | null };
+  aviso: { id: string; tipo: string; mensaje: string | null; lugar: string | null; telefono?: string | null; casa?: string | null; pieza?: string | null; pieza_nombre?: string | null };
   mascota: string | null;        // nombre de la mascota
   propietario: string | null;    // nombre del propietario
   paraPropietario: boolean;      // true = para el dueño; false = contacto de confianza
@@ -24,7 +24,7 @@ export function prepararNotificacion({ aviso, mascota, propietario, paraPropieta
     titulo = "Han encontrado un objeto tuyo";
     cuerpo = "Consulta el aviso en AlertaPatas para contactar con quien lo encontró.";
   } else if (aviso.tipo === "accidente") {
-    titulo = paraPropietario ? "🚑 Alguien ha usado tu tarjeta de emergencia" : "🚑 " + dueno + " necesita tu ayuda";
+    titulo = paraPropietario ? "🚑 Alguien ha usado " + piezaEscaneada(aviso) : "🚑 " + dueno + " necesita tu ayuda";
     cuerpo = paraPropietario
       ? "Estamos avisando a tus contactos de confianza. Si ha sido un error o estás bien, toca y pulsa «Estoy bien, yo me ocupo»."
       : "Sus mascotas pueden necesitar que alguien las cuide. Toca para ver la alerta.";

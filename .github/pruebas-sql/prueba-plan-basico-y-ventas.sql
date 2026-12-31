@@ -36,15 +36,15 @@ begin
   update public.ajustes set valor=5 where clave='basico_comunidad_km';
   -- 1. Fabricar dos kits de una vez
   perform prueba.como(jon); l:=public.admin_generar_tanda_v2(id,2,'Enero');
-  perform prueba.igual('dos placas, dos carteles y cuatro tarjetas',(select string_agg((x->>'tipo')||jsonb_array_length(x->'codigos'),',') from jsonb_array_elements(l) x),'placa2,cartel2,tarjeta4');
+  perform prueba.igual('dos placas, dos carteles, dos tarjetas y dos llaveros (SQL 95)',(select string_agg((x->>'tipo')||jsonb_array_length(x->'codigos'),',') from jsonb_array_elements(l) x),'placa2,cartel2,tarjeta2,tarjeta2');
   perform prueba.cierto('repetir no crea más',public.admin_generar_tanda_v2(id,2,'Enero')=l);
-  perform prueba.igual('stock',(public.admin_cajas_v2()->'stock')::text,'{"placa": 2, "cartel": 2, "tarjeta": 4}');
+  perform prueba.igual('stock',((public.admin_cajas_v2()->'stock')-'de_tarjeta'-'de_llavero')::text,'{"placa": 2, "cartel": 2, "tarjeta": 4}');
   -- 2. Vender
   perform prueba.falla('un kit sin cartel no es un kit','select public.admin_vender_v2(true,1,2,0,''P1'')','DATOS_NO_VALIDOS');
   perform prueba.falla('un pedido, una caja','select public.admin_vender_v2(true,1,2,1,''P1'',2)','DATOS_NO_VALIDOS');
   j:=public.admin_vender_v2(true,1,2,1,'Pedido 1'); caja:=(j->0->>'id')::uuid; perform prueba.igual('vendida, por enviar',prueba.est(caja),'vendida');
   k:=public.admin_vender_v2(false,1,0,0); perform prueba.igual('preparada',prueba.est((k->0->>'id')::uuid),'preparada');
-  perform prueba.igual('lo reservado ya no está libre',(public.admin_cajas_v2()->'stock')::text,'{"placa": 0, "cartel": 1, "tarjeta": 2}');
+  perform prueba.igual('lo reservado ya no está libre',((public.admin_cajas_v2()->'stock')-'de_tarjeta'-'de_llavero')::text,'{"placa": 0, "cartel": 1, "tarjeta": 2}');
   perform prueba.como(ben); perform prueba.igual('la preparada no vale todavía',public.activar_producto_v2(prueba.cod(l,0,1),k->0->>'clave',mia),'no_valida');
   perform prueba.como(jon); perform prueba.falla('vender pide el pedido',format('select public.admin_caja_v2(%L,''vender'')',k->0->>'id'),'FALTA_PEDIDO');
   perform public.admin_caja_v2((k->0->>'id')::uuid,'vender','Pedido 2');
@@ -55,9 +55,9 @@ begin
   perform prueba.igual('el kit abre toda la cuenta',prueba.der(ana,'tarjeta')||prueba.der(ana,'placa',sol)||prueba.der(ana,'cartel'),'fisicofisicofisico');
   perform prueba.igual('y la Comunidad entera',prueba.avisa(ana,10),'1');
   perform prueba.como(jon); perform public.admin_caja_v2(caja,'entregar'); perform prueba.igual('a medias',prueba.est(caja),'empezada');
-  perform prueba.igual('activar no descuadra el stock',(public.admin_cajas_v2()->'stock')::text,'{"placa": 0, "cartel": 1, "tarjeta": 2}');
+  perform prueba.igual('activar no descuadra el stock',((public.admin_cajas_v2()->'stock')-'de_tarjeta'-'de_llavero')::text,'{"placa": 0, "cartel": 1, "tarjeta": 2}');
   perform public.admin_caja_v2(caja,'retirar'); perform prueba.igual('devuelto, vuelve al básico',prueba.der(ana,'tarjeta'),'basico');
-  perform prueba.igual('lo de la caja devuelta sin estrenar queda libre',(public.admin_cajas_v2()->'stock')::text,'{"placa": 0, "cartel": 2, "tarjeta": 4}');
+  perform prueba.igual('lo de la caja devuelta sin estrenar queda libre',((public.admin_cajas_v2()->'stock')-'de_tarjeta'-'de_llavero')::text,'{"placa": 0, "cartel": 2, "tarjeta": 4}');
   -- Ningún premio por invitar
   perform prueba.servidor(); perform prueba.igual('sin meses de regalo',(select count(*)::text from pg_proc where proname in ('revisar_premio_invitacion','mis_invitaciones') and prosrc like '%invitar_meses_premio'', 0)%'),'2');
 end $$;

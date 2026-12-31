@@ -6,21 +6,28 @@ const cuenta=src('mi-cuenta.js');
 const fragment=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 function entorno(){
   const nodes=new Map();
-  function el(){return {hidden:false,disabled:false,children:[],events:{},value:'',checked:false,focus(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},addEventListener(k,f){this.events[k]=f},
+  function el(){return {hidden:false,disabled:false,dataset:{},remove(){},children:[],events:{},value:'',checked:false,focus(){},before(...x){this.antes=x},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},addEventListener(k,f){this.events[k]=f},
     querySelectorAll(){return this.children.flatMap(n=>n.children).filter(x=>x.type==='checkbox'||x.type==='radio')},querySelector(){return this.querySelectorAll().find(x=>x.checked)}}}
   const get=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
   return {get,doc:{getElementById:get,createElement:el,querySelector:()=>null,querySelectorAll:s=>get('mascotas-cartel-lista').querySelectorAll().filter(x=>x.checked)}};
 }
 let {doc,get}=entorno(), destinos=[], errores=[], retiradas=[], descargas=0;
-const ctx=vm.createContext({document:doc,location:{assign:s=>destinos.push(s)},mascotas:[{id:'a',nombre:'Lua',especie:'gato'},{id:'b',nombre:'Toby',especie:'perro'}],estadoVinculos:true,placasActivadas:new Map([['a','A1']]),usuarioId:'u',productosFisicos:[{tipo:'placa',mascota_id:'a',codigo:'A1',usuario_id:'u'}],revocacionDisponible:true,abrirRetirada:c=>retiradas.push(c),emojiDeEspecie:()=> '🐾',abrirFicha(){},pdfPlaca:async()=>descargas++,mostrarAviso:(_a,m,t)=>errores.push([m,t])});
+const ctx=vm.createContext({document:doc,location:{assign:s=>destinos.push(s)},mascotas:[{id:'a',nombre:'Lua',especie:'gato'},{id:'b',nombre:'Toby',especie:'perro'}],estadoVinculos:true,placasActivadas:new Map([['a','A1']]),usuarioId:'u',productosFisicos:[{tipo:'placa',mascota_id:'a',codigo:'A1',usuario_id:'u'}],revocacionDisponible:true,abrirRetirada:c=>retiradas.push(c),emojiDeEspecie:()=> '🐾',abrirFicha(){},aviso:{},actualizarPlan(){},Option:function(t,v){this.textContent=t;this.value=v},pdfPlaca:async()=>descargas++,mostrarAviso:(_a,m,t)=>errores.push([m,t])});
 vm.runInContext(fragment(cuenta,'const llevaPlaca','// ',),ctx);
+vm.runInContext(fragment(cuenta,'// Una fila que se abre al tocarla','const FORMAS_PIEZA'),ctx);
 vm.runInContext(fragment(cuenta,'async function descargarKit','// Comparte su ficha'),ctx);
 vm.runInContext(fragment(cuenta,'const viveEn','const campoCartelQr'),ctx);
 ctx.pintarBotonesPlacas();
-assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Lleva su placa del kit');
+assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Placa AlertaPatas');assert.equal(get('botones-placas').children[1].children[0].children[1].textContent,'Aún no tiene placa');
 assert.match(get('kit-placas-estado').textContent,/^Sin placa: Toby$/);
-const perdida=get('botones-placas').children[0].children[2].children.find(x=>x.textContent==='Ha perdido su placa');perdida.events.click();assert.deepEqual(retiradas,['A1']);
-assert.match(get('botones-placas').children[1].children[0].children[1].textContent,/^Sin placa$/);
+// Puesta: se quita sin anularla. En espera: se pone a otra mascota o se elimina para siempre (SQL 94)
+const conQuitar=()=>get('botones-placas').children[0]?.children.flatMap(x=>x.children).find(x=>x.textContent==='Ya no la lleva');
+let quitada=null;ctx.bd={rpc:async(n,p)=>{quitada=[n,p.p_codigo];ctx.productosFisicos[0].mascota_id=null;ctx.productosFisicos[0].liberado_en='x';return{data:'2027-01-01T00:00:00Z'}}};
+ctx.cargarMascotas=async()=>{};ctx.pintarVinculosKit=()=>{};ctx.turnoCargarMascotas=0;Object.assign(get('ventana-quitar-placa'),{showModal(){this.open=true},close(){this.open=false}});
+conQuitar().events.click();assert.equal(quitada,null);await get('quitar-placa-confirmar').events.click();assert.deepEqual(quitada,['quitar_placa_v2','A1']);
+const espera=get('placas-en-espera').children[0];assert.equal(espera.children[0].children[1].textContent,'Pónsela a una mascota');assert.equal(espera.children[1].antes[0].children[0].href,'/activar.html?c=A1');
+espera.children[1].children[0].events.click();assert.deepEqual(retiradas,['A1']);
+Object.assign(ctx.productosFisicos[0],{mascota_id:'a',liberado_en:null});ctx.usuarioId='otra';ctx.pintarBotonesPlacas();assert.equal(conQuitar(),undefined,'quien comparte no quita la placa de otra persona');ctx.usuarioId='u';
 ctx.estadoVinculos=false;ctx.pintarBotonesPlacas();assert.match(get('botones-placas').children[0].children[0].children[1].textContent,/No hemos podido comprobar/);
 get('codigo-producto-kit').value='ABC-123';ctx.abrirActivacionKit();assert.equal(destinos.length,0);
 get('codigo-producto-kit').value='abcd1234';ctx.abrirActivacionKit();assert.equal(destinos[0],'/activar.html?c=ABCD1234');

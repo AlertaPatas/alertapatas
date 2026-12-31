@@ -270,7 +270,7 @@ function traducirError(error) {
   if (m.includes("CASA_REPETIDA")) return "Ya tienes una casa con ese nombre. Elige otro.";
   if (m.includes("CASA_SIN_MASCOTAS")) return "Elige al menos una mascota.";
   if (m.includes("DEMASIADAS_CASAS")) return "Ya tienes el máximo de 5 casas.";
-  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. Pásalo a otra casa o retíralo en «Mis productos del kit» antes de eliminarla.";
+  if (m.includes("CASA_CON_CARTEL")) return "Esta casa tiene un cartel físico vinculado. En Kit, en su cartel, pásalo a otra casa o elimínalo antes.";
   if (m.includes("ELIGE_CASA")) return "Elige en qué casa vas a poner este cartel.";
   if (m.includes("CASA_NO_VALIDA")) return "Esa casa ya no existe. Recarga la página.";
   if (m.includes("RECOGIDA_CAMBIADA")) return "Otra persona acaba de cambiarlo. Copia tu texto, cierra la ficha y vuelve a abrirla.";
@@ -279,6 +279,9 @@ function traducirError(error) {
   if (m.includes("CARTA_LARGA")) return "La carta es demasiado larga. Puede tener hasta 6.000 letras.";
   if (m.includes("CARTA_NO_DISPONIBLE")) return "Ya no tienes permiso para cambiar esta carta.";
   if (m.includes("FALTA_CLAVE")) return "Escribe la clave de activación que viene en la caja.";
+  if (m.includes("CUENTA_NO_ENCONTRADA")) return "No hay ninguna cuenta confirmada con ese email.";
+  if (m.includes("YA_ES_SU_KIT")) return "El kit ya está en esa cuenta.";
+  if (m.includes("CAJA_ANULADA")) return "Esa caja está anulada. Recupérala antes.";
   if (m.includes("CAJA_EN_USO")) return "Esa caja ya tiene piezas activadas.";
   if (m.includes("NO_REACTIVABLE")) return "Esa pieza no se puede reactivar: ya no tiene cuenta o mascota, o su hueco en la caja lo ocupa otra.";
   if (m.includes("PRODUCTO_REVOCADO")) return "Este producto se ha retirado y no puede volver a vincularse.";
@@ -305,8 +308,8 @@ function traducirError(error) {
   if (m.includes("PLACA_NO_VALIDA") || m.includes("TARJETA_NO_VALIDA") || m.includes("CARTEL_NO_VALIDO") || m.includes("CODIGO_NO_VALIDO")) return "Este código no existe o ya no está activo.";
   if (m.includes("YA_ACTIVADO")) return "Este producto ya está activado. Si es tuyo, lo verás en tu cuenta.";
   if (m.includes("PRUEBA_YA_ABIERTA")) return "Ya tienes una alerta o un simulacro en marcha. Finalízalo antes de empezar otra.";
-  if (m.includes("PRUEBA_RECIENTE")) return "Ya has hecho un simulacro esta semana. Podrás repetirlo dentro de unos días, para no cansar a tus contactos.";
-  if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido el simulacro dos veces esta semana. Podrás hacer otro dentro de unos días, para no cansar a tus contactos.";
+  if (m.includes("PRUEBA_RECIENTE")) return "Ya has hecho un simulacro esta semana. Podrás repetirlo dentro de unos días, para no saturar a tus contactos.";
+  if (m.includes("PRUEBA_SIN_REPETICIONES")) return "Ya has repetido el simulacro dos veces esta semana. Podrás hacer otro dentro de unos días, para no saturar a tus contactos.";
   if (m.includes("PRUEBA_SIN_CONTACTOS")) return "Para hacer un simulacro necesitas un contacto de confianza que haya aceptado y tenga alguna mascota asignada.";
   if (/CUENTA_PROVISIONAL(?!_)/.test(m)) return "Confirma tu email (te lo hemos enviado) para poder hacerlo.";
   if (m.includes("CUENTA_PROVISIONAL_UNA_MASCOTA")) return "Confirma tu email (te lo hemos enviado) para poder añadir más mascotas.";

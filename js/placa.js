@@ -65,7 +65,7 @@ function pintar() {
     const poner = (id, texto) => (document.getElementById(id).textContent = texto);
     poner("titulo-encontrado", "Avisa a quien cuida de " + ficha.nombre);
     poner("nota-telefono", "Para que quien cuida de " + ficha.nombre + " pueda ponerse en contacto contigo.");
-    poner("nota-avisaremos", "Avisaremos a quien cuida de " + ficha.nombre + " y a su familia por email y con una notificación en el móvil.");
+    poner("nota-avisaremos", "Avisaremos a quien cuida de " + ficha.nombre + " y a su familia enseguida.");
     poner("boton-avisar", "Enviar el aviso");
     poner("nota-datos", "Usaremos estos datos solo para pasárselos a quien cuida de " + ficha.nombre + " y a su familia.");
   }
