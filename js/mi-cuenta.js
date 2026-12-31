@@ -518,6 +518,8 @@ function pintarKit() {
   document.querySelectorAll("#kit-detalles [data-cuantos]").forEach(e => { e.textContent = e.dataset.cuantos === "placas" ? (placas ? "Placas" : "Placa") : carteles ? "Carteles" : "Cartel"; });
   document.getElementById("kit-tarjeta-titulo").textContent = tarjetas.length > 1 ? "Tarjetas y llaveros" : "Tarjeta y llavero";
   document.getElementById("kit-intro").textContent = hay ? "Cada pieza comprada tiene su propio QR. Si pierdes una, anulas solo esa." : "Gratis. Imprime las copias que quieras.";
+  document.getElementById("kit-escanear-titulo").textContent = hay ? "¿Tienes una pieza nueva?" : "¿Tienes un Kit AlertaPatas?";
+  document.getElementById("kit-escanear-texto").textContent = hay ? "Escanea su QR para añadirla" : "Escanea el QR de cada pieza";
   // Lo de imprimir la tarjeta: en su fila si hay compradas, o a la vista
   const papel = document.getElementById("tarjeta-papel"), sitio = document.getElementById(tarjetas.length ? "tarjeta-papel-fila" : "tarjeta-papel-suelta");
   if (papel.parentElement !== sitio) sitio.append(papel);

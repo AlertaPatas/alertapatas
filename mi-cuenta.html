@@ -257,12 +257,14 @@
         <section id="kit-vacio" class="bloque" hidden><h1>Kit de protección</h1><p id="kit-vacio-texto"></p><button id="kit-vacio-boton" type="button" class="boton">Añadir mascota</button></section>
         <section class="bloque" id="bloque-kit" hidden>
           <div id="kit-detalles" class="kit-detalles">
-            <div class="kit-cabecera"><h1>Kit de protección</h1>
-              <button type="button" class="boton boton--secundario boton--pequeno i i-mas" id="anadir-al-kit" aria-haspopup="dialog" aria-label="Añadir al kit">Añadir</button></div>
+            <h1>Kit de protección</h1>
             <p id="aviso-kit" class="aviso" role="status" aria-live="polite" hidden></p>
 
             <!-- Una sola lista: cada fila es una pieza, una mascota o una casa, y dice si es del Kit AlertaPatas o impresa (pintarKit, js/mi-cuenta.js) -->
             <p class="kit-intro" id="kit-intro">Gratis. Imprime las copias que quieras.</p>
+            <button type="button" class="kit-escanear" id="anadir-al-kit" aria-haspopup="dialog">
+              <span class="kit-cara i i-solo i-qr" aria-hidden="true"></span><strong id="kit-escanear-titulo">¿Tienes un Kit AlertaPatas?</strong><small id="kit-escanear-texto">Escanea el QR de cada pieza</small>
+            </button>
             <p id="kit-vinculos-estado" class="grupo__nota" role="status"></p>
             <details class="ficha-seccion kit-seccion" id="bloque-imprimir">
               <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Para ti</em><h2 id="kit-tarjeta-titulo">Tarjeta y llavero</h2><small id="kit-tarjeta-estado" role="status">Pendiente de preparar</small></summary>
