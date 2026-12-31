@@ -89,17 +89,17 @@ function ponerMarca(clave) { try { localStorage.setItem(clave, "1"); } catch (e)
 // administración (grupo «Ficha completa», SQL 32). Mientras carga, valen los de siempre.
 // Ningún dato es obligatorio para guardar: solo cuenta para el paso «Completa su ficha».
 const DATOS_FICHA = [
-  // clave del ajuste, texto corto para «Falta: …», cómo se comprueba
-  { ajuste: "ficha_pide_foto", texto: "foto de perfil", campos: [], hecho: (m) => !!fotoDePerfil(m.fotos) },   // js/especies.js
-  { ajuste: "ficha_pide_cuidados", texto: "un cuidado (comida, medicación o cuidados)", campos: ["dieta", "medicacion", "cuidados"],
+  // clave del ajuste, texto corto para «Falta …», cómo se comprueba
+  { ajuste: "ficha_pide_foto", texto: "su foto", campos: [], hecho: (m) => !!fotoDePerfil(m.fotos) },   // js/especies.js
+  { ajuste: "ficha_pide_cuidados", texto: "sus cuidados", campos: ["dieta", "medicacion", "cuidados"],
     hecho: (m) => !!(m.dieta || m.cuidados || m.medicacion) },
-  { ajuste: "ficha_pide_veterinario", texto: "veterinario", campos: ["veterinario_nombre"], hecho: (m) => !!m.veterinario_nombre },
-  { ajuste: "ficha_pide_telefono_veterinario", texto: "teléfono del veterinario", campos: ["veterinario_telefono"], hecho: (m) => !!m.veterinario_telefono },
-  { ajuste: "ficha_pide_alergias", texto: "alergias", campos: ["alergias"], hecho: (m) => !!m.alergias },
-  { ajuste: "ficha_pide_senas", texto: "señas", campos: ["senas"], hecho: (m) => !!m.senas },
-  { ajuste: "ficha_pide_raza", texto: "raza", campos: ["raza"], hecho: (m) => !!m.raza },
-  { ajuste: "ficha_pide_sexo", texto: "sexo", campos: ["sexo"], hecho: (m) => !!m.sexo },
-  { ajuste: "ficha_pide_nacimiento", texto: "fecha de nacimiento", campos: ["fecha_nacimiento"], hecho: (m) => !!m.fecha_nacimiento },
+  { ajuste: "ficha_pide_veterinario", texto: "su veterinario", campos: ["veterinario_nombre"], hecho: (m) => !!m.veterinario_nombre },
+  { ajuste: "ficha_pide_telefono_veterinario", texto: "el teléfono del veterinario", campos: ["veterinario_telefono"], hecho: (m) => !!m.veterinario_telefono },
+  { ajuste: "ficha_pide_alergias", texto: "sus alergias", campos: ["alergias"], hecho: (m) => !!m.alergias },
+  { ajuste: "ficha_pide_senas", texto: "sus señas", campos: ["senas"], hecho: (m) => !!m.senas },
+  { ajuste: "ficha_pide_raza", texto: "su raza", campos: ["raza"], hecho: (m) => !!m.raza },
+  { ajuste: "ficha_pide_sexo", texto: "su sexo", campos: ["sexo"], hecho: (m) => !!m.sexo },
+  { ajuste: "ficha_pide_nacimiento", texto: "su fecha de nacimiento", campos: ["fecha_nacimiento"], hecho: (m) => !!m.fecha_nacimiento },
   // «Su placa» (SQL 34): del kit ya activada, hecha por ti o «No lleva placa». placasActivadas: js/mi-cuenta.js
   { ajuste: "ficha_pide_placa", texto: (m) => (m.placa === "kit" ? "activar su placa" : "elegir su placa"), campos: [],
     hecho: (m) => m.placa === "impresa" || m.placa === "sin_placa" || (m.placa === "kit" && placasActivadas.has(m.id)) },
@@ -113,9 +113,14 @@ bd.from("ajustes").select("clave, valor").like("clave", "ficha_pide_%").then(({ 
   if (typeof revisarFichaCompleta === "function") revisarFichaCompleta();   // js/mi-cuenta.js
 });
 
-// Lo que le falta a esta mascota, en palabras («foto de perfil», «veterinario»…)
+// Lo que le falta a esta mascota, en palabras («su foto», «su veterinario»…)
 function faltaEnFicha(m) {
   return datosPedidos().filter((d) => !d.hecho(m)).map((d) => (typeof d.texto === "function" ? d.texto(m) : d.texto));
+}
+// «Faltan su foto y su veterinario»; con más de tres, solo cuántos: cada apartado dice los suyos
+function fraseFalta(falta) {
+  if (falta.length > 3) return "Faltan " + falta.length + " datos";
+  return (falta.length > 1 || falta[0].startsWith("sus ") ? "Faltan " : "Falta ") + listaConY(falta);
 }
 function fichaCompleta(m) { return faltaEnFicha(m).length === 0; }
 // «foto de perfil, raza y veterinario»

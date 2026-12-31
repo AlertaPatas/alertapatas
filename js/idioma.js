@@ -606,6 +606,7 @@
     "Cambiar quién lo ve": "Change who sees it",
     "Lleva placa": "Wears a tag",
     "Escrita": "Written",
+    "Basta con su nombre. Lo demás, cuando quieras.": "Just their name is enough. Add the rest whenever you like.",
     "Sin escribir": "Not written yet",
     "Sin foto": "No photo",
     "Sin rellenar": "Empty",
@@ -2814,6 +2815,12 @@
   const DIAS = { lunes: "Monday", martes: "Tuesday", "miércoles": "Wednesday", jueves: "Thursday", viernes: "Friday", "sábado": "Saturday", domingo: "Sunday" };
   const quien = (x) => ({ "tu mascota": "your pet", "su familia": "their family", "alguien": "someone", "Alguien": "Someone" }[x] || x);
 
+  // Lo que puede faltar en la ficha de una mascota (js/plan.js, DATOS_FICHA)
+  const FALTA_EN_FICHA = {
+    "su foto": "photo", "sus cuidados": "care", "su veterinario": "vet", "el teléfono del veterinario": "vet's phone", "sus alergias": "allergies",
+    "sus señas": "distinguishing marks", "su raza": "breed", "su sexo": "sex", "su fecha de nacimiento": "date of birth",
+    "activar su placa": "activate their tag", "elegir su placa": "choose their tag",
+  };
   const FRASES = [
     // Se ha perdido una mascota que cuidas (SQL 91)
     [/^Avisaremos ahora mismo a (.+) y a sus demás contactos de confianza\. Tú llevarás la búsqueda\.$/, (m, n) => "We'll alert " + quien(n) + " and their other trusted contacts right away. You'll lead the search."],
@@ -3097,7 +3104,13 @@
     [/^Así lo verías en una emergencia real, hasta que (.+) termine el simulacro\. Si tienes cuenta, también aparece en «Plan»\.$/, (m, n) => "This is how it would look in a real emergency, until " + n + " ends the drill. If you have an account, it also appears in “Plan”."],
     [/^Gracias, (.+)$/, (m, n) => "Thank you, " + n],
     // Ficha completa configurable
-    [/^Para que su ficha esté completa falta: (.+)\. Puedes guardarla igualmente y terminarla después\.$/, (m, f) => "To complete their profile, it still needs: " + f + ". You can save it anyway and finish it later."],
+    [/^Faltan (\d+) datos$/, (m, n) => n + " details missing"],
+    [/^(?:(.+) · )?Faltan (\d+) datos$/, (m, a, n) => a.split(" · ").map(traducir).join(" · ") + " · " + n + " details missing"],
+    [/^(?:(.+) · )?Faltan? ((?:su |sus |el teléfono del v|activar su |elegir su ).+)$/, (m, a, f) => {
+      const cosas = f.split(/, | y /).map((c) => FALTA_EN_FICHA[c]);
+      if (cosas.includes(undefined)) return m;
+      return (a ? a.split(" · ").map(traducir).join(" · ") + " · " : "") + "Missing: " + cosas.join(", ");
+    }],
     [/^Completa la ficha de (.+)\. Falta: (.+)$/, (m, n, f) => "Complete " + n + "'s profile. Missing: " + f],
     // Invitar a alguien (js/invitar.js)
     [/^(\d+) confirmados · (\d+) pendientes$/, (m, a, b) => a + " confirmed · " + b + " pending"],

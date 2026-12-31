@@ -27,7 +27,7 @@ assert.equal(ctx.resumenContactos([],true),'Aún no tienes contactos');
 assert.equal(ctx.resumenContactos([{estado:'aceptada',nombre:'Marta'},{estado:'pendiente',nombre:'Iván'},{estado:'rechazada',nombre:'Eva'}],true),'Marta · Iván, pendiente');
 assert.equal(ctx.resumenContactos([{estado:'aceptada',nombre:'Marta'},{estado:'aceptada',nombre:'Iván'}],true),'Marta · Iván');
 const html=leer('mi-cuenta.html');
-assert.match(html,/<summary><strong>Contactos de confianza<\/strong><small id="resumen-cuidadores"/);
+assert.match(html,/<strong>Contactos de confianza<\/strong><small id="resumen-cuidadores"/);
 assert.doesNotMatch(html,/id="kit-coche"|id="ir-kit-ajustes"|class="kit-concepto"/);
 assert.doesNotMatch(src,/ir-kit-ajustes|kit-coche/);
 console.log('Contactos: prioridad de mascotas confiadas, foco, resumen de carga y kit sin funciones no disponibles.');

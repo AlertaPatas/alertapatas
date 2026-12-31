@@ -183,7 +183,7 @@
         <!-- ========== 1c. MASCOTAS QUE TE CONFÍAN (si alguien te ha elegido) ========== -->
         <section class="bloque" id="bloque-cuidadas" hidden>
           <details id="cuidadas-detalles" class="cuidadores-detalles">
-            <summary><strong>Mascotas que te han confiado</strong><small id="resumen-cuidadas" class="texto-suave" data-sin-traducir></small></summary>
+            <summary class="con-icono"><span class="fila-icono i i-solo i-huella" aria-hidden="true"></span><strong>Mascotas que te han confiado</strong><small id="resumen-cuidadas" class="texto-suave" data-sin-traducir></small></summary>
             <p id="nota-cuidadas" class="grupo__nota nota-visible">Eres su contacto de confianza. Si dejas de serlo, avisaremos a quien te invitó.</p>
             <div id="lista-cuidadas"></div>
           </details>
@@ -192,7 +192,7 @@
         <!-- ========== 1b. TUS PERSONAS DE CONFIANZA ========== -->
         <section class="bloque" id="bloque-confianza">
           <details id="cuidadores-detalles" class="cuidadores-detalles">
-            <summary><strong>Contactos de confianza</strong><small id="resumen-cuidadores" class="texto-suave">Consultando contactos…</small></summary>
+            <summary class="con-icono"><span class="fila-icono i i-solo i-personas" aria-hidden="true"></span><strong>Contactos de confianza</strong><small id="resumen-cuidadores" class="texto-suave">Consultando contactos…</small></summary>
           <div class="bloque__titulo">
             <h2>Tus contactos</h2>
             <button id="boton-anadir-persona" data-descarta="form-persona" class="boton boton--pequeno boton--secundario">+ Añadir contacto</button>
@@ -476,7 +476,7 @@
         <h1>Ajustes</h1>
         <!-- Cada ajuste es una línea que se abre al tocarla y dice cómo está (js/resumen-cuenta.js) -->
         <details class="ficha-seccion ajuste" id="ajustes-datos">
-          <summary><strong>Tus datos</strong><small id="ajustes-datos-estado">Nombre y teléfono</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-contacto" aria-hidden="true"></span><strong>Tus datos</strong><small id="ajustes-datos-estado">Nombre y teléfono</small></summary>
         <form id="form-perfil" class="formulario">
           <label>Email <input type="email" name="email" disabled></label>
           <label>Nombre <input type="text" name="nombre" required maxlength="80" autocomplete="given-name"></label>
@@ -487,7 +487,7 @@
         </form>
         </details>
         <details class="ficha-seccion ajuste" id="ajustes-avisos">
-          <summary><strong>Notificaciones y emails</strong><small id="ajustes-avisos-estado">Cómo te avisamos</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-campana" aria-hidden="true"></span><strong>Notificaciones y emails</strong><small id="ajustes-avisos-estado">Cómo te avisamos</small></summary>
         <section class="bloque" id="bloque-notificaciones" hidden>
           <h2>Notificaciones</h2>
           <p id="nota-notificaciones" class="grupo__nota nota-visible">Te llegan aunque AlertaPatas esté cerrada. Se activan en cada móvil u ordenador. Si eres contacto de confianza de alguien, esa persona ve si las tienes activadas.</p>
@@ -530,7 +530,7 @@
         </section>
         </details>
         <details class="ficha-seccion ajuste" id="ajustes-comunidad">
-          <summary><strong>Comunidad AlertaPatas</strong><small id="ajustes-comunidad-estado">Ayuda a encontrar mascotas perdidas</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-comunidad" aria-hidden="true"></span><strong>Comunidad AlertaPatas</strong><small id="ajustes-comunidad-estado">Ayuda a encontrar mascotas perdidas</small></summary>
         <section class="bloque" id="bloque-comunidad">
           <p class="lema-comunidad">Hoy por ti, mañana por mí</p>
           <p id="nota-comunidad" class="grupo__nota nota-visible">Si se pierde una mascota cerca de tus zonas, te avisamos para que puedas echar un ojo.
@@ -587,7 +587,7 @@
         </section>
         </details>
         <details class="ficha-seccion ajuste" id="ajustes-invitar">
-          <summary><strong>Invita a alguien</strong><small id="ajustes-invitar-estado">Comparte AlertaPatas</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-compartir" aria-hidden="true"></span><strong>Invita a alguien</strong><small id="ajustes-invitar-estado">Comparte AlertaPatas</small></summary>
         <section class="bloque" id="bloque-invitar">
           <p id="nota-invitar" class="grupo__nota nota-visible">Comparte AlertaPatas con quien tenga mascotas.</p>
           <p class="enlace-invitar"><span id="enlace-invitar">…</span></p>
@@ -604,9 +604,9 @@
           </div>
         </section>
         </details>
-        <a class="ficha-seccion ajuste ajuste--enlace" id="bloque-ayuda" href="ayuda.html"><strong>Ayuda</strong><small>Dudas sobre tu plan, tu kit y las alertas</small></a>
+        <a class="ficha-seccion ajuste ajuste--enlace con-icono" id="bloque-ayuda" href="ayuda.html"><span class="fila-icono i i-solo i-ayuda" aria-hidden="true"></span><strong>Ayuda</strong><small>Dudas sobre tu plan, tu kit y las alertas</small></a>
         <details class="ficha-seccion ajuste" id="ajustes-cuenta">
-          <summary><strong>Cuenta y seguridad</strong><small id="ajustes-cuenta-estado">Sesiones, alertas guardadas y eliminar cuenta</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-candado" aria-hidden="true"></span><strong>Cuenta y seguridad</strong><small id="ajustes-cuenta-estado">Sesiones, alertas guardadas y eliminar cuenta</small></summary>
         <section class="bloque" id="bloque-sesiones">
           <h2>Sesiones abiertas</h2>
           <p class="grupo__nota nota-visible">Si has perdido un móvil o entraste desde un ordenador que no es tuyo, puedes cerrar tu sesión en todos a la vez.</p>
@@ -728,12 +728,17 @@
           Nunca             → solo propietarios y contactos de confianza (valor "confianza") -->
       <form id="form-mascota" class="formulario" hidden>
         <button type="button" class="enlace ficha-volver" id="boton-volver-ficha" data-descarta="form-mascota">‹ Volver</button>
-        <h2><span id="titulo-ficha">Nueva mascota</span></h2>
-        <!-- Lo que falta para darla por completa (js/mi-cuenta.js, revisarFichaCompleta; lo elige el panel admin) -->
-        <p id="ficha-falta" class="ficha-falta" hidden></p>
+        <!-- Su cara, su nombre y lo que falta para darla por completa (js/mi-cuenta.js, revisarFichaCompleta; lo elige el panel admin) -->
+        <div class="ficha-cabecera">
+          <span id="ficha-cara" class="mascota__icono" aria-hidden="true"></span>
+          <div>
+            <h2><span id="titulo-ficha">Nueva mascota</span></h2>
+            <p id="ficha-falta" class="ficha-falta" hidden></p>
+          </div>
+        </div>
 
         <details class="ficha-seccion" id="ficha-seccion-basico" open>
-          <summary><strong>Sobre tu mascota</strong><small id="ficha-estado-basico">Nombre, especie y foto</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-huella" aria-hidden="true"></span><strong>Sobre tu mascota</strong><small id="ficha-estado-basico">Nombre, especie y foto</small></summary>
         <!-- 1. Lo básico (siempre a la vista) -->
         <fieldset class="grupo">
           <legend class="solo-lectores">Lo básico</legend>
@@ -794,7 +799,7 @@
         <p class="ficha-ve" data-ve="sexo raza senas fecha_nacimiento microchip"></p>
         </details>
         <details class="ficha-seccion" id="ficha-seccion-cuidados">
-          <summary><strong>Cómo cuidarla</strong><small id="ficha-estado-cuidados">Comida, medicación, rutinas y veterinario</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-corazon" aria-hidden="true"></span><strong>Cómo cuidarla</strong><small id="ficha-estado-cuidados">Comida, medicación, rutinas y veterinario</small></summary>
         <!-- 2. Lo que necesita quien la cuide si te pasa algo (siempre a la vista: es el corazón del plan) -->
         <fieldset class="grupo">
           <legend class="solo-lectores">Cómo cuidarla</legend>
@@ -848,7 +853,7 @@
         </details>
         <!-- Quién cuida de esta mascota si te pasa algo (js/confianza.js) -->
         <details class="ficha-seccion" id="ficha-seccion-cuidadores">
-          <summary><strong>Contactos de confianza</strong><small id="ficha-estado-cuidadores">Quién puede ayudar</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-personas" aria-hidden="true"></span><strong>Contactos de confianza</strong><small id="ficha-estado-cuidadores">Quién puede ayudar</small></summary>
         <fieldset class="grupo" id="ficha-confianza">
           <legend id="ficha-confianza-titulo">Contactos de confianza de tu mascota</legend>
           <p id="nota-ficha-confianza" class="grupo__nota nota-visible">Cada contacto tiene que aceptar. Cuando acepte, verá su ficha y recibirá los avisos.</p>
@@ -871,7 +876,7 @@
 
         </details>
         <details class="ficha-seccion" id="ficha-seccion-identificacion">
-          <summary><strong>Información en su placa</strong><small id="ficha-estado-identificacion">Qué se ve y quién lo ve</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-qr" aria-hidden="true"></span><strong>Información en su placa</strong><small id="ficha-estado-identificacion">Qué se ve y quién lo ve</small></summary>
 
         <!-- La placa como objeto (cuál lleva, descargarla, quitársela) está en Kit: aquí solo se dice cuál es (js/mi-cuenta.js, pintarPlaca) -->
         <div class="ficha-placa">
@@ -931,7 +936,7 @@
         </details>
         <!-- La carta se guarda aparte, no con el resto de la ficha (js/carta.js, SQL 82) -->
         <details class="ficha-seccion" id="ficha-seccion-carta">
-          <summary><strong>Una carta para quien la cuide</strong><small id="ficha-estado-carta">Lo que no cabe en una ficha</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-email" aria-hidden="true"></span><strong>Una carta para quien la cuide</strong><small id="ficha-estado-carta">Lo que no cabe en una ficha</small></summary>
           <div class="carta-ficha">
             <p class="grupo__nota nota-visible">Cuenta cómo es, qué le asusta y qué le da calma. Es privada: solo la leerá tu contacto de confianza si te pasa algo y acepta cuidarla.</p>
             <p id="carta-estado" class="grupo__nota nota-visible" role="status"></p>
@@ -942,7 +947,7 @@
           </div>
         </details>
         <details class="ficha-seccion" id="ficha-seccion-familia">
-          <summary><strong>Compartir su ficha</strong><small id="ficha-estado-familia">Con tu pareja o tu familia</small></summary>
+          <summary class="con-icono"><span class="fila-icono i i-solo i-compartir" aria-hidden="true"></span><strong>Compartir su ficha</strong><small id="ficha-estado-familia">Con tu pareja o tu familia</small></summary>
         <!-- Propietarios: más de una persona con el mismo acceso a esta mascota (js/propietarios.js, SQL 21) -->
         <fieldset class="grupo" id="ficha-propietarios" data-sin-aviso hidden>
           <legend class="solo-lectores">Compartir con tu familia</legend>

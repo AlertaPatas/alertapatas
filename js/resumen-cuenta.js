@@ -83,16 +83,23 @@ function pintarResumenFicha() {
   });
 
   const nueva = !editandoId, valor = (c) => formMascota[c].value.trim();
-  const falta = (campos) => datosPedidos().filter((d) => d.campos.some((c) => campos.includes(c)) && !d.campos.some(datoEscrito));
+  // Lo que falta en un apartado, con palabras: «Falta su foto» (js/plan.js)
+  const falta = (seccion) => datosPedidos().filter((d) => d.campos.length
+    ? !d.campos.some(datoEscrito) && d.campos.some((c) => seccion.contains(formMascota[c]))
+    : d.ajuste === "ficha_pide_foto" && seccion.id === "ficha-seccion-basico" && !perfilDeLaFicha()).map((d) => d.texto);
+  const conLoQueFalta = (id, tiene, vacio) => {
+    const f = falta(document.getElementById("ficha-seccion-" + id));
+    ponerResumen("ficha-estado-" + id, [...tiene, f.length ? fraseFalta(f) : ""].filter(Boolean).join(" · ") || vacio, f.length > 0);
+  };
   // Sobre tu mascota
   const especie = formMascota.especie.selectedOptions[0]?.textContent.replace(/^\S+ /, "") || "";
-  const pideFoto = datosPedidos().some((d) => d.ajuste === "ficha_pide_foto");
   if (nueva) ponerResumen("ficha-estado-basico", "Nombre, especie y foto");
-  else ponerResumen("ficha-estado-basico", [especie, valor("raza"), perfilDeLaFicha() ? "" : "Sin foto"].filter(Boolean).join(" · "), pideFoto && !perfilDeLaFicha());
+  else conLoQueFalta("basico", [especie, valor("raza")], "");
   // Cómo cuidarla
-  const cuidados = ["dieta", "medicacion", "alergias", "cuidados", "veterinario_nombre"];
-  const tiene = cuidados.filter(datoEscrito).map((c) => NOMBRE_DATO[c]);
-  ponerResumen("ficha-estado-cuidados", tiene.length ? tiene.join(" · ") : nueva ? "Comida, medicación, rutinas y veterinario" : "Sin rellenar", !nueva && falta(cuidados).length > 0);
+  const tiene = ["dieta", "medicacion", "alergias", "cuidados", "veterinario_nombre"].filter(datoEscrito).map((c) => NOMBRE_DATO[c]);
+  if (nueva && !tiene.length) ponerResumen("ficha-estado-cuidados", "Comida, medicación, rutinas y veterinario");
+  else if (nueva) ponerResumen("ficha-estado-cuidados", tiene.join(" · "));
+  else conLoQueFalta("cuidados", tiene, "Sin rellenar");
   // Contactos: los marcados ahora mismo
   const marcados = [...document.querySelectorAll("#ficha-confianza-lista input:checked")]
     .map((i) => i.closest("label").textContent.trim().replace(/ \(pendiente.*\)$/, ", pendiente").replace(/ \(ha dicho.*\)$/, ", no puede"));

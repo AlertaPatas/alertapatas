@@ -1504,6 +1504,17 @@ function crearEn(padre, etiqueta, clase, texto) {
   return el;
 }
 
+// La cara de arriba: su foto de perfil o el dibujo de su especie
+function pintarCaraFicha(perfil) {
+  const cara = document.getElementById("ficha-cara");
+  if (!perfil || !perfil.vista) { cara.textContent = emojiDeEspecie(formMascota.especie.value); return; }
+  if (cara.firstElementChild?.src === perfil.vista) return;
+  const img = document.createElement("img");
+  img.src = perfil.vista;
+  img.alt = "";
+  cara.replaceChildren(img);
+}
+
 // ¿Qué le falta a la ficha abierta para darla por completa? (lo elige el panel admin, js/plan.js)
 // Lo dice arriba y en el resumen de cada apartado. Nunca impide guardar.
 function revisarFichaCompleta() {
@@ -1516,7 +1527,9 @@ function revisarFichaCompleta() {
   m.fotos = perfil ? [perfil] : [];
   const falta = faltaEnFicha(m);
   caja.hidden = !falta.length;
-  caja.textContent = falta.length ? "Para que su ficha esté completa falta: " + listaConY(falta) + ". Puedes guardarla igualmente y terminarla después." : "";
+  caja.classList.toggle("ficha-falta--nueva", !editandoId);
+  caja.textContent = !falta.length ? "" : editandoId ? fraseFalta(falta) : "Basta con su nombre. Lo demás, cuando quieras.";   // js/plan.js
+  pintarCaraFicha(perfil);
 }
 
 function pintarVistaPrevia() {
@@ -1629,7 +1642,7 @@ async function abrirFicha(mascota, seccion = mascota ? null : "basico") {
   idBorradorFicha = null;
   intentoAltaFicha = null;
   baseFichaServidor = mascota ? JSON.parse(JSON.stringify(mascota)) : null;
-  document.getElementById("titulo-ficha").textContent = mascota ? "Ficha de " + mascota.nombre : "Nueva mascota";
+  document.getElementById("titulo-ficha").textContent = mascota ? mascota.nombre : "Nueva mascota";
   document.getElementById("boton-borrar-mascota").hidden = !mascota || mascota.propietario_id !== usuarioId;
   if (typeof pintarPropietarios === "function") pintarPropietarios(mascota);   // js/propietarios.js
 
