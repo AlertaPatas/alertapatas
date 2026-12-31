@@ -514,16 +514,13 @@ function pintarPartesKit() {
   const poner = (id, oculto) => { document.getElementById(id).hidden = oculto; };
   poner("kit-partes", !hay || !mascotas.length);
   // Para quién es cada cosa, en singular o en plural
-  const titulos = { mascotas: mascotas.length > 1 ? "Para tus mascotas" : "Para tu mascota", casas: casas.length > 1 ? "Para tus casas" : "Para tu casa", cuidar: mascotas.length > 1 ? "Para quien las cuide" : "Para quien la cuide" };
+  const titulos = { mascotas: mascotas.length > 1 ? "Para tus mascotas" : "Para tu mascota", casas: casas.length > 1 ? "Para tus casas" : "Para tu casa" };
   document.querySelectorAll("#kit-detalles [data-para]").forEach(e => { e.textContent = titulos[e.dataset.para]; });
   document.querySelectorAll("#kit-partes [data-parte]").forEach(b => b.setAttribute("aria-selected", b.dataset.parte === parte ? "true" : "false"));
   poner("kit-comprado", parte !== "comprado"); poner("kit-impreso", parte !== "impreso");
   poner("kit-c-tarjetas", !tiene("tarjeta")); poner("kit-c-placas", !tiene("placa")); poner("kit-c-cartel", !tiene("cartel"));
   document.querySelector("#kit-comprado .kit-intro").hidden = !hay;
-  // Lo que enseña el cartel es lo mismo en las dos: se muestra en la que está abierta
-  const ajustes = document.getElementById("cartel-ajustes"), sitio = document.getElementById("cartel-ajustes-" + (parte === "comprado" && tiene("cartel") ? "comprado" : "impreso"));
-  if (ajustes.parentElement !== sitio) sitio.append(ajustes);
-  ajustes.hidden = !mascotas.length;
+  if (typeof colocarCartel === "function") colocarCartel();   // js/casas.js
   // Activar otra: al final de lo comprado; sin nada comprado, al final de lo de imprimir
   const activar = document.getElementById("kit-fisico"), donde = document.getElementById("kit-" + parte);
   if (hay && parte === "impreso") document.getElementById("kit-comprado").append(activar);
@@ -567,6 +564,7 @@ function pintarProductosVinculados() {
   const cajas = { tarjeta: document.getElementById("kit-tarjeta-fisica"), cartel: document.getElementById("kit-cartel-fisico") };
   const retirados = document.getElementById("kit-productos-retirados");
   const abiertas = new Set(Object.values(cajas).flatMap(c => [...c.children]).filter(f => f.open).map(f => f.dataset.producto));   // al repintar no se cierra
+  if (typeof aparcarCartel === "function") aparcarCartel();   // js/casas.js: su bloque puede estar dentro de una de estas filas
   cajas.tarjeta.replaceChildren(); cajas.cartel.replaceChildren(); retirados.replaceChildren();
   document.getElementById("kit-retirados").hidden = !productosFisicos.some(p => p.revocado_en);
   document.getElementById("kit-vinculos-estado").textContent = !estadoVinculos ? "No hemos podido comprobar tus productos. Recarga para consultar su estado." : "";
@@ -588,8 +586,10 @@ function pintarProductosVinculados() {
     if (mia && tarjeta) enlaces.append(enlaceKit(p.nombre ? "Cambiar dónde va" : "Decir dónde va", () => abrirPieza(p)));
     if (mia && revocacionDisponible) enlaces.append(enlaceKit(p.forma === "llavero" ? "Lo he perdido o ya no lo uso" : tarjeta ? "La he perdido o ya no la uso" : "Ya no uso este cartel", () => abrirRetirada(p.codigo)));
     enlaces.append(codigoKit(p));
+    if (!tarjeta && mia && !sinCasa && typeof prepararFilaCasa === "function") prepararFilaCasa(fila, casaDelCartel(p.codigo), enlaces);
     cajas[p.tipo].append(fila);
   });
+  if (typeof colocarCartel === "function") colocarCartel();
 }
 // Dónde se lleva (js/pieza.js, SQL 95)
 let piezaAbierta = null, leerPieza = null, guardandoPieza = false;
@@ -2242,6 +2242,7 @@ function pintarResumenCartel() {
   const nombres = mascotas.filter(enElCartel).map(m => m.nombre).join(" · ") || "Ninguna";
   const tamano = document.querySelector('input[name="cartel_tamano"]:checked')?.value || "A6";
   poner("cartel-resumen-mascotas", nombres);
+  if (typeof ponerMascotasDeCasa === "function") ponerMascotasDeCasa();   // js/casas.js
   poner("cartel-resumen-qr", RESUMEN_CARTEL_QR[cartelQr] || RESUMEN_CARTEL_QR.avisar);
   poner("cartel-resumen-tamano", tamano === "A5" ? "A5, para verlo desde más lejos" : "A6, para la puerta");
   poner("kit-cartel-estado", casas.length > 1 ? casas.length + " casas: " + casas.map(c => c.nombre).join(" · ") : planDatos.perfil && mascotas.length ? nombres : "Para que sepan que hay mascotas dentro");

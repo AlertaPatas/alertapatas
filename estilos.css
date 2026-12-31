@@ -2362,13 +2362,10 @@ main:has(.perdida-paso) { padding: 32px 0 56px; }
 }
 
 /* ---------- Un cartel por casa (js/casas.js) ---------- */
-.casa-acciones { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; }
-.casa-acciones .enlace { min-height: 44px; }
 .casa-del-cartel { display: grid; gap: 6px; font-weight: 600; }
 .casa-del-cartel select { width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-weight: 400; background: var(--superficie); color: var(--texto);
   border: 1px solid var(--borde); border-radius: calc(12px * var(--abrir-curva)); corner-shape: var(--curva-continua); }
 .boton--anadir { width: 100%; background: none; color: var(--texto); border: 1px dashed var(--borde-control); box-shadow: none; }
-#kit-detalles #lista-casas + #anadir-casa { margin-top: 8px; }
 .casa-nueva:not([hidden]) { display: grid; gap: 14px; margin-top: 14px; }
 .casa-nueva .elegir { margin: 0; }
 
@@ -2647,9 +2644,15 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #kit-detalles .kit-mascota--plegable > :not(summary) { margin-bottom: 12px; }
 .kit-estado--si { color: var(--ok-texto) !important; font-weight: 600; } .kit-estado--si::before { content: "✓ "; }
 .kit-estado--falta { color: var(--texto-accion) !important; font-weight: 600; }
+/* Una fila por casa: dentro va el bloque del cartel */
+.casa-cuerpo { display: grid; gap: 12px; } .casa-cuerpo:empty { display: none; }
+#cartel-imprimir { display: grid; gap: 12px; }
+.casa-cuerpo .lineas { background: var(--superficie); }
+#casas-cartel:not(:empty) { margin-bottom: 12px; }
+#kit-detalles .kit-extras { margin: 16px 0 0; font-size: 1.12rem; text-align: left; }
 /* Kit en dos partes: Kit AlertaPatas (lo comprado) y Kit para imprimir */
 #kit-detalles .kit-parte { display: grid; gap: 12px; }
-#kit-detalles .kit-parte[hidden], #cartel-ajustes-comprado:empty { display: none; }
+#kit-detalles .kit-parte[hidden] { display: none; }
 #kit-detalles .kit-partes { margin: 4px 0 0; }
 .kit-cara.i { color: var(--texto); } .kit-cara.i::before { width: 22px; height: 22px; margin: 0; }
 #cartel-ajustes { display: grid; gap: 12px; } #cartel-ajustes > * { margin: 0; }

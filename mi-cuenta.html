@@ -278,7 +278,7 @@
             </details>
             <details class="ficha-seccion kit-seccion" id="kit-c-cartel" open>
               <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em data-para="casas">Para tu casa</em><h2>Cartel</h2></summary>
-              <div class="kit-producto"><div id="kit-cartel-fisico" class="kit-mascotas"></div><div id="cartel-ajustes-comprado"></div></div>
+              <div class="kit-producto"><div id="kit-cartel-fisico" class="kit-mascotas"></div></div>
             </details>
             </div>
 
@@ -308,18 +308,11 @@
             <details class="ficha-seccion kit-seccion" id="bloque-puerta">
               <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em data-para="casas">Para tu casa</em><h2>Cartel</h2><small id="kit-cartel-estado">Para que sepan que hay mascotas dentro</small></summary>
               <div class="kit-producto">
-              <div id="cartel-ajustes-impreso">
-              <!-- Lo que enseña el cartel vale igual para el comprado y el impreso: este bloque se muestra en la parte abierta (pintarPartesKit) -->
+              <!-- Con varias casas, una fila por casa (js/casas.js). Lo de dentro es siempre el mismo bloque: pasa a la fila que se abre,
+                   también en «Kit AlertaPatas», porque lo que enseña el cartel vale igual para el comprado y el impreso -->
+              <div id="casas-cartel" class="kit-mascotas"></div>
+              <div id="cartel-suelto">
               <div id="cartel-ajustes">
-              <!-- Solo con más de una casa (js/casas.js) -->
-              <fieldset class="elegir" id="elegir-casa" hidden>
-                <legend>¿De qué casa es el cartel?</legend>
-                <div class="elegir__lista" id="lista-casas"></div>
-                <div class="casa-acciones">
-                  <button type="button" class="enlace" id="cambiar-nombre-casa">Cambiar el nombre</button>
-                  <button type="button" class="enlace enlace--peligro" id="eliminar-casa">Eliminar esta casa</button>
-                </div>
-              </fieldset>
               <!-- Lo elegido, a la vista; las opciones se abren al tocar cada línea (pintarResumenCartel, js/mi-cuenta.js) -->
               <div class="lineas">
               <details class="linea"><summary><strong>Mascotas</strong><small id="cartel-resumen-mascotas"></small></summary>
@@ -351,7 +344,7 @@
                 <div id="vista-cartel-editar" class="vista-cartel-editar" hidden></div>
               </details>
               </div>
-              </div>
+              <div id="cartel-imprimir">
               <div class="lineas">
               <details class="linea"><summary><strong>Tamaño</strong><small id="cartel-resumen-tamano"></small></summary>
               <fieldset class="elegir" id="opciones-cartel-tamano">
@@ -368,16 +361,22 @@
               <div class="botones kit-acciones" id="fila-descargar-cartel">
                 <button type="button" id="boton-pdf-puerta" class="boton i i-documento">Descargar cartel (PDF)</button>
               </div>
-              <!-- Con varias casas sube a su lista (js/casas.js) -->
-              <button type="button" id="anadir-casa" class="boton boton--anadir" hidden>+ Añadir cartel para otra casa</button>
               <div class="kit-enlaces">
                 <button type="button" id="rotar-cartel" class="enlace">He perdido una copia</button>
               </div>
               </div>
+              <div id="casa-acciones" class="kit-enlaces" hidden>
+                <button type="button" class="enlace" id="cambiar-nombre-casa">Cambiar el nombre</button>
+                <button type="button" class="enlace enlace--peligro" id="eliminar-casa">Eliminar esta casa</button>
+              </div>
+              </div>
+              <button type="button" id="anadir-casa" class="boton boton--anadir" hidden>+ Añadir cartel para otra casa</button>
+              </div>
             </details>
 
+            <h2 class="kit-extras">Extras</h2>
             <details class="ficha-seccion kit-seccion" id="kit-documento">
-              <summary><span class="kit-foto kit-foto--icono i i-solo i-documento" aria-hidden="true"></span><em data-para="cuidar">Para quien la cuide</em><h2>Hoja de cuidados</h2><small>Su comida, su medicación y los teléfonos</small></summary>
+              <summary><span class="kit-foto kit-foto--icono i i-solo i-documento" aria-hidden="true"></span><h2>Hoja de cuidados</h2><small>Para dársela a quien se quede a su cargo</small></summary>
               <div class="kit-producto">
               <p>Para la nevera o para entregar en mano: a tu familia, a una residencia o a quien se quede en casa.</p>
               <fieldset class="elegir" id="hoja-mascotas"><legend>¿Qué mascotas incluimos?</legend><div class="elegir__lista" id="hoja-mascotas-lista"></div></fieldset>
@@ -385,6 +384,14 @@
                 <p id="hoja-reserva-nota" class="grupo__nota" hidden>Aquí salen tus contactos de confianza que han aceptado y tienen teléfono.</p></fieldset>
               <p class="grupo__nota">Lleva tu teléfono, el del contacto que elijas y los cuidados de tus mascotas. Entrégala solo a quien vaya a cuidarlas y descarga otra si cambia algo.</p>
               <button type="button" id="boton-pdf-hoja" class="boton boton--secundario i i-documento">Descargar hoja de cuidados</button>
+              </div>
+            </details>
+
+            <details class="ficha-seccion kit-seccion" id="kit-carta">
+              <summary><span class="kit-foto kit-foto--icono i i-solo i-email" aria-hidden="true"></span><h2>Carta</h2><small>Para quien la cuide si te pasa algo</small></summary>
+              <div class="kit-producto">
+              <p>Lo que no cabe en una ficha, contado con tus palabras. Una para cada mascota.</p>
+              <div id="kit-cartas" class="kit-mascotas"></div>
               </div>
             </details>
 

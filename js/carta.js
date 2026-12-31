@@ -33,6 +33,7 @@ function pintarCarta() {
   botonCarta.textContent = hay ? "Leer o cambiar la carta" : "Escribir su carta";
   botonCartaPdf.hidden = !hay;
   estadoCarta.textContent = hay ? "Escrita el " + fechaCarta(carta.actualizada_en) : "Aún no tiene carta.";
+  ponerCartaEnKit(carta);
   if (typeof pintarResumenCarta === "function") pintarResumenCarta();   // js/resumen-cuenta.js
 }
 function pintarQuedan() {
@@ -106,6 +107,56 @@ botonCartaPdf.addEventListener("click", async () => {
     await pdfCarta({ mascota, texto, fecha: actualizada_en, firma: mia ? formPerfil.nombre.value.trim() : "", enlacesFotos });   // js/pdf-plan.js
   } catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
   finally { botonCartaPdf.disabled = false; }
+});
+
+// ---------- Las cartas en Kit, «Extras»: una fila por mascota. Se escriben en la misma ventana que desde la ficha ----------
+let cartasKit = new Map();         // mascota → cuándo se escribió (null: sin carta)
+function ponerCartaEnKit({ mascota, texto, actualizada_en }) {
+  cartasKit.set(mascota.id, texto ? actualizada_en : null);
+  pintarCartasKit();
+}
+function pintarCartasKit(fallo = false) {
+  const caja = document.getElementById("kit-cartas"), abiertas = new Set([...caja.children].filter(f => f.open).map(f => f.dataset.producto));
+  caja.replaceChildren(...mascotas.map(m => {
+    const escrita = cartasKit.get(m.id), sabida = cartasKit.has(m.id);
+    const { fila, enlaces, dibujo } = filaKit({ clave: "carta-" + m.id, cara: emojiDeEspecie(m.especie), nombre: m.nombre, clase: escrita ? "si" : "",
+      estado: escrita ? "Escrita el " + fechaCarta(escrita) : sabida ? "Sin escribir" : fallo ? "No hemos podido comprobar su carta" : "Comprobando si tiene carta…", abierta: abiertas.has("carta-" + m.id) });
+    if (m.fotos?.length) ponerCaraPlaca(dibujo, m);
+    // Se lee siempre antes de abrirla: puede haberla cambiado otra persona de la familia
+    const con = boton => async e => {
+      const pulsado = e.currentTarget;
+      pulsado.disabled = true;
+      await cargarCarta(m);
+      pulsado.disabled = false;
+      if (carta?.mascota === m) boton.click(); else mostrarAviso(aviso, "No hemos podido comprobar su carta. Inténtalo de nuevo.", "error");
+    };
+    const abrir = document.createElement("button"), acciones = document.createElement("div");
+    abrir.type = "button"; acciones.className = "kit-acciones";
+    if (escrita) {
+      const pdf = document.createElement("button");
+      pdf.type = "button"; pdf.className = "boton i i-documento"; pdf.textContent = "Descargar carta (PDF)";
+      pdf.addEventListener("click", con(botonCartaPdf));
+      abrir.className = "enlace"; abrir.textContent = "Leer o cambiar la carta";
+      acciones.append(pdf); enlaces.append(abrir); enlaces.before(acciones);
+    } else {
+      abrir.className = "boton"; abrir.textContent = "Escribir su carta";
+      acciones.append(abrir); enlaces.replaceWith(acciones);
+    }
+    abrir.addEventListener("click", con(botonCarta));
+    return fila;
+  }));
+}
+document.getElementById("kit-carta").addEventListener("toggle", async e => {
+  if (!e.target.open || e.target.id !== "kit-carta") return;
+  pintarCartasKit();
+  const cuenta = usuarioId;
+  try {
+    const { data, error } = await bd.from("cartas_v2").select("mascota_id, actualizada_en").in("mascota_id", mascotas.map(m => m.id));
+    if (error) throw error;
+    if (cuenta !== usuarioId) return;
+    cartasKit = new Map(mascotas.map(m => [m.id, data.find(c => c.mascota_id === m.id)?.actualizada_en || null]));
+    pintarCartasKit();
+  } catch { pintarCartasKit(true); }
 });
 
 // ---------- «Cómo recogerla» (SQL 84): se escribe en la ficha y se guarda con ella, pero en su propia tabla ----------

@@ -28,11 +28,19 @@ async function cargarCasas() {
   } catch { casasListas = false; }
   elegirCasa(casaActual.id);
 }
-function elegirCasa(id) {
+// Al cambiar las casas. abrir: la fila que tiene que quedar abierta
+function elegirCasa(id, abrir) {
   casaActual = casas.find(c => c.id === id) || casas[0];
   estadoMascotasCartel.textContent = "";
-  pintarCasas(); pintarMascotasCartel();
+  pintarCasas(abrir); pintarMascotasCartel();
   actualizarPlan();
+  actualizarVistaCartel();
+}
+// Al abrir otra fila: las filas siguen siendo las mismas
+function verCasa(casa) {
+  casaActual = casa;
+  estadoMascotasCartel.textContent = estadoCartelQr.textContent = "";
+  pintarBotonesCasa(); pintarMascotasCartel();
   actualizarVistaCartel();
 }
 function opcionCasa(tipo, name, valor, marcada, texto) {
@@ -42,28 +50,80 @@ function opcionCasa(tipo, name, valor, marcada, texto) {
   label.append(input, span);
   return label;
 }
-const textoDescargarCartel = () => casas.length > 1 ? "Descargar cartel de " + casaActual.nombre : "Descargar cartel (PDF)";
-function pintarCasas() {
-  const varias = casas.length > 1;
-  document.getElementById("elegir-casa").hidden = document.getElementById("nota-cartel-casas").hidden = !varias;
-  document.getElementById("eliminar-casa").hidden = !casaActual.id;
-  const anadir = document.getElementById("anadir-casa"), sitio = document.getElementById(varias ? "lista-casas" : "fila-descargar-cartel");
+const textoDescargarCartel = () => "Descargar cartel (PDF)";
+const claveCasa = casa => casa.id || "primera";
+const mascotasDeCasa = casa => mascotas.filter(m => viveEn(casa, m)).map(m => m.nombre).join(" · ") || "Ninguna";
+function pintarBotonesCasa() {
+  const varias = casas.length > 1, anadir = document.getElementById("anadir-casa");
+  document.getElementById("nota-cartel-casas").hidden = !varias;
   anadir.hidden = !casasListas || casas.length >= MAX_CASAS;
   anadir.textContent = varias ? "+ Añadir otra casa" : "+ Añadir cartel para otra casa";
-  if (sitio.nextElementSibling !== anadir) sitio.after(anadir);   // con varias, el último de la lista; con una, bajo la descarga
-  // Que no se imprima el de la casa equivocada
   if (!botonCartelPdf.disabled) botonCartelPdf.textContent = textoDescargarCartel();
-  document.getElementById("lista-casas").replaceChildren(...(varias ? casas : []).map(c => opcionCasa("radio", "casa_cartel", c.id || "", c === casaActual, c.nombre)));
-  pintarVinculosKit();
 }
-document.getElementById("lista-casas").addEventListener("change", e => {
-  if (guardandoCartel || rotacionEnCurso) { e.target.checked = false; return pintarCasas(); }
-  const id = e.target.value || null;
-  elegirCasa(id);
-  [...document.querySelectorAll("#lista-casas input")].find(i => i.checked)?.focus({ preventScroll: true });
-});
+function pintarCasas(abrir) {
+  const caja = document.getElementById("casas-cartel"), abierta = abrir ?? [...caja.children].find(f => f.open)?.dataset.casa;
+  aparcarCartel();
+  caja.replaceChildren(...(casas.length > 1 ? casas : []).map(c => {
+    const { fila, enlaces } = filaKit({ clave: "casa-" + claveCasa(c), icono: "i-casa", nombre: c.nombre, estado: mascotasDeCasa(c), abierta: claveCasa(c) === abierta });
+    prepararFilaCasa(fila, c, enlaces);
+    enlaces.remove();
+    return fila;
+  }));
+  pintarBotonesCasa();
+  pintarVinculosKit();   // y colocarCartel
+}
+function ponerMascotasDeCasa() {
+  for (const fila of document.getElementById("casas-cartel").children) {
+    const casa = casas.find(c => claveCasa(c) === fila.dataset.casa);
+    if (casa) fila.querySelector(".kit-estado").textContent = mascotasDeCasa(casa);
+  }
+}
 
-// En Kit, «Comprado»: a qué casa pertenece cada cartel físico
+// El bloque del cartel (mascotas, qué se ve, tamaño, descarga) es uno solo y va dentro de la fila que está abierta
+const PIEZAS_CARTEL = ["cartel-ajustes", "cartel-imprimir", "casa-acciones"];
+let focoCartel = null;   // al moverlo se pierde
+function moverCartel(id, sitio) {
+  const pieza = document.getElementById(id), foco = document.activeElement;
+  if (pieza.parentElement === sitio) return;
+  if (pieza.contains(foco)) focoCartel = foco;
+  sitio.append(pieza);
+}
+function aparcarCartel() { for (const id of PIEZAS_CARTEL) moverCartel(id, document.getElementById("cartel-suelto")); }
+function colocarCartel(abriendo) {
+  const comprado = !document.getElementById("kit-comprado").hidden, varias = casas.length > 1, suelto = document.getElementById("cartel-suelto");
+  const fila = abriendo || [...document.getElementById(comprado ? "kit-cartel-fisico" : "casas-cartel").children].find(f => f.open && f.dataset.casa && !("cerrando" in f.dataset));
+  const sitio = fila?.querySelector(".casa-cuerpo") || suelto, casa = fila && casas.find(c => claveCasa(c) === fila.dataset.casa);
+  if (sitio !== suelto || ![...suelto.children].length) aparcarCartel();   // para que entren siempre en el mismo orden
+  moverCartel("cartel-ajustes", sitio);
+  moverCartel("cartel-imprimir", comprado ? suelto : sitio);
+  moverCartel("casa-acciones", sitio);
+  document.getElementById("cartel-ajustes").hidden = !mascotas.length;
+  document.getElementById("casa-acciones").hidden = !varias;
+  suelto.hidden = varias;
+  focoCartel?.focus({ preventScroll: true }); focoCartel = null;
+  if (casa && casa !== casaActual) verCasa(casa);
+  document.getElementById("eliminar-casa").hidden = !casaActual.id || comprado;   // con un cartel comprado dentro no se puede eliminar
+}
+function prepararFilaCasa(fila, casa, enlaces) {
+  const cuerpo = document.createElement("div");
+  cuerpo.className = "casa-cuerpo";
+  fila.dataset.casa = claveCasa(casa);
+  enlaces.before(cuerpo);
+  // Antes de que se despliegue (js/app.js): se cierra la otra y entra su contenido, sin que la fila pulsada se mueva de sitio
+  fila.querySelector("summary").addEventListener("click", e => {
+    if (fila.open && !("cerrando" in fila.dataset)) return;
+    if (guardandoCartel || rotacionEnCurso) return e.preventDefault();
+    const estaba = fila.getBoundingClientRect().top;
+    for (const otra of fila.parentElement.children) if (otra !== fila && otra.open) {
+      otra.enMarcha?.forEach(a => a.cancel());
+      delete otra.dataset.cerrando; otra.style.overflow = ""; otra.open = false;
+    }
+    colocarCartel(fila);
+    window.scrollBy({ top: fila.getBoundingClientRect().top - estaba, behavior: "instant" });
+  });
+}
+
+// En «Kit AlertaPatas»: a qué casa pertenece cada cartel físico
 function selectorCasa(p) {
   const label = document.createElement("label"), select = document.createElement("select"), actual = casaDelCartel(p.codigo);
   label.className = "casa-del-cartel";
@@ -126,7 +186,7 @@ formCasa.addEventListener("submit", async e => {
       if (error || data !== idCasaNueva) throw error || Error();
       await cargarCasas();
       if (!casas.some(c => c.id === idCasaNueva)) throw Error();
-      elegirCasa(idCasaNueva);
+      elegirCasa(idCasaNueva, idCasaNueva);
     } else {
       const columna = casaActual.id ? "nombre" : "cartel_nombre";
       const { data, error } = await bd.from(casaActual.id ? "casas_v2" : "propietarios").update({ [columna]: nombre }).eq("id", casaActual.id || usuarioId).select(columna).maybeSingle();
@@ -136,7 +196,7 @@ formCasa.addEventListener("submit", async e => {
     }
     ventanaCasa.close();
     estadoMascotasCartel.textContent = idCasaNueva ? "Casa añadida. Descarga su cartel: lleva su propio QR." : "Nombre guardado.";
-    document.getElementById("elegir-casa").scrollIntoView({ block: "center" });
+    [...document.getElementById("casas-cartel").children].find(f => f.dataset.casa === claveCasa(casaActual))?.scrollIntoView({ block: "start", behavior: "smooth" });
   } catch (error) {
     mostrarAviso(avisoCasa, traducirError(error), "error");
   } finally { guardandoCasa = boton.disabled = cancelar.disabled = false; }
@@ -152,7 +212,9 @@ document.getElementById("eliminar-casa").addEventListener("click", async e => {
     if (error) throw error;
     casas = casas.filter(c => c !== casa);
     casaActual = casas[0];
-    await plegarAlBorrar([...document.querySelectorAll("#lista-casas input")].find(i => i.value === casa.id)?.closest("label"));   // js/conexion.js
+    const fila = boton.closest(".kit-mascota");
+    aparcarCartel();
+    await plegarAlBorrar(fila);   // js/conexion.js
     elegirCasa(null);
     mostrarAviso(aviso, "Casa eliminada. Retira los carteles que hubiera en ella.");
   } catch (error) { mostrarAviso(aviso, traducirError(error), "error"); }
