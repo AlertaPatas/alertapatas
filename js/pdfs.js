@@ -530,14 +530,18 @@ function dibujarTarjeta(doc, codigo, x, y) {
   color(doc, "relleno", COLOR.blanco); rectSuave(doc, x2 + 6, y + 6, 42, 42, 4, "F");
   dibujarQRSinMargen(doc, DOMINIO + "/t/" + codigo, x2 + 10.5, y + 10.5, 33);
   const tx = x2 + 53;
-  pasoNumerado(doc, 1, tx + 2.5, y + 11.5, 2.5);
-  pasoNumerado(doc, 2, tx + 2.5, y + 21, 2.5);
+  // Dos casos distintos: una emergencia (112 y escanear) o una tarjeta perdida (solo escanear)
+  color(doc, "texto", COLOR.tinta); doc.setFont("Inter", "bold"); doc.setFontSize(8.2);
+  doc.text("En una emergencia", tx, y + 9);
+  pasoNumerado(doc, 1, tx + 2.5, y + 14.5, 2.5);
+  pasoNumerado(doc, 2, tx + 2.5, y + 22, 2.5);
   doc.setFont("Inter", "bold"); doc.setFontSize(10); color(doc, "texto", COLOR.tinta);
-  doc.text("Llama al 112", tx + 6.5, y + 11.5, { baseline: "middle" });
-  doc.text("Escanea", tx + 6.5, y + 21, { baseline: "middle" });
+  doc.text("Llama al 112", tx + 6.5, y + 14.5, { baseline: "middle" });
+  doc.text("Escanea", tx + 6.5, y + 22, { baseline: "middle" });
   doc.setFont("Inter", "normal"); doc.setFontSize(8.2);
-  doc.text(["Avisará a mis", "contactos de", "confianza."], tx + 6.5, y + 26.5, { lineHeightFactor: 1.25 });
-  doc.text(["¿La has encontrado?", "Escanéala también."], tx, y + 41.5, { lineHeightFactor: 1.25 });   // sirve para recuperarla
+  doc.text(["Avisará a mis", "contactos de", "confianza."], tx + 6.5, y + 27, { lineHeightFactor: 1.25 });
+  doc.setFont("Inter", "bold"); doc.text("¿La has encontrado?", tx, y + 43);
+  doc.setFont("Inter", "normal"); doc.text("Solo escanéala.", tx, y + 46.7);
 
   lineaDeDoblar(doc, x2, y - 4, y + H + 4);
 }
@@ -559,14 +563,16 @@ function dibujarLlavero(doc, codigo, x, y) {
   caraConCorte(doc, x2, y, W, H, R, COLOR.naranjaSuave); agujero(x2 + W / 2);
   color(doc, "relleno", COLOR.blanco); rectSuave(doc, x2 + 4, y + 11, 32, 32, 3.5, "F");
   dibujarQRSinMargen(doc, DOMINIO + "/t/" + codigo, x2 + 7.5, y + 14.5, 25);
-  pasoNumerado(doc, 1, x2 + 7.5, y + 48, 2.1);
-  pasoNumerado(doc, 2, x2 + 7.5, y + 54.2, 2.1);
+  color(doc, "texto", COLOR.tinta); doc.setFont("Inter", "bold"); doc.setFontSize(7.6);
+  doc.text("En una emergencia", x2 + W / 2, y + 46.8, { align: "center" });
+  pasoNumerado(doc, 1, x2 + 7.5, y + 51, 2.1);
+  pasoNumerado(doc, 2, x2 + 7.5, y + 56.4, 2.1);
   doc.setFont("Inter", "bold"); doc.setFontSize(9.5); color(doc, "texto", COLOR.tinta);
-  doc.text("Llama al 112", x2 + 11.5, y + 48, { baseline: "middle" });
-  doc.text("Escanea el QR", x2 + 11.5, y + 54.2, { baseline: "middle" });
-  doc.setFont("Inter", "normal"); doc.setFontSize(7.6);
-  doc.text("¿Lo has encontrado?", x2 + W / 2, y + 61.5, { align: "center" });
-  doc.text("Escanéalo también.", x2 + W / 2, y + 64.9, { align: "center" });
+  doc.text("Llama al 112", x2 + 11.5, y + 51, { baseline: "middle" });
+  doc.text("Escanea el QR", x2 + 11.5, y + 56.4, { baseline: "middle" });
+  doc.setFont("Inter", "bold"); doc.setFontSize(7.6);
+  doc.text("¿Lo has encontrado?", x2 + W / 2, y + 63, { align: "center" });
+  doc.setFont("Inter", "normal"); doc.text("Solo escanéalo.", x2 + W / 2, y + 66.3, { align: "center" });
 
   lineaDeDoblar(doc, x2, y - 4, y + H + 3);
 }

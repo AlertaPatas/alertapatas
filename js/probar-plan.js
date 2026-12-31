@@ -56,13 +56,20 @@ function resultadoDeContacto(p) {
   return p.nombre + ": no respondió";
 }
 
-// Preparado no es lo mismo que probado: se dicen las dos cosas
+// El último simulacro terminó y alguna mascota se quedó sin quien la cuidase
+function simulacroSinAyuda() {
+  if (typeof ultimaPrueba === "undefined" || !ultimaPrueba?.terminado_en) return false;
+  const r = resumirCoberturaAviso(ultimaPrueba.cobertura);   // js/estoy-bien.js
+  return r ? r.total > 0 && !r.completa : !(ultimaPrueba.avisos_cadena || []).some((p) => p.respuesta === "me_encargo");
+}
+// Preparado no es lo mismo que probado: se dicen las dos cosas. Si en el simulacro faltó ayuda, sin la marca verde
 function pintarPlanProbado() {
   if (!planListo) return;   // js/plan.js
   const completa = !!ultimaPrueba?.terminado_en && !!resumirCoberturaAviso(ultimaPrueba.cobertura)?.completa;   // js/estoy-bien.js
   document.getElementById("estado-plan-sub").textContent = completa
     ? "Preparado. Último simulacro, el " + new Date(ultimaPrueba.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) + "."
-    : ultimaPrueba?.terminado_en ? "Preparado. Tu último simulacro necesita un repaso." : "Preparado. Falta hacer un simulacro.";
+    : simulacroSinAyuda() ? "Completo, pero en el último simulacro faltó ayuda." : "Preparado. Falta hacer un simulacro.";
+  document.getElementById("estado-plan-marca").hidden = simulacroSinAyuda();
 }
 
 function pintarProbarPlan() {

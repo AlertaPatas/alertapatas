@@ -11,6 +11,9 @@ const pasa=(k,target)=>ev[k].forEach(f=>f({isTrusted:true,target})),sucio=()=>vm
 pasa('focusin',nombre);nombre.value='Luna';pasa('input',nombre);assert.ok(sucio());nombre.value='Lua';pasa('input',nombre);assert.ok(!sucio(),'vuelve a estar igual');
 casilla.checked=false;pasa('change',casilla);assert.ok(sucio());casilla.checked=true;c.revisarCambios(form);assert.ok(!sucio(),'cancelar «dejar la Comunidad»');
 pasa('click',boton('.quien'));assert.ok(!sucio(),'abrir «quién lo ve»');
+pasa('click',boton('[data-sin-cambios]'));assert.ok(!sucio(),'mirar cómo queda la placa');
+const html=readFileSync(new URL('../../mi-cuenta.html',import.meta.url),'utf8');
+for(const v of ['normal','busqueda'])assert.match(html,new RegExp('data-sin-cambios data-vista="'+v+'"'));
 c.marcarCambios(form);pasa('input',nombre);assert.ok(sucio(),'una foto o un punto del mapa no se deshacen con las casillas');
 c.cambiosGuardados(form);assert.ok(!sucio());pasa('change',foto);assert.ok(sucio(),'elegir una foto');
 c.cambiosGuardados(form);pasa('click',boton('.otro'));assert.ok(sucio(),'los demás botones, sí');

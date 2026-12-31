@@ -412,7 +412,7 @@ function plegarPlanEnBusqueda(caja, faltan) {
   const plegar = !planAbierto && mascotas.some((m) => m.modo_perdida) && !(typeof ultimaPrueba !== "undefined" && ultimaPrueba && !ultimaPrueba.terminado_en);
   caja.classList.toggle("estado-plan--plegado", plegar);
   document.getElementById("estado-plan-abrir").hidden = !plegar;
-  ponerTextoPlan("estado-plan-resumen", !faltan ? "Preparado" : faltan === 1 ? "Falta un paso" : "Faltan " + faltan + " pasos");
+  ponerTextoPlan("estado-plan-resumen", !faltan ? (typeof simulacroSinAyuda === "function" && simulacroSinAyuda() ? "Completo" : "Preparado") : faltan === 1 ? "Falta un paso" : "Faltan " + faltan + " pasos");
 }
 document.getElementById("estado-plan-abrir").addEventListener("click", () => {
   planAbierto = true;

@@ -378,7 +378,7 @@ const INTRO_GRUPOS = {
   "Prueba y kit": "APAGADO: hoy todas las cuentas tienen todo. Son los límites del plan básico, para cuando termine la prueba y no haya kit. " +
     "Los marcados «Sin programar» se guardan, pero aún no harían nada aunque se encienda. " +
     "Nunca se limitan las emergencias, la búsqueda de mascotas perdidas, el aviso de que alguien ha encontrado a tu mascota ni el número de mascotas.",
-  "Ficha completa": "Qué datos hacen falta para que el paso «Completa su ficha» de «Plan» cuente como hecho. " +
+  "Ficha completa": "Qué datos hacen falta para dar por completa la ficha de una mascota. Mientras falte alguno, «Plan» recomienda completarla, pero el plan cuenta como listo igualmente. " +
     "En la ficha sale arriba lo que falta. Nunca impide guardarla.",
   "Fichas de mascotas": "Límites de cada ficha.",
   "Placa y tarjeta": "Frenos contra abusos al escanear.",

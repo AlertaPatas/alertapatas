@@ -71,6 +71,7 @@ function pintarResumenFicha() {
     const cambiar = document.createElement("button");
     cambiar.type = "button";
     cambiar.className = "enlace";
+    cambiar.dataset.sinCambios = "";   // solo lleva a otro apartado
     cambiar.textContent = "Cambiar quién lo ve";
     cambiar.addEventListener("click", () => {
       const apartado = document.getElementById("ficha-seccion-identificacion");

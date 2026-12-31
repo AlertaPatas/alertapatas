@@ -924,8 +924,8 @@
           <details class="vista-cartel">
             <summary>Ver qué sale al escanearla</summary>
           <div class="vista-placa__pestanas" role="tablist">
-            <button type="button" role="tab" data-vista="normal" aria-selected="true">Un día normal</button>
-            <button type="button" role="tab" data-vista="busqueda" aria-selected="false">Si se ha perdido</button>
+            <button type="button" role="tab" data-sin-cambios data-vista="normal" aria-selected="true">Un día normal</button>
+            <button type="button" role="tab" data-sin-cambios data-vista="busqueda" aria-selected="false">Si se ha perdido</button>
           </div>
           <!-- js/mi-cuenta.js pinta aquí la vista previa -->
           <div id="vista-placa-movil" class="vista-placa" aria-live="polite"></div>
@@ -957,8 +957,8 @@
             <input type="email" id="invitar-propietario-email" maxlength="120" autocomplete="off" inputmode="email" aria-describedby="nota-invitar-propietario">
             <p class="grupo__nota nota-visible" id="nota-invitar-propietario">Solo podrá aceptarla quien entre con ese correo. Vale 7 días.</p>
             <div class="botones">
-              <button type="button" id="boton-invitar-propietario" class="boton boton--pequeno boton--secundario i i-personas">Enviar invitación</button>
-              <button type="button" id="boton-enlace-propietario" class="enlace">Prefiero un enlace</button>
+              <button type="button" id="boton-invitar-propietario" data-sin-cambios class="boton boton--pequeno boton--secundario i i-personas">Enviar invitación</button>
+              <button type="button" id="boton-enlace-propietario" data-sin-cambios class="enlace">Prefiero un enlace</button>
             </div>
           </div>
           <div id="invitar-propietario-botones" class="botones" hidden></div>
