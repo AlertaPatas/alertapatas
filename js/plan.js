@@ -387,6 +387,7 @@ function actualizarPlan() {
   });
   plegarPlanEnBusqueda(caja, pasos.length - hechos);
   pintarHojaCuidados();
+  pintarAutorizacion();
   if (typeof pintarProbarPlan === "function") pintarProbarPlan();
   // Recompensas de suscripción no activas hasta definir el modelo comercial.
   if (typeof mostrarInvitacionComunidad === "function") mostrarInvitacionComunidad();
@@ -482,3 +483,32 @@ async function descargarHojaCuidados() {
   } finally { hojaEnCurso = boton.disabled = false; }
 }
 document.getElementById("boton-pdf-hoja").addEventListener("click", descargarHojaCuidados);
+
+// La autorización para el veterinario: una mascota y una persona por hoja. Es un borrador y no se guarda nada.
+let autorizada = { mascota: null, contacto: undefined };   // contacto: "" para escribirlo a mano; sin tocar, el primero
+function eleccionAutorizacion() {
+  const contactos = contactosParaHoja();
+  return { contactos, mascota: mascotas.find((m) => m.id === autorizada.mascota) || mascotas[0],
+    contacto: autorizada.contacto === "" ? null : contactos.find((p) => p.id === autorizada.contacto) || contactos[0] || null };
+}
+function pintarAutorizacion() {
+  const lista = document.getElementById("autorizacion-mascotas-lista"), { contactos, mascota, contacto } = eleccionAutorizacion();
+  document.getElementById("autorizacion-mascotas").hidden = mascotas.length < 2;
+  const firma = JSON.stringify([mascotas.map((m) => [m.id, m.nombre]), contactos.map((p) => [p.id, p.nombre, p.telefono])]);
+  if (lista.dataset.firma === firma) return;
+  lista.dataset.firma = firma;
+  lista.replaceChildren(...mascotas.map((m) => opcionHoja("radio", "autorizacion_mascota", m.id, m === mascota, m.nombre)));
+  document.getElementById("autorizacion-contactos-lista").replaceChildren(
+    ...contactos.map((p) => opcionHoja("radio", "autorizacion_contacto", p.id, p === contacto, p.nombre, p.telefono)),
+    opcionHoja("radio", "autorizacion_contacto", "", !contacto, "Lo escribo a mano"));
+}
+document.getElementById("autorizacion-mascotas-lista").addEventListener("change", (e) => { autorizada.mascota = e.target.value; });
+document.getElementById("autorizacion-contactos-lista").addEventListener("change", (e) => { autorizada.contacto = e.target.value; });
+document.getElementById("boton-pdf-autorizacion").addEventListener("click", async (e) => {
+  const boton = e.currentTarget, { mascota, contacto } = eleccionAutorizacion();
+  if (!mascota) return;
+  boton.disabled = true;
+  try { await pdfAutorizacion({ mascota, contacto, nombre: formPerfil.nombre.value.trim(), telefono: formPerfil.telefono.value.trim() }); }
+  catch { mostrarAviso(aviso, "No hemos podido generar el PDF. Inténtalo de nuevo.", "error"); }
+  finally { boton.disabled = false; }
+});

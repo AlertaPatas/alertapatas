@@ -252,3 +252,93 @@ async function pdfCarta({ mascota, texto, fecha, firma, enlacesFotos, sigue }) {
   if (sigue && !await sigue()) throw new Error("La carta ya no está disponible");
   doc.save("carta-" + nombreDeArchivo(mascota.nombre) + ".pdf");
 }
+
+// ---------- La autorización para el veterinario: BORRADOR, pendiente de que la revise un profesional ----------
+// Una sola página. Los DNI, el límite de gasto, las casillas y las firmas van a mano: la web no los pide ni los guarda.
+async function pdfAutorizacion({ mascota, nombre, telefono, contacto }) {
+  await cargarLibrerias();
+  const doc = nuevoPDF(), medio = (PLAN_ANCHO - 4) / 2, x2 = PLAN_X + medio + 4;
+  await usarLetraWeb(doc);
+  const linea = (x, y, ancho) => { doc.setDrawColor(...PLAN.gris); doc.setLineWidth(0.25); doc.line(x, y, x + ancho, y); };
+  // En una línea y sin cortar nombres: si no cabe, letra más pequeña
+  const escribir = (texto, x, y, ancho, tam, estilo, color) => {
+    const limpio = textoWeb(doc, texto);
+    planLetra(doc, tam, estilo, color);
+    while (tam > 5 && doc.getTextWidth(limpio) > ancho) planLetra(doc, tam -= 0.5, estilo, color);
+    doc.text(limpio, x, y);
+  };
+  const titulo = (texto, y) => { planLetra(doc, 13, "bold"); doc.text(texto, PLAN_X, y); };
+  const casilla = (x, y, texto) => {
+    doc.setDrawColor(...PLAN.tinta); doc.setLineWidth(0.4); doc.setFillColor(...PLAN.blanco); doc.rect(x, y - 3.8, 4.6, 4.6, "FD");
+    planLetra(doc, 11); doc.text(texto, x + 7.5, y);
+  };
+
+  doc.setFillColor(...PLAN.tinta); doc.rect(0, 0, 210, 38, "F");
+  doc.setFillColor(...PLAN.naranja); doc.rect(0, 38, 210, 1.6, "F");
+  dibujarLogo(doc, PLAN_X, 9, 40, PLAN.blanco);
+  planLetra(doc, 23, "titulo", PLAN.blanco); doc.text("Autorización para el veterinario", PLAN_X, 29);
+
+  // Quién autoriza y a quién. Lo que falte queda con su raya, para escribirlo
+  const persona = (x, y, cabeza, p) => {
+    planCaja(doc, x, y, medio, 34);
+    planLetra(doc, 9.5, "bold", PLAN.naranjaTexto); doc.text(cabeza, x + 5, y + 7);
+    [["Nombre", p.nombre], ["Teléfono", p.telefono], ["DNI o NIE", ""]].forEach(([dato, valor], i) => {
+      const ty = y + 14.5 + i * 7.2;
+      planLetra(doc, 9.5, "normal", PLAN.gris); doc.text(dato, x + 5, ty);
+      if (valor) escribir(valor, x + 28, ty, medio - 33, 11, "bold");
+      else linea(x + 28, ty + 0.8, medio - 33);
+    });
+  };
+  persona(PLAN_X, 46, "Yo autorizo", { nombre, telefono });
+  persona(x2, 46, "A esta persona", contacto || {});
+
+  planCaja(doc, PLAN_X, 84, PLAN_ANCHO, 27);
+  planLetra(doc, 9.5, "bold", PLAN.naranjaTexto); doc.text("Para cuidar de", PLAN_X + 5, 91);
+  escribir(mascota.nombre, PLAN_X + 5, 99, medio - 10, 15, "bold");
+  escribir([nombreDeEspecie(mascota.especie), mascota.raza].filter(Boolean).join(" · "), PLAN_X + 5, 105.5, medio - 10, 10.5, "normal", PLAN.gris);
+  [["Microchip", mascota.microchip], ["Veterinario", mascota.veterinario_nombre], ["Su teléfono", mascota.veterinario_telefono]].forEach(([dato, valor], i) => {
+    const ty = 91 + i * 7.2;
+    planLetra(doc, 9.5, "normal", PLAN.gris); doc.text(dato, x2 + 5, ty);
+    if (valor) escribir(valor, x2 + 30, ty, medio - 35, 10.5, "bold");
+    else linea(x2 + 30, ty + 0.8, medio - 35);
+  });
+
+  let y = 121;
+  titulo("Si no me localizan, esta persona puede:", y); y += 7.5;
+  for (const punto of ["Ir a por " + mascota.nombre + " y acompañarle a un centro veterinario.",
+    "Pedir y recibir información sobre su salud.",
+    "Aceptar o rechazar las pruebas, los tratamientos y las operaciones que le proponga el veterinario."]) {
+    doc.setFillColor(...PLAN.naranja); doc.circle(PLAN_X + 2, y - 1.3, 0.9, "F");
+    const lineas = planLineas(doc, punto, PLAN_ANCHO - 8, 11);
+    planLetra(doc, 11); doc.text(lineas, PLAN_X + 6, y, { lineHeightFactor: 1.35 }); y += lineas.length * 5.3 + 1.6;
+  }
+
+  y += 5; titulo("Cuánto puede gastar en mi nombre", y); y += 8;
+  casilla(PLAN_X, y, "Hasta"); linea(PLAN_X + 20, y + 0.8, 30); planLetra(doc, 11); doc.text("€ en total", PLAN_X + 52, y);
+  casilla(x2, y, "Lo que haga falta, sin límite"); y += 7.5;
+  planLetra(doc, 10, "normal", PLAN.gris); doc.text("Esos gastos los pago yo. Por encima de esa cantidad hay que hablar antes conmigo.", PLAN_X, y);
+
+  y += 11; titulo("Si el veterinario recomienda la eutanasia para que no sufra", y); y += 8;
+  casilla(PLAN_X, y, "Puede autorizarla"); casilla(x2, y, "No puede autorizarla");
+
+  y += 12; titulo("Hasta cuándo vale", y); y += 7;
+  planLetra(doc, 11); doc.text("Desde el día de la firma hasta que yo la anule por escrito. Si me localizan, decido yo.", PLAN_X, y);
+
+  y += 8;
+  const firma = (x, cabeza) => {
+    planCaja(doc, x, y, medio, 41);
+    planLetra(doc, 10.5, "bold"); doc.text(cabeza, x + 5, y + 7);
+    planLetra(doc, 9.5, "normal", PLAN.gris); doc.text("Lugar y fecha", x + 5, y + 15); linea(x + 30, y + 15.8, medio - 35);
+    doc.text("Firma", x + 5, y + 23);
+  };
+  firma(PLAN_X, "Quien autoriza"); firma(x2, "Quien acepta");
+
+  doc.setDrawColor(...PLAN.linea); doc.setLineWidth(0.3); doc.line(PLAN_X, 283, PLAN_X + PLAN_ANCHO, 283);
+  planLetra(doc, 8.5, "bold", PLAN.naranjaTexto); doc.text("Borrador pendiente de revisión por un profesional. No lo uses todavía.", PLAN_X, 289);
+
+  // Marca de agua, encima de todo para que no se pueda pasar por alto
+  doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.13 }));
+  planLetra(doc, 112, "titulo", PLAN.naranjaTexto); doc.text("BORRADOR", 48, 238, { angle: 52 });
+  doc.restoreGraphicsState();
+  doc.save("borrador-autorizacion-" + nombreDeArchivo(mascota.nombre) + ".pdf");
+}

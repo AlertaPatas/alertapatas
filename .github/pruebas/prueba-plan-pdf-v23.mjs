@@ -27,6 +27,11 @@ assert.ok(paginas('hoja-de-cuidados-nube-prueba.pdf')>1);
 const deContacto=sigue=>ctx.pdfHojaDeCuidados({mascotas:[{...corta('d','Coco'),sinDatos:'x'}],nombre:'Ana',telefono:'600111222',cuida:'Marta',sigue});
 await assert.rejects(deContacto(async()=>false));assert.equal(fs.existsSync(path.join(salida,'hoja-de-cuidados-coco.pdf')),false);
 await deContacto(async()=>true);assert.equal(paginas('hoja-de-cuidados-coco.pdf'),1);
+// La autorización cabe siempre en una página, con todos los datos muy largos o sin ninguno
+await ctx.pdfAutorizacion({mascota:{...larga,nombre:'Maximiliano de los Montes Altos y del Río Grande Tercero',microchip:'941000012345678',veterinario_nombre:'Clínica veterinaria de nombre larguísimo del centro'},nombre:'Nombre y apellidos muy largos que no caben en la caja',telefono:'600111222',contacto:{nombre:'Otra persona con nombre muy largo de verdad',telefono:'600222333'}});
+await ctx.pdfAutorizacion({mascota:{nombre:'Sol',especie:'gato'},nombre:'',telefono:'',contacto:null});
+for(const n of fs.readdirSync(salida).filter(n=>n.startsWith('borrador-')))assert.equal(paginas(n),1,n);
+assert.equal(fs.readdirSync(salida).filter(n=>n.startsWith('borrador-')).length,2);
 // La carta: con el PDF hecho se pregunta por última vez si sigue autorizada, y se espera la respuesta
 const carta=sigue=>ctx.pdfCarta({mascota:{nombre:'Milo',especie:'gato',fotos:[]},texto:'Hola',fecha:'2026-12-01',firma:'Ana',sigue});
 const hay=()=>fs.existsSync(path.join(salida,'carta-milo.pdf'));

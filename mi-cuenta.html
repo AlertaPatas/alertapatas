@@ -391,12 +391,15 @@
               </div>
             </details>
 
-            <!-- Sin función todavía: falta el texto, revisado por un profesional -->
+            <!-- Borrador con marca de agua: falta que lo revise un profesional -->
             <details class="ficha-seccion kit-seccion" id="kit-autorizacion">
-              <summary><span class="kit-foto kit-foto--icono i i-solo i-veterinario" aria-hidden="true"></span><h2>Autorización para el veterinario</h2><small>Próximamente</small></summary>
+              <summary><span class="kit-foto kit-foto--icono i i-solo i-veterinario" aria-hidden="true"></span><h2>Autorización para el veterinario</h2><small>Borrador, aún no vale</small></summary>
               <div class="kit-producto">
-              <p>Una hoja firmada por ti para que quien tú elijas pueda llevar a tu mascota al veterinario y decidir por ti si no contestas.</p>
-              <p class="grupo__nota nota-visible">La estamos preparando. Aún no se puede descargar.</p>
+              <p>Una hoja firmada por ti para que quien tú elijas pueda llevar a tu mascota al veterinario y decidir por ti si no te localizan.</p>
+              <fieldset class="elegir" id="autorizacion-mascotas"><legend>¿Para qué mascota?</legend><div class="elegir__lista" id="autorizacion-mascotas-lista"></div></fieldset>
+              <fieldset class="elegir"><legend>¿A quién autorizas?</legend><div class="elegir__lista" id="autorizacion-contactos-lista"></div></fieldset>
+              <p class="grupo__nota nota-visible">Todavía la tiene que revisar un profesional. Descárgala para verla, pero no la uses aún.</p>
+              <button type="button" id="boton-pdf-autorizacion" class="boton boton--secundario i i-documento">Descargar borrador (PDF)</button>
               </div>
             </details>
 
