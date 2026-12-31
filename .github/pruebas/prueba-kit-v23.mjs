@@ -21,7 +21,7 @@ ctx.pintarBotonesPlacas();
 assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Ya lleva la comprada');assert.equal(get('placas-puestas').children[0].children[0].children[1].textContent,'Puesta');
 assert.match(get('kit-placas-estado').textContent,/^Sin placa: Toby$/);
 // Puesta: se quita sin anularla. En espera: se pone a otra mascota o se elimina para siempre (SQL 94)
-const conQuitar=()=>get('placas-puestas').children[0]?.children.flatMap(x=>x.children).find(x=>x.textContent==='Quitar esta placa');
+const conQuitar=()=>get('placas-puestas').children[0]?.children.flatMap(x=>x.children).find(x=>x.textContent==='Ya no la lleva');
 let quitada=null;ctx.bd={rpc:async(n,p)=>{quitada=[n,p.p_codigo];ctx.productosFisicos[0].mascota_id=null;ctx.productosFisicos[0].liberado_en='x';return{data:'2027-01-01T00:00:00Z'}}};
 ctx.cargarMascotas=async()=>{};ctx.pintarVinculosKit=()=>{};ctx.turnoCargarMascotas=0;Object.assign(get('ventana-quitar-placa'),{showModal(){this.open=true},close(){this.open=false}});
 conQuitar().events.click();assert.equal(quitada,null);await get('quitar-placa-confirmar').events.click();assert.deepEqual(quitada,['quitar_placa_v2','A1']);

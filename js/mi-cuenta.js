@@ -638,7 +638,7 @@ function abrirRetirada(codigo) {
   // Una placa puesta solo se anula si se ha perdido
   const m = p.tipo === "placa" && mascotas.find(x => x.id === p.mascota_id), buscando = document.getElementById("revocar-producto-busqueda");
   if (m) document.getElementById("revocar-producto-titulo").textContent = m.nombre + " ha perdido su placa";
-  document.getElementById("revocar-producto-nota").textContent = m ? "Si crees que puede aparecer, espera: quien la encuentre podrá avisarte. Si solo quieres quitársela, elige «Quitar esta placa»."
+  document.getElementById("revocar-producto-nota").textContent = m ? "Si crees que puede aparecer, espera: quien la encuentre podrá avisarte. Si solo quieres quitársela, elige «Ya no la lleva»."
     : "Hazlo solo si se ha perdido o ya no se usa. No se podrá volver a activar.";
   document.getElementById("revocar-producto-confirmar").textContent = m ? "Anular esta placa" : "Eliminar para siempre";
   buscando.hidden = !m?.modo_perdida;
@@ -701,7 +701,7 @@ async function imprimirPlaca(m, boton = document.createElement("button")) {
 // Una fila por mascota, diferenciando un QR descargable de una medalla física vinculada.
 const llevaPlaca = m => placasActivadas.has(m.id) || m.placa === "impresa";
 const estadoDePlaca = m => placasActivadas.has(m.id) ? "Lleva su placa comprada" : m.placa === "impresa" ? "Lleva su placa impresa"
-  : m.placa === "kit" ? "Falta activar su placa" : m.placa === "sin_placa" ? "No va a llevar placa" : "Aún no tiene placa";
+  : m.placa === "kit" ? "Falta activar su placa" : m.placa === "sin_placa" ? "No necesita placa" : "Aún no tiene placa";
 async function descargarKit(boton, generar) {
   if (boton.disabled) return false;
   const mensaje = document.getElementById("aviso-kit");
@@ -741,6 +741,19 @@ const crearBoton = (clase, texto, alPulsar) => {
   boton.addEventListener("click", alPulsar);
   return boton;
 };
+// Sin placa: marcada, deja de recordarse; al ponerle una se desmarca sola
+function casillaPlaca(m) {
+  const etiqueta = document.createElement("label"), casilla = document.createElement("input"), texto = document.createElement("span");
+  etiqueta.className = "kit-casilla"; casilla.type = "checkbox"; casilla.dataset.sinPlaca = m.id; texto.textContent = "No necesita placa";
+  casilla.checked = m.placa === "sin_placa";
+  casilla.addEventListener("change", async () => {
+    const lista = casilla.closest(".kit-mascotas").id;
+    await guardarPlaca(m, casilla.checked ? "sin_placa" : null);
+    [...document.getElementById(lista).querySelectorAll("[data-sin-placa]")].find(c => c.dataset.sinPlaca === m.id)?.focus({ preventScroll: true });
+  });
+  etiqueta.append(casilla, texto);
+  return etiqueta;
+}
 // Todo lo de la placa como objeto está aquí; en la ficha solo se elige qué se ve al escanearla
 function pintarBotonesPlacas() {
   const caja = document.getElementById("botones-placas");
@@ -773,19 +786,14 @@ function pintarBotonesPlacas() {
     const anular = m.codigo_placa && m.propietario_id === usuarioId;
     const delKit = productosFisicos.filter(p => p.tipo === "placa" && p.mascota_id === m.id && !p.revocado_en);
     if (!delKit.length) {
-      if (m.placa === "sin_placa") {
-        enlaces.replaceChildren(crearBoton("enlace", "Sí llevará placa", () => guardarPlaca(m, null)));
-        fila.append(enlaces);
-      } else {
-        const acciones = document.createElement("div"), impresa = m.placa === "impresa";
-        acciones.className = "kit-acciones";
-        acciones.append(crearBoton("boton i i-documento" + (impresa ? " boton--secundario" : ""), impresa ? "Descargarla otra vez" : "Descargar placa (PDF)", descargar));
-        if (impresa) {
-          if (anular) enlaces.append(crearBoton("enlace", "Ha perdido su placa", () => abrirRotacionQr("placa", m, imprimir)));
-          enlaces.append(crearBoton("enlace", "Ya no la lleva", () => guardarPlaca(m, null)));
-        } else enlaces.append(crearBoton("enlace", "No va a llevar placa", () => guardarPlaca(m, "sin_placa")));
-        fila.append(acciones, enlaces);
+      const acciones = document.createElement("div"), impresa = m.placa === "impresa";
+      acciones.className = "kit-acciones";
+      acciones.append(crearBoton("boton i i-documento" + (impresa || m.placa === "sin_placa" ? " boton--secundario" : ""), impresa ? "Descargarla otra vez" : "Descargar placa (PDF)", descargar));
+      if (impresa) {
+        enlaces.append(crearBoton("enlace", "Ya no la lleva", () => guardarPlaca(m, null)));
+        if (anular) enlaces.append(crearBoton("enlace", "La ha perdido", () => abrirRotacionQr("placa", m, imprimir)));
       }
+      fila.append(acciones, impresa ? enlaces : casillaPlaca(m));
     } else {
       // La comprada se gestiona en su parte; aquí solo queda llevar otra de papel
       enlaces.replaceChildren(crearBoton("enlace", "Imprimir otra de repuesto (PDF)", descargar));
@@ -812,15 +820,15 @@ async function ponerCaraPlaca(hueco, m) {
 }
 // La del kit se sabe sola (codigos_fisicos). Lo demás, en la columna placa (SQL 34): "impresa", "sin_placa" o nada todavía
 async function guardarPlaca(m, placa) {
-  const caja = document.getElementById("botones-placas");
-  caja.inert = true;
+  const cajas = ["botones-placas", "placas-puestas"].map(id => document.getElementById(id));   // sale en los dos kits
+  cajas.forEach(c => { c.inert = true; });
   try {
     const { data, error } = await bd.rpc("guardar_cambios_mascota_v2", { p_id: m.id, p_base: { placa: m.placa ?? null }, p_cambios: { placa } });
     if (error || !data?.ok) throw error || Error();
     m.placa = placa;
   } catch {
     mostrarAviso(aviso, "No hemos podido guardar qué placa lleva " + m.nombre + ". Recarga la página e inténtalo de nuevo.", "error");
-  } finally { caja.inert = false; }
+  } finally { cajas.forEach(c => { c.inert = false; }); }
   pintarBotonesPlacas(); actualizarPlan();
 }
 // Placas compradas. Puesta o en espera (SQL 55 y 94). Perderla es otra cosa: se anula para siempre y sigue apuntada a su mascota,
@@ -837,8 +845,8 @@ function pintarPlacasCompradas() {
       const { fila, enlaces, dibujo } = filaKit({ clave: p.codigo, cara: emojiDeEspecie(m.especie), nombre: m.nombre, estado: "Puesta", clase: "si", abierta: abiertas.has(p.codigo) });
       if (m.fotos?.length) ponerCaraPlaca(dibujo, m);
       enlaces.append(enlaceKit("Elegir qué se ve al escanearla", () => abrirFicha(m, "identificacion")));
-      if (revocacionDisponible && (p.usuario_id === usuarioId || m.propietario_id === usuarioId)) enlaces.append(enlaceKit("Quitar esta placa", () => abrirQuitarPlaca(p, m)),
-        enlaceKit("Ha perdido esta placa", () => abrirRetirada(p.codigo)));
+      if (revocacionDisponible && (p.usuario_id === usuarioId || m.propietario_id === usuarioId)) enlaces.append(enlaceKit("Ya no la lleva", () => abrirQuitarPlaca(p, m)),
+        enlaceKit("La ha perdido", () => abrirRetirada(p.codigo)));
       enlaces.append(codigoKit(p));
       puestas.append(fila);
     } else if (p.liberado_en) {
@@ -869,6 +877,7 @@ function pintarPlacasCompradas() {
       const suya = [...document.getElementById("botones-placas").children].find(f => f.dataset.mascota === m.id);
       if (suya) { suya.open = true; suya.querySelector("summary").focus({ preventScroll: true }); suya.scrollIntoView({ behavior: "smooth", block: "center" }); }
     }));
+    if (m.placa !== "impresa") fila.append(casillaPlaca(m));
     puestas.append(fila);
   });
 }
@@ -878,7 +887,8 @@ function abrirQuitarPlaca(p, m) {
   if (quitandoPlaca || dialogoQuitar.open) return;
   placaAQuitar = { codigo: p.codigo, mascota: m };
   document.getElementById("quitar-placa-titulo").textContent = "Quitar la placa de " + m.nombre;
-  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, disponible, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Si se ha perdido, cancela y elige «Ha perdido esta placa».";
+  document.getElementById("quitar-placa-titulo").textContent = m.nombre + " ya no lleva su placa";
+  document.getElementById("quitar-placa-explicacion").textContent = "Al escanearla ya no saldrá la ficha de " + m.nombre + ". Se queda en tu cuenta, disponible, y podrás volver a ponerla cuando quieras, a la misma mascota o a otra. Si se ha perdido, cancela y elige «La ha perdido».";
   const buscando = document.getElementById("quitar-placa-busqueda");
   buscando.hidden = !m.modo_perdida;
   buscando.textContent = "Estás buscando a " + m.nombre + ". Si lleva esta placa y alguien la escanea, no podrá avisarte.";
