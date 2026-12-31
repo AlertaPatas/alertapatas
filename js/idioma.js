@@ -481,7 +481,7 @@
     "Quién puede ayudar": "Who can help",
     "Nadie todavía": "Nobody yet",
     "Cada contacto tiene que aceptar. Cuando acepte, verá su ficha y recibirá los avisos.": "Each contact has to accept. Once they do, they'll see the profile and get the alerts.",
-    "Al escanear su placa": "When their tag is scanned",
+    "Información en su placa": "Information on their tag",
     "Qué se ve y quién lo ve": "What shows and who sees it",
     "Qué se ve al escanear su placa": "What shows when their tag is scanned",
     "Se ve su nombre, su foto y tu teléfono.": "Shows their name, photo and your phone.",
