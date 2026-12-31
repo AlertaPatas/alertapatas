@@ -513,6 +513,9 @@ function pintarPartesKit() {
   const parte = !mascotas.length ? "comprado" : !hay ? "impreso" : parteKit || "comprado";
   const poner = (id, oculto) => { document.getElementById(id).hidden = oculto; };
   poner("kit-partes", !hay || !mascotas.length);
+  // Para quién es cada cosa, en singular o en plural
+  const titulos = { mascotas: mascotas.length > 1 ? "Para tus mascotas" : "Para tu mascota", casas: casas.length > 1 ? "Para tus casas" : "Para tu casa", cuidar: mascotas.length > 1 ? "Para quien las cuide" : "Para quien la cuide" };
+  document.querySelectorAll("#kit-detalles [data-para]").forEach(e => { e.textContent = titulos[e.dataset.para]; });
   document.querySelectorAll("#kit-partes [data-parte]").forEach(b => b.setAttribute("aria-selected", b.dataset.parte === parte ? "true" : "false"));
   poner("kit-comprado", parte !== "comprado"); poner("kit-impreso", parte !== "impreso");
   poner("kit-c-tarjetas", !tiene("tarjeta")); poner("kit-c-placas", !tiene("placa")); poner("kit-c-cartel", !tiene("cartel"));

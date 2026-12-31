@@ -153,7 +153,7 @@ function irABloquePlan(id) {
   }
   const bloque = document.getElementById(id);
   if (!bloque) return;
-  const parte = bloque.closest(".kit-parte");   // lo comprado o lo impreso en casa (js/mi-cuenta.js)
+  const parte = bloque.closest(".kit-parte");   // Kit AlertaPatas o Kit para imprimir (js/mi-cuenta.js)
   if (parte?.hidden) elegirParteKit(parte.id === "kit-impreso" ? "impreso" : "comprado");
   // Los apartados del kit están plegados: al llegar a uno, se abre
   if (bloque.tagName === "DETAILS") {

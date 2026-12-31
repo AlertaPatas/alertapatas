@@ -2647,7 +2647,7 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 #kit-detalles .kit-mascota--plegable > :not(summary) { margin-bottom: 12px; }
 .kit-estado--si { color: var(--ok-texto) !important; font-weight: 600; } .kit-estado--si::before { content: "✓ "; }
 .kit-estado--falta { color: var(--texto-accion) !important; font-weight: 600; }
-/* Kit en dos partes: comprado e impreso en casa */
+/* Kit en dos partes: Kit AlertaPatas (lo comprado) y Kit para imprimir */
 #kit-detalles .kit-parte { display: grid; gap: 12px; }
 #kit-detalles .kit-parte[hidden], #cartel-ajustes-comprado:empty { display: none; }
 #kit-detalles .kit-partes { margin: 4px 0 0; }
@@ -2663,7 +2663,7 @@ html:has(#form-mascota.con-cambios) { scroll-padding-bottom: 110px; }
 .pieza-sitio { min-height: 44px; padding: 0 16px; border: 1px solid var(--borde-control); border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
 #kit-detalles .kit-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 4px; border-radius: calc(14px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: var(--borde); }
 #kit-detalles .kit-partes[hidden] { display: none; }
-#kit-detalles .kit-partes button { min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: calc(11px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: none; color: var(--gris); font-size: 1rem; font-weight: 600; }
+#kit-detalles .kit-partes button { min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: calc(11px * var(--abrir-curva)); corner-shape: var(--curva-continua); background: none; color: var(--gris); font-size: clamp(.84rem, 4vw, 1rem); font-weight: 600; }
 #kit-detalles .kit-partes button[aria-selected="true"] { background: var(--superficie); color: var(--texto); box-shadow: 0 1px 4px var(--sombra-color); }
 @media screen {
   #kit-detalles .kit-seccion > summary:not(:has(small)) em { align-self: end; }

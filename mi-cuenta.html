@@ -260,8 +260,8 @@
             <h1>Kit de protección</h1>
             <!-- Dos partes, cada una con toda su gestión. Sin piezas compradas solo se ve la de imprimir (pintarPartesKit, js/mi-cuenta.js) -->
             <div class="vista-placa__pestanas kit-partes" id="kit-partes" role="tablist" aria-label="Kit de protección" hidden>
-              <button type="button" role="tab" data-parte="comprado" aria-controls="kit-comprado">Comprado</button>
-              <button type="button" role="tab" data-parte="impreso" aria-controls="kit-impreso">Impreso en casa</button>
+              <button type="button" role="tab" data-parte="comprado" aria-controls="kit-comprado">Kit AlertaPatas</button>
+              <button type="button" role="tab" data-parte="impreso" aria-controls="kit-impreso">Kit para imprimir</button>
             </div>
             <p id="aviso-kit" class="aviso" role="status" aria-live="polite" hidden></p>
 
@@ -269,23 +269,23 @@
             <p class="kit-intro">Cada pieza tiene su propio QR. Si pierdes una, anulas solo esa.</p>
             <p id="kit-vinculos-estado" class="grupo__nota" role="status"></p>
             <details class="ficha-seccion kit-seccion" id="kit-c-tarjetas" open>
-              <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Contigo</em><h2>Tarjetas y llaveros</h2></summary>
+              <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Para ti</em><h2>Tarjetas y llaveros</h2></summary>
               <div class="kit-producto"><div id="kit-tarjeta-fisica" class="kit-mascotas"></div></div>
             </details>
             <details class="ficha-seccion kit-seccion" id="kit-c-placas" open>
-              <summary><img class="kit-foto" src="/img/kit-collar.webp" alt="" width="72" height="72"><em>En su collar</em><h2>Placas</h2></summary>
+              <summary><img class="kit-foto" src="/img/kit-collar.webp" alt="" width="72" height="72"><em data-para="mascotas">Para tu mascota</em><h2>Placas</h2></summary>
               <div class="kit-producto"><div id="placas-puestas" class="kit-mascotas"></div><div id="placas-en-espera" class="kit-mascotas"></div></div>
             </details>
             <details class="ficha-seccion kit-seccion" id="kit-c-cartel" open>
-              <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em>En tu puerta</em><h2>Cartel</h2></summary>
+              <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em data-para="casas">Para tu casa</em><h2>Cartel</h2></summary>
               <div class="kit-producto"><div id="kit-cartel-fisico" class="kit-mascotas"></div><div id="cartel-ajustes-comprado"></div></div>
             </details>
             </div>
 
             <div class="kit-parte" id="kit-impreso">
-            <p class="kit-intro">Gratis. Imprime las copias que quieras: todas llevan el mismo QR.</p>
+            <p class="kit-intro">Gratis. Imprime las copias que quieras.</p>
             <details class="ficha-seccion kit-seccion" id="bloque-imprimir">
-              <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Contigo</em><h2>Tarjeta y llavero</h2><small id="kit-tarjeta-estado" role="status">Pendiente de preparar</small></summary>
+              <summary><img class="kit-foto" src="/img/kit-cartera.webp" alt="" width="72" height="72"><em>Para ti</em><h2>Tarjeta y llavero</h2><small id="kit-tarjeta-estado" role="status">Pendiente de preparar</small></summary>
               <div class="kit-producto">
               <p>Si te pasa algo, quien escanee el QR puede avisar a tus contactos. También sirve para que te devuelvan lo que pierdas.</p>
               <div class="tarjeta-comprobar" data-comprobar-tarjeta hidden></div>
@@ -299,14 +299,14 @@
             </details>
 
             <details class="ficha-seccion kit-seccion" id="kit-placas">
-              <summary><img class="kit-foto" src="/img/kit-collar.webp" alt="" width="72" height="72"><em>En su collar</em><h2>Placas</h2><small id="kit-placas-estado">Un QR para cada mascota</small></summary>
+              <summary><img class="kit-foto" src="/img/kit-collar.webp" alt="" width="72" height="72"><em data-para="mascotas">Para tu mascota</em><h2>Placas</h2><small id="kit-placas-estado">Un QR para cada mascota</small></summary>
               <div class="kit-producto">
               <div id="botones-placas" class="kit-mascotas"></div>
               </div>
             </details>
 
             <details class="ficha-seccion kit-seccion" id="bloque-puerta">
-              <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em>En tu puerta</em><h2>Cartel</h2><small id="kit-cartel-estado">Para que sepan que hay mascotas dentro</small></summary>
+              <summary><img class="kit-foto" src="/img/kit-puerta.webp" alt="" width="72" height="72"><em data-para="casas">Para tu casa</em><h2>Cartel</h2><small id="kit-cartel-estado">Para que sepan que hay mascotas dentro</small></summary>
               <div class="kit-producto">
               <div id="cartel-ajustes-impreso">
               <!-- Lo que enseña el cartel vale igual para el comprado y el impreso: este bloque se muestra en la parte abierta (pintarPartesKit) -->
@@ -377,7 +377,7 @@
             </details>
 
             <details class="ficha-seccion kit-seccion" id="kit-documento">
-              <summary><span class="kit-foto kit-foto--icono i i-solo i-documento" aria-hidden="true"></span><em>En la nevera</em><h2>Hoja de cuidados</h2><small>Para quien se quede a su cargo</small></summary>
+              <summary><span class="kit-foto kit-foto--icono i i-solo i-documento" aria-hidden="true"></span><em data-para="cuidar">Para quien la cuide</em><h2>Hoja de cuidados</h2><small>Su comida, su medicación y los teléfonos</small></summary>
               <div class="kit-producto">
               <p>Para la nevera o para entregar en mano: a tu familia, a una residencia o a quien se quede en casa.</p>
               <fieldset class="elegir" id="hoja-mascotas"><legend>¿Qué mascotas incluimos?</legend><div class="elegir__lista" id="hoja-mascotas-lista"></div></fieldset>
