@@ -17,7 +17,7 @@ vm.runInContext(fragment(cuenta,'const llevaPlaca','// ',),ctx);
 vm.runInContext(fragment(cuenta,'async function descargarKit','// Comparte su ficha'),ctx);
 vm.runInContext(fragment(cuenta,'const viveEn','const campoCartelQr'),ctx);
 ctx.pintarBotonesPlacas();
-assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Lleva su placa del kit · A1');
+assert.equal(get('botones-placas').children[0].children[0].children[1].textContent,'Lleva su placa del kit');
 assert.match(get('kit-placas-estado').textContent,/^Sin placa: Toby$/);
 // Puesta: se quita sin anularla. En espera: se pone a otra mascota o se elimina para siempre (SQL 94)
 const conQuitar=()=>get('botones-placas').children[0].children.flatMap(x=>x.children).find(x=>x.textContent==='Quitar esta placa');

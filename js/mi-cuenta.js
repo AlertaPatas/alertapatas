@@ -651,20 +651,27 @@ const crearBoton = (clase, texto, alPulsar) => {
 // Todo lo de la placa como objeto está aquí; en la ficha solo se elige qué se ve al escanearla
 function pintarBotonesPlacas() {
   const caja = document.getElementById("botones-placas");
+  const abiertas = new Set([...caja.children].filter(f => f.open).map(f => f.dataset.mascota));   // al repintar no se cierra la que se está mirando
   pintarPlacasEnEspera();
   caja.replaceChildren();
   mascotas.forEach(m => {
-    const fila = document.createElement("article");
-    fila.className = "kit-mascota";
-    const cabecera = document.createElement("div");
+    // Cerrada: su foto y si lleva placa. Lo que se puede hacer, al tocarla
+    const fila = document.createElement("details");
+    fila.className = "kit-mascota kit-mascota--plegable";
+    fila.dataset.mascota = m.id;
+    fila.open = abiertas.has(m.id) || mascotas.length === 1;
+    const cabecera = document.createElement("summary");
     cabecera.className = "kit-mascota__cabecera";
     const nombre = document.createElement("strong");
-    nombre.textContent = emojiDeEspecie(m.especie) + " " + m.nombre;
+    nombre.textContent = m.nombre;
     const estado = document.createElement("p");
-    estado.className = "grupo__nota";
+    estado.className = "grupo__nota kit-estado" + (!estadoVinculos ? "" : llevaPlaca(m) ? " kit-estado--si" : m.placa === "sin_placa" ? "" : " kit-estado--falta");
     estado.textContent = !estadoVinculos ? "No hemos podido comprobar su placa física"
       : estadoDePlaca(m);
-    cabecera.append(nombre, estado);
+    const foto = document.createElement("span");
+    foto.className = "kit-cara"; foto.textContent = emojiDeEspecie(m.especie);
+    cabecera.append(nombre, estado, foto);
+    if (m.fotos?.length) ponerCaraPlaca(foto, m);
     fila.append(cabecera);
     const descargar = async (e) => {
       const boton = e.currentTarget, opciones = await elegirOpcionesPlaca(m);
@@ -680,8 +687,10 @@ function pintarBotonesPlacas() {
     // si aparece, se vuelve a poner. Eliminarla para siempre solo se puede desde «en espera».
     delKit.forEach(p => {
       const suyos = delKit.length > 1 ? document.createElement("div") : enlaces;
-      if (suyos !== enlaces) { suyos.className = "kit-enlaces"; const n = document.createElement("span"); n.className = "grupo__nota kit-codigo"; n.textContent = "Código: " + p.codigo; suyos.append(n); fila.append(suyos); }
-      else estado.textContent += " · " + p.codigo;
+      const n = document.createElement("span");
+      n.className = "grupo__nota kit-codigo"; n.textContent = "Código: " + p.codigo;
+      if (suyos !== enlaces) { suyos.className = "kit-enlaces"; fila.append(suyos); }
+      suyos.append(n);
       if (!revocacionDisponible || (p.usuario_id !== usuarioId && m.propietario_id !== usuarioId)) return;
       suyos.append(crearBoton("enlace", "Quitar esta placa", () => abrirQuitarPlaca(p, m)));
     });
@@ -713,6 +722,18 @@ function pintarBotonesPlacas() {
   const sinPlaca = mascotas.filter(m => !llevaPlaca(m) && m.placa !== "sin_placa").map(m => m.nombre);
   document.getElementById("kit-placas-estado").textContent = !estadoVinculos || !mascotas.length ? "Un QR para cada mascota"
     : sinPlaca.length ? "Sin placa: " + sinPlaca.join(" · ") : mascotas.every(llevaPlaca) ? "Todas llevan placa" : "Todo listo";
+}
+const carasPlacas = new Map();   // ruta de la foto → su enlace, para no pedirlo cada vez que se repinta
+async function ponerCaraPlaca(hueco, m) {
+  const perfil = fotoDePerfil(m.fotos);   // js/especies.js
+  if (!perfil) return;
+  if (!carasPlacas.has(perfil.ruta)) carasPlacas.set(perfil.ruta, enlacesDeFotos([perfil.ruta]).then(e => e[perfil.ruta]).catch(() => null));
+  const enlace = await carasPlacas.get(perfil.ruta);
+  if (!enlace) return void carasPlacas.delete(perfil.ruta);
+  const img = document.createElement("img");
+  img.alt = ""; img.src = enlace;
+  img.addEventListener("error", () => { hueco.textContent = emojiDeEspecie(m.especie); });
+  hueco.replaceChildren(img);
 }
 // La del kit se sabe sola (codigos_fisicos). Lo demás, en la columna placa (SQL 34): "impresa", "sin_placa" o nada todavía
 async function guardarPlaca(m, placa) {
