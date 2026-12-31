@@ -160,6 +160,8 @@
 
 /* ========== BASE ========== */
 * { box-sizing: border-box; }
+/* El iPhone pinta un recuadro gris un instante al tocar: en lo que se despliega parece un parpadeo */
+summary, [aria-expanded] { -webkit-tap-highlight-color: transparent; }
 
 body {
   margin: 0;

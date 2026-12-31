@@ -113,13 +113,24 @@ function prepararFilaCasa(fila, casa, enlaces) {
   fila.querySelector("summary").addEventListener("click", e => {
     if (fila.open && !("cerrando" in fila.dataset)) return;
     if (guardandoCartel || rotacionEnCurso) return e.preventDefault();
-    const estaba = fila.getBoundingClientRect().top;
-    for (const otra of fila.parentElement.children) if (otra !== fila && otra.open) {
-      otra.enMarcha?.forEach(a => a.cancel());
-      delete otra.dataset.cerrando; otra.style.overflow = ""; otra.open = false;
+    const estaba = fila.getBoundingClientRect().top, hermanas = [...fila.parentElement.children].filter(f => f !== fila && f.open);
+    fila.querySelector(".casa-copia")?.remove();
+    for (const otra of hermanas) if (!("cerrando" in otra.dataset)) {
+      // Lo de dentro se va a la fila nueva: mientras se pliega, se ve una copia
+      const suyo = otra.querySelector(".casa-cuerpo"), copia = suyo.cloneNode(true);
+      copia.className += " casa-copia"; copia.inert = true;
+      copia.querySelectorAll("[id], [name], [for]").forEach(n => { n.removeAttribute("id"); n.removeAttribute("name"); n.removeAttribute("for"); });
+      suyo.after(copia);
     }
     colocarCartel(fila);
-    window.scrollBy({ top: fila.getBoundingClientRect().top - estaba, behavior: "instant" });
+    const quieta = () => window.scrollBy({ top: fila.getBoundingClientRect().top - estaba, behavior: "instant" });
+    for (const otra of hermanas) if (!("cerrando" in otra.dataset))
+      deslizarPlegable(otra, otra.querySelector("summary"), true, si => { otra.open = si; if (!si) otra.querySelector(".casa-copia")?.remove(); quieta(); });   // js/app.js
+    // La fila pulsada no se mueve de sitio mientras se pliega la de arriba
+    (function seguir() {
+      quieta();
+      if (hermanas.some(f => "cerrando" in f.dataset) && fila.isConnected) requestAnimationFrame(seguir);
+    })();
   });
 }
 
